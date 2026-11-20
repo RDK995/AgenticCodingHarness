@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+import fcntl
 import hashlib
 import itertools
 import json
@@ -60,10 +61,17 @@ RESULT_INSTRUCTION = (
     "a decision needed, an exhausted continuation, retry or review-cycle cap, a planning stop, "
     "or anything else)."
 )
-SIGNED_OUT_PHRASES = (
-    "not logged in", "please run /login", "invalid api key", "oauth token has expired", "authentication_error",
+# The claude CLI's own account error lines. A session's output counts as an account
+# stop only when the session exited non-zero and its last non-empty line starts with
+# one of these, so a successful summary that merely mentions "usage limit" or
+# "/login" (a project building those features) is never mistaken for one.
+SIGNED_OUT_PATTERNS = (
+    r"not logged in\b", r"invalid api key\b", r"oauth token has expired\b",
+    r"api error: 401\b", r"api error\b.*\bauthentication_error\b",
 )
-USAGE_LIMIT_PHRASES = ("usage limit", "hit your limit", "limit reached")
+USAGE_LIMIT_PATTERNS = (
+    r"(?:claude ai )?usage limit reached\b", r"you've hit your limit\b", r"[\w-]+ limit reached\b",
+)
 
 # The only parent environment names a session may see. Each passes through only
 # when set in the parent; GIT_TERMINAL_PROMPT is always forced to "0".
@@ -196,13 +204,27 @@ def session_command(claude: str, prompt: str, parent_env=None) -> tuple[list[str
     return command, env
 
 
+# Statuses that settle a milestone for the loop: never "the current one", never announced as starting.
+SETTLED_STATUSES = {"DONE", "DEFERRED"}
+
+
 def current_milestone(project: Path) -> str | None:
+    """The milestone the next session works on.
+
+    The state's own current_milestone wins while it names an unsettled milestone;
+    otherwise the first milestone that is neither DONE nor DEFERRED (a DEFERRED
+    milestone was set aside by the owner and is never picked up again).
+    """
     state = read_json(project / ".harness" / "state.json")
     milestones = state.get("milestones") if state else None
     if not isinstance(milestones, dict):
         return None
+    named = state.get("current_milestone")
+    record = milestones.get(named) if isinstance(named, str) else None
+    if isinstance(record, dict) and record.get("status") not in SETTLED_STATUSES:
+        return named
     for identifier, milestone in milestones.items():
-        if not isinstance(milestone, dict) or milestone.get("status") != "DONE":
+        if not isinstance(milestone, dict) or milestone.get("status") not in SETTLED_STATUSES:
             return identifier
     return None
 
@@ -552,21 +574,37 @@ def reset_time(output: str) -> str | None:
     return None
 
 
-def account_stop(output: str) -> str | None:
-    """Return the outcome when the output says Claude is signed out or the usage limit is reached."""
-    lowered = output.lower()
-    if any(phrase in lowered for phrase in SIGNED_OUT_PHRASES):
+def account_stop(output: str, returncode: int | None) -> str | None:
+    """Return the outcome when the CLI's error says Claude is signed out or the usage limit is reached.
+
+    Only a failed session (non-zero exit) whose last non-empty line is a CLI account
+    error counts; text anywhere else in a session's output never does.
+    """
+    if not returncode:
+        return None
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if not lines:
+        return None
+    last = lines[-1]
+
+    def starts(patterns):
+        return any(re.match(pattern, last, re.IGNORECASE) for pattern in patterns)
+
+    if starts(SIGNED_OUT_PATTERNS):
         return "signed out of Claude"
-    if any(phrase in lowered for phrase in USAGE_LIMIT_PHRASES):
-        reset = reset_time(output)
+    if starts(USAGE_LIMIT_PATTERNS):
+        reset = reset_time(last)
         return "usage limit reached" + (f" (resets {reset})" if reset else "")
     return None
 
 
 def human_stop(before: dict, after: dict, output: str) -> str | None:
     """Return the outcome when the session stopped for the human, from state first, then its result line."""
+    # Only a milestone this step left BLOCKED counts; one already BLOCKED before the
+    # step (a later milestone waiting on the owner) does not stop the loop.
+    already = {name for name, status in (before["statuses"] or {}).items() if status == "BLOCKED"}
     for identifier, status in (after["statuses"] or {}).items():
-        if status == "BLOCKED":
+        if status == "BLOCKED" and identifier not in already:
             return f"stopped for the human: milestone {identifier} is BLOCKED"
     if before["notes"] is None and after["notes"] is not None:
         return "stopped for the human: milestones planned; review the plan"
@@ -585,7 +623,7 @@ def judge_step(before: dict, after: dict, returncode: int | None, stopped: bool,
     """Decide what follows a step from recorded state; the exit code never decides progress."""
     if stopped:
         return "stopped by owner"
-    account = account_stop(output)
+    account = account_stop(output, returncode)
     if account:
         return account
     if timed_out:  # a step that overran its limit failed, whatever state it changed
@@ -693,6 +731,8 @@ class Driver:
         if step is None:
             return
         pgid = step.pid
+        if step.poll() is not None and not group_exists(pgid):
+            return  # leader exited and nothing it started survives
         log(self.project, f"stopping step group {pgid}: SIGTERM, grace {self.grace:g}s")
         try:
             os.killpg(pgid, signal.SIGTERM)
@@ -752,6 +792,9 @@ class Driver:
             time.sleep(POLL)
         returncode = self.step.returncode
         log(self.project, f"step {number} ended: exit {returncode}")
+        if group_exists(self.step.pid):  # the session exited but processes it started did not
+            log(self.project, f"step {number} left processes running in group {self.step.pid}")
+            self.terminate_step()
         with open(out_path, "rb") as handle:
             handle.seek(offset)
             self.output = handle.read().decode("utf-8", errors="replace")
@@ -761,8 +804,7 @@ class Driver:
         if self.finished:
             return
         self.finished = True
-        if self.step is not None and self.step.poll() is None:
-            self.terminate_step()
+        self.terminate_step()  # a no-op unless the step or anything it started is still alive
         self.stop_caffeinate()
         condition, milestone, branch, ask = "driver_error", self.milestone or "none", "unknown", ""
         try:
@@ -814,11 +856,16 @@ class Driver:
 
     def announce_after_step(self, before: dict, after: dict) -> None:
         """Announce milestones this step began (start) or completed (finish), in state order."""
-        was_done = {i for i, status in (before["statuses"] or {}).items() if status == "DONE"}
+        earlier = before["statuses"] or {}
+        current = current_milestone(self.project)
         for identifier, status in (after["statuses"] or {}).items():
-            if identifier in was_done:
+            if earlier.get(identifier) == "DONE":
                 continue  # already DONE when this step began: never announced
-            if status != "TODO":
+            moved = earlier.get(identifier) != status
+            # Begun = left TODO during this step, or is the milestone now being worked on.
+            # An old milestone whose status did not change (e.g. one left DEFERRED or
+            # BLOCKED months ago) is not news and is never announced as starting.
+            if status not in ("TODO", "DEFERRED") and (moved or identifier == current):
                 self.announce_start(identifier)
             if status == "DONE" and identifier not in self.finished_ids:
                 self.finished_ids.add(identifier)
@@ -965,6 +1012,28 @@ def check_sign_in(project: Path, claude: str) -> str | None:
     return None
 
 
+def acquire_start_lock(project: Path) -> tuple[int | None, str | None]:
+    """Take the project's exclusive start lock: (fd, None), (None, reason), or (None, None) without .harness.
+
+    The lock is a flock on the .harness directory itself, so taking it writes nothing.
+    `start` holds it through the pre-start checks and hands the descriptor to the
+    driver, which keeps it until it exits; a second start meanwhile is refused.
+    """
+    try:
+        fd = os.open(project / ".harness", os.O_RDONLY)
+    except OSError:
+        return None, None  # no .harness: the requirements check refuses the start
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        pid = running_driver(project)
+        if pid is not None:
+            return None, f"a driver is already running (pid {pid}); run stop first, or wait for it to finish"
+        return None, "another start is already in progress for this project; wait for it to finish"
+    return fd, None
+
+
 def pre_start_gate(project: Path, claude: str) -> str | None:
     """Run the pre-start checks in order and return the first failure reason, or None."""
     pid = running_driver(project)
@@ -994,7 +1063,9 @@ def command_start(args, project: Path) -> int:
         return 2
     notify_file = str(Path(args.notify_file).expanduser().resolve()) if args.notify_file else None
     alert_config = alert_config_path(args.alert_config)
-    reason = pre_start_gate(project, claude)
+    lock_fd, reason = acquire_start_lock(project)
+    if reason is None:
+        reason = pre_start_gate(project, claude)
     if reason is not None:
         return refuse(project, reason, notify_file, alert_config)
     loop = state_dir(project)
@@ -1010,13 +1081,14 @@ def command_start(args, project: Path) -> int:
     for stale in ("current-step.json", "outcome.json"):
         (loop / stale).unlink(missing_ok=True)
 
-    driver = subprocess.Popen(
+    driver = subprocess.Popen(  # inherits the start lock and holds it until it exits
         [sys.executable, str(SCRIPT), "_driver", "--project", str(project)],
         cwd=project,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         close_fds=True,
+        pass_fds=() if lock_fd is None else (lock_fd,),
         start_new_session=True,
     )
     deadline = time.monotonic() + START_WAIT

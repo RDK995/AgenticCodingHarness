@@ -753,6 +753,17 @@ class ImplementLoopTests(unittest.TestCase):
             "stopped for the human: milestone M1 is BLOCKED",
         )
 
+    def test_milestone_already_blocked_before_the_step_does_not_stop_the_loop(self):
+        # A later milestone that was BLOCKED before the session started (waiting on the
+        # owner, out of order) is not this step's stop; the loop carries on.
+        self.write_state({"M1": "TODO", "M2": "TODO", "M3": "BLOCKED"})
+        outcome = self.run_to_end([
+            {"statuses": {"M1": "DONE", "M2": "TODO", "M3": "BLOCKED"}},
+            {"statuses": {"M1": "DONE", "M2": "BLOCKED", "M3": "BLOCKED"}},
+        ])
+        self.assertEqual(len(self.recorded_runs()), 2, outcome)
+        self.assertEqual(outcome, "stopped for the human: milestone M2 is BLOCKED")
+
     def test_first_session_planning_milestones_is_a_human_stop(self):
         self.assertFalse((self.project / ".harness" / "milestones.md").exists())
         self.assert_one_run_stop(
@@ -820,8 +831,36 @@ class ImplementLoopTests(unittest.TestCase):
     def test_account_stop_wins_over_state_progress_and_human_marker(self):
         self.write_state({"M1": "TODO", "M2": "TODO"})
         self.assert_one_run_stop(
-            [{"statuses": {"M1": "BLOCKED", "M2": "TODO"}, "print": "Not logged in"}], "signed out of Claude"
+            [{"statuses": {"M1": "BLOCKED", "M2": "TODO"}, "print": "Not logged in", "exit": 1}],
+            "signed out of Claude",
         )
+
+    def test_successful_summary_mentioning_account_words_is_not_an_account_stop(self):
+        self.write_state({"M1": "TODO", "M2": "TODO"})
+        summary = (
+            "Implemented usage limit handling.\nAdded a 'Please run /login' hint when not logged in.\n"
+            "HARNESS_LOOP_RESULT: BOUNDARY"
+        )
+        plan = [
+            {"statuses": {"M1": "REVIEW", "M2": "TODO"}, "print": summary},
+            {"statuses": {"M1": "DONE", "M2": "DONE"}, "print": summary},
+        ]
+        self.assertEqual(self.run_to_end(plan), "finished: every milestone is DONE")
+        self.assertEqual(len(self.recorded_runs()), 2)
+
+    def test_account_stop_needs_a_failed_session_ending_in_a_cli_account_error(self):
+        account_stop = load_script().account_stop
+        for text in ("Not logged in \u00b7 Please run /login", "Invalid API key \u00b7 Please run /login",
+                     "OAuth token has expired", 'API Error: 401 {"type":"authentication_error"}'):
+            with self.subTest(text=text):
+                self.assertEqual(account_stop(text, 1), "signed out of Claude")
+                self.assertIsNone(account_stop(text, 0))
+        self.assertEqual(account_stop("Usage limit reached", 1), "usage limit reached")
+        self.assertEqual(account_stop("5-hour limit reached \u2219 resets 3pm", 1), "usage limit reached (resets 3pm)")
+        for text in ("Implemented usage limit handling.", "Fixed: user is not logged in after reset",
+                     "Not logged in\nRecovered after re-auth; tests pass", ""):
+            with self.subTest(text=text):
+                self.assertIsNone(account_stop(text, 1))
 
     # --- M4-T3: every stop writes a full outcome record and one plain-words stop message ---
     def read_outcome(self):
@@ -970,6 +1009,28 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertFalse(alive(step["pid"]))
         self.assertEqual(len(self.stop_notifications()), 1, self.stop_notifications())
 
+    def test_processes_a_step_leaves_behind_are_stopped_before_the_next_step(self):
+        survivors = self.tools / "survivors.txt"
+        body = (
+            "#!/bin/sh\n" + CHECK_PREFIX
+            + f'sh -c \'echo $$ >> "{survivors}"; exec sleep 60\' &\n'
+            + 'echo "$@" > "{args}"\nexit 0\n'
+        )
+        self.start(self.fake_claude(body))
+        finished = wait_for(
+            lambda: (self.loop / "outcome.json").exists() and not (self.loop / "driver.pid").exists(),
+            timeout=30,
+        )
+        self.assertTrue(finished, "driver did not finish by itself")
+        pids = [int(line) for line in survivors.read_text().split()]
+        self.assertEqual(len(pids), 2, pids)  # two failed steps, each leaving one child
+        for pid in pids:
+            self.assertFalse(alive(pid), f"left-behind child {pid} still running")
+        log_text = (self.loop / "loop.log").read_text()
+        self.assertIn("step 1 left processes running in group", log_text)
+        step_two = log_text.index("step 2 started")
+        self.assertLess(log_text.index("step 1 left processes running in group"), step_two)
+
     def test_step_over_time_limit_is_terminated_and_recorded_as_failed(self):
         self.check_time_limit(SLEEPING_CLAUDE.replace("sleep 60", "sleep 30"), False)
 
@@ -1115,6 +1176,33 @@ class ImplementLoopTests(unittest.TestCase):
             str(path.relative_to(self.loop)): path.read_bytes()
             for path in sorted(self.loop.rglob("*")) if path.is_file()
         }
+
+    def test_overlapping_starts_launch_only_one_driver(self):
+        slow_check = SLEEPING_CLAUDE.replace(
+            "echo HARNESS_LOOP_CHECK_OK; exit 0", "sleep 2; echo HARNESS_LOOP_CHECK_OK; exit 0"
+        )
+        claude = self.fake_claude(slow_check)
+        env = os.environ.copy()
+        env.pop("HARNESS_LOOP_CLAUDE", None)
+        env["HARNESS_LOOP_ALERT_CONFIG"] = str(self.alert)
+        command = [sys.executable, str(SCRIPT), "start", "--project", str(self.project),
+                   "--claude", str(claude), "--notify-file", str(self.notify)]
+        first = subprocess.Popen(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        time.sleep(0.5)  # the first start is now inside its sign-in check
+        second = subprocess.Popen(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        results = [(process.wait(timeout=60), *process.communicate()) for process in (first, second)]
+        self.driver_pid()
+        self.assertEqual(results[0][0], 0, results[0])
+        self.assertNotEqual(results[1][0], 0, results[1])
+        self.assertIn("another start is already in progress", results[1][2])
+        self.assertTrue(wait_for(self.current_step))
+        time.sleep(1)
+        drivers = [row for row in process_table() if " _driver" in row[2] and str(self.project) in row[2]]
+        self.assertEqual(len(drivers), 1, drivers)
+        # The lock outlives the first start: a start while its driver runs names that driver.
+        third = self.run_loop("start", "--claude", str(claude), "--notify-file", str(self.notify))
+        self.assertNotEqual(third.returncode, 0)
+        self.assertIn(f"pid {self.driver_pid()}", third.stderr)
 
     def test_live_driver_refuses_second_start_and_is_untouched(self):
         _, _, pid, _ = self.start_running(SLEEPING_CLAUDE)
@@ -1505,6 +1593,43 @@ class ImplementLoopTests(unittest.TestCase):
         text = (self.loop / "loop.log").read_text()
         self.assertIn("notification not sent: alert config missing: [project] M1 starting", text)
         self.assertIn("notification not sent: alert config missing: [project] M1 DONE", text)
+
+    def test_current_milestone_prefers_the_state_pointer_and_skips_deferred(self):
+        module = load_script()
+        state_file = self.project / ".harness" / "state.json"
+
+        def current(statuses, pointer):
+            state = {"schema_version": 1, "current_milestone": pointer,
+                     "milestones": {n: {"status": st} for n, st in statuses.items()}}
+            state_file.write_text(json.dumps(state))
+            return module.current_milestone(self.project)
+
+        # An old DEFERRED milestone early in the list is never "current".
+        self.assertEqual(current({"M1": "DONE", "M2": "DEFERRED", "M3": "IN_PROGRESS"}, "M3"), "M3")
+        # The pointer wins over an earlier unsettled milestone.
+        self.assertEqual(current({"M1": "BLOCKED", "M2": "TODO"}, "M2"), "M2")
+        # A pointer at a DONE or DEFERRED milestone falls back to the first unsettled one.
+        self.assertEqual(current({"M1": "DONE", "M2": "DEFERRED", "M3": "TODO"}, "M1"), "M3")
+        self.assertEqual(current({"M1": "DEFERRED", "M2": "TODO"}, "M1"), "M2")
+        self.assertIsNone(current({"M1": "DONE", "M2": "DEFERRED"}, None))
+
+    def test_deferred_milestone_is_never_announced_as_starting(self):
+        def state(m2):
+            record = self.announce_state({"M0": "DEFERRED", "M1": "TODO", "M2": m2})
+            record["current_milestone"] = "M2"
+            return record
+
+        (self.project / ".harness" / "milestones.md").write_text(self.NOTES)
+        (self.project / ".harness" / "state.json").write_text(json.dumps(state("TODO"), indent=2))
+        self.start(self.scripted_claude([{"state": state("IN_PROGRESS")}, {"state": state("REVIEW")}]))
+        self.assertTrue(wait_for(
+            lambda: (self.loop / "outcome.json").exists() and not (self.loop / "driver.pid").exists(), timeout=30),
+            "driver did not finish by itself")
+        self.assertTrue(wait_for(lambda: self.stop_notifications(), 2))
+        notes = self.notifications()
+        self.assertFalse(any("M0 starting" in n for n in notes), notes)
+        self.assertFalse(any("M1 starting" in n for n in notes), notes)  # TODO, not the pointer: not begun
+        self.assertTrue(any("M2 starting — Beta thing" in n for n in notes), notes)
 
     def test_announcement_that_cannot_be_built_is_logged_and_the_loop_continues(self):
         broken = self.announce_state({"M1": "TODO"})

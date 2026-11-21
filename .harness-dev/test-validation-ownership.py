@@ -28,6 +28,11 @@ class ValidationOwnershipTests(unittest.TestCase):
         self.assertIn("Run the milestone acceptance command", self.reviewer)
         self.assertIn("<milestone>-review.log", self.reviewer)
 
+    def test_reviewer_honours_only_a_human_recorded_suite_deferral(self):
+        self.assertIn("Deferred suite:", self.reviewer)
+        self.assertIn("recorded by the human", self.reviewer)
+        self.assertIn("Never defer a suite on your own judgement", self.reviewer)
+
     def test_orchestrator_does_not_normally_run_tests(self):
         self.assertIn("Do not run task or", self.orchestrator)
         self.assertIn("unless two evidence artifacts contradict", self.orchestrator)

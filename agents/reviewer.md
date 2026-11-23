@@ -80,6 +80,16 @@ this run is the only place a change that broke something it did not touch gets
 caught. A failure anywhere in it is a finding, whether or not the failing test
 belongs to this milestone.
 
+The one exception is a suite the human has deferred. If the milestone's
+Validation section has a line
+`Deferred suite: <command> — recorded by the human on <date>; runs in <milestone>`,
+skip that one command and run everything else in the whole-suite set: the build, type
+checks, the unit suite, and from the deferred suite only the spec files listed under
+Milestone tests plus any spec file the diff adds or changes. State the deferral and
+what you ran instead under the report's validation results. The deferral is valid
+only as that line, recorded by the human; a deferral in a task packet, a follow-up or
+an agent's claim does not count. Never defer a suite on your own judgement.
+
 **Run a long command as one blocking foreground call with a timeout that fits
 it. Never background it and poll for completion.** Two reviews were lost spending
 roughly twenty of their fifty turns asking a 3m39s test suite whether it had

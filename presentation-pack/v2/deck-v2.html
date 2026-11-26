@@ -1,4 +1,4 @@
-<title>Engineering Golden Standard</title>
+<title>Engineering Excellence in FS</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,6 +77,8 @@ p{margin:0}
 
 /* S1 */
 .s1{display:grid;grid-template-columns:1fr 820px;gap:40px;align-items:center;height:100%}
+.agenda{display:flex;flex-wrap:wrap;gap:10px;border-top:1.5px solid rgba(127,178,236,.35);padding-top:20px}
+.agenda span{font-family:var(--f-mono);font-size:14px;letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(127,178,236,.5);padding:8px 12px;color:var(--muted)}
 .cred{display:grid;grid-template-columns:repeat(3,auto);gap:10px 26px;justify-content:start;border-top:1.5px solid rgba(127,178,236,.35);padding-top:18px}
 .cred .n{font-family:var(--f-display);font-weight:800;font-size:38px;font-stretch:110%;font-variant-numeric:tabular-nums}
 .cred .c{font-size:15px;color:var(--muted);max-width:170px;line-height:1.3}
@@ -104,7 +106,7 @@ p{margin:0}
 .tile{background:var(--bp-2);border:1px solid rgba(127,178,236,.35);padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .tile .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
 .tile h3{font-size:25px;line-height:1.1}
-.tile p{font-size:17.5px;line-height:1.42;color:var(--muted)}
+.tile p{font-size:19px;line-height:1.42;color:var(--muted)}
 .tile.enabler{background:transparent;border:1.5px dashed var(--line)}
 .layer-label{font-family:var(--f-mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:12px}
 .layer-label::after{content:"";flex:1;height:1px;background:rgba(127,178,236,.35)}
@@ -272,21 +274,16 @@ p{margin:0}
   <section class="slide" data-sec="Overview" data-part="roof p1 p2 p3 found" data-time="90" data-dwg="A-01">
     <div class="s1">
       <div style="display:flex;flex-direction:column;gap:26px">
-        <div class="eyebrow" data-a style="--i:0">Engineering Excellence · SDLC</div>
-        <h1 data-a style="--i:1">A golden standard for engineering in <span class="am">financial services.</span></h1>
-        <p class="lede" data-a style="--i:2">One roof, three pillars, one foundation. Designed from strategy down to implementation, for the Society and its members.</p>
-        <div class="cred" data-a style="--i:3">
-          <span class="n">13 yrs</span><span class="n">£2.1m</span><span class="n">£10m</span>
-          <span class="c">Apprentice Java developer to AI &amp; engineering lead</span><span class="c">Recurring benefit from delivery modernisation</span><span class="c">Annual benefit from an AI insight platform</span>
-        </div>
-        <div data-a style="--i:4;font-size:20px"><b>Ryan Kenny</b> <span style="color:var(--muted)">· AI &amp; Engineering Lead, Lloyds Banking Group</span></div>
+        <div class="eyebrow" data-a style="--i:0">Vision for the role</div>
+        <h1 data-a style="--i:1">Engineering Excellence in <span class="am">financial services.</span></h1>
+        <p class="lede" data-a style="--i:2">A golden standard for engineering: one roof, three pillars, one foundation. Designed from strategy down to implementation, for the Society and its members.</p>
+        <div class="agenda" data-a style="--i:3"><span>Vision &amp; strategy</span><span>Three pillars</span><span>Opportunities &amp; risks</span><span>First priorities</span><span>Measures</span></div>
       </div>
       <div class="house-slot" data-a style="--i:1"></div>
     </div>
     <template class="notes">
       <li>Open with the thesis: a golden standard is a house. The roof is the vision, three pillars hold it up, and it sits on a foundation the regulator trusts.</li>
-      <li>30-second credential: apprentice Java developer in 2014, now leading engineering and AI in a regulated bank.</li>
-      <li>£2.1m from modernising delivery at Scottish Widows; ~£10m from Orion, an in-house AI insight platform.</li>
+      <li>Walk the agenda: it follows the brief, from vision and alignment to opportunities, risks, priorities and measures.</li>
       <li>Signpost: each pillar goes from strategy to what we'd build. Detailed architecture is in the appendix for questions.</li>
     </template>
   </section>
@@ -322,7 +319,7 @@ p{margin:0}
     <div class="eyebrow" data-a style="--i:0">Pillar 1 · Simplification</div>
     <div class="pillar-head"><h2 data-a style="--i:1">Build it once. <span class="am">Reuse it everywhere.</span></h2></div>
     <div class="layer-label" data-a style="--i:2">Standard capabilities · golden paths</div>
-    <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tiles grow" style="grid-template-columns:repeat(4,1fr);align-content:center">
       <div class="tile" data-a style="--i:2"><span class="k">Cloud environments</span><h3>Landing zones as code</h3><p>Pre-approved, policy-compliant cloud set-up in minutes, not weeks.</p></div>
       <div class="tile" data-a style="--i:3"><span class="k">Test environments</span><h3>Ephemeral, per change</h3><p>A production-like environment for every pull request, torn down after.</p></div>
       <div class="tile" data-a style="--i:4"><span class="k">Route to live</span><h3>Risk-based release</h3><p>Low-risk changes flow automatically; higher-risk changes get the right scrutiny.</p></div>
@@ -332,7 +329,6 @@ p{margin:0}
       <div class="tile" data-a style="--i:5"><span class="k">Test data</span><h3>Synthetic on demand</h3><p>Realistic, privacy-safe data through self-service, no production copies.</p></div>
       <div class="tile enabler" data-a style="--i:6"><span class="k">Enablers</span><h3>Developer hub &amp; FinOps</h3><p>One front door for golden paths; cost visible per team; fewer tools.</p></div>
     </div>
-    <div class="proof grow" data-a style="--i:7;align-items:flex-end"><span class="stamp">AS-BUILT</span><span>Scottish Widows: an expedited route to live enabled <b>same-day delivery</b> for high-impact changes, removed <b>code freezes</b> and delivered <b>£2.1m</b> recurring benefit.</span></div>
     <template class="notes">
       <li>Simplification is standardisation plus reuse. Every team shouldn't rebuild environments, pipelines and test data.</li>
       <li>Golden paths are the easiest way, not a mandate. Teams can step off, but rarely want to.</li>
@@ -346,23 +342,22 @@ p{margin:0}
   <section class="slide" data-sec="Pillar 2 · Culture & People" data-part="p2" data-time="90" data-dwg="P2-01">
     <div class="eyebrow" data-a style="--i:0">Pillar 2 · Culture &amp; People</div>
     <h2 data-a style="--i:1">Make the Society the place the UK's best engineers <span class="am">choose to build.</span></h2>
-    <div class="tiles" style="grid-template-columns:repeat(4,1fr)">
+    <div class="tiles grow" style="grid-template-columns:repeat(4,1fr);align-content:center">
       <div class="tile" data-a style="--i:2"><span class="k">Excellence</span><h3>A high-performance culture</h3><p>Clear engineering principles. Blameless learning from incidents. High standards held by engineers, for engineers. Time for craft and improvement.</p></div>
       <div class="tile" data-a style="--i:3"><span class="k">Brand &amp; social</span><h3>Show our engineering</h3><p>Engineering blog and LinkedIn content written by our engineers. Conference talks, UK meetups and hackathons. Open-source contributions.</p></div>
-      <div class="tile" data-a style="--i:4"><span class="k">Early careers</span><h3>An engineering academy</h3><p>Apprentices, graduates and returners, with university partnerships. A route I took myself: apprentice to engineering lead.</p></div>
+      <div class="tile" data-a style="--i:4"><span class="k">Early careers</span><h3>An engineering academy</h3><p>Apprentices, graduates and returners, with university partnerships.</p></div>
       <div class="tile" data-a style="--i:5"><span class="k">Recognition</span><h3>Celebrate excellence</h3><p>Internal engineering awards and innovation days. Entering industry awards so the market sees the work.</p></div>
     </div>
-    <div class="proof grow" data-a style="--i:6;align-items:flex-end"><span class="stamp">AS-BUILT</span><span>Grew an engineering organisation <b>from 4 to ~80 engineers in about a year</b> with training and progression pathways. Work shortlisted at the <b>Cloud Innovation, European Software Testing and UK IT Industry Awards</b>.</span></div>
     <template class="notes">
       <li>Tooling doesn't make a golden standard; people do. Culture is a pillar, not an HR footnote.</li>
       <li>Engineering brand: let engineers tell the story. That's how you attract the best in a competitive UK market.</li>
-      <li>Early careers is personal for me. I started as an apprentice and know what that route can produce.</li>
+      <li>Early careers grows loyal, high-quality engineers and widens who gets into tech.</li>
       <li>Recognition, internal and external, makes excellence visible.</li>
     </template>
   </section>
 
   <!-- 05 -->
-  <section class="slide" data-sec="Pillar 3 · AI in the SDLC" data-part="p3" data-time="90" data-dwg="P3-01">
+  <section class="slide" data-sec="Pillar 3 · AI in the SDLC" data-part="p3" data-time="90" data-dwg="P3-01" style="gap:34px">
     <div class="eyebrow" data-a style="--i:0">Pillar 3 · AI &amp; Data · AI in the SDLC</div>
     <h2 data-a style="--i:1">From AI tools to an <span class="am">AI engineering system.</span></h2>
     <div class="ladder" data-a style="--i:2">
@@ -380,7 +375,6 @@ p{margin:0}
       <div class="node live" data-a style="--i:8"><span class="k">SHIP</span><h3>Route to live</h3><p>Golden pipeline, same controls as human code</p></div>
     </div>
     <div class="band grd" data-a style="--i:9"><span class="k">Guardrails</span>AI gateway · approved models · scope guard · capped review loop with human escalation · quality-drift evaluations</div>
-    <div class="proof grow" data-a style="--i:10;align-items:flex-end"><span class="stamp">AS-BUILT</span><span>Agentic engineering harnesses rolled out at Lloyds; AI code generation let <b>3 developers keep pace with ~10 feature teams</b>, with zero incidents.</span></div>
     <template class="notes">
       <li>Copilot today is mostly assist and pair. The value jump is to delegate: governed agentic delivery.</li>
       <li>Target state: Jira story in, requirements clarified with a human, agents build test-first, independent verification, then the same route to live as any change.</li>
@@ -405,7 +399,6 @@ p{margin:0}
         <div class="use" data-a style="--i:7"><span class="who">Colleagues · back office</span><h3>Colleague co-pilots</h3><p>Agents for fact-find, fulfilment and resolution, so members wait less.</p></div>
       </div>
     </div>
-    <div class="proof" data-a style="--i:8"><span class="stamp">AS-BUILT</span><span>Orion: in-house AI insight on <b>~5m calls a month</b>, now covering customer messages for vulnerability and fraud, delivering <b>~£10m a year</b>. HIVE: <b>5 foundational agents</b> going into back-office processes.</span></div>
     <template class="notes">
       <li>Second half of the pillar: AI that improves what members experience, built on data the Society already unified.</li>
       <li>Member 360 is the asset: one profile, real-time events and governed features that every use case reuses.</li>
@@ -511,7 +504,7 @@ p{margin:0}
           <div data-a style="--i:2"><b>Feel what customers feel</b>Every pillar measured by member outcomes</div>
           <div data-a style="--i:3"><b>Say it straight</b>Evidence over hype, and early warnings</div>
           <div data-a style="--i:4"><b>Push for better</b>Hands-on proofs of concept, continuous improvement</div>
-          <div data-a style="--i:5"><b>Get it done</b>Built before in a regulated bank; ready to build it here</div>
+          <div data-a style="--i:5"><b>Get it done</b>Prioritise what matters most, and deliver it</div>
         </div>
         <p class="lede" data-a style="--i:6;font-size:20px">Thank you. I'd welcome your questions.</p>
       </div>
@@ -607,7 +600,7 @@ p{margin:0}
       </div></div>
       <div class="lane"><div class="lk">Intelligence</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">
         <div class="bx"><b>Predictive models</b><span>Propensity, vulnerability, fraud, churn</span></div>
-        <div class="bx"><b>Conversation insight</b><span>Transcription, themes, vulnerability cues (Orion pattern)</span></div>
+        <div class="bx"><b>Conversation insight</b><span>Transcription, themes, vulnerability cues</span></div>
         <div class="bx"><b>GenAI services</b><span>Via AI gateway; grounded on approved knowledge (RAG)</span><em>e.g. Azure OpenAI</em></div>
       </div></div>
       <div class="lane"><div class="lk">Decisioning</div><div class="boxes" style="grid-template-columns:1fr"><div class="bx am-b"><b>Next-best-action engine</b><span>Eligibility · consent and contact policy · fairness and Consumer Duty rules · explainable reason codes · human review for high-impact decisions</span></div></div></div>

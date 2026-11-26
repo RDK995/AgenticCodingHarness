@@ -1,0 +1,845 @@
+<title>Engineering Excellence in FS v3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: a 1600x900 drawing sheet on blueprint paper, scaled to fit. Each slide is a "sheet" with an architect's title block; a mini house (roof, three pillars, foundation) is the navigation. Single deliberate dark blueprint theme. */
+:root{
+  --desk:#071A36;      /* behind the sheet */
+  --bp:#0E3466;        /* blueprint paper */
+  --bp-2:#134180;      /* raised panel */
+  --grid:rgba(190,220,255,.07);
+  --line:#7FB2EC;      /* drawing line */
+  --ink:#F4F8FF;       /* primary text */
+  --muted:#B3C8E6;     /* secondary text */
+  --amber:#FFB547;     /* single highlight */
+  --f-display:"Archivo","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  --f-body:"Public Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--desk);color:var(--ink);font-family:var(--f-body);overflow:hidden;box-sizing:border-box;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center;overflow:hidden;border-radius:4px;
+  background-color:var(--bp);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+    linear-gradient(rgba(190,220,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(190,220,255,.035) 1px,transparent 1px);
+  background-size:100px 100px,100px 100px,20px 20px,20px 20px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#stage::after{content:"";position:absolute;inset:18px;border:1.5px solid rgba(127,178,236,.45);pointer-events:none}
+
+.slide{position:absolute;inset:0;padding:64px 88px 96px;box-sizing:border-box;display:none;flex-direction:column;gap:22px}
+.slide.active{display:flex}
+.eyebrow{font-family:var(--f-mono);font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber);padding-right:220px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance}
+h1{font-size:78px;line-height:.98;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+h2{font-size:52px;line-height:1.02;font-weight:800;font-stretch:110%;max-width:1220px;letter-spacing:-.01em}
+h3{font-weight:700;font-stretch:105%}
+p{margin:0}
+.am{color:var(--amber)}
+.lede{font-size:24px;line-height:1.45;color:var(--muted);max-width:1000px}
+.grow{flex:1;min-height:0}
+.mono{font-family:var(--f-mono)}
+
+/* motion */
+.slide.active [data-a]{animation:rise .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*100ms + 80ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.slide.active .draw path,.slide.active .draw line,.slide.active .draw rect,.slide.active .draw polygon{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.4s cubic-bezier(.6,0,.2,1) both;animation-delay:calc(var(--d,0)*1ms + 100ms)}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.slide.active .wipe{animation:wipe 1s cubic-bezier(.6,0,.2,1) both;animation-delay:calc(var(--i,0)*100ms + 80ms);transform-origin:left}
+@keyframes wipe{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* title block */
+.tb{position:absolute;right:18px;bottom:18px;display:grid;grid-template-columns:auto auto auto;border-top:1.5px solid rgba(127,178,236,.45);border-left:1.5px solid rgba(127,178,236,.45);font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--muted);z-index:4}
+.tb div{padding:7px 14px;border-right:1px solid rgba(127,178,236,.3)}
+.tb div:last-child{border-right:0}
+.tb b{color:var(--ink);font-weight:600}
+
+/* as-built stamp (proof) */
+.proof{display:flex;gap:16px;align-items:center;font-size:19px;line-height:1.4;color:var(--muted)}
+.proof b{color:var(--ink);font-weight:600}
+.stamp{flex:none;font-family:var(--f-mono);font-size:13px;font-weight:600;letter-spacing:.14em;color:var(--amber);border:2px solid var(--amber);padding:5px 10px;transform:rotate(-3deg);border-radius:3px}
+
+/* house (shared) */
+.house{position:relative;width:820px;height:600px}
+.house svg{position:absolute;inset:0;overflow:visible}
+.house svg *{fill:none;stroke:var(--line);stroke-width:2.2;vector-effect:non-scaling-stroke}
+.house .fillr{fill:rgba(255,181,71,.10);stroke:var(--amber)}
+.house .lbl{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.house .k{font-family:var(--f-mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.house .t{font-family:var(--f-display);font-weight:800;font-stretch:112%;font-size:30px;line-height:1.05}
+.house .s{font-size:16px;line-height:1.35;color:var(--muted);max-width:190px}
+.house .roof .t{font-size:34px;color:var(--amber)}
+.house .roof .s{max-width:360px}
+.house .found .t{font-size:26px}
+.house .ground{position:absolute;left:20px;right:20px;top:588px;display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;color:var(--muted)}
+
+/* S1 */
+.s1{display:grid;grid-template-columns:1fr 820px;gap:40px;align-items:center;height:100%}
+.agenda{display:flex;flex-wrap:wrap;gap:10px;border-top:1.5px solid rgba(127,178,236,.35);padding-top:20px}
+.agenda span{font-family:var(--f-mono);font-size:14px;letter-spacing:.08em;text-transform:uppercase;border:1px solid rgba(127,178,236,.5);padding:8px 12px;color:var(--muted)}
+.cred{display:grid;grid-template-columns:repeat(3,auto);gap:10px 26px;justify-content:start;border-top:1.5px solid rgba(127,178,236,.35);padding-top:18px}
+.cred .n{font-family:var(--f-display);font-weight:800;font-size:38px;font-stretch:110%;font-variant-numeric:tabular-nums}
+.cred .c{font-size:15px;color:var(--muted);max-width:170px;line-height:1.3}
+
+/* S2 strategy map */
+.map{display:grid;grid-template-columns:1fr 120px 1fr;gap:0;align-items:stretch}
+.strat{display:flex;flex-direction:column;gap:14px}
+.sp{background:var(--bp-2);border:1px solid rgba(127,178,236,.35);padding:16px 20px;display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+.sp .n{font-family:var(--f-display);font-weight:800;font-size:36px;font-stretch:110%;line-height:1}
+.sp .n small{font-size:20px;color:var(--muted)}
+.sp .d{font-size:17px;line-height:1.35;color:var(--muted)}
+.sp .d b{display:block;color:var(--ink);font-size:18px}
+.arrows{display:flex;flex-direction:column;justify-content:space-around;align-items:center}
+.arrows i{display:block;width:80px;height:2px;background:var(--line);position:relative}
+.arrows i::after{content:"";position:absolute;right:-2px;top:-5px;border-left:10px solid var(--line);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.into{display:flex;flex-direction:column;gap:14px}
+.into div{border:1.5px dashed var(--line);padding:16px 20px;font-size:17px;line-height:1.35;color:var(--muted);flex:1;display:flex;flex-direction:column;justify-content:center}
+.into b{color:var(--ink);font-family:var(--f-display);font-size:24px;font-stretch:108%}
+.into .found-row{border-style:solid;border-color:var(--amber)}
+.into .found-row b{color:var(--amber)}
+
+/* pillar slides */
+.pillar-head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
+.tiles{display:grid;gap:14px}
+.tile{background:var(--bp-2);border:1px solid rgba(127,178,236,.35);padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.tile h3{font-size:25px;line-height:1.1}
+.tile p{font-size:19px;line-height:1.42;color:var(--muted)}
+.tile.enabler{background:transparent;border:1.5px dashed var(--line)}
+.layer-label{font-family:var(--f-mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:12px}
+.layer-label::after{content:"";flex:1;height:1px;background:rgba(127,178,236,.35)}
+
+/* S5 ladder + flow */
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid rgba(127,178,236,.35)}
+.rung{padding:14px 18px;border-right:1px solid rgba(127,178,236,.35);position:relative}
+.rung:last-child{border-right:0}
+.rung .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;color:var(--muted)}
+.rung h3{font-size:24px;margin-top:4px}
+.rung p{font-size:15px;color:var(--muted);margin-top:4px;line-height:1.35}
+.rung.today{background:rgba(127,178,236,.08)}
+.rung.today .k::after{content:" · TODAY";color:var(--ink)}
+.rung.target{background:rgba(255,181,71,.12);outline:2px solid var(--amber);outline-offset:-2px}
+.rung.target .k{color:var(--amber)}
+.rung.target .k::after{content:" · TARGET"}
+.band{padding:12px 20px;font-size:17px;display:flex;gap:18px;align-items:center}
+.band .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;flex:none}
+.band.std{border:1.5px solid var(--line);color:var(--muted)}
+.band.std .k{color:var(--line)}
+.band.grd{border:1.5px solid var(--amber);color:var(--muted)}
+.band.grd .k{color:var(--amber)}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:26px;position:relative}
+.flow .node{background:var(--bp-2);border:1px solid rgba(127,178,236,.45);padding:14px 16px;position:relative}
+.flow .node:not(:last-child)::after{content:"";position:absolute;right:-24px;top:50%;width:22px;height:2px;background:var(--line)}
+.flow .node:not(:last-child)::before{content:"";position:absolute;right:-26px;top:calc(50% - 5px);border-left:9px solid var(--line);border-top:6px solid transparent;border-bottom:6px solid transparent;z-index:1}
+.flow .node .k{font-family:var(--f-mono);font-size:11px;letter-spacing:.14em;color:var(--amber)}
+.flow .node h3{font-size:23px;margin-top:3px}
+.flow .node p{font-size:16px;color:var(--muted);line-height:1.35;margin-top:3px}
+.flow .node.live{border-color:var(--amber)}
+
+/* S6 360 */
+.c360{display:grid;grid-template-columns:230px 60px 300px 60px 1fr;align-items:center}
+.srcs{display:flex;flex-direction:column;gap:8px}
+.srcs span{font-size:16px;color:var(--muted);border-left:2px solid var(--line);padding:6px 12px}
+.conn{height:2px;background:var(--line);position:relative}
+.conn::after{content:"";position:absolute;right:-2px;top:-5px;border-left:10px solid var(--line);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.core{border:2px solid var(--amber);border-radius:50%;width:300px;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;background:rgba(255,181,71,.06);position:relative}
+.core::before{content:"";position:absolute;inset:18px;border:1px dashed rgba(255,181,71,.5);border-radius:50%}
+.core h3{font-size:34px;color:var(--amber)}
+.core p{font-size:15px;color:var(--muted);max-width:200px;line-height:1.35}
+.uses{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.use{background:var(--bp-2);border:1px solid rgba(127,178,236,.35);padding:14px 16px}
+.use h3{font-size:21px}
+.use p{font-size:16px;color:var(--muted);line-height:1.35;margin-top:4px}
+.use .who{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--amber);text-transform:uppercase}
+
+
+/* pillar 3 split */
+.p3{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.half{border:1.5px solid rgba(127,178,236,.45);padding:22px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.half-h{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline}
+.half-h .k{font-family:var(--f-mono);font-size:15px;color:var(--amber);grid-row:span 2}
+.half-h h3{font-size:30px}
+.half-h .ref{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--muted);grid-column:2}
+.stage-pair{display:flex;flex-direction:column;gap:14px;flex:1}
+.sc{background:var(--bp-2);border:1px solid rgba(127,178,236,.35);padding:16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.sc .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.sc h4{margin:0;font-family:var(--f-display);font-size:24px;font-weight:700;font-stretch:105%}
+.sc p{font-size:17px;line-height:1.42;color:var(--muted)}
+.mini-flow{display:flex;gap:26px;margin-top:6px;flex-wrap:wrap}
+.mini-flow span{font-family:var(--f-mono);font-size:12.5px;border:1px solid rgba(127,178,236,.5);padding:5px 9px;color:var(--ink);position:relative}
+.mini-flow span:not(:last-child)::after{content:"→";position:absolute;right:-20px;top:50%;transform:translateY(-50%);color:var(--line)}
+.m360{border:2px solid var(--amber);background:rgba(255,181,71,.07);padding:14px 18px;display:flex;flex-direction:column;gap:4px}
+.m360 b{font-family:var(--f-display);font-size:24px;color:var(--amber);font-stretch:108%}
+.m360 span{font-size:17px;color:var(--muted);line-height:1.4}
+.p3 .uses{flex:1}
+.p3 .use h3{font-size:20px}
+.p3 .use p{font-size:16px}
+
+/* v3 additions */
+.vision{border-left:3px solid var(--amber);padding:4px 0 4px 18px;display:flex;flex-direction:column;gap:6px}
+.vision .k,.markers .k,.k-sm{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.vision p{font-size:25px;line-height:1.38;font-family:var(--f-display);font-weight:600;font-stretch:104%}
+.markers{display:flex;flex-direction:column;gap:10px}
+.markers ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.markers li{font-size:17px;line-height:1.35;color:var(--muted);border:1px solid rgba(127,178,236,.4);padding:10px 12px}
+.sp.purpose{background:transparent;border:1.5px solid var(--amber)}
+.sp.purpose .n{color:var(--amber);font-size:30px}
+.provides{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.provides .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.provides span:not(.k){font-family:var(--f-mono);font-size:12.5px;border:1px solid var(--amber);color:var(--ink);padding:5px 9px}
+.k-sm{color:var(--muted);margin-bottom:-6px}
+.orc{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:30px}
+.orc .item{padding:16px 0}
+.orc .item b{font-size:23px}
+.orc .item span{font-size:17.5px}
+.col.chal h3{color:var(--ink)}
+.prio{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.pc{background:var(--bp-2);border:1px solid rgba(127,178,236,.4);padding:26px 26px;display:flex;flex-direction:column;gap:12px}
+.pc .num{font-family:var(--f-display);font-weight:800;font-size:64px;line-height:1;color:var(--amber)}
+.pc h3{font-size:30px}
+.pc p{font-size:21px;line-height:1.45;color:var(--muted);flex:1}
+.pc .out{border-top:1px solid rgba(127,178,236,.4);padding-top:12px;font-size:21px;font-weight:600}
+.pc .out span{display:block;font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:500;margin-bottom:3px}
+.head4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.head4 > div{background:var(--bp-2);border:1px solid rgba(127,178,236,.4);padding:30px 22px;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}
+.head4 .dir{grid-row:span 2;font-family:var(--f-display);font-size:48px;font-weight:800;color:var(--amber);line-height:1}
+.head4 b{font-family:var(--f-display);font-size:26px;font-stretch:105%}
+.head4 span:not(.dir){font-size:17px;color:var(--muted)}
+.role-s{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.role-s > div{border:1.5px dashed var(--line);padding:20px 22px}
+.role-s .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.role-s p{font-size:20px;line-height:1.45;color:var(--ink);margin-top:5px}
+.work{display:grid;grid-template-columns:1.3fr 1fr;gap:36px}
+.work .col{border:1.5px solid rgba(127,178,236,.45);padding:24px 28px}
+.work .col.ask{border-color:var(--amber);background:rgba(255,181,71,.06)}
+.work h3{font-size:30px;margin-bottom:16px}
+.work .ask h3{color:var(--amber)}
+.work ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:24px}
+.work li{font-size:23px;line-height:1.4;color:var(--muted);padding-left:22px;position:relative}
+.work li::before{content:"";position:absolute;left:0;top:12px;width:8px;height:8px;border:2px solid var(--amber)}
+/* S7 foundation */
+.slab{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--amber);background:rgba(255,181,71,.05)}
+.slab > div{padding:22px 22px;border-right:1px solid rgba(255,181,71,.35);display:flex;flex-direction:column;gap:10px}
+.slab > div:last-child{border-right:0}
+.slab h3{font-size:28px}
+.slab ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.slab li{font-size:19px;line-height:1.4;color:var(--muted);padding-left:16px;position:relative}
+.slab li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:6px;border:1.5px solid var(--amber)}
+.regs{display:flex;gap:12px;flex-wrap:wrap}
+.reg{font-family:var(--f-mono);font-size:13px;letter-spacing:.06em;border:1px solid rgba(127,178,236,.5);padding:6px 12px;color:var(--muted)}
+
+/* S8 opp/risk */
+.or{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.col h3{font-size:22px;font-family:var(--f-mono);font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-stretch:100%;padding-bottom:10px;border-bottom:1.5px solid rgba(127,178,236,.4)}
+.col.opp h3{color:var(--line)}
+.col.risk h3{color:var(--amber)}
+.item{display:grid;grid-template-columns:1fr;gap:5px;padding:18px 0;border-bottom:1px solid rgba(127,178,236,.2)}
+.item b{font-family:var(--f-display);font-size:26px;font-stretch:106%}
+.item span{font-size:18.5px;color:var(--muted);line-height:1.4}
+.item span em{font-style:normal;color:var(--ink)}
+
+/* S9 roadmap grid */
+.road{display:grid;grid-template-columns:200px repeat(3,1fr);border-top:1.5px solid rgba(127,178,236,.45)}
+.road > div{padding:14px 14px;border-bottom:1px solid rgba(127,178,236,.22);font-size:17.5px;line-height:1.35;color:var(--muted);min-width:0}
+.road .hd{font-family:var(--f-mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);border-bottom:1.5px solid rgba(127,178,236,.45)}
+.road .hd small{display:block;color:var(--amber);letter-spacing:.1em;margin-top:2px}
+.road .rl{font-family:var(--f-display);font-weight:700;font-stretch:106%;font-size:21px;color:var(--ink)}
+.road .rl.f{color:var(--amber)}
+.road .c1{background:rgba(255,181,71,.06)}
+
+/* S10 measures */
+.mband{border:2px solid var(--amber);background:rgba(255,181,71,.08);display:grid;grid-template-columns:auto repeat(3,1fr);gap:26px;padding:18px 24px;align-items:center}
+.mband .k{font-family:var(--f-mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);line-height:1.4}
+.mband b{display:block;font-family:var(--f-display);font-size:26px;font-stretch:108%}
+.mband span{font-size:16px;color:var(--muted)}
+.mgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.mcol{border:1px solid rgba(127,178,236,.35);background:var(--bp-2);padding:16px 16px;min-width:0}
+.mcol h3{font-size:23px;margin-bottom:14px}
+.mcol ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px}
+.mcol li{font-size:18px;line-height:1.35;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.mcol li i{font-style:normal;font-family:var(--f-mono);color:var(--amber);flex:none}
+.mcol.f{border-color:var(--amber)}
+
+/* S11 */
+.s11{display:grid;grid-template-columns:1fr 820px;gap:40px;align-items:center;height:100%}
+.beh{display:flex;flex-direction:column;gap:12px}
+.beh div{border-left:2px solid var(--amber);padding-left:14px;font-size:18px;line-height:1.4;color:var(--muted)}
+.beh b{color:var(--ink);display:block;font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px}
+
+/* appendix architecture */
+.arch{display:grid;gap:10px;font-size:15.5px}
+.lane{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:stretch}
+.lane > .lk{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border-right:1.5px solid rgba(127,178,236,.45);padding:8px 10px 8px 0;display:flex;align-items:center}
+.boxes{display:grid;gap:10px}
+.bx{border:1px solid rgba(127,178,236,.5);background:var(--bp-2);padding:9px 12px;min-width:0;position:relative}
+.bx b{display:block;font-family:var(--f-display);font-stretch:104%;font-size:18px;color:var(--ink);margin-bottom:2px}
+.bx span{color:var(--muted);line-height:1.35;display:block}
+.bx em{display:block;font-style:normal;font-family:var(--f-mono);font-size:11px;color:var(--line);margin-top:4px;letter-spacing:.02em}
+.bx.am-b{border-color:var(--amber);background:rgba(255,181,71,.07)}
+.bx.am-b b{color:var(--amber)}
+.bx.dash{background:transparent;border-style:dashed}
+.chain .bx:not(:last-child)::after{content:"→";position:absolute;right:-11px;top:50%;transform:translate(50%,-50%);color:var(--line);font-family:var(--f-mono);font-size:14px;z-index:2}
+.human{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;color:var(--amber);display:block;margin-top:4px}
+.human::before{content:"◆ ";}
+
+/* mini-house nav */
+#nav{position:absolute;right:40px;top:34px;display:flex;gap:14px;align-items:center;z-index:5}
+#nav .sec{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;color:var(--muted);text-align:right;line-height:1.5}
+#nav .sec b{color:var(--ink);display:block;font-weight:600}
+#mini{width:92px;height:76px;cursor:pointer}
+#mini .p{fill:transparent;stroke:var(--line);stroke-width:1.6;transition:fill .35s,stroke .35s}
+#mini .p:hover{fill:rgba(127,178,236,.2)}
+#mini .p.on{fill:var(--amber);stroke:var(--amber)}
+#mini .p:focus-visible{outline:none;stroke:var(--ink);stroke-width:3}
+
+#notes{position:fixed;left:0;right:0;bottom:0;background:rgba(5,16,34,.96);border-top:1px solid var(--line);z-index:20;max-height:40vh;overflow:auto;
+  padding:16px max(24px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(24px,env(safe-area-inset-left,0px))}
+#notes .top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+#notes .top strong{color:var(--ink)}
+#notes ul{margin:10px 0 0;padding-left:20px;font-size:16px;line-height:1.55;max-width:1100px}
+#timer.over{color:var(--amber)}
+#hint{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));font-family:var(--f-mono);font-size:12px;color:var(--muted);opacity:.7;z-index:10}
+@media (prefers-reduced-motion:reduce){.slide.active [data-a],.slide.active .draw *,.slide.active .wipe{animation:none!important}}
+</style>
+
+<template id="house-tpl">
+  <div class="house">
+    <svg viewBox="0 0 820 600" class="draw" aria-hidden="true">
+      <polygon class="fillr" points="20,200 410,20 800,200" pathLength="1" style="--d:0"/>
+      <rect x="70" y="222" width="210" height="250" pathLength="1" style="--d:250"/>
+      <rect x="305" y="222" width="210" height="250" pathLength="1" style="--d:400"/>
+      <rect x="540" y="222" width="210" height="250" pathLength="1" style="--d:550"/>
+      <rect class="fillr" x="20" y="492" width="780" height="80" pathLength="1" style="--d:700"/>
+      <line x1="0" y1="582" x2="820" y2="582" pathLength="1" style="--d:850;stroke-dasharray:1"/>
+    </svg>
+    <div class="lbl roof" style="left:210px;top:78px;width:400px;height:115px"><span class="k">Roof · the vision</span><span class="t">Engineering Excellence</span><span class="s">Faster, safer, cheaper change for customers</span></div>
+    <div class="lbl" style="left:70px;top:222px;width:210px;height:250px"><span class="k">Pillar 1</span><span class="t">Simplify</span><span class="s">Standard, reusable engineering</span></div>
+    <div class="lbl" style="left:305px;top:222px;width:210px;height:250px"><span class="k">Pillar 2</span><span class="t">Culture &amp; People</span><span class="s">High performance, the UK's best talent</span></div>
+    <div class="lbl" style="left:540px;top:222px;width:210px;height:250px"><span class="k">Pillar 3</span><span class="t">AI &amp; Data</span><span class="s">AI in the SDLC and in products, built on a 360 view</span></div>
+    <div class="lbl found" style="left:20px;top:492px;width:780px;height:80px"><span class="t">Secure · Resilient · Governed</span></div>
+  </div>
+</template>
+
+<div id="stage" role="region" aria-roledescription="slide deck" aria-label="Golden standard for engineering">
+  <div id="nav">
+    <div class="sec"><b id="nav-sec">Overview</b><span id="nav-num">01 / 11</span></div>
+    <svg id="mini" viewBox="0 0 120 100" role="group" aria-label="Jump to section">
+      <polygon class="p" data-part="roof" tabindex="0" role="button" aria-label="Vision" points="8,36 60,6 112,36"/>
+      <rect class="p" data-part="p1" tabindex="0" role="button" aria-label="Simplify" x="16" y="42" width="24" height="36"/>
+      <rect class="p" data-part="p2" tabindex="0" role="button" aria-label="Culture and people" x="48" y="42" width="24" height="36"/>
+      <rect class="p" data-part="p3" tabindex="0" role="button" aria-label="AI and data" x="80" y="42" width="24" height="36"/>
+      <rect class="p" data-part="found" tabindex="0" role="button" aria-label="Foundation" x="8" y="84" width="104" height="12"/>
+    </svg>
+  </div>
+
+  <!-- 01 -->
+  <section class="slide" data-sec="Vision" data-part="roof p1 p2 p3 found" data-time="90" data-dwg="A-01">
+    <div class="s1">
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <div class="eyebrow" data-a style="--i:0">Vision for the role</div>
+        <h1 data-a style="--i:1;font-size:66px">Engineering Excellence in <span class="am">financial services.</span></h1>
+        <div class="vision" data-a style="--i:2"><span class="k">My vision</span><p>Every team ships secure, high-quality change on demand, on shared golden paths, using AI that is proven to help, for our customers and members.</p></div>
+        <div class="markers" data-a style="--i:3"><span class="k">In three years</span>
+          <ul><li>Most change released on demand, with automated controls</li><li>New engineers shipping in their first week</li><li>One view of delivery performance across the Society</li><li>AI benefits measured for every team that uses it</li></ul>
+        </div>
+      </div>
+      <div class="house-slot" data-a style="--i:1"></div>
+    </div>
+    <template class="notes">
+      <li>State the vision in one sentence, then what it looks like in three years.</li>
+      <li>The house is how I'd deliver it: engineering excellence supported by three pillars on a secure foundation.</li>
+      <li>Signpost: alignment, the pillars, opportunities, risks and challenges, priorities, measures, and how I'd work.</li>
+    </template>
+  </section>
+
+  <!-- 02 -->
+  <section class="slide" data-sec="Alignment" data-part="roof" data-time="75" data-dwg="A-02">
+    <div class="eyebrow" data-a style="--i:0">Alignment to the Society's strategy</div>
+    <h2 data-a style="--i:1">The platform has been modernised. <span class="am">Now standardise how we build on it.</span></h2>
+    <div class="map grow">
+      <div class="strat">
+        <div class="sp" data-a style="--i:2"><div class="n"><span data-count="15">15</span><small>m</small></div><div class="d"><b>Core &amp; cloud</b>Customers moved onto the Azure core</div></div>
+        <div class="sp" data-a style="--i:3"><div class="n"><span data-count="19">19</span><small> → 1</small></div><div class="d"><b>Unified data</b>Platforms consolidated on Azure &amp; Databricks</div></div>
+        <div class="sp" data-a style="--i:4"><div class="n">~<span data-count="2500" data-sep="1">2,500</span></div><div class="d"><b>AI &amp; automation</b>Engineers with GitHub Copilot</div></div>
+        <div class="sp purpose" data-a style="--i:5"><div class="n">Mutual</div><div class="d"><b>Purpose</b>Value returned to members; services they can trust</div></div>
+      </div>
+      <div class="arrows" data-a style="--i:6"><i></i><i></i><i></i><i></i></div>
+      <div class="into">
+        <div data-a style="--i:6"><b>Simplify</b>Standard environments, pipelines and components on the new cloud</div>
+        <div data-a style="--i:7"><b>AI &amp; Data</b>Engineering foundations for AI products on the unified data platform</div>
+        <div data-a style="--i:8"><b>AI &amp; Data · Culture &amp; People</b>From Copilot licences to measured AI value, with engineers who can use it well</div>
+        <div class="found-row" data-a style="--i:9"><b>Roof &amp; foundation</b>Cheaper change returns value to members; resilient services protect their trust</div>
+      </div>
+    </div>
+    <template class="notes">
+      <li>The Society has done the hard platform work: Azure core, unified data, Copilot rolled out.</li>
+      <li>The next step is the engineering system on top: how every team builds, tests and releases.</li>
+      <li>Link to purpose: lower cost of change returns value to members; resilience protects trust.</li>
+    </template>
+  </section>
+
+  <!-- 03 -->
+  <section class="slide" data-sec="Pillar 1 · Simplify" data-part="p1" data-time="90" data-dwg="P1-01">
+    <div class="eyebrow" data-a style="--i:0">Pillar 1 · Simplify</div>
+    <div class="pillar-head"><h2 data-a style="--i:1">Standard, reusable building blocks <span class="am">for every team.</span></h2></div>
+    <div class="layer-label" data-a style="--i:2">Standard capabilities · golden paths</div>
+    <div class="tiles grow" style="grid-template-columns:repeat(4,1fr);align-content:center">
+      <div class="tile" data-a style="--i:2"><span class="k">Cloud environments</span><h3>Landing zones as code</h3><p>Pre-approved, policy-compliant cloud set-up in minutes, not weeks.</p></div>
+      <div class="tile" data-a style="--i:3"><span class="k">Test environments</span><h3>Ephemeral, per change</h3><p>A production-like environment for every pull request, torn down after.</p></div>
+      <div class="tile" data-a style="--i:4"><span class="k">Route to live</span><h3>Risk-based release</h3><p>Low-risk changes flow automatically; higher-risk changes get the right scrutiny.</p></div>
+      <div class="tile" data-a style="--i:5"><span class="k">CI/CD &amp; automation</span><h3>Golden pipelines</h3><p>Shared templates with automated tests, security and control steps built in.</p></div>
+      <div class="tile" data-a style="--i:4"><span class="k">Reusable components</span><h3>Inner-source catalogue</h3><p>Design system, API and service templates, shared libraries.</p></div>
+      <div class="tile" data-a style="--i:5"><span class="k">Test data</span><h3>Synthetic on demand</h3><p>Realistic, privacy-safe data through self-service, no production copies.</p></div>
+      <div class="tile" data-a style="--i:6"><span class="k">Developer hub</span><h3>One front door</h3><p>Golden paths, templates, docs and team scorecards in one place.</p></div>
+      <div class="tile enabler" data-a style="--i:7"><span class="k">Tooling &amp; investment</span><h3>Fewer, better tools</h3><p>One tooling catalogue, supplier roadmap reviews and cost visible per team.</p></div>
+    </div>
+    <template class="notes">
+      <li>Simplify is standardisation plus reuse. Every team shouldn't rebuild environments, pipelines and test data.</li>
+      <li>Golden paths are the easiest way, not a mandate. Teams can step off, but rarely want to.</li>
+      <li>Synthetic test data takes out a major source of delay and privacy risk.</li>
+      <li>The developer hub is the front door. Simplifying the tooling catalogue and reviewing supplier roadmaps funds the change.</li>
+      <li>Appendix A1 has the reference architecture.</li>
+    </template>
+  </section>
+
+  <!-- 04 -->
+  <section class="slide" data-sec="Pillar 2 · Culture & People" data-part="p2" data-time="60" data-dwg="P2-01">
+    <div class="eyebrow" data-a style="--i:0">Pillar 2 · Culture &amp; People · with HR and engineering leaders</div>
+    <h2 data-a style="--i:1">A high-performing engineering culture that <span class="am">attracts the UK's best engineers.</span></h2>
+    <div class="tiles grow" style="grid-template-columns:repeat(4,1fr);align-content:center">
+      <div class="tile" data-a style="--i:2"><span class="k">Excellence</span><h3>A high-performance culture</h3><p>Clear engineering principles. Blameless learning from incidents. High standards held by engineers, for engineers. Time for craft and improvement.</p></div>
+      <div class="tile" data-a style="--i:3"><span class="k">Brand &amp; social</span><h3>Show our engineering</h3><p>Engineering blog and LinkedIn content written by our engineers. Conference talks, UK meetups and hackathons. Open-source contributions.</p></div>
+      <div class="tile" data-a style="--i:4"><span class="k">Early careers</span><h3>An engineering academy</h3><p>Apprentices, graduates and returners, with university partnerships.</p></div>
+      <div class="tile" data-a style="--i:5"><span class="k">Recognition</span><h3>Celebrate excellence</h3><p>Internal engineering awards and innovation days. Entering industry awards so the market sees the work.</p></div>
+    </div>
+    <template class="notes">
+      <li>Tooling alone won't get us there; culture and people are a pillar in their own right.</li>
+      <li>Engineering brand: let engineers tell the story. That's how you attract the best in a competitive UK market.</li>
+      <li>Early careers grows loyal, high-quality engineers and widens who gets into tech.</li>
+      <li>Recognition, internal and external, makes excellence visible.</li>
+      <li>I'd lead this in partnership with HR and engineering leaders, not alone.</li>
+    </template>
+  </section>
+
+  <!-- 05 -->
+  <section class="slide" data-sec="Pillar 3 · AI & Data" data-part="p3" data-time="120" data-dwg="P3-01">
+    <div class="eyebrow" data-a style="--i:0">Pillar 3 · AI &amp; Data</div>
+    <h2 data-a style="--i:1">AI in how we build software, <span class="am">and the foundations for AI products.</span></h2>
+    <div class="p3 grow">
+      <div class="half" data-a style="--i:2">
+        <div class="half-h"><span class="k">3a</span><h3>AI in the SDLC</h3><span class="ref">Flow and architecture: appendix A2</span></div>
+        <div class="stage-pair">
+          <div class="sc"><span class="k">Product engineering</span><h4>Idea to Jira ticket</h4><p>Ideas and meeting transcripts are checked against group standards, gaps are resolved with the team, and they become ready-to-build Jira tickets.</p><div class="mini-flow"><span>Ideas &amp; transcripts</span><span>Check against standards</span><span>Jira tickets</span></div></div>
+          <div class="sc"><span class="k">Software engineering</span><h4>Jira ticket to code</h4><p>Agents build each ticket test-first, the work is independently verified and reviewed, and it goes live through the standard route to live.</p><div class="mini-flow"><span>Jira ticket</span><span>Build &amp; verify</span><span>Route to live</span></div></div>
+        </div>
+      </div>
+      <div class="half" data-a style="--i:3;gap:12px">
+        <div class="half-h"><span class="k">3b</span><h3>Engineering for AI products</h3><span class="ref">With the data team · architecture: appendix A3</span></div>
+        <div class="m360"><b>Customer 360</b><span>Built with the Chief Data &amp; Analytics Officer's team on the unified data platform.</span></div>
+        <div class="provides"><span class="k">Engineering provides</span><span>AI gateway</span><span>Evaluation pipelines</span><span>AI/ML golden path</span><span>Reusable data products</span></div>
+        <span class="k-sm">Use cases this enables</span>
+        <div class="uses">
+          <div class="use"><h3>Personalised nudges</h3><p>Help at the right moment, such as a fixed rate ending.</p></div>
+          <div class="use"><h3>Vulnerability &amp; fraud signals</h3><p>Spotted early from calls and messages.</p></div>
+          <div class="use"><h3>Conversational AI</h3><p>Answers grounded in approved knowledge.</p></div>
+          <div class="use"><h3>Agentify the back office</h3><p>Agents for fact-find, fulfilment and resolution.</p></div>
+        </div>
+      </div>
+    </div>
+    <template class="notes">
+      <li>Pillar 3 has two parts: AI in how we build software, and AI in what we offer customers.</li>
+      <li>3a, product engineering: ideas and meeting transcripts are checked against group standards and turned into Jira tickets that are ready to build.</li>
+      <li>3a, software engineering: Jira tickets become tested, reviewed code that goes live through the same route as any other change. Detail in appendix A2.</li>
+      <li>3b: AI products belong to product and data teams. My role is the engineering underneath: AI gateway, evaluation pipelines, an AI/ML golden path, reusable data products. Detail in appendix A3.</li>
+      <li>Consumer Duty applies throughout: personalisation must lead to good outcomes for customers.</li>
+    </template>
+  </section>
+
+  <!-- 07 -->
+  <section class="slide" data-sec="Foundation" data-part="found" data-time="45" data-dwg="F-01">
+    <div class="eyebrow" data-a style="--i:0">The foundation</div>
+    <h2 data-a style="--i:1">Secure, resilient and <span class="am">governed.</span></h2>
+    <div class="slab" data-a style="--i:2">
+      <div><h3>Operational resilience</h3><ul><li>Services mapped to impact tolerances</li><li>SRE: SLOs, error budgets, observability</li><li>Regular failure and recovery testing</li></ul></div>
+      <div><h3>Security by design</h3><ul><li>Scanning on every change: code, dependencies, secrets</li><li>Software bill of materials (SBOM) and supply-chain integrity</li><li>Secure defaults in every template</li></ul></div>
+      <div><h3>Controls as code</h3><ul><li>Policy-as-code in golden pipelines</li><li>Segregation of duties automated</li><li>Audit evidence collected automatically</li></ul></div>
+      <div><h3>AI governance &amp; model risk</h3><ul><li>Model inventory and risk tiering</li><li>Evaluations before and after release</li><li>Human-in-the-loop for high-impact decisions</li><li>Fair-outcome monitoring</li></ul></div>
+    </div>
+    <div class="regs grow" data-a style="--i:3;align-content:flex-end"><span class="reg">PRA/FCA operational resilience</span><span class="reg">FCA Consumer Duty</span><span class="reg">PRA SS1/23 model risk</span><span class="reg">UK GDPR</span></div>
+    <template class="notes">
+      <li>The foundation supports every pillar and lets us scale speed and AI safely.</li>
+      <li>Controls live in the golden pipelines and record evidence automatically.</li>
+      <li>AI governance matters more as AI reaches customers. Personalisation has to be fair, explainable and consented.</li>
+      <li>Appendix A4 shows the control points.</li>
+    </template>
+  </section>
+
+  <!-- 08 -->
+  <section class="slide" data-sec="Opportunities, risks, challenges" data-part="roof p1 p2 p3 found" data-time="105" data-dwg="A-03">
+    <div class="eyebrow" data-a style="--i:0">Most significant opportunities, risks and challenges</div>
+    <h2 data-a style="--i:1">Where the value is, and what could get in the way.</h2>
+    <div class="orc grow">
+      <div class="col opp">
+        <h3 data-a style="--i:2">Opportunities</h3>
+        <div class="item" data-a style="--i:3"><b>Turn Copilot spend into proven value</b><span>2,500 licences are a platform for governed agentic delivery.</span></div>
+        <div class="item" data-a style="--i:4"><b>Reuse at scale after the Azure move</b><span>One golden path cuts cost, risk and onboarding time.</span></div>
+        <div class="item" data-a style="--i:5"><b>Customer 360 on unified data</b><span>Personal, timely help that fits a mutual's purpose.</span></div>
+        <div class="item" data-a style="--i:6"><b>An engineering brand</b><span>Compete for the best UK talent.</span></div>
+      </div>
+      <div class="col chal">
+        <h3 data-a style="--i:2">Challenges</h3>
+        <div class="item" data-a style="--i:3"><b>Integrating Virgin Money</b><span>Two estates, toolchains and cultures to bring onto one standard.</span></div>
+        <div class="item" data-a style="--i:4"><b>A mixed estate</b><span>Mainframe, vendor packages and cloud need different golden paths.</span></div>
+        <div class="item" data-a style="--i:5"><b>Leading by influence</b><span>Standards set across CIO areas without line authority.</span></div>
+        <div class="item" data-a style="--i:6"><b>Capacity</b><span>Teams busy with change portfolios after a major migration.</span></div>
+      </div>
+      <div class="col risk">
+        <h3 data-a style="--i:2">Risks &amp; how I'd manage them</h3>
+        <div class="item" data-a style="--i:3"><b>Resilience and regulation</b><span><em>Controls as code</em> in every pipeline.</span></div>
+        <div class="item" data-a style="--i:4"><b>AI harm: data, code, unfair nudges</b><span><em>Governance, evaluations and human oversight</em> before scale.</span></div>
+        <div class="item" data-a style="--i:5"><b>AI cost and supplier concentration</b><span><em>Cost per change tracked;</em> model choice by risk; exit options.</span></div>
+        <div class="item" data-a style="--i:6"><b>Engineering skills erode</b><span><em>Review, pairing and AI-literate standards</em> keep skills sharp.</span></div>
+        <div class="item" data-a style="--i:7"><b>Hype and lock-in</b><span><em>Proofs of concept with success criteria</em> before buying.</span></div>
+      </div>
+    </div>
+    <template class="notes">
+      <li>Opportunities: Copilot value, reuse after the Azure move, Customer 360, engineering brand.</li>
+      <li>Challenges: Virgin Money integration is the biggest, with two estates and cultures. Golden paths must also fit mainframe and vendor packages, not just cloud.</li>
+      <li>I'd lead by influence across CIO areas, so standards need to be co-designed and easy to adopt.</li>
+      <li>Risks include AI cost and engineers' skills fading through over-reliance on AI.</li>
+    </template>
+  </section>
+
+  <!-- 09 -->
+  <section class="slide" data-sec="First priorities" data-part="roof p1 p2 p3 found" data-time="75" data-dwg="A-04">
+    <div class="eyebrow" data-a style="--i:0">First priorities</div>
+    <h2 data-a style="--i:1">Three priorities for the first 90 days.</h2>
+    <div class="prio grow">
+      <div class="pc" data-a style="--i:2"><span class="num">1</span><h3>Listen and baseline</h3><p>Meet the CIOs, the Engineering Practice, testing leaders and engineers. Follow real changes from idea to production.</p><div class="out"><span>Output</span>One view of delivery performance by day 90</div></div>
+      <div class="pc" data-a style="--i:3"><span class="num">2</span><h3>Map tools and investment</h3><p>Catalogue tools, usage, cost, overlap and supplier roadmaps across the estate, including Virgin Money.</p><div class="out"><span>Output</span>A rationalisation plan and investment case</div></div>
+      <div class="pc" data-a style="--i:4"><span class="num">3</span><h3>Prove it in tools we own</h3><p>Two hands-on proofs of concept: a golden pipeline with ephemeral environments, and AI from Jira ticket to code.</p><div class="out"><span>Output</span>Evidence to decide what to scale by month six</div></div>
+    </div>
+    <div class="band grd" data-a style="--i:5"><span class="k">By month six</span>Engineering excellence strategy, roadmap and targets agreed with the CTO and CIOs</div>
+    <template class="notes">
+      <li>Priority 1: listen first and build the baseline. No targets before we know where we are.</li>
+      <li>Priority 2: map the tooling catalogue and spend, including what comes with Virgin Money.</li>
+      <li>Priority 3: hands-on proofs of concept in tools already in the estate, so they're cheap and quick to adopt.</li>
+      <li>All three feed a strategy and roadmap agreed by month six.</li>
+    </template>
+  </section>
+
+  <!-- 09b -->
+  <section class="slide" data-sec="Roadmap" data-part="roof p1 p2 p3 found" data-time="60" data-dwg="A-05">
+    <div class="eyebrow" data-a style="--i:0">Roadmap</div>
+    <h2 data-a style="--i:1">Then scale what the evidence supports.</h2>
+    <div class="road grow" data-a style="--i:2">
+      <div class="hd"></div><div class="hd c1">0–6 months<small>Foundations</small></div><div class="hd">6–18 months<small>Scale</small></div><div class="hd">18 months +<small>Optimise</small></div>
+      <div class="rl">Simplify</div><div class="c1">Baseline; tooling map; golden pipeline and ephemeral environment PoC</div><div>Developer hub live; golden paths for priority teams; synthetic test data</div><div>Most change on golden paths; tooling rationalised; savings reinvested</div>
+      <div class="rl">Culture &amp; People</div><div class="c1">Agree engineering principles; launch blog and meetups</div><div>Academy cohort one; recognition programme</div><div>A recognised UK engineering employer</div>
+      <div class="rl">AI in the SDLC</div><div class="c1">Measure Copilot value; Jira-to-code PoC in two teams</div><div>Idea-to-Jira and Jira-to-code offered through the developer hub</div><div>Agentic delivery the default for suitable work</div>
+      <div class="rl">AI products</div><div class="c1">AI gateway and evaluation pipeline agreed with the data team</div><div>AI/ML golden path; first Customer 360 journeys supported</div><div>AI products built on shared engineering foundations</div>
+      <div class="rl f">Foundation</div><div class="c1">Controls-as-code baseline; AI governance framework</div><div>Automated evidence in every golden pipeline</div><div>Continuous compliance</div>
+    </div>
+    <template class="notes">
+      <li>After the first six months: scale what the proofs of concept prove, and stop what they don't.</li>
+      <li>Virgin Money estates join the golden paths as integration plans allow.</li>
+    </template>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-sec="Measuring success" data-part="roof p1 p2 p3 found" data-time="75" data-dwg="A-06">
+    <div class="eyebrow" data-a style="--i:0">How success will be measured</div>
+    <h2 data-a style="--i:1">Four headline measures, linked to customer outcomes.</h2>
+    <div class="mband" data-a style="--i:2"><span class="k">Customer &amp;<br>member outcomes</span><div><b>Sooner</b><span>Faster time to market</span></div><div><b>Safer</b><span>Fewer customer-impacting incidents</span></div><div><b>More personal</b><span>Timely, helpful, fair interactions</span></div></div>
+    <div class="head4 grow" style="align-content:center">
+      <div data-a style="--i:3"><span class="dir">↓</span><b>Lead time for change</b><span>Idea to production, all teams</span></div>
+      <div data-a style="--i:4"><span class="dir">↓</span><b>Change failure rate</b><span>Releases causing incidents</span></div>
+      <div data-a style="--i:5"><span class="dir">↑</span><b>Teams on golden paths</b><span>Adoption of shared standards</span></div>
+      <div data-a style="--i:6"><span class="dir">↓</span><b>Cycle time with AI</b><span>Compared with work done without it</span></div>
+    </div>
+    <div class="role-s" data-a style="--i:7">
+      <div><span class="k">Success for the role · 6 months</span><p>Baseline published · strategy and roadmap agreed · two proofs of concept with evidence · tooling plan with savings identified</p></div>
+      <div><span class="k">12 months</span><p>Priority teams on golden paths · first tools retired and savings banked · AI delivery in more teams · lead time improving</p></div>
+    </div>
+    <p class="lede" data-a style="--i:8;font-size:17px">Ambition: move towards top-quartile DORA performance. Targets set from the baseline. Full measures by pillar: appendix A5.</p>
+    <template class="notes">
+      <li>Customers and members feel sooner, safer and more personal.</li>
+      <li>Four headline measures: lead time, change failure rate, golden-path adoption, and AI's effect on cycle time.</li>
+      <li>Success for the role itself at six and twelve months, so the panel can hold me to it.</li>
+      <li>Full measures by pillar are in appendix A5.</li>
+    </template>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" data-sec="How I'll work" data-part="roof p1 p2 p3 found" data-time="60" data-dwg="A-07">
+    <div class="eyebrow" data-a style="--i:0">How I'll work, and what I need</div>
+    <h2 data-a style="--i:1">Strategy grounded in hands-on engineering.</h2>
+    <div class="work grow">
+      <div class="col" data-a style="--i:2"><h3>How I'll work</h3><ul>
+        <li>Set strategy, roadmaps and tooling architecture with the Engineering Practice, CIOs and testing leaders</li>
+        <li>Run an open engineering standards forum: proposals reviewed in the open, decisions published</li>
+        <li>Stay hands-on with proofs of concept in tools already in the estate</li>
+        <li>Scan the market and supplier roadmaps, including emerging AI tools and programming languages</li>
+        <li>Grow communities of practice to spread what works</li></ul></div>
+      <div class="col ask" data-a style="--i:3"><h3>What I need</h3><ul>
+        <li>CTO sponsorship for one Society-wide engineering standard</li>
+        <li>A funding route for golden paths and tooling consolidation</li>
+        <li>Access to delivery and tool data to build the baseline</li>
+        <li>Time from two or three teams for proofs of concept</li></ul></div>
+    </div>
+    <template class="notes">
+      <li>The role is mostly influence, so how I work matters: open standards, co-design, hands-on proof.</li>
+      <li>Be explicit about the ask. Sponsorship and a funding route are what make standards stick.</li>
+    </template>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" data-sec="Close" data-part="roof p1 p2 p3 found" data-time="30" data-dwg="A-08">
+    <div class="s11">
+      <div style="display:flex;flex-direction:column;gap:26px">
+        <div class="eyebrow" data-a style="--i:0">In summary</div>
+        <h2 data-a style="--i:1;font-size:48px">Three pillars on a secure foundation, delivering <span class="am">better outcomes for customers and members.</span></h2>
+        <div class="beh">
+          <div data-a style="--i:2"><b>Feel what customers feel</b>Every pillar measured by customer outcomes</div>
+          <div data-a style="--i:3"><b>Say it straight</b>Evidence over hype, and early warnings</div>
+          <div data-a style="--i:4"><b>Push for better</b>Hands-on proofs of concept, continuous improvement</div>
+          <div data-a style="--i:5"><b>Get it done</b>Prioritise what matters most, and deliver it</div>
+        </div>
+        <p class="lede" data-a style="--i:6;font-size:20px">Thank you. I'd welcome your questions.</p>
+      </div>
+      <div class="house-slot" data-a style="--i:1"></div>
+    </div>
+    <template class="notes"><li>Recap the vision sentence, then invite questions.</li></template>
+  </section>
+
+  <!-- A1 -->
+  <section class="slide appx" data-sec="Appendix A1 · Simplify" data-part="p1" data-dwg="A1">
+    <div class="eyebrow">Appendix A1 · Reference architecture · Simplify</div>
+    <h2 style="font-size:40px">Golden paths: from developer hub to production</h2>
+    <div class="arch grow">
+      <div class="lane"><div class="lk">Front door</div><div class="boxes" style="grid-template-columns:1fr"><div class="bx am-b"><b>Developer hub</b><span>Service catalogue · golden-path templates · docs · team scorecards (DORA, cost, security) · self-service requests</span><em>e.g. Backstage or GitHub-based portal</em></div></div></div>
+      <div class="lane"><div class="lk">Golden pipeline</div><div class="boxes chain" style="grid-template-columns:repeat(6,1fr)">
+        <div class="bx"><b>Commit</b><span>Secrets scan, linting, signed commits</span></div>
+        <div class="bx"><b>Build</b><span>Unit tests, code analysis, dependency scan, SBOM</span></div>
+        <div class="bx"><b>Ephemeral env</b><span>Spun up per pull request from code</span></div>
+        <div class="bx"><b>Test</b><span>API, UI, performance, accessibility, security</span></div>
+        <div class="bx"><b>Policy gate</b><span>Change risk scored; approvals automated by risk</span></div>
+        <div class="bx am-b"><b>Release</b><span>Progressive: canary, feature flags, auto-rollback</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Shared services</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bx"><b>Test data service</b><span>Synthetic generation and masked subsets via API; no production copies</span></div>
+        <div class="bx"><b>Reusable components</b><span>Design system, API and service templates, inner-source libraries</span></div>
+        <div class="bx"><b>Artefact &amp; template registry</b><span>Versioned, scanned, approved building blocks</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Environments</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bx"><b>Landing zones as code</b><span>Policy-compliant subscriptions and networking on request</span><em>e.g. Terraform / Bicep, Azure landing zones</em></div>
+        <div class="bx"><b>Production-like integration</b><span>Shared, stable, refreshed automatically</span></div>
+        <div class="bx"><b>Production</b><span>Containers and managed platforms</span><em>e.g. AKS, App Service</em></div>
+      </div></div>
+      <div class="lane"><div class="lk">Insight</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bx dash"><b>Observability</b><span>Traces, logs and SLOs per service</span></div>
+        <div class="bx dash"><b>Delivery metrics</b><span>DORA captured from pipeline events</span></div>
+        <div class="bx dash"><b>FinOps</b><span>Cost tags per team; tool usage and licence data</span></div>
+      </div></div>
+    </div>
+    <template class="notes"><li>Q&amp;A backup. Walk top to bottom: front door, pipeline, shared services, environments, insight.</li><li>Product names are examples only. The patterns are tool-agnostic.</li></template>
+  </section>
+
+  <!-- A2 -->
+  <section class="slide appx" data-sec="Appendix A2 · AI in the SDLC" data-part="p3" data-dwg="A2">
+    <div class="eyebrow">Appendix A2 · Target-state architecture · AI in the SDLC</div>
+    <h2 style="font-size:40px">From idea to Jira ticket to production code</h2>
+    <div class="arch grow">
+      <div class="lane"><div class="lk">Group standards</div><div class="boxes" style="grid-template-columns:repeat(2,1fr)">
+        <div class="bx am-b"><b>Engineering &amp; product standards</b><span>Definition of ready, coding standards, reference patterns, security rules and exemplar code, injected into every agent run</span></div>
+        <div class="bx"><b>Developer hub</b><span>Both workflows offered as golden paths; templates, repository context and scorecards</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Product engineering</div><div class="boxes chain" style="grid-template-columns:repeat(4,1fr)">
+        <div class="bx"><b>Capture</b><span>Ideas, meeting transcripts and existing requests</span></div>
+        <div class="bx"><b>Roast against standards</b><span>Find gaps, conflicts and missing acceptance criteria</span><span class="human">Team answers open questions</span></div>
+        <div class="bx"><b>Shape</b><span>Epics and stories, with acceptance criteria and edge cases</span><span class="human">Product owner agrees</span></div>
+        <div class="bx am-b"><b>Jira tickets</b><span>Created and linked automatically, ready to build</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Software engineering</div><div class="boxes chain" style="grid-template-columns:repeat(5,1fr)">
+        <div class="bx"><b>Jira ticket</b><span>Picked up with its acceptance criteria</span></div>
+        <div class="bx"><b>Design &amp; plan</b><span>Architecture check; thin end-to-end milestones</span><span class="human">Engineer agrees</span></div>
+        <div class="bx"><b>Orchestrate</b><span>Split into tasks; each routed by risk to a model tier</span></div>
+        <div class="bx"><b>Build</b><span>Worker agents: Red → Green → Refactor</span></div>
+        <div class="bx am-b"><b>Prove</b><span>Tests re-run independently; fresh-context review; evidence gate</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Route to live</div><div class="boxes chain" style="grid-template-columns:repeat(4,1fr)">
+        <div class="bx"><b>Pull request</b><span>Evidence, as-built diagram and review attached</span><span class="human">Human approves</span></div>
+        <div class="bx"><b>Golden pipeline</b><span>Same scans, tests and policy gates as human-written code</span></div>
+        <div class="bx"><b>Release</b><span>Progressive rollout, automatic rollback</span></div>
+        <div class="bx"><b>Jira updated</b><span>Status and evidence written back; ticket closed</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Guardrails</div><div class="boxes" style="grid-template-columns:repeat(4,1fr)">
+        <div class="bx dash"><b>AI gateway</b><span>Approved models only; logging; no secrets or customer data in prompts</span></div>
+        <div class="bx dash"><b>Runtime hooks</b><span>Block unsafe commands; scope-creep guard</span></div>
+        <div class="bx dash"><b>Stop conditions</b><span>Capped review loop; escalates to a human, never loops forever</span></div>
+        <div class="bx dash"><b>Quality evaluation</b><span>LLM-as-a-judge against exemplars to detect drift</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Telemetry</div><div class="boxes" style="grid-template-columns:1fr"><div class="bx dash"><b>Engineering metrics</b><span>Cost and tokens per task, cycle time, rework rate and escalations, feeding the same dashboards as DORA</span></div></div></div>
+    </div>
+    <template class="notes"><li>Q&amp;A backup. Target state, in two halves: product engineering (idea to Jira ticket) and software engineering (Jira ticket to code).</li><li>Humans agree the requirements, the design and the pull request. The pipeline treats AI code like any other code.</li><li>Cheap models by default; escalate to stronger models by risk, which keeps cost in check.</li></template>
+  </section>
+
+  <!-- A3 -->
+  <section class="slide appx" data-sec="Appendix A3 · Customer 360" data-part="p3" data-dwg="A3">
+    <div class="eyebrow">Appendix A3 · Reference architecture · Customer 360 and AI in products</div>
+    <h2 style="font-size:40px">From data to decision to channel, with a feedback loop</h2>
+    <div class="arch grow">
+      <div class="lane"><div class="lk">Sources</div><div class="boxes" style="grid-template-columns:repeat(6,1fr)">
+        <div class="bx"><b>Core banking</b><span>Accounts, transactions</span></div><div class="bx"><b>Products</b><span>Mortgages, savings, cards</span></div><div class="bx"><b>Digital</b><span>App and web events</span></div><div class="bx"><b>Conversations</b><span>Calls, chat, messages</span></div><div class="bx"><b>Branch</b><span>Needs captured</span></div><div class="bx"><b>Consent</b><span>Preferences, permissions</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Platform</div><div class="boxes" style="grid-template-columns:1fr 1fr 1.2fr">
+        <div class="bx"><b>Ingestion</b><span>Event streaming for real time, batch for history</span><em>e.g. Event Hubs</em></div>
+        <div class="bx"><b>Lakehouse</b><span>Raw → cleansed → curated, with a governed catalogue and lineage</span><em>e.g. Databricks, Unity Catalog</em></div>
+        <div class="bx am-b"><b>Customer 360</b><span>Identity resolution · unified profile · feature store · real-time event state</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Intelligence</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bx"><b>Predictive models</b><span>Propensity, vulnerability, fraud, churn</span></div>
+        <div class="bx"><b>Conversation insight</b><span>Transcription, themes, vulnerability cues</span></div>
+        <div class="bx"><b>GenAI services</b><span>Via AI gateway; grounded on approved knowledge (RAG)</span><em>e.g. Azure OpenAI</em></div>
+      </div></div>
+      <div class="lane"><div class="lk">Decisioning</div><div class="boxes" style="grid-template-columns:1fr"><div class="bx am-b"><b>Next-best-action engine</b><span>Eligibility · consent and contact policy · fairness and Consumer Duty rules · explainable reason codes · human review for high-impact decisions</span></div></div></div>
+      <div class="lane"><div class="lk">Channels</div><div class="boxes" style="grid-template-columns:repeat(4,1fr)">
+        <div class="bx"><b>App &amp; web</b><span>Nudges, conversational AI</span></div><div class="bx"><b>Contact centre</b><span>Agent assist, vulnerability flags</span></div><div class="bx"><b>Branch</b><span>Conversational AI for colleagues</span></div><div class="bx"><b>Back office</b><span>Agentic fulfilment, resolution</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Feedback</div><div class="boxes" style="grid-template-columns:1fr"><div class="bx dash"><b>Outcome loop</b><span>Responses and outcomes flow back to models; fairness and outcome monitoring reported for Consumer Duty</span></div></div></div>
+    </div>
+    <template class="notes"><li>Q&amp;A backup. Customer 360 is the reusable asset; each use case is a thin layer on top.</li><li>The decisioning layer is where fairness, consent and explainability are enforced.</li></template>
+  </section>
+
+  <!-- A4 -->
+  <section class="slide appx" data-sec="Appendix A4 · Foundation" data-part="found" data-dwg="A4">
+    <div class="eyebrow">Appendix A4 · Reference architecture · Controls as code and AI governance</div>
+    <h2 style="font-size:40px">Control points and automatic audit evidence</h2>
+    <div class="arch grow">
+      <div class="lane"><div class="lk">Change controls</div><div class="boxes chain" style="grid-template-columns:repeat(5,1fr)">
+        <div class="bx"><b>Commit</b><span>Secrets scan, signed commits, branch protection</span></div>
+        <div class="bx"><b>Build</b><span>Code analysis, dependency scan, SBOM, licence checks</span></div>
+        <div class="bx"><b>Test</b><span>Functional, performance, security, accessibility</span></div>
+        <div class="bx"><b>Deploy</b><span>Policy-as-code; risk-scored change; segregation of duties enforced</span></div>
+        <div class="bx"><b>Run</b><span>SLOs, impact tolerances, failure and recovery testing</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Evidence</div><div class="boxes" style="grid-template-columns:1fr"><div class="bx am-b"><b>Immutable evidence store</b><span>Every control result recorded automatically against the change: ready for internal audit and regulators without manual collection</span></div></div></div>
+      <div class="lane"><div class="lk">AI governance</div><div class="boxes chain" style="grid-template-columns:repeat(5,1fr)">
+        <div class="bx"><b>Inventory</b><span>Every model and AI use case registered with an owner</span></div>
+        <div class="bx"><b>Risk tiering</b><span>Impact on customers sets the depth of control</span></div>
+        <div class="bx"><b>Pre-release evals</b><span>Accuracy, bias, safety, robustness</span></div>
+        <div class="bx"><b>Human oversight</b><span>Required for high-impact decisions</span></div>
+        <div class="bx"><b>Runtime monitoring</b><span>Drift, hallucination, fairness, outcomes</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Resilience</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bx dash"><b>Service mapping</b><span>Important business services mapped to their systems</span></div>
+        <div class="bx dash"><b>Scenario testing</b><span>Severe-but-plausible failures tested regularly</span></div>
+        <div class="bx dash"><b>Third-party risk</b><span>Cloud and AI supplier dependencies, exit plans</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Obligations</div><div class="boxes" style="grid-template-columns:repeat(4,1fr)">
+        <div class="bx dash"><b>Operational resilience</b><span>PRA / FCA</span></div><div class="bx dash"><b>Consumer Duty</b><span>FCA</span></div><div class="bx dash"><b>Model risk</b><span>PRA SS1/23</span></div><div class="bx dash"><b>Data protection</b><span>UK GDPR</span></div>
+      </div></div>
+    </div>
+    <template class="notes"><li>Q&amp;A backup. The message: controls are part of the golden path, so being compliant is the default.</li></template>
+  </section>
+
+  <!-- A5 -->
+  <section class="slide appx" data-sec="Appendix A5 · Full measures" data-part="roof p1 p2 p3 found" data-dwg="A5">
+    <div class="eyebrow">Appendix A5 · Full measures by pillar</div>
+    <h2 style="font-size:40px">Supporting measures behind the four headlines</h2>
+    <div class="mgrid grow">
+      <div class="mcol" data-a style="--i:3"><h3>Simplify</h3><ul><li>Lead time for change<i>↓</i></li><li>Change failure rate<i>↓</i></li><li>Environment wait time<i>↓</i></li><li>Reuse of components<i>↑</i></li><li>Tools retired, £ saved<i>↑</i></li></ul></div>
+      <div class="mcol" data-a style="--i:4"><h3>Culture &amp; People</h3><ul><li>Developer experience score<i>↑</i></li><li>Quality applicants per role<i>↑</i></li><li>Early-careers intake<i>↑</i></li><li>Engineer retention<i>↑</i></li></ul></div>
+      <div class="mcol" data-a style="--i:5"><h3>AI in the SDLC</h3><ul><li>Active use vs. licences<i>↑</i></li><li>Cycle time per story<i>↓</i></li><li>Quality drift (evals)<i>=</i></li><li>Cost per change<i>↓</i></li></ul></div>
+      <div class="mcol" data-a style="--i:6"><h3>AI in products</h3><ul><li>Nudge take-up, good outcome<i>↑</i></li><li>Vulnerability spotted early<i>↑</i></li><li>Resolved first time<i>↑</i></li><li>Complaints<i>↓</i></li></ul></div>
+      <div class="mcol f" data-a style="--i:7"><h3>Foundation</h3><ul><li>Within impact tolerance<i>✓</i></li><li>Time to fix vulnerabilities<i>↓</i></li><li>Audit findings<i>↓</i></li><li>Models monitored<i>100%</i></li></ul></div>
+    </div>
+    <p class="lede" style="font-size:18px">Targets set from the six-month baseline and agreed with teams.</p>
+    <template class="notes"><li>Q&amp;A backup. Leading measures per pillar; the four headlines on the measures slide come from these.</li></template>
+  </section>
+
+  <div class="tb"><div>DWG <b id="tb-dwg">A-01</b></div><div id="tb-sec">OVERVIEW</div><div>SHEET <b id="tb-sheet">01 / 11</b></div></div>
+</div>
+
+<div id="notes" hidden>
+  <div class="top"><strong id="n-title"></strong><span>Target <span id="n-target"></span> · Elapsed <span id="timer">0:00</span> · R resets · A appendix</span></div>
+  <ul id="n-list"></ul>
+</div>
+<div id="hint">← → navigate · N notes · A appendix · F fullscreen · click the house to jump</div>
+
+<script>
+(function(){
+  const stage=document.getElementById('stage'), notes=document.getElementById('notes');
+  const tpl=document.getElementById('house-tpl');
+  document.querySelectorAll('.house-slot').forEach(s=>s.appendChild(tpl.content.cloneNode(true)));
+  const slides=[...document.querySelectorAll('.slide')];
+  const main=slides.filter(s=>!s.classList.contains('appx'));
+  const firstAppx=slides.findIndex(s=>s.classList.contains('appx'));
+  const parts=[...document.querySelectorAll('#mini .p')];
+  let cur=0,t0=null,tick=null;
+  const cum=[];main.reduce((a,s,i)=>(cum[i]=a+(+s.dataset.time),cum[i]),0);
+  const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  const pad=n=>String(n).padStart(2,'0');
+
+  function fit(){
+    const vw=innerWidth-32, vh=innerHeight-(notes.hidden?24:notes.offsetHeight+16);
+    const s=Math.min(vw/1600,vh/900);
+    stage.style.top=notes.hidden?'50%':((vh+8)/2)+'px';
+    stage.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  function countUp(sl){
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    sl.querySelectorAll('[data-count]').forEach(el=>{
+      const end=+el.dataset.count,sep=el.dataset.sep,fin=el.textContent,st=performance.now()+250;
+      (function step(now){const p=Math.min(1,Math.max(0,(now-st)/1100)),v=Math.round(end*(1-Math.pow(1-p,3)));
+        el.textContent=sep?v.toLocaleString('en-GB'):v; if(p<1) requestAnimationFrame(step); else el.textContent=fin;})(performance.now());
+    });
+  }
+  function startTimer(){t0=Date.now();clearInterval(tick);tick=setInterval(()=>{const el=document.getElementById('timer'),s=(Date.now()-t0)/1000;el.textContent=fmt(s);const mi=Math.min(cur,main.length-1);el.classList.toggle('over',s>cum[mi])},500)}
+  function go(i){
+    i=Math.max(0,Math.min(slides.length-1,i));
+    if(i!==cur&&t0===null) startTimer();
+    slides[cur].classList.remove('active'); cur=i;
+    const sl=slides[cur]; void sl.offsetWidth; sl.classList.add('active');
+    const on=(sl.dataset.part||'').split(' ');
+    parts.forEach(p=>p.classList.toggle('on',on.includes(p.dataset.part)));
+    const appx=sl.classList.contains('appx');
+    document.getElementById('nav-sec').textContent=sl.dataset.sec;
+    document.getElementById('nav-num').textContent=appx?'APPENDIX':pad(cur+1)+' / '+pad(main.length);
+    document.getElementById('tb-dwg').textContent=sl.dataset.dwg;
+    document.getElementById('tb-sec').textContent=sl.dataset.sec.toUpperCase();
+    document.getElementById('tb-sheet').textContent=appx?sl.dataset.dwg:pad(cur+1)+' / '+pad(main.length);
+    document.getElementById('n-title').textContent=(appx?sl.dataset.dwg:(cur+1)+' / '+main.length)+' · '+sl.dataset.sec;
+    document.getElementById('n-target').textContent=appx?'Q&A backup':fmt(sl.dataset.time)+' (cumulative '+fmt(cum[cur])+')';
+    const nt=sl.querySelector('template.notes'); document.getElementById('n-list').innerHTML=nt?nt.innerHTML:'';
+    countUp(sl);
+    try{history.replaceState(null,'','#sheet-'+(cur+1))}catch(e){}
+  }
+  const jump={roof:0,p1:2,p2:3,p3:4,found:5};
+  parts.forEach(p=>{
+    const f=e=>{e.stopPropagation();const sl=slides[cur];go(sl.classList.contains('appx')&&sl.dataset.part===p.dataset.part?cur:jump[p.dataset.part])};
+    p.addEventListener('click',f); p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f(e)}});
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||e.target.closest&&e.target.closest('#mini')) return;
+    const k=e.key;
+    if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();go(cur+1)}
+    else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();go(cur-1)}
+    else if(k==='Home') go(0); else if(k==='End') go(main.length-1);
+    else if(k==='a'||k==='A') go(firstAppx);
+    else if(k==='n'||k==='N'){notes.hidden=!notes.hidden;fit()}
+    else if(k==='r'||k==='R') startTimer();
+    else if(k==='f'||k==='F'){try{document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen().catch(()=>{})}catch(_){}}
+  });
+  stage.addEventListener('click',e=>{if(e.target.closest('#mini')) return;const r=stage.getBoundingClientRect();go(e.clientX<r.left+r.width*.3?cur-1:cur+1)});
+  let tx=null;
+  document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>50)go(cur+(dx<0?1:-1));tx=null});
+  addEventListener('resize',fit);
+  addEventListener('hashchange',()=>{const m=location.hash.match(/^#sheet-(\d+)$/);if(m)go(+m[1]-1)});
+  const m=location.hash.match(/^#sheet-(\d+)$/);
+  slides[0].classList.add('active'); fit(); go(m?+m[1]-1:0);
+})();
+</script>

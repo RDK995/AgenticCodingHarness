@@ -154,6 +154,28 @@ p{margin:0}
 .use p{font-size:16px;color:var(--muted);line-height:1.35;margin-top:4px}
 .use .who{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;color:var(--amber);text-transform:uppercase}
 
+
+/* pillar 3 split */
+.p3{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.half{border:1.5px solid rgba(127,178,236,.45);padding:22px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.half-h{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline}
+.half-h .k{font-family:var(--f-mono);font-size:15px;color:var(--amber);grid-row:span 2}
+.half-h h3{font-size:30px}
+.half-h .ref{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;color:var(--muted);grid-column:2}
+.stage-pair{display:flex;flex-direction:column;gap:14px;flex:1}
+.sc{background:var(--bp-2);border:1px solid rgba(127,178,236,.35);padding:16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.sc .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.sc h4{margin:0;font-family:var(--f-display);font-size:24px;font-weight:700;font-stretch:105%}
+.sc p{font-size:17px;line-height:1.42;color:var(--muted)}
+.mini-flow{display:flex;gap:26px;margin-top:6px;flex-wrap:wrap}
+.mini-flow span{font-family:var(--f-mono);font-size:12.5px;border:1px solid rgba(127,178,236,.5);padding:5px 9px;color:var(--ink);position:relative}
+.mini-flow span:not(:last-child)::after{content:"→";position:absolute;right:-20px;top:50%;transform:translateY(-50%);color:var(--line)}
+.m360{border:2px solid var(--amber);background:rgba(255,181,71,.07);padding:14px 18px;display:flex;flex-direction:column;gap:4px}
+.m360 b{font-family:var(--f-display);font-size:24px;color:var(--amber);font-stretch:108%}
+.m360 span{font-size:17px;color:var(--muted);line-height:1.4}
+.p3 .uses{flex:1}
+.p3 .use h3{font-size:20px}
+.p3 .use p{font-size:16px}
 /* S7 foundation */
 .slab{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--amber);background:rgba(255,181,71,.05)}
 .slab > div{padding:22px 22px;border-right:1px solid rgba(255,181,71,.35);display:flex;flex-direction:column;gap:10px}
@@ -356,53 +378,34 @@ p{margin:0}
   </section>
 
   <!-- 05 -->
-  <section class="slide" data-sec="Pillar 3 · AI in the SDLC" data-part="p3" data-time="90" data-dwg="P3-01" style="gap:34px">
-    <div class="eyebrow" data-a style="--i:0">Pillar 3 · AI &amp; Data · AI in the SDLC</div>
-    <h2 data-a style="--i:1">AI across the whole delivery lifecycle, <span class="am">with clear controls.</span></h2>
-    <div class="ladder" data-a style="--i:2">
-      <div class="rung today"><span class="k">ASSIST</span><h3>Autocomplete</h3><p>Copilot suggestions in the IDE</p></div>
-      <div class="rung"><span class="k">PAIR</span><h3>Chat &amp; agent mode</h3><p>Developer-driven, task by task</p></div>
-      <div class="rung target"><span class="k">DELEGATE</span><h3>Governed agentic delivery</h3><p>Requirement to reviewed, tested change</p></div>
-      <div class="rung"><span class="k">ORCHESTRATE</span><h3>Multi-agent at scale</h3><p>Suitable work, under human oversight</p></div>
-    </div>
-    <div class="band std" data-a style="--i:3"><span class="k">Enterprise standards</span>Nationwide coding standards, patterns and security rules injected from the developer hub</div>
-    <div class="flow">
-      <div class="node" data-a style="--i:4"><span class="k">CAPTURE</span><h3>Jira story</h3><p>From ideas and meeting transcripts</p></div>
-      <div class="node" data-a style="--i:5"><span class="k">CLARIFY</span><h3>Requirements roasted</h3><p>Gaps and acceptance criteria agreed by a human</p></div>
-      <div class="node" data-a style="--i:6"><span class="k">BUILD</span><h3>Agents, by risk</h3><p>Red → Green → Refactor; model tier matched to risk</p></div>
-      <div class="node" data-a style="--i:7"><span class="k">PROVE</span><h3>Verify &amp; review</h3><p>Tests re-run; fresh-context review; evidence gate</p></div>
-      <div class="node live" data-a style="--i:8"><span class="k">SHIP</span><h3>Route to live</h3><p>Golden pipeline, same controls as human code</p></div>
-    </div>
-    <div class="band grd" data-a style="--i:9"><span class="k">Guardrails</span>AI gateway · approved models · scope guard · capped review loop with human escalation · quality-drift evaluations</div>
-    <template class="notes">
-      <li>Copilot today is mostly autocomplete and chat. The next step is delegating whole tasks to agents, with controls.</li>
-      <li>Target state: Jira story in, requirements clarified with a human, agents build test-first, independent verification, then the same route to live as any change.</li>
-      <li>Two non-negotiables: enterprise standards injected, and guardrails with human escalation.</li>
-      <li>Measure it with evaluations against our own code standards, so we spot quality drift early. Appendix A2.</li>
-    </template>
-  </section>
-
-  <!-- 06 -->
-  <section class="slide" data-sec="Pillar 3 · AI in products" data-part="p3" data-time="90" data-dwg="P3-02">
-    <div class="eyebrow" data-a style="--i:0">Pillar 3 · AI &amp; Data · AI in products, built on data</div>
-    <h2 data-a style="--i:1">Member data and AI to <span class="am">personalise service.</span></h2>
-    <div class="c360 grow">
-      <div class="srcs" data-a style="--i:2"><span>Accounts &amp; transactions</span><span>Products &amp; life events</span><span>App &amp; web behaviour</span><span>Calls &amp; messages</span><span>Branch interactions</span><span>Consent &amp; preferences</span></div>
-      <div class="conn wipe" style="--i:3"></div>
-      <div class="core" data-a style="--i:3"><span class="mono" style="font-size:12px;letter-spacing:.14em;color:var(--muted)">UNIFIED DATA PLATFORM</span><h3>Member 360</h3><p>One profile, real-time events, governed features</p></div>
-      <div class="conn wipe" style="--i:4"></div>
-      <div class="uses">
-        <div class="use" data-a style="--i:4"><span class="who">Members · app &amp; web</span><h3>Personalised nudges</h3><p>Next-best action: a fixed rate ending, a savings rate maturing, early signs of difficulty.</p></div>
-        <div class="use" data-a style="--i:5"><span class="who">Members · protection</span><h3>Vulnerability &amp; fraud signals</h3><p>Spotted from conversations and messages, so the right support arrives sooner.</p></div>
-        <div class="use" data-a style="--i:6"><span class="who">Members &amp; colleagues</span><h3>Conversational assistant</h3><p>GenAI grounded in the 360 view and approved knowledge, with guardrails.</p></div>
-        <div class="use" data-a style="--i:7"><span class="who">Colleagues · back office</span><h3>Colleague co-pilots</h3><p>Agents for fact-find, fulfilment and resolution, so members wait less.</p></div>
+  <section class="slide" data-sec="Pillar 3 · AI & Data" data-part="p3" data-time="150" data-dwg="P3-01">
+    <div class="eyebrow" data-a style="--i:0">Pillar 3 · AI &amp; Data</div>
+    <h2 data-a style="--i:1">AI in how we build software, <span class="am">and in what we offer members.</span></h2>
+    <div class="p3 grow">
+      <div class="half" data-a style="--i:2">
+        <div class="half-h"><span class="k">3a</span><h3>AI in the SDLC</h3><span class="ref">Flow and architecture: appendix A2</span></div>
+        <div class="stage-pair">
+          <div class="sc"><span class="k">Product engineering</span><h4>Idea to Jira ticket</h4><p>Ideas and meeting transcripts are checked against group standards, gaps are resolved with the team, and they become ready-to-build Jira tickets.</p><div class="mini-flow"><span>Ideas &amp; transcripts</span><span>Check against standards</span><span>Jira tickets</span></div></div>
+          <div class="sc"><span class="k">Software engineering</span><h4>Jira ticket to code</h4><p>Agents build each ticket test-first, the work is independently verified and reviewed, and it goes live through the standard route to live.</p><div class="mini-flow"><span>Jira ticket</span><span>Build &amp; verify</span><span>Route to live</span></div></div>
+        </div>
+      </div>
+      <div class="half" data-a style="--i:3">
+        <div class="half-h"><span class="k">3b</span><h3>AI in products, built on data</h3><span class="ref">Architecture: appendix A3</span></div>
+        <div class="m360"><b>Member 360</b><span>One view of each member on the unified data platform: profile, real-time events and consent.</span></div>
+        <div class="uses">
+          <div class="use"><h3>Personalised nudges</h3><p>Help at the right moment, such as a fixed rate ending.</p></div>
+          <div class="use"><h3>Vulnerability &amp; fraud signals</h3><p>Spotted early from calls and messages.</p></div>
+          <div class="use"><h3>Conversational assistant</h3><p>Answers grounded in approved knowledge.</p></div>
+          <div class="use"><h3>Colleague co-pilots</h3><p>Faster fact-find, fulfilment and resolution.</p></div>
+        </div>
       </div>
     </div>
     <template class="notes">
-      <li>Second half of the pillar: AI that improves services for members, built on the Society's unified data.</li>
-      <li>Member 360 is the asset: one profile, real-time events and governed features that every use case reuses.</li>
-      <li>Four use cases, two for members and two that help colleagues serve members.</li>
-      <li>Consumer Duty is the lens: nudges must lead to good outcomes, never pressure. Appendix A3.</li>
+      <li>Pillar 3 has two parts: AI in how we build software, and AI in what we offer members.</li>
+      <li>3a, product engineering: ideas and meeting transcripts are checked against group standards and turned into Jira tickets that are ready to build.</li>
+      <li>3a, software engineering: Jira tickets become tested, reviewed code that goes live through the same route as any other change. Detail in appendix A2.</li>
+      <li>3b: a Member 360 view on the unified data platform supports four use cases, two for members and two for colleagues. Detail in appendix A3.</li>
+      <li>Consumer Duty applies throughout: personalisation must lead to good outcomes for members.</li>
     </template>
   </section>
 
@@ -552,26 +555,30 @@ p{margin:0}
   <!-- A2 -->
   <section class="slide appx" data-sec="Appendix A2 · AI in the SDLC" data-part="p3" data-dwg="A2">
     <div class="eyebrow">Appendix A2 · Target-state architecture · AI in the SDLC</div>
-    <h2 style="font-size:40px">Agentic delivery integrated with enterprise tools and controls</h2>
+    <h2 style="font-size:40px">From idea to Jira ticket to production code</h2>
     <div class="arch grow">
-      <div class="lane"><div class="lk">Enterprise context</div><div class="boxes" style="grid-template-columns:repeat(3,1fr)">
-        <div class="bx am-b"><b>Engineering standards</b><span>Coding standards, reference patterns, security rules and exemplar code, injected into every agent run</span></div>
-        <div class="bx"><b>Developer hub</b><span>Harness offered as a golden path; templates, repository context and scorecards</span></div>
-        <div class="bx"><b>Jira</b><span>Stories in; status, decisions and evidence written back automatically</span></div>
+      <div class="lane"><div class="lk">Group standards</div><div class="boxes" style="grid-template-columns:repeat(2,1fr)">
+        <div class="bx am-b"><b>Engineering &amp; product standards</b><span>Definition of ready, coding standards, reference patterns, security rules and exemplar code, injected into every agent run</span></div>
+        <div class="bx"><b>Developer hub</b><span>Both workflows offered as golden paths; templates, repository context and scorecards</span></div>
       </div></div>
-      <div class="lane"><div class="lk">Harness workflow</div><div class="boxes chain" style="grid-template-columns:repeat(6,1fr)">
-        <div class="bx"><b>Roast requirements</b><span>Find gaps; draft acceptance criteria</span><span class="human">Human agrees</span></div>
-        <div class="bx"><b>Architect &amp; scope</b><span>Components, boundaries, smallest useful release</span><span class="human">Human agrees</span></div>
-        <div class="bx"><b>Milestones</b><span>Thin end-to-end slices with acceptance criteria</span></div>
-        <div class="bx"><b>Orchestrate</b><span>Split into tasks; route each by risk to a model tier</span></div>
+      <div class="lane"><div class="lk">Product engineering</div><div class="boxes chain" style="grid-template-columns:repeat(4,1fr)">
+        <div class="bx"><b>Capture</b><span>Ideas, meeting transcripts and existing requests</span></div>
+        <div class="bx"><b>Roast against standards</b><span>Find gaps, conflicts and missing acceptance criteria</span><span class="human">Team answers open questions</span></div>
+        <div class="bx"><b>Shape</b><span>Epics and stories, with acceptance criteria and edge cases</span><span class="human">Product owner agrees</span></div>
+        <div class="bx am-b"><b>Jira tickets</b><span>Created and linked automatically, ready to build</span></div>
+      </div></div>
+      <div class="lane"><div class="lk">Software engineering</div><div class="boxes chain" style="grid-template-columns:repeat(5,1fr)">
+        <div class="bx"><b>Jira ticket</b><span>Picked up with its acceptance criteria</span></div>
+        <div class="bx"><b>Design &amp; plan</b><span>Architecture check; thin end-to-end milestones</span><span class="human">Engineer agrees</span></div>
+        <div class="bx"><b>Orchestrate</b><span>Split into tasks; each routed by risk to a model tier</span></div>
         <div class="bx"><b>Build</b><span>Worker agents: Red → Green → Refactor</span></div>
-        <div class="bx am-b"><b>Prove</b><span>Verifier re-runs tests; fresh-context reviewer; evidence gate</span></div>
+        <div class="bx am-b"><b>Prove</b><span>Tests re-run independently; fresh-context review; evidence gate</span></div>
       </div></div>
       <div class="lane"><div class="lk">Route to live</div><div class="boxes chain" style="grid-template-columns:repeat(4,1fr)">
         <div class="bx"><b>Pull request</b><span>Evidence, as-built diagram and review attached</span><span class="human">Human approves</span></div>
         <div class="bx"><b>Golden pipeline</b><span>Same scans, tests and policy gates as human-written code</span></div>
         <div class="bx"><b>Release</b><span>Progressive rollout, automatic rollback</span></div>
-        <div class="bx"><b>Jira closed</b><span>With traceable evidence</span></div>
+        <div class="bx"><b>Jira updated</b><span>Status and evidence written back; ticket closed</span></div>
       </div></div>
       <div class="lane"><div class="lk">Guardrails</div><div class="boxes" style="grid-template-columns:repeat(4,1fr)">
         <div class="bx dash"><b>AI gateway</b><span>Approved models only; logging; no secrets or customer data in prompts</span></div>
@@ -581,7 +588,7 @@ p{margin:0}
       </div></div>
       <div class="lane"><div class="lk">Telemetry</div><div class="boxes" style="grid-template-columns:1fr"><div class="bx dash"><b>Engineering metrics</b><span>Cost and tokens per task, cycle time, rework rate and escalations, feeding the same dashboards as DORA</span></div></div></div>
     </div>
-    <template class="notes"><li>Q&amp;A backup. Target state, based on an agentic coding harness design.</li><li>Key points: humans agree requirements, architecture and the pull request. The pipeline treats AI code like any other code.</li><li>Cheap models by default; escalate to stronger models by risk, which keeps cost in check.</li></template>
+    <template class="notes"><li>Q&amp;A backup. Target state, in two halves: product engineering (idea to Jira ticket) and software engineering (Jira ticket to code).</li><li>Humans agree the requirements, the design and the pull request. The pipeline treats AI code like any other code.</li><li>Cheap models by default; escalate to stronger models by risk, which keeps cost in check.</li></template>
   </section>
 
   <!-- A3 -->
@@ -700,7 +707,7 @@ p{margin:0}
     countUp(sl);
     try{history.replaceState(null,'','#sheet-'+(cur+1))}catch(e){}
   }
-  const jump={roof:0,p1:2,p2:3,p3:4,found:6};
+  const jump={roof:0,p1:2,p2:3,p3:4,found:5};
   parts.forEach(p=>{
     const f=e=>{e.stopPropagation();const sl=slides[cur];go(sl.classList.contains('appx')&&sl.dataset.part===p.dataset.part?cur:jump[p.dataset.part])};
     p.addEventListener('click',f); p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f(e)}});

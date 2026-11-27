@@ -222,6 +222,16 @@ p{margin:0}
 .work ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:24px}
 .work li{font-size:23px;line-height:1.4;color:var(--muted);padding-left:22px;position:relative}
 .work li::before{content:"";position:absolute;left:0;top:12px;width:8px;height:8px;border:2px solid var(--amber)}
+/* slide 2 annotated house */
+.ah{position:relative}
+.ah .leaders{position:absolute;left:0;top:0;width:1424px;height:620px;overflow:visible}
+.ah .leaders path{fill:none;stroke:var(--amber);stroke-width:1.8}
+.ah .leaders circle{fill:var(--amber);stroke:none}
+.co{position:absolute;width:250px;border:1px solid rgba(127,178,236,.5);background:var(--bp-2);padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.co b{font-family:var(--f-display);font-size:20px;font-stretch:105%}
+.co > span{font-size:15.5px;color:var(--muted);line-height:1.35}
+.co.am-c{border-color:var(--amber)}
+.co.am-c b{color:var(--amber)}
 /* S7 foundation */
 .slab{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--amber);background:rgba(255,181,71,.05)}
 .slab > div{padding:22px 22px;border-right:1px solid rgba(255,181,71,.35);display:flex;flex-direction:column;gap:10px}
@@ -361,25 +371,24 @@ p{margin:0}
   <section class="slide" data-sec="Alignment" data-part="roof" data-time="75" data-dwg="A-02">
     <div class="eyebrow" data-a style="--i:0">Alignment to the Society's strategy</div>
     <h2 data-a style="--i:1">The platform has been modernised. <span class="am">Now standardise how we build on it.</span></h2>
-    <div class="map grow">
-      <div class="strat">
-        <div class="sp" data-a style="--i:2"><div class="n"><span data-count="15">15</span><small>m</small></div><div class="d"><b>Core &amp; cloud</b>Customers moved onto the Azure core</div></div>
-        <div class="sp" data-a style="--i:3"><div class="n"><span data-count="19">19</span><small> → 1</small></div><div class="d"><b>Unified data</b>Platforms consolidated on Azure &amp; Databricks</div></div>
-        <div class="sp" data-a style="--i:4"><div class="n">~<span data-count="2500" data-sep="1">2,500</span></div><div class="d"><b>AI &amp; automation</b>Engineers with GitHub Copilot</div></div>
-        <div class="sp purpose" data-a style="--i:5"><div class="n">Mutual</div><div class="d"><b>Purpose</b>Value returned to members; services they can trust</div></div>
-      </div>
-      <div class="arrows" data-a style="--i:6"><i></i><i></i><i></i><i></i></div>
-      <div class="into">
-        <div data-a style="--i:6"><b>Simplify</b>Standard environments, pipelines and components on the new cloud</div>
-        <div data-a style="--i:7"><b>AI &amp; Data</b>Engineering foundations for AI products on the unified data platform</div>
-        <div data-a style="--i:8"><b>AI &amp; Data · Culture &amp; People</b>From Copilot licences to measured AI value, with engineers who can use it well</div>
-        <div class="found-row" data-a style="--i:9"><b>Roof &amp; foundation</b>Cheaper change returns value to members; resilient services protect their trust</div>
-      </div>
+    <div class="ah grow">
+      <div class="house-slot" style="position:absolute;left:302px;top:0"></div>
+      <svg class="leaders draw" viewBox="0 0 1424 620" aria-hidden="true">
+        <path d="M250 205 L372 262" pathLength="1" style="--d:600"/><circle cx="372" cy="262" r="6"/>
+        <path d="M1174 205 L1052 262" pathLength="1" style="--d:700"/><circle cx="1052" cy="262" r="6"/>
+        <path d="M1174 482 L712 482 L712 472" pathLength="1" style="--d:800"/><circle cx="712" cy="472" r="6"/>
+        <path d="M947 482 L947 472" pathLength="1" style="--d:850"/><circle cx="947" cy="472" r="6"/>
+        <path d="M250 515 L360 532" pathLength="1" style="--d:900"/><circle cx="360" cy="532" r="6"/>
+      </svg>
+      <div class="co" style="left:0;top:150px" ><b><span data-count="15">15</span>m on the Azure core</b><span>Standard environments, pipelines and components</span></div>
+      <div class="co" style="right:0;top:150px"><b>19 → 1 data platforms</b><span>Foundations for AI products on one platform</span></div>
+      <div class="co" style="right:0;top:440px"><b>~2,500 Copilot users</b><span>Measured AI value; engineers skilled to use it</span></div>
+      <div class="co am-c" style="left:0;top:460px"><b>Mutual purpose</b><span>Cheaper change returns value; resilience protects trust</span></div>
     </div>
     <template class="notes">
       <li>The Society has done the hard platform work: Azure core, unified data, Copilot rolled out.</li>
       <li>The next step is the engineering system on top: how every team builds, tests and releases.</li>
-      <li>Link to purpose: lower cost of change returns value to members; resilience protects trust.</li>
+      <li>Each callout shows which part of the house that strategy builds on. Link to purpose: lower cost of change returns value to members; resilience protects trust.</li>
     </template>
   </section>
 

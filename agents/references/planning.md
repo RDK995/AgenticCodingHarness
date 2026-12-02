@@ -49,6 +49,20 @@ generation is incomplete if they disagree.
 Milestones represent **observable outcomes**, not implementation steps. Tests
 belong inside each milestone, not as a separate milestone.
 
+### Full suite per batch
+
+When `.harness/settings.json` sets `"full_suite": "per_batch"`, the milestones
+added in one planning pass are a batch. Write `Full suite: runs here (end of
+batch)` as the first line of the last one's `### Validation`.
+
+At a milestone's first phase the orchestrator writes one line at the top of its
+`### Validation`, unless the human already wrote one: `Full suite: runs here —
+<reason>` when it is marked as the end of its batch, when no later milestone that
+is not `DONE` or `DEFERRED` came from the same planning batch, or when its outcome
+deletes or moves whole screens or routes or changes shared test set-up; otherwise
+`Deferred suite: <the setting's "full_suite_command"> — per-batch setting; runs
+in <the batch's last milestone>`.
+
 ### Slice thin, end to end
 
 A milestone is a **thin vertical slice**: the narrowest behaviour that runs

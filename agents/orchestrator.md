@@ -529,6 +529,9 @@ If `### Baseline` is empty, this is the milestone's first phase:
    the narrow exception the navigation rule allows, since it decides the very
    next thing you write. The milestone's diff is then exactly
    `git diff <Baseline> HEAD`, with no worktree caveat attached to it.
+4. **If `.harness/settings.json` sets `"full_suite": "per_batch"`**, add the
+   per-batch setting's Validation line as `references/planning.md` "Full suite per
+   batch" says, unless the human already wrote one.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
 confirm you are on that branch and carry on. A milestone gets one branch.

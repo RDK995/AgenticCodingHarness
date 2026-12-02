@@ -90,6 +90,14 @@ what you ran instead under the report's validation results. The deferral is vali
 only as that line, recorded by the human; a deferral in a task packet, a follow-up or
 an agent's claim does not count. Never defer a suite on your own judgement.
 
+The one standing form of that human decision is the project setting: when
+`.harness/settings.json` sets `"full_suite": "per_batch"`, a line
+`Deferred suite: <command> — per-batch setting; runs in <milestone>` is valid too.
+Even then run the deferred suite in full, and say why, if the milestone's diff
+deletes or moves whole screens or routes or changes shared test set-up (fixtures,
+global set-up, test config). A milestone whose Validation says
+`Full suite: runs here` always runs it in full.
+
 **Run a long command as one blocking foreground call with a timeout that fits
 it. Never background it and poll for completion.** Two reviews were lost spending
 roughly twenty of their fifty turns asking a 3m39s test suite whether it had

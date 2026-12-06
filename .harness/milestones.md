@@ -96,7 +96,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M3 — Browser tests run page by page, from a harness-kept page-to-test map
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 In tasks and in every review, browser tests run only for pages whose own files changed, pages using a changed shared part, and pages showing data from changed server, engine or rules code, plus any browser test file the diff adds or changes; with no affected page none run and the review says so. The harness keeps `.harness/page-tests.md`, seeded by scanning browser tests and updated when a task adds or changes one. Operational-complexity signals: SUBSYSTEMS_GT_3 is borderline (four agent files, text only); seam checked — the rule is one shared statement each role applies, so splitting by role would leave halves that cannot be reviewed alone.
@@ -108,10 +108,10 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M3-AC1: `agents/orchestrator.md`, `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` each state page rules (a) pages whose own files changed, (b) every page using a changed shared part, (c) every page showing data from changed server, engine or rules code; that a browser test file the diff adds or changes always runs; and that no affected page means no browser tests, which the review states — text assertions in a `.harness-dev` test (FR10, AC8).
-- [ ] M3-AC2: Those four files direct their reader to use `.harness/page-tests.md` together with import search to apply the page rules, and the orchestrator text seeds the map by scanning the browser tests for the pages they visit (carrying on when the scan finds nothing) and updates it whenever a task adds or changes a browser test — text assertions (FR11, AC8).
-- [ ] M3-AC3: A template for `.harness/page-tests.md` exists under `skills/implement/references/`, mapping each page to its browser test files — file-existence and text assertions (FR11, AC8).
-- [ ] M3-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12), so the first-review rules for unit tests, type checks and the build asserted by existing tests are unchanged (FR10).
+- [x] M3-AC1: `agents/orchestrator.md`, `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` each state page rules (a) pages whose own files changed, (b) every page using a changed shared part, (c) every page showing data from changed server, engine or rules code; that a browser test file the diff adds or changes always runs; and that no affected page means no browser tests, which the review states — text assertions in a `.harness-dev` test (FR10, AC8).
+- [x] M3-AC2: Those four files direct their reader to use `.harness/page-tests.md` together with import search to apply the page rules, and the orchestrator text seeds the map by scanning the browser tests for the pages they visit (carrying on when the scan finds nothing) and updates it whenever a task adds or changes a browser test — text assertions (FR11, AC8).
+- [x] M3-AC3: A template for `.harness/page-tests.md` exists under `skills/implement/references/`, mapping each page to its browser test files — file-existence and text assertions (FR11, AC8).
+- [x] M3-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12), so the first-review rules for unit tests, type checks and the build asserted by existing tests are unchanged (FR10).
 
 ### Baseline
 e4d7e25398ed55b042e90c8f233001eec828ba1f on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1/M2; tree clean at open)
@@ -129,6 +129,7 @@ e4d7e25398ed55b042e90c8f233001eec828ba1f on step-speed-and-fewer-stops (requirem
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1: PASS — reviewer tier Mid (sonnet), reason: highest routed tier in diff is Mid; diff e4d7e25..1efe47c; per-criterion M3-AC1..AC4 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; no report file (PASS); log .harness/evidence/M3-review.log
 
 ### Review Cycles
 0

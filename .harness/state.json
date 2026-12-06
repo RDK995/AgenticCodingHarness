@@ -302,12 +302,12 @@
     },
     "M3": {
       "outcome": "Browser tests run page by page, from a harness-kept page-to-test map",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "e4d7e25398ed55b042e90c8f233001eec828ba1f",
+        "branch": "step-speed-and-fewer-stops"
       },
       "as_built": {
         "artifact": null,
@@ -342,7 +342,9 @@
       "tasks": [],
       "reviews": [],
       "findings": [],
-      "validation": [],
+      "validation": [
+        "Milestone: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M3-AC4) — to be run once by the reviewer"
+      ],
       "follow_ups": []
     },
     "M4": {

@@ -82,7 +82,7 @@ For the reviewer, diff caab047..HEAD: `python3 .harness-dev/test-design-skill.py
 
 ## M3 — The unattended loop never runs the design skill, and the README lists it
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `skills/design/SKILL.md` says it runs only with the owner present to choose; `agents/orchestrator.md` (or the loop skill) says the unattended loop and the agents it runs never invoke `/harness:design` or choose a design on the owner's behalf, within the orchestrator's existing size check; the README's skill list mentions `/harness:design`. Operational-complexity signals: none (short text edits to three files plus the test; `agents/orchestrator.md` is at 717 of its 720-line cap, so its addition must fit in the remaining lines or be made in `skills/implement-loop/SKILL.md`).
@@ -91,12 +91,13 @@ Status: REVIEW
 N/A
 
 ### As-Built
+N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M3-AC1: `skills/design/SKILL.md` states it runs only with the owner present to choose, and that the unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf — text assertions in `.harness-dev/test-design-skill.py` (FR12, AC1).
-- [ ] M3-AC2: `agents/orchestrator.md` (or `skills/implement-loop/SKILL.md`) states the loop never runs the design skill or chooses a design, and the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions (FR12, AC5).
-- [ ] M3-AC3: The README's skill list mentions `/harness:design` — text assertion (AC6).
-- [ ] M3-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC7).
+- [x] M3-AC1: `skills/design/SKILL.md` states it runs only with the owner present to choose, and that the unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf — text assertions in `.harness-dev/test-design-skill.py` (FR12, AC1).
+- [x] M3-AC2: `agents/orchestrator.md` (or `skills/implement-loop/SKILL.md`) states the loop never runs the design skill or chooses a design, and the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions (FR12, AC5).
+- [x] M3-AC3: The README's skill list mentions `/harness:design` — text assertion (AC6).
+- [x] M3-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC7).
 
 ### Baseline
 b842d0db9592a9d67b7d20fbea46e33acc08d881 on design-options-skill (tree clean; same branch as M1 and M2 per the requirements constraint)
@@ -113,6 +114,7 @@ T1 — FR12 statements + README mention   Cheap (haiku) attempt 1, PASS — comm
 For the reviewer to run once: `python3 .harness-dev/test-design-skill.py` and `python3 .harness-dev/test-orchestrator-inventory.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1: PASS — reviewer tier Mid (sonnet), reason: review floor; only task M3-T1 was Cheap (haiku); diff b842d0d..42d4677; per-criterion M3-AC1..AC4 all PASS (AC4: full test-*.py loop run by reviewer, all exit 0); findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; no report file (PASS); log .harness/evidence/M3-review.log
 
 ### Review Cycles
 0

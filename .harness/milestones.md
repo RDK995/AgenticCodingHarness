@@ -184,7 +184,7 @@ Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `617
 
 ## M5 — The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Each planning pass carries, in the hand-back the loop already stops on, a question whether to run the full browser suite once in the review of the batch's last milestone; only an explicit yes is recorded, as `Full suite: runs here (end of batch) — owner chose on <date>`, and the reviewer runs the full suite only on that line. The `full_suite` values `per_batch` and `on_request` and the `Deferred suite:` / `Full suite: requested by the human on <date>` lines are no longer written or honoured; `full_suite_command` stays. Operational-complexity signals: none.
@@ -205,8 +205,15 @@ N/A
 a60908bd4a24364329c772147c9e725ab73a9ed1 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M4; tree clean at pick-up)
 
 ### Evidence
+- T1 — reviewer owner-line rule (commit cddf1e5): Mid (sonnet), attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION, reviewer prose that text assertions only partly check. Verifier re-ran the packet's 10-file chain → exit 0; only authorised retired reviewer assertions removed from test-validation-ownership.py. Artifact: .harness/evidence/M5-T1-verifier.log
+- T2 — planning question, orchestrator and skill (commit 64b1f29): Mid (sonnet), attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION, prose across planning.md, orchestrator.md and SKILL.md. Verifier re-ran the packet's 15-file chain → exit 0; independent grep found no retired string under agents/ or skills/; orchestrator.md 708 lines. Artifact: .harness/evidence/M5-T2-verifier.log
+- M5-AC1: test-full-suite-question.py `PlanningAsksOwnerOncePerBatch.test_phrases_present`
+- M5-AC2: test-full-suite-question.py `ReviewerRunsFullSuiteOnlyOnOwnersLine.test_phrases_present`, `test_retired_strings_absent`
+- M5-AC3: test-full-suite-question.py `RetiredSuiteSettingsGone` (three tests); retired-behaviour methods removed from test-validation-ownership.py
+- M5-AC4: milestone validation below, for the reviewer to run once
 
 ### Validation
+Milestone: `python3 .harness-dev/test-full-suite-question.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M5-AC4) — to be run once by the reviewer.
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
@@ -215,6 +222,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+- agents/orchestrator.md Git discipline step 4 says "Only the owner's explicit yes at planning writes it"; planning.md says the implement skill or the owner writes the line after the yes. Consistent in intent; wording could name the writer. Outside M5's criteria.
 
 ## M6 — Planning checks every criterion, and a safely rewordable criterion no longer stops the loop
 

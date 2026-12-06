@@ -184,7 +184,7 @@ Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `617
 
 ## M5 — The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 Each planning pass carries, in the hand-back the loop already stops on, a question whether to run the full browser suite once in the review of the batch's last milestone; only an explicit yes is recorded, as `Full suite: runs here (end of batch) — owner chose on <date>`, and the reviewer runs the full suite only on that line. The `full_suite` values `per_batch` and `on_request` and the `Deferred suite:` / `Full suite: requested by the human on <date>` lines are no longer written or honoured; `full_suite_command` stays. Operational-complexity signals: none.
@@ -196,10 +196,10 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M5-AC1: `agents/references/planning.md` (and the implement skill's planning hand-back, if that is where the orchestrator's return is surfaced) asks the per-batch full-browser-suite question in the planning hand-back, records only an explicit yes as the first line of the batch's last milestone's `### Validation` in the form `Full suite: runs here (end of batch) — owner chose on <date>`, and states that no answer means no full run — text assertions in a `.harness-dev` test (FR12, AC9).
-- [ ] M5-AC2: `agents/reviewer.md` runs the full browser suite only when that line is present, and otherwise applies the page-level rule — text assertions (FR12, AC9).
-- [ ] M5-AC3: No file under `agents/` or `skills/` writes or honours the `full_suite` values `per_batch` or `on_request`, or the `Deferred suite:` or `Full suite: requested by the human` Validation lines, while `full_suite_command` remains documented as the command the per-batch run and `scripts/full-suite.py` use — text assertions, with the existing assertions of the retired behaviour in `.harness-dev/test-validation-ownership.py` replaced (FR12, AC9).
-- [ ] M5-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M5-AC1: `agents/references/planning.md` (and the implement skill's planning hand-back, if that is where the orchestrator's return is surfaced) asks the per-batch full-browser-suite question in the planning hand-back, records only an explicit yes as the first line of the batch's last milestone's `### Validation` in the form `Full suite: runs here (end of batch) — owner chose on <date>`, and states that no answer means no full run — text assertions in a `.harness-dev` test (FR12, AC9).
+- [x] M5-AC2: `agents/reviewer.md` runs the full browser suite only when that line is present, and otherwise applies the page-level rule — text assertions (FR12, AC9).
+- [x] M5-AC3: No file under `agents/` or `skills/` writes or honours the `full_suite` values `per_batch` or `on_request`, or the `Deferred suite:` or `Full suite: requested by the human` Validation lines, while `full_suite_command` remains documented as the command the per-batch run and `scripts/full-suite.py` use — text assertions, with the existing assertions of the retired behaviour in `.harness-dev/test-validation-ownership.py` replaced (FR12, AC9).
+- [x] M5-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 a60908bd4a24364329c772147c9e725ab73a9ed1 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M4; tree clean at pick-up)
@@ -217,6 +217,7 @@ Milestone: `python3 .harness-dev/test-full-suite-question.py`, then `for f in .h
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `a60908b..f458034`; M5-AC1..AC4 all PASS; 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL. Log: `.harness/evidence/M5-review.log`.
 
 ### Review Cycles
 0

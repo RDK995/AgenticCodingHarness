@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M5",
+  "current_milestone": "M6",
   "requirements": {
     "FR1": "M1",
     "FR2": "M1",
@@ -558,7 +558,7 @@
     },
     "M5": {
       "outcome": "The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -572,34 +572,38 @@
       "criteria": [
         {
           "id": "M5-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`agents/references/planning.md` (and the implement skill's planning hand-back, if that is where the orchestrator's return is surfaced) asks the per-batch full-browser-suite question in the planning hand-back, records only an explicit yes as the first line of the batch's last milestone's `### Validation` in the form `Full suite: runs here (end of batch) — owner chose on <date>`, and states that no answer means no full run — text assertions in a `.harness-dev` test (FR12, AC9).",
           "evidence": [
-            "64b1f29: .harness-dev/test-full-suite-question.py PlanningAsksOwnerOncePerBatch.test_phrases_present (planning.md 'Full browser suite: ask once per batch'; skills/implement/SKILL.md relay paragraph) (verifier log .harness/evidence/M5-T2-verifier.log)"
+            "64b1f29: .harness-dev/test-full-suite-question.py PlanningAsksOwnerOncePerBatch.test_phrases_present (planning.md 'Full browser suite: ask once per batch'; skills/implement/SKILL.md relay paragraph) (verifier log .harness/evidence/M5-T2-verifier.log)",
+            "test-full-suite-question.py PlanningAsksOwnerOncePerBatch (cycle-1 review PASS)"
           ]
         },
         {
           "id": "M5-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`agents/reviewer.md` runs the full browser suite only when that line is present, and otherwise applies the page-level rule — text assertions (FR12, AC9).",
           "evidence": [
-            "cddf1e5: .harness-dev/test-full-suite-question.py ReviewerRunsFullSuiteOnlyOnOwnersLine.test_phrases_present, test_retired_strings_absent (verifier log .harness/evidence/M5-T1-verifier.log)"
+            "cddf1e5: .harness-dev/test-full-suite-question.py ReviewerRunsFullSuiteOnlyOnOwnersLine.test_phrases_present, test_retired_strings_absent (verifier log .harness/evidence/M5-T1-verifier.log)",
+            "test-full-suite-question.py ReviewerRunsFullSuiteOnlyOnOwnersLine (cycle-1 review PASS)"
           ]
         },
         {
           "id": "M5-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "No file under `agents/` or `skills/` writes or honours the `full_suite` values `per_batch` or `on_request`, or the `Deferred suite:` or `Full suite: requested by the human` Validation lines, while `full_suite_command` remains documented as the command the per-batch run and `scripts/full-suite.py` use — text assertions, with the existing assertions of the retired behaviour in `.harness-dev/test-validation-ownership.py` replaced (FR12, AC9).",
           "evidence": [
-            "cddf1e5 + 64b1f29: .harness-dev/test-full-suite-question.py RetiredSuiteSettingsGone.test_no_retired_string_under_agents_or_skills, test_orchestrator_and_reviewer_phrases, test_full_suite_command_documented; retired-behaviour methods removed from .harness-dev/test-validation-ownership.py (verifier logs .harness/evidence/M5-T1-verifier.log, M5-T2-verifier.log; independent grep of agents/ and skills/ found none of the five retired strings)"
+            "cddf1e5 + 64b1f29: .harness-dev/test-full-suite-question.py RetiredSuiteSettingsGone.test_no_retired_string_under_agents_or_skills, test_orchestrator_and_reviewer_phrases, test_full_suite_command_documented; retired-behaviour methods removed from .harness-dev/test-validation-ownership.py (verifier logs .harness/evidence/M5-T1-verifier.log, M5-T2-verifier.log; independent grep of agents/ and skills/ found none of the five retired strings)",
+            "test-full-suite-question.py RetiredSuiteSettingsGone; grep of retired strings under agents/ skills/ empty (cycle-1 review PASS)"
           ]
         },
         {
           "id": "M5-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
           "evidence": [
-            "Task-level chains exit 0 (16 distinct .harness-dev files incl. test-orchestrator-inventory.py; orchestrator.md 708 lines); whole .harness-dev run left to the reviewer"
+            "Task-level chains exit 0 (16 distinct .harness-dev files incl. test-orchestrator-inventory.py; orchestrator.md 708 lines); whole .harness-dev run left to the reviewer",
+            ".harness-dev/test-*.py loop exit 0 at f458034 (.harness/evidence/M5-review.log, cycle-1 review PASS)"
           ]
         }
       ],
@@ -647,7 +651,23 @@
           "verification": "verifier: packet Tests chain (15 .harness-dev files) exit 0; files within allowance; tests weakened NO (two authorised retired-behaviour methods deleted); independent grep: no retired string under agents/ or skills/; orchestrator.md 708 lines"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "a60908b..f458034",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M5-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         "Milestone: python3 .harness-dev/test-full-suite-question.py, then for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M5-AC4) — to be run once by the reviewer"

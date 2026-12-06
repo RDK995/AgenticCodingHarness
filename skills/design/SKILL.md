@@ -1,0 +1,37 @@
+---
+name: design
+description: Entry point for design options. Draws three options (A, B, C) for a screen or change in the project's current theme and revises them with the owner until one is picked. Invoked as /harness:design.
+---
+
+Design three options for one screen or change, show them side by side, and revise
+them with the owner until the owner picks one. Write no code for the screen itself.
+
+## Steps
+
+1. Get what to design. Take the screen or change from the argument to `/harness:design`. If none was given, ask the owner for it.
+2. Read the theme from `.harness/design/README.md`, section `## Theme`: colours, fonts, logo, shared rules (for example touch-target size, or "never colour alone"), and the main width. All three options use this theme.
+3. If no theme is recorded:
+   - The project has UI: derive the theme from the project's existing styles, write it to `.harness/design/README.md` under `## Theme` (creating the file if it is missing), and ask the owner to confirm it before drawing any option. Change it as the owner asks. Draw nothing until it is confirmed.
+   - The project has no UI yet: skip to step 4. The three options are three distinct overall themes, not three layouts in one theme. Once the owner picks one, write the chosen one to `## Theme` (creating the file if it is missing).
+4. Design exactly three options, named A, B and C.
+   - Each is a materially different approach, named and described in one line.
+   - Each honours the theme's shared rules (unless the options are themes themselves, step 3).
+   - Use realistic sample content, and mark it as sample on the drawing.
+   - Make one drawing per option, at the theme's main width, or 390 px (phone width) when none is recorded.
+5. Present the options side by side:
+   - Publish them side by side on a private claude.ai design canvas (the Design artifact type).
+   - Also always save the source files under `.harness/design/<short-name>/`, whether or not the canvas worked. Pick a short name from the screen or change.
+   - If the canvas cannot be published (the tool is missing, or publishing fails), write a single local HTML page in that same folder showing the three options side by side, and give the owner its path. Then continue; do not stop for this alone.
+   - Tell the owner the canvas link (when there is one) and the folder.
+6. Ask the owner to choose. The owner may:
+   - pick one option;
+   - change one option: apply the changes to it;
+   - mix parts of two or more options: combine them as asked;
+   - ask for three new options: start again from step 4 with a fresh set.
+7. After any change or mix, revise and re-present as in step 5 (same folder, updated files and canvas), then ask again. There is no limit on rounds: if the owner keeps rejecting, keep offering new options, until the owner picks one.
+8. When the owner picks, report which option was picked and where it lives: its canvas link (if any) and its local files under `.harness/design/<short-name>/`.
+
+## Rules
+
+- The tools used to draw, screenshot or view the options are examples only (for example a headless browser); use whatever the project has. Do not assume a stack.
+- Create no state files beyond the `.harness/design/` folder.

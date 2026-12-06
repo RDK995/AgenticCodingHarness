@@ -2,7 +2,7 @@
 
 ## M1 — /harness:design draws three options in the project's theme and revises them until the owner picks
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `/harness:design <screen or change>` is a plugin skill that reads the project's theme from `.harness/design/README.md` `## Theme` (deriving and confirming it from existing styles, or offering three whole themes when there is no UI), draws exactly three named options A/B/C at the theme's main width (390 px phone when none is recorded), publishes them side by side on a claude.ai design canvas with source files always saved under `.harness/design/<short-name>/` and a local side-by-side HTML page when the canvas cannot be published, and revises, mixes or replaces options until the owner picks one. Operational-complexity signals: none (one new skill file plus one new `.harness-dev` test; the plugin listing in M1-AC5 is a read-only check, not live-environment proof).
@@ -20,6 +20,7 @@ N/A
 - [ ] M1-AC5: The plugin lists the new skill as `/harness:design` (plugin listing evidence recorded), and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC6, AC7).
 
 ### Baseline
+880e031f8712a7756bfa37a65d6cf4c06f9b8a61 on design-options-skill (tree clean; the batch runs on its own branch per the requirements constraint, as the step-speed batch did)
 
 ### Evidence
 

@@ -18,12 +18,12 @@
   "milestones": {
     "M1": {
       "outcome": "/harness:design draws three options in the project's theme and revises them until the owner picks",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "880e031f8712a7756bfa37a65d6cf4c06f9b8a61",
+        "branch": "design-options-skill"
       },
       "as_built": {
         "artifact": null,
@@ -33,25 +33,25 @@
         {
           "id": "M1-AC1",
           "status": "PENDING",
-          "text": "`skills/design/SKILL.md` exists with valid skill frontmatter whose description makes it the entry point for design options for a screen or change in the current theme; it takes the screen or change as its argument or asks for it, reads the theme from `.harness/design/README.md` `## Theme`, designs exactly three named options A, B, C (each a materially different approach described in one line, realistic sample content marked as sample, the theme's shared rules honoured), and draws one drawing per option at the theme's main width or 390 px when none is recorded — text assertions in a new `.harness-dev/test-design-skill.py` (FR1, FR3, FR6, FR7, AC1).",
+          "text": "`skills/design/SKILL.md` exists with valid skill frontmatter whose description makes it the entry point for design options for a screen or change in the current theme; it takes the screen or change as its argument or asks for it, reads the theme from `.harness/design/README.md` `## Theme`, designs exactly three named options A, B, C (each a materially different approach described in one line, realistic sample content marked as sample, the theme's shared rules honoured), and draws one drawing per option at the theme's main width or 390 px when none is recorded \u2014 text assertions in a new `.harness-dev/test-design-skill.py` (FR1, FR3, FR6, FR7, AC1).",
           "evidence": []
         },
         {
           "id": "M1-AC2",
           "status": "PENDING",
-          "text": "The skill text states that with no recorded theme and existing UI it derives the theme from the project's styles, writes it to `.harness/design/README.md` `## Theme` (creating the file if missing) and asks the owner to confirm before drawing any option; and that with no UI the three options are three distinct overall themes, the chosen one written to `## Theme` — text assertions (FR4, FR5, AC1, edge case \"README missing\").",
+          "text": "The skill text states that with no recorded theme and existing UI it derives the theme from the project's styles, writes it to `.harness/design/README.md` `## Theme` (creating the file if missing) and asks the owner to confirm before drawing any option; and that with no UI the three options are three distinct overall themes, the chosen one written to `## Theme` \u2014 text assertions (FR4, FR5, AC1, edge case \"README missing\").",
           "evidence": []
         },
         {
           "id": "M1-AC3",
           "status": "PENDING",
-          "text": "The skill text requires the options to be published side by side on a private claude.ai design canvas, their source files always saved under `.harness/design/<short-name>/`, and, when the canvas cannot be published, a single local HTML page showing the three options side by side in that folder whose path is given to the owner, without the step stopping for this alone — text assertions (FR8, AC3, edge case \"canvas unavailable\").",
+          "text": "The skill text requires the options to be published side by side on a private claude.ai design canvas, their source files always saved under `.harness/design/<short-name>/`, and, when the canvas cannot be published, a single local HTML page showing the three options side by side in that folder whose path is given to the owner, without the step stopping for this alone \u2014 text assertions (FR8, AC3, edge case \"canvas unavailable\").",
           "evidence": []
         },
         {
           "id": "M1-AC4",
           "status": "PENDING",
-          "text": "The skill text lets the owner pick one option, change one, mix parts of two or more, or ask for three new options, and revises and re-presents with no limit until the owner picks — text assertions (FR9, AC1, edge case \"rejects all options\").",
+          "text": "The skill text lets the owner pick one option, change one, mix parts of two or more, or ask for three new options, and revises and re-presents with no limit until the owner picks \u2014 text assertions (FR9, AC1, edge case \"rejects all options\").",
           "evidence": []
         },
         {
@@ -61,7 +61,28 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "M1-T1",
+          "scope": "implementation",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "New plugin skill prose defining owner-facing behaviour plus its text-assertion test"
+          }
+        },
+        {
+          "id": "M1-T2",
+          "scope": "evidence",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Run the plugin listing and validate commands and save their output as evidence"
+          }
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],
@@ -85,19 +106,19 @@
         {
           "id": "M2-AC1",
           "status": "PENDING",
-          "text": "The skill text requires, once the owner picks, (a) a reference image of the chosen option at its designed width at `.harness/design/<requirement id>-<short-name>.png`, asking the owner to save a screenshot at the stated width to the stated path when no headless browser is available and not recording the pick complete until the file exists; (b) an added or updated `.harness/design/README.md` entry with status CHOSEN, the owner and date, the canvas link or local page path, the chosen file, the other options marked \"kept for reference only\", and which earlier pick it replaces if any; (c) requirement text in the FR224 form — the pick, the date, the canvas link and artboard, the local copy, the reference image and width, and an acceptance criterion comparing a screenshot at that width with the reference image with every visible difference fixed or approved by the owner — text assertions in `.harness-dev/test-design-skill.py` (FR10, AC4, edge cases \"no headless browser\", \"supersedes an earlier pick\").",
+          "text": "The skill text requires, once the owner picks, (a) a reference image of the chosen option at its designed width at `.harness/design/<requirement id>-<short-name>.png`, asking the owner to save a screenshot at the stated width to the stated path when no headless browser is available and not recording the pick complete until the file exists; (b) an added or updated `.harness/design/README.md` entry with status CHOSEN, the owner and date, the canvas link or local page path, the chosen file, the other options marked \"kept for reference only\", and which earlier pick it replaces if any; (c) requirement text in the FR224 form \u2014 the pick, the date, the canvas link and artboard, the local copy, the reference image and width, and an acceptance criterion comparing a screenshot at that width with the reference image with every visible difference fixed or approved by the owner \u2014 text assertions in `.harness-dev/test-design-skill.py` (FR10, AC4, edge cases \"no headless browser\", \"supersedes an earlier pick\").",
           "evidence": []
         },
         {
           "id": "M2-AC2",
           "status": "PENDING",
-          "text": "The skill text states that when started from roast-requirements it hands the FR10 record back to that roast, which writes it, and when started by the owner directly it passes the record through the roast-requirements process so the owner agrees the wording and the requirements gate applies — text assertions (FR11, AC4).",
+          "text": "The skill text states that when started from roast-requirements it hands the FR10 record back to that roast, which writes it, and when started by the owner directly it passes the record through the roast-requirements process so the owner agrees the wording and the requirements gate applies \u2014 text assertions (FR11, AC4).",
           "evidence": []
         },
         {
           "id": "M2-AC3",
           "status": "PENDING",
-          "text": "`skills/roast-requirements/SKILL.md` offers the owner the design skill when a requirement changes how a screen looks and no agreed design covers it, before writing that requirement, and continues roasting unchanged if the owner declines — text assertions (FR2, AC2).",
+          "text": "`skills/roast-requirements/SKILL.md` offers the owner the design skill when a requirement changes how a screen looks and no agreed design covers it, before writing that requirement, and continues roasting unchanged if the owner declines \u2014 text assertions (FR2, AC2).",
           "evidence": []
         },
         {
@@ -131,19 +152,19 @@
         {
           "id": "M3-AC1",
           "status": "PENDING",
-          "text": "`skills/design/SKILL.md` states it runs only with the owner present to choose, and that the unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf — text assertions in `.harness-dev/test-design-skill.py` (FR12, AC1).",
+          "text": "`skills/design/SKILL.md` states it runs only with the owner present to choose, and that the unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf \u2014 text assertions in `.harness-dev/test-design-skill.py` (FR12, AC1).",
           "evidence": []
         },
         {
           "id": "M3-AC2",
           "status": "PENDING",
-          "text": "`agents/orchestrator.md` (or `skills/implement-loop/SKILL.md`) states the loop never runs the design skill or chooses a design, and the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions (FR12, AC5).",
+          "text": "`agents/orchestrator.md` (or `skills/implement-loop/SKILL.md`) states the loop never runs the design skill or chooses a design, and the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` still passes \u2014 text assertions (FR12, AC5).",
           "evidence": []
         },
         {
           "id": "M3-AC3",
           "status": "PENDING",
-          "text": "The README's skill list mentions `/harness:design` — text assertion (AC6).",
+          "text": "The README's skill list mentions `/harness:design` \u2014 text assertion (AC6).",
           "evidence": []
         },
         {

@@ -991,6 +991,22 @@ class ImplementLoopTests(unittest.TestCase):
         missing = snap(None, current=None)
         self.assertEqual(judge(missing, missing, 0, False), "failed step: no state progress")
 
+    def test_batch_added_to_existing_plan_is_a_human_stop(self):
+        judge = load_script().judge_step
+
+        def snap(statuses, owned):
+            return {"statuses": statuses, "current": "M1", "notes": "old", "owned": owned}
+
+        before = snap({"M1": "DONE", "M2": "TODO"}, ["FR1", "FR2"])
+        added = snap({"M1": "DONE", "M2": "TODO", "M3": "TODO"}, ["FR1", "FR2", "FR3"])
+        self.assertEqual(judge(before, added, 0, False),
+                         "stopped for the human: milestones planned; review the plan")
+        # A split moves ownership between milestones without owning anything new.
+        split = snap({"M1": "DONE", "M2a": "TODO", "M2b": "TODO"}, ["FR1", "FR2"])
+        self.assertEqual(judge(before, split, 0, False), "progress")
+        # Snapshots without ownership (older state) never trigger it.
+        self.assertEqual(judge({**before, "owned": None}, {**split, "owned": None}, 0, False), "progress")
+
 
     def check_time_limit(self, body, sigkill):
         _, _, pid, step = self.start_running(body, "--step-timeout", "1", "--grace", "1")

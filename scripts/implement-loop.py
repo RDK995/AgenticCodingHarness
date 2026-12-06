@@ -579,10 +579,12 @@ def take_snapshot(project: Path) -> dict:
         notes = hashlib.sha256((project / ".harness" / "milestones.md").read_bytes()).hexdigest()
     except OSError:
         notes = None
+    requirements = state.get("requirements") if state else None
     return {
         "statuses": statuses,
         "current": state.get("current_milestone") if state else None,
         "notes": notes,
+        "owned": sorted(requirements) if isinstance(requirements, dict) else None,
     }
 
 
@@ -630,6 +632,10 @@ def human_stop(before: dict, after: dict, output: str) -> str | None:
         if status == "BLOCKED" and identifier not in already:
             return f"stopped for the human: milestone {identifier} is BLOCKED"
     if before["notes"] is None and after["notes"] is not None:
+        return "stopped for the human: milestones planned; review the plan"
+    # A batch added to an existing plan owns requirements nothing owned before; a
+    # split only moves ownership between milestones, so it never matches.
+    if set(after.get("owned") or ()) - set(before.get("owned") or ()) and before.get("notes") is not None:
         return "stopped for the human: milestones planned; review the plan"
     results = [line.strip() for line in output.splitlines() if line.strip().startswith(RESULT_MARKER)]
     if results:

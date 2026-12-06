@@ -63,6 +63,14 @@ IF `.harness/state.json` is missing but `.harness/milestones.md` exists:
 
 Read .harness/milestones.md
 
+IF present: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
+.harness/state.json --milestones .harness/milestones.md --requirements
+.harness/requirements.md`. If it reports `requirements missing milestone
+ownership`, agreed requirements have no milestone yet: they are a new batch.
+Invoke harness:orchestrator to generate milestones for those requirements only
+(`references/planning.md` "Adding a batch"), then handle its return exactly as
+for a missing plan below, from BLOCKED through the planning-boundary STOP.
+
 IF missing:
     invoke harness:orchestrator to do reconnaissance and generate milestones
 
@@ -87,7 +95,7 @@ IF missing:
     Then STOP at the planning boundary: report the plan and the full-suite
     question, and do not enter the LOOP in this run. The answer must be able to
     reach the batch's last review, which in a one-milestone batch is the very
-    next one. The next run finds milestones.md present and enters the LOOP;
+    next one. The next run finds every requirement owned and enters the LOOP;
     record any yes before it does.
 
 LOOP:

@@ -5,8 +5,9 @@ A fix cycle never needs it: the milestones exist by then, and the one in front o
 it has already been picked up and sized.
 
 Reconnaissance and the size/shape check run every implementation phase.
-"Generating milestones" runs once per project — only when
-`.harness/milestones.md` does not exist yet.
+"Generating milestones" runs when `.harness/milestones.md` does not exist yet,
+and again, as "Adding a batch", whenever agreed requirements have no owning
+milestone.
 
 ## Repository reconnaissance
 
@@ -62,6 +63,17 @@ stable `<milestone>-AC<n>` id. Validate both files with `python3
 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json --milestones
 .harness/milestones.md --requirements .harness/requirements.md` before returning;
 generation is incomplete if they disagree.
+
+### Adding a batch
+
+When `.harness/milestones.md` exists and `check-state.py` reports
+`requirements missing milestone ownership`, generate milestones for those
+requirements only, by every rule in this section, and add them to both files.
+Existing milestones are not renumbered, rewritten or reordered; new ids continue
+from the highest existing number. Map each new requirement to its owning milestone
+in `.harness/state.json` and validate as above. The new milestones are one batch:
+the return ends with the full browser suite question below, naming the batch's
+last milestone.
 
 Milestones represent **observable outcomes**, not implementation steps. Tests
 belong inside each milestone, not as a separate milestone.

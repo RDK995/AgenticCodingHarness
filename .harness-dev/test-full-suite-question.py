@@ -129,5 +129,21 @@ class ImplementStopsAtPlanningBoundary(unittest.TestCase):
         self.assertIn("record any yes before it does", planning)
 
 
+class AddingABatchAsksAndStops(unittest.TestCase):
+    """A batch added to an existing plan gets the same question and stop."""
+
+    def test_skill_routes_unowned_requirements_to_a_batch(self):
+        text = read("skills/implement/SKILL.md")
+        self.assertIn("requirements missing milestone ownership", text)
+        self.assertIn("for a missing plan below, from BLOCKED through the planning-boundary STOP", text)
+
+    def test_planning_and_orchestrator_describe_adding_a_batch(self):
+        planning = read("agents/references/planning.md")
+        self.assertIn("### Adding a batch", planning)
+        self.assertIn("Existing milestones are not renumbered, rewritten or reordered", planning)
+        self.assertIn("the return ends with the full browser suite question", planning)
+        self.assertIn('"Adding a batch"', read("agents/orchestrator.md"))
+
+
 if __name__ == "__main__":
     unittest.main()

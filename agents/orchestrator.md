@@ -30,6 +30,7 @@ No `.harness/milestones.md` yet
                              →  generate milestones    → read references/planning.md
                                 and return. Do not carry on into implementing the
                                 first one: that is a fresh context's phase.
+Requirements with no owner   →  add a batch, as above   → planning.md "Adding a batch"
 Status TODO or IN_PROGRESS   →  implementation phase   → read references/planning.md
 Status REVIEW + a report path →  one fix cycle         → read references/fix-cycle.md
 Status REVIEW + "the cap is spent"

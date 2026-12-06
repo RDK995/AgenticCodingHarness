@@ -310,7 +310,7 @@ Size check at pick-up: 3 criteria; shape: M7-AC2 drives the real loop driver ent
 
 ## M8 — A plain script runs the full browser suite for people and CI/CD and writes a report
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `scripts/full-suite.py` (Python standard library only, no AI) runs the project's full browser suite command from `full_suite_command` in `.harness/settings.json` or from `--command`, writes `.harness/full-suite/<timestamp>.md` (command, start time, duration, exit status, failing tests it can identify, log path), and exits non-zero when the suite fails; the README shows a pipeline call. Operational-complexity signals: none.
@@ -329,6 +329,7 @@ N/A
 - [ ] M8-AC5: `README.md` shows how to call `scripts/full-suite.py` from a pipeline so a failing suite fails the pipeline — text assertion; and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+fd44e661924341456ceaae83917dbcbbd045c78b on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M7; tree clean at open). Size check: 5 criteria; shape: AC1-AC4 run the script as a CLI; operational-complexity signals: none.
 
 ### Evidence
 

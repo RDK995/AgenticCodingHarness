@@ -885,12 +885,12 @@
     },
     "M8": {
       "outcome": "A plain script runs the full browser suite for people and CI/CD and writes a report",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "fd44e661924341456ceaae83917dbcbbd045c78b",
+        "branch": "step-speed-and-fewer-stops"
       },
       "as_built": {
         "artifact": null,

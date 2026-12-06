@@ -50,6 +50,7 @@ RECORDING_CLAUDE = (
 ALLOWED_ENV = {
     "PATH", "HOME", "USER", "GIT_TERMINAL_PROMPT",
     "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR",
+    "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS",
 }
 REQUIRED_DENY = [
     "Bash(git push:*)",
@@ -534,7 +535,7 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(command[0], "/bin/claude")
         deny = self.assert_locked_down(command[1:])
         self.assertEqual(deny, list(module.DENY_RULES))
-        self.assertEqual(env, {"PATH": "/usr/bin", "GIT_TERMINAL_PROMPT": "0"})
+        self.assertEqual(env, {"PATH": "/usr/bin", "GIT_TERMINAL_PROMPT": "0", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0"})
 
     def test_deny_rules_leave_path_resets_and_ordinary_commits_allowed(self):
         module = load_script()
@@ -554,6 +555,8 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertIn("PATH", env)
         self.assertIn("HOME", env)
         self.assertEqual(env["GIT_TERMINAL_PROMPT"], "0")
+        # Background subagents must not be stopped 10 minutes after the last turn.
+        self.assertEqual(env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"], "0")
 
     def test_parent_secret_reaches_neither_step_nor_logs(self):
         argv, env = self.run_recording_step(

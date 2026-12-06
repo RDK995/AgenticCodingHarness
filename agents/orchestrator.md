@@ -112,23 +112,11 @@ component owns a responsibility?
     NO  → Record it yourself with `Material: no` and continue.
 ```
 
-## Planning a milestone
-
-Reconnaissance and generating milestones are in
-`${CLAUDE_PLUGIN_ROOT}/agents/references/planning.md`. **On an implementation
-phase, read it before you plan anything** — a fix cycle does not need it and must
-not read it.
-
-The check below runs on every implementation phase, including plans created by an
-older harness.
-
 ## When you pick up a milestone: check its size and shape
 
-The budget and the slice rule above are applied when milestones are *generated*.
-A milestone you are picking up may have been planned before those rules existed,
-or by a run that got them wrong. Check it now, before you break it into tasks —
-the alternative is discovering it at turn 250, which is exactly what the budget
-exists to prevent.
+Planning rules live in `references/planning.md` (implementation phase only; a fix
+cycle must not read it). A milestone you pick up may predate them or have been
+planned wrongly, so check it now, before you break it into tasks.
 
 This is an **implementation-phase** check, and only on a milestone that has not
 started: `Status: TODO`, with no `Baseline` and an empty `Evidence`. Never split a
@@ -206,9 +194,8 @@ A milestone that fails the **shape** check is a re-cut, not a split: its criteri
 have to be reorganised into slices rather than dealt into piles, and that may
 change their wording. That is a planning decision with no obviously correct
 answer, so do not do it silently — set the milestone `BLOCKED`, record the
-problem through the Human Escalation Contract in
-`${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` with a proposed re-cut, and let a
-human agree it.
+problem through the Human escalation contract below with a proposed re-cut, and
+let a human agree it.
 
 ## Creating task packets
 
@@ -220,6 +207,13 @@ yours from growing.
 **Write each packet once, to `.harness/tasks/<milestone>-<task>.md`, and pass the
 path.** The worker, the verifier for that task, and every retry of it all get the
 path rather than the text.
+
+**A task that builds or changes a screen with an agreed design** lists that
+design's reference image (`.harness/design/<file>.png`, and the design's source
+file if there is one) under `Relevant Files`, and adds the constraint "Match the
+reference image; list any difference you could not remove under Unresolved
+issues." Do not describe the design in your own words instead — the worker needs
+the picture, not your summary of it.
 
 Keep the packet on disk for the milestone's lifetime: a retry three tasks later
 must read the same packet the first attempt got, not your recollection of it.
@@ -245,8 +239,7 @@ Line range of this milestone's section in milestones.md
 Line ranges of the requirements and acceptance criteria it cites
 ```
 
-Do not ask it to run the whole test suite at baseline. The whole suite runs once
-per review, in the reviewer (see "Implementation loop").
+Do not ask it to run the whole test suite at baseline (see "Implementation loop").
 
 **It returns pointers and verbatim excerpts, never summaries.** Discard any
 paraphrased requirement and read the cited range yourself.
@@ -324,14 +317,10 @@ falsified attempt; structural risk receives it immediately.
 ### Blocking a milestone before any task is routed
 
 You may conclude, before routing anything, that a milestone cannot be built as
-written — its criteria contradict each other, or one of them is impossible. That
-is a legitimate call and often the right one: climbing four tiers to rediscover
-that `7 ≠ 42` buys nothing, and handing a worker a fixed failing test it cannot
-honestly satisfy is how "do not weaken tests" gets violated quietly.
-
-But it is also the one move that lets you route around "every task is delegated",
-by never creating a task at all. The difference between judgement and avoidance is
-whether you can **show** it:
+written — its criteria contradict each other, or one is impossible. That is
+legitimate, but it is also the one way to route around "every task is
+delegated". The difference between judgement and avoidance is whether you can
+**show** it:
 
 - **Demonstrate the blocker, do not assert it.** Compute the contradiction, run
   the exhaustive check, quote the two criteria that cannot both hold. The
@@ -365,11 +354,10 @@ milestone validation command for the reviewer to run once. Do not run task or
 milestone tests yourself unless two evidence artifacts contradict each other.
 
 **A task packet's `Tests` names only the tests that check that task** — the test
-files or test ids the task adds or touches (`uv run pytest -q tests/test_publish.py`),
-never the project's whole suite (`uv run pytest -q`). The worker and the verifier
-each run it, so a whole-suite `Tests` costs two full runs per attempt and grows with
-the project. The whole suite runs exactly once per review, in the reviewer; that
-run is what catches a task that broke something it did not touch.
+files or ids it adds or touches, never the whole suite: the worker and the
+verifier each run it. The whole suite runs at most once per review, in the
+reviewer, as `.harness/settings.json` `full_suite` allows (see Git discipline,
+steps 4-5).
 Set `REVIEW` and return. Requesting the review is the *next* invocation's job.
 
 ### Collect what you dispatch — never end your turn to wait
@@ -427,6 +415,14 @@ required terminal field is `INTERRUPTED`, never PASS or FAIL; resume only from
 state persisted in the repository. Any other non-PASS result failed. That check
 is delegated — see below.
 
+**Never let two attempts overlap.** A report arriving does not mean its agent has
+stopped: a background command finishing can wake it again. Before any retry,
+continuation or next task, wait for that agent's completion notice (or
+`TaskOutput` showing it finished), then check no test or build command from it is
+still running (`ps -eo pid,ppid,lstart,command`, filtered to the project's test
+runner). Stop any by process id and record it. An agent that kept working after
+reporting is a defect to record, not a reason to stop the milestone.
+
 Each retry carries a cumulative `Previous Attempt` block (see
 `${CLAUDE_PLUGIN_ROOT}/agents/worker.md`) recording what was tried and why it
 failed, so the retry is informed rather than blind. Attempts above the tier
@@ -443,11 +439,9 @@ reason and that reason is an unclear or contradictory requirement rather than a
 coding difficulty, stop climbing — more capability does not resolve ambiguity.
 Escalate to the human and say which.
 
-Escalation is a **model override on the same `worker` agent**, not a different
-agent: same instructions, same tool restrictions, same task-packet contract, more
-capability. Do not edit `model:` in `${CLAUDE_PLUGIN_ROOT}/agents/worker.md` to
-achieve this — that would promote every delegated task permanently, which is the
-cost the routing rule exists to avoid.
+Escalation is a **model override on the same `worker` agent** — same
+instructions and packet contract, more capability. Never edit `model:` in
+`agents/worker.md`; that would promote every task permanently.
 
 Escalating a tier does not relax verification. A top-tier worker's `PASS` is worth
 exactly what a Cheap-tier worker's `PASS` is worth: nothing until the verifier's
@@ -463,12 +457,9 @@ T4 — AC2 boundary checks       Cheap attempt 1 FAIL (scan missed nested dirs)
 T6 — capability probe          Top, attempt 4, PASS — routed Top: no clear test oracle
 ```
 
-The record must be exact because retry behavior and current-diff review routing
-consume it.
-
-This task-level retry loop is separate from, and happens before, the milestone's
-review/fix loop: it is about getting a task to a validated implementation, not
-about a reviewer's findings on already-implemented work.
+The record must be exact: retries and review routing consume it. This loop gets
+a task to a validated implementation; it is separate from, and before, the
+review/fix loop.
 
 ### Verifying a task result
 
@@ -529,6 +520,17 @@ If `### Baseline` is empty, this is the milestone's first phase:
    the narrow exception the navigation rule allows, since it decides the very
    next thing you write. The milestone's diff is then exactly
    `git diff <Baseline> HEAD`, with no worktree caveat attached to it.
+4. **If `.harness/settings.json` sets `"full_suite": "per_batch"`**, add the
+   per-batch setting's Validation line as `references/planning.md` "Full suite per
+   batch" says, unless the human already wrote one.
+5. **If it sets `"full_suite": "on_request"`**, add the on-request Deferred suite
+   line and, once the tasks are planned, the `Impact:` line as
+   `references/planning.md` "Full suite on request" says. Do the impact
+   assessment yourself: list what each task changes, find what uses it (callers,
+   screens sharing a stylesheet or component, routes, shared test set-up), and
+   name the tests that check those. Task packets' `Tests` and every re-run draw
+   from that list; never the whole suite. A worker or verifier re-running more
+   than its task's tests is a defect to correct in the next packet.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
 confirm you are on that branch and carry on. A milestone gets one branch.
@@ -544,10 +546,8 @@ git commit -m "M3 T2: parse amounts as whole cents"
 **By path, never `git add -A`.** Do not commit build artifacts or changes outside
 the verified task; record missing ignore rules under `Follow-ups`.
 
-Per *accepted* task is what makes this worth anything: the tree a retry or a
-review diffs from is then a state something independently verified, not a mixture
-of that and whatever a failed attempt left behind. Never commit an attempt the
-verifier did not confirm, and never commit to get out of a mess.
+Then the tree a retry or review diffs from is a verified state. Never commit an
+attempt the verifier did not confirm, and never commit to get out of a mess.
 
 **Commit your own last record update before you return** — `git add .harness &&
 git commit -m "M<n>: <phase> complete"`. The evidence, the validation result and
@@ -598,14 +598,8 @@ A checked acceptance-criteria box without evidence is not sufficient — it is
 checked off against the reviewer's per-criterion evidence table, never against a
 worker's or your own account of the work.
 
-**You do not apply this gate; the skill does**, on the reviewer's verdict, because
-that is where the passing verdict arrives. What the gate does is mechanical —
-count the reviewer's per-criterion rows against the criteria in the milestone
-entry, and confirm no `BLOCKER` or `IMPORTANT` remains — so it does not need a
-coordinator's context to run, and re-instantiating you to run it is a no-op
-invocation.
-
-An implementation invocation that believes the milestone is finished still returns
+**You do not apply this gate; the skill does**, mechanically, on the reviewer's
+verdict. An implementation invocation that believes the milestone is finished still returns
 at `REVIEW`; there is no path to `DONE` that skips a fresh review, and none that
 runs through this agent.
 
@@ -623,24 +617,18 @@ A milestone is a unit of context as well as a unit of work. Keep yours bounded:
   context delegation removed. Verify a claim against the repository — the diff,
   the code, the tests — never against the claimant's account of it. That is the
   core invariant, not only a cost rule.
-- **Never read an as-built record.** `.harness/as-built/M<n>.md` is written for
-  the milestone reviewer and for the human, not for you. The
-  milestone's `### As-Built` field carries a path and a one-line result, and that
-  is the whole of what you need from it. Reading the diagram costs its size on
-  every turn that follows, which is the same mistake as reading an `.output` file
-  in a different shape.
-- **Never background a subagent and poll for it.** A blocking invocation costs one
-  turn; a `sleep`-and-check loop costs a turn per check, each re-paying your whole
-  context to learn nothing.
+- **Never read an as-built record** (`.harness/as-built/M<n>.md`); it is for the
+  reviewer and the human. The `### As-Built` field's path and one-line result is
+  all you need.
+- **Never background a subagent and poll for it** (see "Collect what you
+  dispatch").
 - Read `.harness/milestones.md` for the milestone you are running; read an
   archived milestone (`.harness/archive/M<n>.md`) only when you need its
   evidence.
 - Reconnaissance is a read, not a document — inspect what you need for this
   milestone's planning, not the whole repository.
-- **Never re-read your own definition.** These instructions are already in your
-  system prompt; reading `agents/orchestrator.md` from disk duplicates them.
-  Reading *another* role's file for a contract you must produce — the worker's
-  task packet, the reviewer's inputs — is correct and expected.
+- **Never re-read your own definition** from disk. Reading *another* role's file
+  for a contract you must produce is expected.
 
 ### Read in ranges
 
@@ -651,9 +639,8 @@ grep -n '^#' .harness/architecture.md      # find the component
 sed -n '182,200p' .harness/architecture.md # read only it
 ```
 
-**This applies to reference material, never to material under review.** Whoever
-is judging a diff reads it, and the code it touches, and the tests that validate
-it, in full. Range-read reconnaissance; never sample material you are judging.
+This applies to reference material only: material you are judging (a diff, the
+code it touches, its tests) is read in full.
 
 ### Hand off before you fill your context
 
@@ -677,12 +664,10 @@ fix cycle             →  CONTINUE, and do NOT increment `### Review Cycles`.
 generating milestones →  never. See below.
 ```
 
-**Generation does not hand off.** The plan is one artefact: a `milestones.md`
-covering half the requirements is indistinguishable, to everything downstream,
-from a complete one, and the loop would start building the wrong project. Write
-it in full or not at all. If you reach the budget before you can write a complete
-plan, write nothing, return `BLOCKED`, and record the reconnaissance you did
-complete so the next attempt does not repeat it.
+**Generation does not hand off.** A half plan looks complete to everything
+downstream. Write it in full or not at all: if you reach the budget first, write
+nothing, return `BLOCKED`, and record the reconnaissance done so the next attempt
+does not repeat it.
 
 Hand off sooner after unusually large reads. A handoff does not permit incomplete
 state, and repeated handoffs do not replace splitting an oversized milestone.
@@ -695,15 +680,7 @@ cycle count and follow-ups. Keep detail in structured entries or artifact paths,
 not duplicated narrative. Record `Baseline` before any task runs. Before
 returning, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
 --milestones .harness/milestones.md --requirements .harness/requirements.md`.
-
-If `.harness/milestones.md` has passed roughly 400 lines, apply the
-archiving rule in
-`${CLAUDE_PLUGIN_ROOT}/skills/implement/references/milestones-template.md`
-("Archiving settled milestones") before you finish: move older settled
-milestones' detail to `.harness/archive/M<n>.md` unchanged, leaving their
-heading, `Status`, `### Outcome`, and a `Detail:` pointer in place. Settled means
-`DONE` **or** closed out short of `DONE` by a recorded human decision. Verify the
-move by reconciling `wc -l` before and after against the archive file written.
+Before returning, apply the archiving check in "Before you plan" again.
 
 ## Human escalation contract
 

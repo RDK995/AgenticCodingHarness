@@ -57,6 +57,20 @@ it. Read it last if it helps you avoid anchoring.
    off mid-task having spent a third of their budget asking a test suite whether
    it had finished yet.
 
+   **Always pass the Bash call an explicit timeout of 600000 (ten minutes) for a
+   test or build command.** Without one, the call's two-minute default runs out
+   and the runtime silently moves the command to the background. It then keeps
+   running, and keeps writing, after you have moved on or handed off. If one
+   command could run past ten minutes, split it into several foreground calls.
+   **Before you return or hand off, make sure nothing you started is still
+   running.** If a command did end up in the background, stop it and say so in
+   your return. Report back only once nothing you started is running. Stop
+   only processes you started, by process id (`kill <pid>`), never by name
+   (`pkill`, `killall`): that stops other agents' runs too. **Once your report
+   is delivered you are finished.** If a notification wakes you afterwards,
+   run no command and edit no file; end your turn. The caller may already
+   have another agent working on this tree. A hook enforces both.
+
 2. **Check the changed files against `Files Allowed To Change`.** `git diff
    --name-only <range>`, plus `git status --porcelain` — you run *before* the
    orchestrator commits this task, so its output is normally uncommitted or

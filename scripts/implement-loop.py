@@ -201,6 +201,11 @@ def session_command(claude: str, prompt: str, parent_env=None) -> tuple[list[str
     ]
     env = {name: parent[name] for name in SESSION_ENV_NAMES if name in parent}
     env["GIT_TERMINAL_PROMPT"] = "0"
+    # Print mode stops background tasks 10 minutes after the session's last turn,
+    # which cut off subagents an orchestrator was waiting on (with a fallback
+    # wake-up longer than 10 minutes) and was read as a human stop. "0" waits
+    # indefinitely; the step time limit still bounds a hung step.
+    env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] = "0"
     return command, env
 
 

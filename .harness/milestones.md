@@ -140,7 +140,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M4 — Second and later reviews run the correction's tests rather than the milestone's
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 A review cycle after the first runs the build and type checks, the unit tests related to files changed in `<Pre-correction>..HEAD`, every test that failed in the previous cycle, and browser tests by the page rule applied to the correction diff; the whole unit suite runs only when the correction touches shared test set-up, fixtures or test config, with the reason stated. Operational-complexity signals: none.
@@ -161,9 +161,16 @@ N/A
 61708e38c84c72321a27f3d2492f839435582a9c on step-speed-and-fewer-stops (existing branch convention for this run; tree clean)
 
 ### Evidence
+- T1 — reviewer second-cycle test set (commit c05a854): Mid (sonnet), attempt 3, PASS — routed Mid: rewrites the reviewer whole-suite rule; must read coherently with the suite-setting paragraphs. Verifier re-ran the packet's 9-file Tests chain → exit 0; files within allowed set; tests weakened NO; noted the 'say why' phrase matched older text (tightened in T2). Artifact: .harness/evidence/M4-T1-verifier.log
+- T2 — fix-cycle records `Failed last cycle:` and points to the reviewer's set (commit d2216b8): Cheap (haiku), attempt 1, PASS. Verifier re-ran `python3 .harness-dev/test-rereview-tests.py && python3 .harness-dev/test-commit-discipline.py` → exit 0 (4 + 6 tests OK); tests weakened NO; no contradiction with reviewer.md. Artifact: .harness/evidence/M4-T2-verifier.log
+- M4-AC1: test-rereview-tests.py `SecondCycleTestSetInReviewer` (`test_phrases_present`, `test_old_narrowed_cycle_whole_suite_wording_absent`)
+- M4-AC2: test-rereview-tests.py `SecondCycleTestSetInReviewer` phrases "the whole unit suite only when the correction touches shared test set-up, fixtures or test config" and "and the review then says why"
+- M4-AC3: test-rereview-tests.py `SecondCycleTestSetInFixCycle` (`test_phrases_present`, `test_whole_suite_wording_absent`); agents/references/fix-cycle.md "Record what failed last cycle."
+- M4-AC4: task-level chains exit 0; orchestrator.md untouched by M4; whole `.harness-dev` run is the reviewer's
 
 ### Validation
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+Milestone validation for the reviewer: `python3 .harness-dev/test-rereview-tests.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M4-AC4).
 
 ### Review
 
@@ -171,6 +178,8 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+- skills/implement/SKILL.md "What a second review sees" (~line 322) says the cycle-2 reviewer "re-runs the milestone's validation"; not contradicted outright, but could name the second-cycle test set. Outside M4's criteria.
+- agents/reviewer.md page-rule paragraph still says "Apply it to the milestone diff (the review cycle's diff)"; consistent with the correction diff in a second cycle, wording only.
 
 ## M5 — The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired
 

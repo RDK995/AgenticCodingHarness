@@ -437,7 +437,7 @@
     },
     "M4": {
       "outcome": "Second and later reviews run the correction's tests rather than the milestone's",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -453,25 +453,33 @@
           "id": "M4-AC1",
           "status": "PENDING",
           "text": "`agents/reviewer.md` states the second-or-later-cycle test set: the build and type checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff changes; every test that failed in the previous cycle; and browser tests by the page rule applied to the correction diff — text assertions in a `.harness-dev` test (FR3, AC3).",
-          "evidence": []
+          "evidence": [
+            "c05a854: .harness-dev/test-rereview-tests.py SecondCycleTestSetInReviewer.test_phrases_present, test_old_narrowed_cycle_whole_suite_wording_absent (verifier log .harness/evidence/M4-T1-verifier.log)"
+          ]
         },
         {
           "id": "M4-AC2",
           "status": "PENDING",
           "text": "`agents/reviewer.md` states that the whole unit suite runs in such a cycle only when the correction touches shared test set-up, fixtures or test config, and that the review then says why — text assertions (FR3, AC3).",
-          "evidence": []
+          "evidence": [
+            "c05a854 + d2216b8: test-rereview-tests.py SecondCycleTestSetInReviewer phrases 'the whole unit suite only when the correction touches shared test set-up, fixtures or test config' and 'and the review then says why' (verifier logs M4-T1, M4-T2)"
+          ]
         },
         {
           "id": "M4-AC3",
           "status": "PENDING",
           "text": "`agents/references/fix-cycle.md`, where it sets the next review's inputs, carries the same second-cycle test set (or points to the reviewer's statement of it) without contradicting it — text assertions (FR3, AC3).",
-          "evidence": []
+          "evidence": [
+            "d2216b8: test-rereview-tests.py SecondCycleTestSetInFixCycle (test_phrases_present, test_whole_suite_wording_absent); non-contradiction checked by verifier reading (.harness/evidence/M4-T2-verifier.log)"
+          ]
         },
         {
           "id": "M4-AC4",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
-          "evidence": []
+          "evidence": [
+            "Task-level chains exit 0 (11 distinct .harness-dev files); orchestrator.md untouched by M4; whole .harness-dev run left to the reviewer"
+          ]
         }
       ],
       "tasks": [
@@ -520,8 +528,13 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        "Milestone: python3 .harness-dev/test-rereview-tests.py, then for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M4-AC4) — to be run once by the reviewer"
+      ],
+      "follow_ups": [
+        "skills/implement/SKILL.md 'What a second review sees' (~line 322) says the cycle-2 reviewer 're-runs the milestone's validation'; not contradicted outright, but could name the second-cycle test set. Outside M4's criteria.",
+        "agents/reviewer.md page-rule paragraph still says 'Apply it to the milestone diff (the review cycle's diff)'; consistent with the correction diff in a second cycle, wording only."
+      ]
     },
     "M5": {
       "outcome": "The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired",

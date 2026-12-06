@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M4",
+  "current_milestone": "M5",
   "requirements": {
     "FR1": "M1",
     "FR2": "M1",
@@ -437,7 +437,7 @@
     },
     "M4": {
       "outcome": "Second and later reviews run the correction's tests rather than the milestone's",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -451,34 +451,38 @@
       "criteria": [
         {
           "id": "M4-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`agents/reviewer.md` states the second-or-later-cycle test set: the build and type checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff changes; every test that failed in the previous cycle; and browser tests by the page rule applied to the correction diff — text assertions in a `.harness-dev` test (FR3, AC3).",
           "evidence": [
-            "c05a854: .harness-dev/test-rereview-tests.py SecondCycleTestSetInReviewer.test_phrases_present, test_old_narrowed_cycle_whole_suite_wording_absent (verifier log .harness/evidence/M4-T1-verifier.log)"
+            "c05a854: .harness-dev/test-rereview-tests.py SecondCycleTestSetInReviewer.test_phrases_present, test_old_narrowed_cycle_whole_suite_wording_absent (verifier log .harness/evidence/M4-T1-verifier.log)",
+            "reviewer.md L117-126; test-rereview-tests.py SecondCycleTestSetInReviewer (cycle-1 review PASS)"
           ]
         },
         {
           "id": "M4-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`agents/reviewer.md` states that the whole unit suite runs in such a cycle only when the correction touches shared test set-up, fixtures or test config, and that the review then says why — text assertions (FR3, AC3).",
           "evidence": [
-            "c05a854 + d2216b8: test-rereview-tests.py SecondCycleTestSetInReviewer phrases 'the whole unit suite only when the correction touches shared test set-up, fixtures or test config' and 'and the review then says why' (verifier logs M4-T1, M4-T2)"
+            "c05a854 + d2216b8: test-rereview-tests.py SecondCycleTestSetInReviewer phrases 'the whole unit suite only when the correction touches shared test set-up, fixtures or test config' and 'and the review then says why' (verifier logs M4-T1, M4-T2)",
+            "reviewer.md whole-unit-suite-only-when-shared-setup + say-why; SecondCycleTestSetInReviewer (cycle-1 review PASS)"
           ]
         },
         {
           "id": "M4-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`agents/references/fix-cycle.md`, where it sets the next review's inputs, carries the same second-cycle test set (or points to the reviewer's statement of it) without contradicting it — text assertions (FR3, AC3).",
           "evidence": [
-            "d2216b8: test-rereview-tests.py SecondCycleTestSetInFixCycle (test_phrases_present, test_whole_suite_wording_absent); non-contradiction checked by verifier reading (.harness/evidence/M4-T2-verifier.log)"
+            "d2216b8: test-rereview-tests.py SecondCycleTestSetInFixCycle (test_phrases_present, test_whole_suite_wording_absent); non-contradiction checked by verifier reading (.harness/evidence/M4-T2-verifier.log)",
+            "fix-cycle.md L98-105 carries set and points to reviewer; SecondCycleTestSetInFixCycle (cycle-1 review PASS)"
           ]
         },
         {
           "id": "M4-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
           "evidence": [
-            "Task-level chains exit 0 (11 distinct .harness-dev files); orchestrator.md untouched by M4; whole .harness-dev run left to the reviewer"
+            "Task-level chains exit 0 (11 distinct .harness-dev files); orchestrator.md untouched by M4; whole .harness-dev run left to the reviewer",
+            "reviewer ran for f in .harness-dev/test-*.py loop: all pass; .harness/evidence/M4-review.log"
           ]
         }
       ],
@@ -526,7 +530,23 @@
           "verification": "verifier: python3 .harness-dev/test-rereview-tests.py && python3 .harness-dev/test-commit-discipline.py exit 0 (4 + 6 tests OK); files within allowance; tests weakened NO (one PHRASES entry tightened per packet); no contradiction with reviewer.md by reading"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "61708e38c84c72321a27f3d2492f839435582a9c..d591ea4",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M4-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         "Milestone: python3 .harness-dev/test-rereview-tests.py, then for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M4-AC4) — to be run once by the reviewer"

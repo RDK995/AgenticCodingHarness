@@ -140,7 +140,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M4 — Second and later reviews run the correction's tests rather than the milestone's
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A review cycle after the first runs the build and type checks, the unit tests related to files changed in `<Pre-correction>..HEAD`, every test that failed in the previous cycle, and browser tests by the page rule applied to the correction diff; the whole unit suite runs only when the correction touches shared test set-up, fixtures or test config, with the reason stated. Operational-complexity signals: none.
@@ -152,10 +152,10 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M4-AC1: `agents/reviewer.md` states the second-or-later-cycle test set: the build and type checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff changes; every test that failed in the previous cycle; and browser tests by the page rule applied to the correction diff — text assertions in a `.harness-dev` test (FR3, AC3).
-- [ ] M4-AC2: `agents/reviewer.md` states that the whole unit suite runs in such a cycle only when the correction touches shared test set-up, fixtures or test config, and that the review then says why — text assertions (FR3, AC3).
-- [ ] M4-AC3: `agents/references/fix-cycle.md`, where it sets the next review's inputs, carries the same second-cycle test set (or points to the reviewer's statement of it) without contradicting it — text assertions (FR3, AC3).
-- [ ] M4-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M4-AC1: `agents/reviewer.md` states the second-or-later-cycle test set: the build and type checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff changes; every test that failed in the previous cycle; and browser tests by the page rule applied to the correction diff — text assertions in a `.harness-dev` test (FR3, AC3).
+- [x] M4-AC2: `agents/reviewer.md` states that the whole unit suite runs in such a cycle only when the correction touches shared test set-up, fixtures or test config, and that the review then says why — text assertions (FR3, AC3).
+- [x] M4-AC3: `agents/references/fix-cycle.md`, where it sets the next review's inputs, carries the same second-cycle test set (or points to the reviewer's statement of it) without contradicting it — text assertions (FR3, AC3).
+- [x] M4-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 61708e38c84c72321a27f3d2492f839435582a9c on step-speed-and-fewer-stops (existing branch convention for this run; tree clean)
@@ -173,6 +173,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 Milestone validation for the reviewer: `python3 .harness-dev/test-rereview-tests.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M4-AC4).
 
 ### Review
+Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `61708e3..d591ea4`; M4-AC1..AC4 all PASS; 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL. Log: `.harness/evidence/M4-review.log`.
 
 ### Review Cycles
 0

@@ -1,0 +1,299 @@
+# Milestones
+
+## M1 — Loop step sessions get a 30-minute command ceiling and agents run long commands as one blocking call
+
+Status: TODO
+
+### Outcome
+A step started by `scripts/implement-loop.py start` runs with `BASH_MAX_TIMEOUT_MS` set (1800000 by default, or the `start` option's value), recorded in `.harness/loop/config.json`; worker, verifier and reviewer run a long test or build as a single foreground Bash call up to that ceiling instead of serial shards or sleep/poll waits. First slice because whether the driver-set environment variable reaches the session's Bash tool is the integration point most likely to be wrong. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M1-AC1: Every step session the driver launches carries `BASH_MAX_TIMEOUT_MS=1800000` in its environment by default, and the `start` option's value when given; the value used is written to `.harness/loop/config.json` — proven by tests in `.harness-dev/test-implement-loop.py` that run the driver against a fake `claude` executable (FR1, AC1).
+- [ ] M1-AC2: `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` require a long test or build command to run as one foreground Bash call whose `timeout` covers it, up to the session ceiling read from `BASH_MAX_TIMEOUT_MS` (600000 ms when unset); forbid serial shards of one run and fixed-sleep or repeated-poll waits; and allow splitting only into pieces that each fit, each run as one blocking call — text assertions in a `.harness-dev` test (FR2, AC2).
+- [ ] M1-AC3: The fixed "explicit timeout of 600000" rule no longer appears in `agents/worker.md` or `agents/verifier.md` — text assertion in the same `.harness-dev` test (FR2, AC2).
+- [ ] M1-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+
+## M2 — Workers and verifiers run related tests and harness-kept guard tests before hand-back
+
+Status: TODO
+
+### Outcome
+Before hand-back a worker, and then its verifier, run the packet's `Tests`, the tests related to the files the task changed, and every guard test covering a changed area; the orchestrator keeps `.harness/guard-tests.md` (seeded by a scan, grown from review findings) and lists a pinning guard test under a task's `Files Allowed To Change`. Operational-complexity signals: none (agent text and one template).
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M2-AC1: `agents/worker.md` and `agents/verifier.md` require running the task packet's `Tests`, the tests related to the files the task changed (the runner's related-test command where it has one, given only as examples such as `vitest related` / `jest --findRelatedTests`; otherwise the test files that import a changed file), and every guard test listed in `.harness/guard-tests.md` that covers a changed area — text assertions in a `.harness-dev` test (FR4, AC4).
+- [ ] M2-AC2: `agents/orchestrator.md` (or a reference it directs the orchestrator to read) states the guard-test rules: seed `.harness/guard-tests.md` on first use by scanning the project's tests for exact list, shape or registry pins, carrying on when the scan finds nothing; add an existing test outside the task's files that a review's blocking finding shows the milestone broke, with the finding as its reason; and list a guard test pinning an area the task adds to under the packet's `Files Allowed To Change`, with the reason in its constraints — text assertions (FR5, FR6, AC5).
+- [ ] M2-AC3: A template for `.harness/guard-tests.md` exists under `skills/implement/references/`, as a plain owner-editable list with a reason per test — file-existence and text assertions (FR5, AC5).
+- [ ] M2-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+- Planning risk: `agents/orchestrator.md` is 707 lines against a 720-line cap in `.harness-dev/test-orchestrator-inventory.py`; M2, M3, M6 and M7 all add orchestrator rules, so the detail may need to live in an existing reference the orchestrator already reads rather than in the definition itself.
+
+## M3 — Browser tests run page by page, from a harness-kept page-to-test map
+
+Status: TODO
+
+### Outcome
+In tasks and in every review, browser tests run only for pages whose own files changed, pages using a changed shared part, and pages showing data from changed server, engine or rules code, plus any browser test file the diff adds or changes; with no affected page none run and the review says so. The harness keeps `.harness/page-tests.md`, seeded by scanning browser tests and updated when a task adds or changes one. Operational-complexity signals: SUBSYSTEMS_GT_3 is borderline (four agent files, text only); seam checked — the rule is one shared statement each role applies, so splitting by role would leave halves that cannot be reviewed alone.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M3-AC1: `agents/orchestrator.md`, `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` each state page rules (a) pages whose own files changed, (b) every page using a changed shared part, (c) every page showing data from changed server, engine or rules code; that a browser test file the diff adds or changes always runs; and that no affected page means no browser tests, which the review states — text assertions in a `.harness-dev` test (FR10, AC8).
+- [ ] M3-AC2: Those four files direct their reader to use `.harness/page-tests.md` together with import search to apply the page rules, and the orchestrator text seeds the map by scanning the browser tests for the pages they visit (carrying on when the scan finds nothing) and updates it whenever a task adds or changes a browser test — text assertions (FR11, AC8).
+- [ ] M3-AC3: A template for `.harness/page-tests.md` exists under `skills/implement/references/`, mapping each page to its browser test files — file-existence and text assertions (FR11, AC8).
+- [ ] M3-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12), so the first-review rules for unit tests, type checks and the build asserted by existing tests are unchanged (FR10).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+
+## M4 — Second and later reviews run the correction's tests rather than the milestone's
+
+Status: TODO
+
+### Outcome
+A review cycle after the first runs the build and type checks, the unit tests related to files changed in `<Pre-correction>..HEAD`, every test that failed in the previous cycle, and browser tests by the page rule applied to the correction diff; the whole unit suite runs only when the correction touches shared test set-up, fixtures or test config, with the reason stated. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M4-AC1: `agents/reviewer.md` states the second-or-later-cycle test set: the build and type checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff changes; every test that failed in the previous cycle; and browser tests by the page rule applied to the correction diff — text assertions in a `.harness-dev` test (FR3, AC3).
+- [ ] M4-AC2: `agents/reviewer.md` states that the whole unit suite runs in such a cycle only when the correction touches shared test set-up, fixtures or test config, and that the review then says why — text assertions (FR3, AC3).
+- [ ] M4-AC3: `agents/references/fix-cycle.md`, where it sets the next review's inputs, carries the same second-cycle test set (or points to the reviewer's statement of it) without contradicting it — text assertions (FR3, AC3).
+- [ ] M4-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+
+## M5 — The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired
+
+Status: TODO
+
+### Outcome
+Each planning pass carries, in the hand-back the loop already stops on, a question whether to run the full browser suite once in the review of the batch's last milestone; only an explicit yes is recorded, as `Full suite: runs here (end of batch) — owner chose on <date>`, and the reviewer runs the full suite only on that line. The `full_suite` values `per_batch` and `on_request` and the `Deferred suite:` / `Full suite: requested by the human on <date>` lines are no longer written or honoured; `full_suite_command` stays. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M5-AC1: `agents/references/planning.md` (and the implement skill's planning hand-back, if that is where the orchestrator's return is surfaced) asks the per-batch full-browser-suite question in the planning hand-back, records only an explicit yes as the first line of the batch's last milestone's `### Validation` in the form `Full suite: runs here (end of batch) — owner chose on <date>`, and states that no answer means no full run — text assertions in a `.harness-dev` test (FR12, AC9).
+- [ ] M5-AC2: `agents/reviewer.md` runs the full browser suite only when that line is present, and otherwise applies the page-level rule — text assertions (FR12, AC9).
+- [ ] M5-AC3: No file under `agents/` or `skills/` writes or honours the `full_suite` values `per_batch` or `on_request`, or the `Deferred suite:` or `Full suite: requested by the human` Validation lines, while `full_suite_command` remains documented as the command the per-batch run and `scripts/full-suite.py` use — text assertions, with the existing assertions of the retired behaviour in `.harness-dev/test-validation-ownership.py` replaced (FR12, AC9).
+- [ ] M5-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+
+## M6 — Planning checks every criterion, and a safely rewordable criterion no longer stops the loop
+
+Status: TODO
+
+### Outcome
+When milestones are generated, every criterion names how it is tested, is reachable, and contradicts no other; at pick-up, mid-build or in a fix cycle, a contradictory, unreachable or untestable criterion is reworded by the orchestrator and work carries on, but only within five limits (intent unchanged, nothing loosened, no check dropped, nothing about security, authentication, money or privacy, no contradiction of `.harness/requirements.md`); otherwise escalation is unchanged. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M6-AC1: `agents/references/planning.md` requires that every acceptance criterion names how it is tested (a test, a command or a recorded check), is checked as reachable in the project as it stands or after the milestone's own work, and is checked against every other criterion in the plan for contradiction; a failing criterion is reworded within the rewording limits before the plan is written, and one that cannot be is a planning question for the owner — text assertions in a `.harness-dev` test (FR7, AC6).
+- [ ] M6-AC2: `agents/orchestrator.md`'s blocking section allows the orchestrator to apply its own rewording of a contradictory, unreachable or untestable criterion found at pick-up or mid-build and carry on without `BLOCKED` only when all five limits hold, and keeps the existing escalation rules otherwise — text assertions (FR8, AC7).
+- [ ] M6-AC3: `agents/references/fix-cycle.md` applies the same five limits to a rewording needed during a fix cycle — text assertion (FR8, edge case).
+- [ ] M6-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+
+## M7 — Every rewording is recorded in the milestone and announced in the loop's DONE notification
+
+Status: TODO
+
+### Outcome
+Each rewording is recorded in the milestone's `### Decisions` with the original wording, the new wording, the reason and "owner may revert", and the loop's DONE notification for that milestone carries one `reworded:` line per rewording, taken from the milestone record. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M7-AC1: The milestones template in `skills/implement/references/milestones-template.md` gains a `### Decisions` heading (with `scripts/check-state.py`, `examples/milestones.example.md` and existing tests kept consistent), and `agents/orchestrator.md` requires each rewording to be recorded there with the original wording, the new wording, the reason and "owner may revert" — text assertions in a `.harness-dev` test (FR9, AC7).
+- [ ] M7-AC2: A test in `.harness-dev/test-implement-loop.py` drives the loop driver over a step that sets a milestone `DONE` whose `### Decisions` holds two rewordings, and shows the DONE notification carries one `reworded:` line for each, taken from the milestone record; a milestone with no rewordings gets no `reworded:` line (FR9, AC7).
+- [ ] M7-AC3: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+
+## M8 — A plain script runs the full browser suite for people and CI/CD and writes a report
+
+Status: TODO
+
+### Outcome
+`scripts/full-suite.py` (Python standard library only, no AI) runs the project's full browser suite command from `full_suite_command` in `.harness/settings.json` or from `--command`, writes `.harness/full-suite/<timestamp>.md` (command, start time, duration, exit status, failing tests it can identify, log path), and exits non-zero when the suite fails; the README shows a pipeline call. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M8-AC1: A test in a new `.harness-dev/test-full-suite.py` runs `scripts/full-suite.py` with a fake passing suite command and shows exit 0 and a report under `.harness/full-suite/<timestamp>.md` holding the command, start time, duration, exit status and log path (FR13, AC10).
+- [ ] M8-AC2: A test runs it with a fake failing suite command that prints identifiable failing test names and shows a non-zero exit and those failing tests listed in the report (FR13, AC10).
+- [ ] M8-AC3: A test runs it with no `full_suite_command` in `.harness/settings.json` and no `--command` and shows a clear error message and exit status 2 (FR13, AC10).
+- [ ] M8-AC4: Tests show the command is taken from `full_suite_command` in `.harness/settings.json`, and from `--command` when given, and that the script imports only the Python standard library (FR13, AC10).
+- [ ] M8-AC5: `README.md` shows how to call `scripts/full-suite.py` from a pipeline so a failing suite fails the pipeline — text assertion; and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups
+
+## M9 — The /harness:full-suite skill runs the script and turns a failing run into one fix milestone
+
+Status: TODO
+
+### Outcome
+`/harness:full-suite` runs `scripts/full-suite.py`; on failure it adds one `TODO` fix milestone as the next milestone in `.harness/milestones.md` and `.harness/state.json`, with one criterion per failing test and one that the full browser suite passes, updating an existing open full-suite fix milestone instead of adding a second; it refuses to change the plan while the loop driver runs; on success it reports and changes nothing. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A
+
+### Acceptance Criteria
+- [ ] M9-AC1: `skills/full-suite/SKILL.md` exists, runs `scripts/full-suite.py`, and on success reports the result and changes no harness file — text assertions in a `.harness-dev` test (FR14, AC11).
+- [ ] M9-AC2: On a failing run the skill adds one fix milestone as the next milestone, `TODO`, in both `.harness/milestones.md` and `.harness/state.json`, with one criterion "<test> passes" per failing test and one that the full browser suite passes; a `.harness-dev` test fills the skill's literal fix-milestone template for two fake failing tests into a fixture plan and shows `scripts/check-state.py` passes on the result (FR14, AC11).
+- [ ] M9-AC3: The skill refuses to change the plan while the loop driver is running (as `scripts/implement-loop.py status` reports it) and tells the owner to stop the loop first, and updates the failing-test list of an existing open full-suite fix milestone instead of adding a second — text assertions (FR14, AC11, edge case).
+- [ ] M9-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+
+### Review
+
+### Review Cycles
+0
+
+### Follow-ups

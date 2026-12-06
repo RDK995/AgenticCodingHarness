@@ -1,0 +1,429 @@
+{
+  "schema_version": 1,
+  "current_milestone": "M1",
+  "requirements": {
+    "FR1": "M1",
+    "FR2": "M1",
+    "FR4": "M2",
+    "FR5": "M2",
+    "FR6": "M2",
+    "FR10": "M3",
+    "FR11": "M3",
+    "FR3": "M4",
+    "FR12": "M5",
+    "FR7": "M6",
+    "FR8": "M6",
+    "FR9": "M7",
+    "FR13": "M8",
+    "FR14": "M9"
+  },
+  "milestones": {
+    "M1": {
+      "outcome": "Loop step sessions get a 30-minute command ceiling and agents run long commands as one blocking call",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M1-AC1",
+          "status": "PENDING",
+          "text": "Every step session the driver launches carries `BASH_MAX_TIMEOUT_MS=1800000` in its environment by default, and the `start` option's value when given; the value used is written to `.harness/loop/config.json` \u2014 proven by tests in `.harness-dev/test-implement-loop.py` that run the driver against a fake `claude` executable (FR1, AC1).",
+          "evidence": []
+        },
+        {
+          "id": "M1-AC2",
+          "status": "PENDING",
+          "text": "`agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` require a long test or build command to run as one foreground Bash call whose `timeout` covers it, up to the session ceiling read from `BASH_MAX_TIMEOUT_MS` (600000 ms when unset); forbid serial shards of one run and fixed-sleep or repeated-poll waits; and allow splitting only into pieces that each fit, each run as one blocking call \u2014 text assertions in a `.harness-dev` test (FR2, AC2).",
+          "evidence": []
+        },
+        {
+          "id": "M1-AC3",
+          "status": "PENDING",
+          "text": "The fixed \"explicit timeout of 600000\" rule no longer appears in `agents/worker.md` or `agents/verifier.md` \u2014 text assertion in the same `.harness-dev` test (FR2, AC2).",
+          "evidence": []
+        },
+        {
+          "id": "M1-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M2": {
+      "outcome": "Workers and verifiers run related tests and harness-kept guard tests before hand-back",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M2-AC1",
+          "status": "PENDING",
+          "text": "`agents/worker.md` and `agents/verifier.md` require running the task packet's `Tests`, the tests related to the files the task changed (the runner's related-test command where it has one, given only as examples such as `vitest related` / `jest --findRelatedTests`; otherwise the test files that import a changed file), and every guard test listed in `.harness/guard-tests.md` that covers a changed area \u2014 text assertions in a `.harness-dev` test (FR4, AC4).",
+          "evidence": []
+        },
+        {
+          "id": "M2-AC2",
+          "status": "PENDING",
+          "text": "`agents/orchestrator.md` (or a reference it directs the orchestrator to read) states the guard-test rules: seed `.harness/guard-tests.md` on first use by scanning the project's tests for exact list, shape or registry pins, carrying on when the scan finds nothing; add an existing test outside the task's files that a review's blocking finding shows the milestone broke, with the finding as its reason; and list a guard test pinning an area the task adds to under the packet's `Files Allowed To Change`, with the reason in its constraints \u2014 text assertions (FR5, FR6, AC5).",
+          "evidence": []
+        },
+        {
+          "id": "M2-AC3",
+          "status": "PENDING",
+          "text": "A template for `.harness/guard-tests.md` exists under `skills/implement/references/`, as a plain owner-editable list with a reason per test \u2014 file-existence and text assertions (FR5, AC5).",
+          "evidence": []
+        },
+        {
+          "id": "M2-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": [
+        "Planning risk: `agents/orchestrator.md` is 707 lines against a 720-line cap in `.harness-dev/test-orchestrator-inventory.py`; M2, M3, M6 and M7 all add orchestrator rules, so the detail may need to live in an existing reference the orchestrator already reads rather than in the definition itself."
+      ]
+    },
+    "M3": {
+      "outcome": "Browser tests run page by page, from a harness-kept page-to-test map",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M3-AC1",
+          "status": "PENDING",
+          "text": "`agents/orchestrator.md`, `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` each state page rules (a) pages whose own files changed, (b) every page using a changed shared part, (c) every page showing data from changed server, engine or rules code; that a browser test file the diff adds or changes always runs; and that no affected page means no browser tests, which the review states \u2014 text assertions in a `.harness-dev` test (FR10, AC8).",
+          "evidence": []
+        },
+        {
+          "id": "M3-AC2",
+          "status": "PENDING",
+          "text": "Those four files direct their reader to use `.harness/page-tests.md` together with import search to apply the page rules, and the orchestrator text seeds the map by scanning the browser tests for the pages they visit (carrying on when the scan finds nothing) and updates it whenever a task adds or changes a browser test \u2014 text assertions (FR11, AC8).",
+          "evidence": []
+        },
+        {
+          "id": "M3-AC3",
+          "status": "PENDING",
+          "text": "A template for `.harness/page-tests.md` exists under `skills/implement/references/`, mapping each page to its browser test files \u2014 file-existence and text assertions (FR11, AC8).",
+          "evidence": []
+        },
+        {
+          "id": "M3-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12), so the first-review rules for unit tests, type checks and the build asserted by existing tests are unchanged (FR10).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M4": {
+      "outcome": "Second and later reviews run the correction's tests rather than the milestone's",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M4-AC1",
+          "status": "PENDING",
+          "text": "`agents/reviewer.md` states the second-or-later-cycle test set: the build and type checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff changes; every test that failed in the previous cycle; and browser tests by the page rule applied to the correction diff \u2014 text assertions in a `.harness-dev` test (FR3, AC3).",
+          "evidence": []
+        },
+        {
+          "id": "M4-AC2",
+          "status": "PENDING",
+          "text": "`agents/reviewer.md` states that the whole unit suite runs in such a cycle only when the correction touches shared test set-up, fixtures or test config, and that the review then says why \u2014 text assertions (FR3, AC3).",
+          "evidence": []
+        },
+        {
+          "id": "M4-AC3",
+          "status": "PENDING",
+          "text": "`agents/references/fix-cycle.md`, where it sets the next review's inputs, carries the same second-cycle test set (or points to the reviewer's statement of it) without contradicting it \u2014 text assertions (FR3, AC3).",
+          "evidence": []
+        },
+        {
+          "id": "M4-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M5": {
+      "outcome": "The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M5-AC1",
+          "status": "PENDING",
+          "text": "`agents/references/planning.md` (and the implement skill's planning hand-back, if that is where the orchestrator's return is surfaced) asks the per-batch full-browser-suite question in the planning hand-back, records only an explicit yes as the first line of the batch's last milestone's `### Validation` in the form `Full suite: runs here (end of batch) \u2014 owner chose on <date>`, and states that no answer means no full run \u2014 text assertions in a `.harness-dev` test (FR12, AC9).",
+          "evidence": []
+        },
+        {
+          "id": "M5-AC2",
+          "status": "PENDING",
+          "text": "`agents/reviewer.md` runs the full browser suite only when that line is present, and otherwise applies the page-level rule \u2014 text assertions (FR12, AC9).",
+          "evidence": []
+        },
+        {
+          "id": "M5-AC3",
+          "status": "PENDING",
+          "text": "No file under `agents/` or `skills/` writes or honours the `full_suite` values `per_batch` or `on_request`, or the `Deferred suite:` or `Full suite: requested by the human` Validation lines, while `full_suite_command` remains documented as the command the per-batch run and `scripts/full-suite.py` use \u2014 text assertions, with the existing assertions of the retired behaviour in `.harness-dev/test-validation-ownership.py` replaced (FR12, AC9).",
+          "evidence": []
+        },
+        {
+          "id": "M5-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M6": {
+      "outcome": "Planning checks every criterion, and a safely rewordable criterion no longer stops the loop",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M6-AC1",
+          "status": "PENDING",
+          "text": "`agents/references/planning.md` requires that every acceptance criterion names how it is tested (a test, a command or a recorded check), is checked as reachable in the project as it stands or after the milestone's own work, and is checked against every other criterion in the plan for contradiction; a failing criterion is reworded within the rewording limits before the plan is written, and one that cannot be is a planning question for the owner \u2014 text assertions in a `.harness-dev` test (FR7, AC6).",
+          "evidence": []
+        },
+        {
+          "id": "M6-AC2",
+          "status": "PENDING",
+          "text": "`agents/orchestrator.md`'s blocking section allows the orchestrator to apply its own rewording of a contradictory, unreachable or untestable criterion found at pick-up or mid-build and carry on without `BLOCKED` only when all five limits hold, and keeps the existing escalation rules otherwise \u2014 text assertions (FR8, AC7).",
+          "evidence": []
+        },
+        {
+          "id": "M6-AC3",
+          "status": "PENDING",
+          "text": "`agents/references/fix-cycle.md` applies the same five limits to a rewording needed during a fix cycle \u2014 text assertion (FR8, edge case).",
+          "evidence": []
+        },
+        {
+          "id": "M6-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M7": {
+      "outcome": "Every rewording is recorded in the milestone and announced in the loop's DONE notification",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M7-AC1",
+          "status": "PENDING",
+          "text": "The milestones template in `skills/implement/references/milestones-template.md` gains a `### Decisions` heading (with `scripts/check-state.py`, `examples/milestones.example.md` and existing tests kept consistent), and `agents/orchestrator.md` requires each rewording to be recorded there with the original wording, the new wording, the reason and \"owner may revert\" \u2014 text assertions in a `.harness-dev` test (FR9, AC7).",
+          "evidence": []
+        },
+        {
+          "id": "M7-AC2",
+          "status": "PENDING",
+          "text": "A test in `.harness-dev/test-implement-loop.py` drives the loop driver over a step that sets a milestone `DONE` whose `### Decisions` holds two rewordings, and shows the DONE notification carries one `reworded:` line for each, taken from the milestone record; a milestone with no rewordings gets no `reworded:` line (FR9, AC7).",
+          "evidence": []
+        },
+        {
+          "id": "M7-AC3",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M8": {
+      "outcome": "A plain script runs the full browser suite for people and CI/CD and writes a report",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M8-AC1",
+          "status": "PENDING",
+          "text": "A test in a new `.harness-dev/test-full-suite.py` runs `scripts/full-suite.py` with a fake passing suite command and shows exit 0 and a report under `.harness/full-suite/<timestamp>.md` holding the command, start time, duration, exit status and log path (FR13, AC10).",
+          "evidence": []
+        },
+        {
+          "id": "M8-AC2",
+          "status": "PENDING",
+          "text": "A test runs it with a fake failing suite command that prints identifiable failing test names and shows a non-zero exit and those failing tests listed in the report (FR13, AC10).",
+          "evidence": []
+        },
+        {
+          "id": "M8-AC3",
+          "status": "PENDING",
+          "text": "A test runs it with no `full_suite_command` in `.harness/settings.json` and no `--command` and shows a clear error message and exit status 2 (FR13, AC10).",
+          "evidence": []
+        },
+        {
+          "id": "M8-AC4",
+          "status": "PENDING",
+          "text": "Tests show the command is taken from `full_suite_command` in `.harness/settings.json`, and from `--command` when given, and that the script imports only the Python standard library (FR13, AC10).",
+          "evidence": []
+        },
+        {
+          "id": "M8-AC5",
+          "status": "PENDING",
+          "text": "`README.md` shows how to call `scripts/full-suite.py` from a pipeline so a failing suite fails the pipeline \u2014 text assertion; and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M9": {
+      "outcome": "The /harness:full-suite skill runs the script and turns a failing run into one fix milestone",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M9-AC1",
+          "status": "PENDING",
+          "text": "`skills/full-suite/SKILL.md` exists, runs `scripts/full-suite.py`, and on success reports the result and changes no harness file \u2014 text assertions in a `.harness-dev` test (FR14, AC11).",
+          "evidence": []
+        },
+        {
+          "id": "M9-AC2",
+          "status": "PENDING",
+          "text": "On a failing run the skill adds one fix milestone as the next milestone, `TODO`, in both `.harness/milestones.md` and `.harness/state.json`, with one criterion \"<test> passes\" per failing test and one that the full browser suite passes; a `.harness-dev` test fills the skill's literal fix-milestone template for two fake failing tests into a fixture plan and shows `scripts/check-state.py` passes on the result (FR14, AC11).",
+          "evidence": []
+        },
+        {
+          "id": "M9-AC3",
+          "status": "PENDING",
+          "text": "The skill refuses to change the plan while the loop driver is running (as `scripts/implement-loop.py status` reports it) and tells the owner to stop the loop first, and updates the failing-test list of an existing open full-suite fix milestone instead of adding a second \u2014 text assertions (FR14, AC11, edge case).",
+          "evidence": []
+        },
+        {
+          "id": "M9-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    }
+  }
+}

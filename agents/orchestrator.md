@@ -542,7 +542,7 @@ If `### Baseline` is empty, this is the milestone's first phase:
    `git diff <Baseline> HEAD`, with no worktree caveat attached to it.
 4. **Never write a `Full suite:` line yourself.** Only the owner's explicit yes at
    planning writes it (`references/planning.md` "Full browser suite: ask once per
-   batch").
+   batch"), or at `/harness:full-suite` for a fix milestone.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
 confirm you are on that branch and carry on. A milestone gets one branch.

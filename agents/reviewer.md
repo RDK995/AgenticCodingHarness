@@ -86,7 +86,7 @@ or later cycle follows the paragraph after it.
 **The whole browser (end-to-end) suite runs only on the owner's per-batch line.**
 Run it when the milestone's `### Validation` has, as its first line,
 `Full suite: runs here (end of batch) — owner chose on <date>` (the owner's explicit
-yes, given at planning). The first review then runs the full browser suite once,
+yes, given at planning or when `/harness:full-suite` adds a fix milestone). The first review then runs the full browser suite once,
 using the `full_suite_command` in `.harness/settings.json` (the command
 `scripts/full-suite.py` runs); if that key is not set, use the project's own
 whole-browser-suite command. The report says which command it ran. Without that

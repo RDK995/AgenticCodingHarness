@@ -57,6 +57,19 @@ class SkillText(unittest.TestCase):
             skill_text(),
         )
 
+    def test_fix_milestone_asks_owner_for_full_suite_line(self):
+        text = skill_text()
+        self.assertIn("Ask the owner, in plain words", text)
+        self.assertIn(
+            "Explicit yes: write `Full suite: runs here (end of batch) — owner chose on <date>`",
+            text,
+        )
+        self.assertIn("first line of the fix milestone's `### Validation`", text)
+        self.assertIn("remove the final \"full browser suite passes\" criterion", text)
+        self.assertIn("kept only on the owner's yes (step 7)", text)
+        reviewer = " ".join((ROOT / "agents" / "reviewer.md").read_text().split())
+        self.assertIn("when `/harness:full-suite` adds a fix milestone", reviewer)
+
 
 def criteria_for(milestone_id):
     texts = [f"`{t}` passes" for t in FAILING] + [FINAL_CRITERION]

@@ -14,17 +14,20 @@ Do not fix any failing test yourself.
 3. Exit 1 (FAIL): read the failing test names from the `## Failing tests` section of the report the script named.
 4. Before changing the plan, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/implement-loop.py" status`. If the first line is `running`, change nothing. Tell the owner to stop the loop first (`/harness:implement-loop` stop), then run `/harness:full-suite` again. Report the failing tests anyway.
 5. Look for an open full-suite fix milestone: outcome exactly `The full browser suite passes again`.
-   - Status `TODO`: update its failing-test list instead of adding a second. Replace its per-test criteria with one per currently failing test, keep the final "full browser suite passes" criterion, and record the new report path in its Outcome. Do this in both files.
+   - Status `TODO`: update its failing-test list instead of adding a second. Replace its per-test criteria with one per currently failing test, keep the final "full browser suite passes" criterion if it has one, and record the new report path in its Outcome. Do this in both files. If it has no `Full suite:` line, ask the step 7 question.
    - Status `IN_PROGRESS`, `REVIEW` or `BLOCKED`: change nothing and tell the owner. A milestone under work is not rewritten.
-6. Otherwise add one fix milestone, built from the templates below.
-7. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py" .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md`. If it fails, say so and show the error.
-8. Report what you did: passed, refused (loop running), added `<id>`, or updated `<id>`.
+6. Otherwise add one fix milestone, built from the templates below, then ask the step 7 question.
+7. Ask the owner, in plain words, whether the fix milestone's review may run the whole browser suite once to prove it passes again. The reviewer runs it only on the owner's line, so this answer is what lets the final criterion be proven.
+   - Explicit yes: write `Full suite: runs here (end of batch) — owner chose on <date>`, `<date>` being the day of the answer, as the first line of the fix milestone's `### Validation` in `.harness/milestones.md`.
+   - No answer, or anything else: write nothing, and remove the final "full browser suite passes" criterion from both files, since no review may prove it. Tell the owner to run `/harness:full-suite` again once the milestone is DONE.
+8. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py" .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md`. If it fails, say so and show the error.
+9. Report what you did: passed, refused (loop running), added `<id>`, or updated `<id>`.
 
 ## Fix milestone identity
 
 - id `M<N>`: N is one more than the highest integer in any existing milestone id (ignore letter suffixes: `M6b` counts as 6). Renumber nothing.
 - outcome: `The full browser suite passes again`. Status: `TODO`.
-- Criteria `{id}-AC1` .. `{id}-AC<k>`: one per failing test, text exactly `` `<test>` passes ``. Then one final criterion: `` The full browser suite passes (`scripts/full-suite.py` exits 0) ``. In state, every criterion is `status: PENDING`, `evidence: []`.
+- Criteria `{id}-AC1` .. `{id}-AC<k>`: one per failing test, text exactly `` `<test>` passes ``. Then one final criterion: `` The full browser suite passes (`scripts/full-suite.py` exits 0) ``, kept only on the owner's yes (step 7). In state, every criterion is `status: PENDING`, `evidence: []`.
 - `{criteria_md}` is one line per criterion: `- [ ] {id}-AC<n>: <text>`. `{criteria_json}` is the JSON array of the same criteria.
 
 ## Placement

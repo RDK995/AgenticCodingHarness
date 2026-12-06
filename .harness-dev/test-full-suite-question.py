@@ -118,5 +118,16 @@ class RetiredSuiteSettingsGone(unittest.TestCase):
                     self.assertIn(phrase, text)
 
 
+class ImplementStopsAtPlanningBoundary(unittest.TestCase):
+    """The owner's answer must be able to reach the batch's first review."""
+
+    def test_stops_before_loop_after_planning(self):
+        text = read("skills/implement/SKILL.md")
+        planning = text[text.index("IF missing:"):text.index("LOOP:")]
+        self.assertIn("STOP at the planning boundary", planning)
+        self.assertIn("do not enter the LOOP in this run", planning)
+        self.assertIn("record any yes before it does", planning)
+
+
 if __name__ == "__main__":
     unittest.main()

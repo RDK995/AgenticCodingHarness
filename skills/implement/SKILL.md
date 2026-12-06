@@ -79,10 +79,16 @@ IF missing:
     human's explicit yes; no answer, or anything else, records nothing and means
     no full run.
 
-    Before entering the LOOP, confirm both files exist, every template heading
-    is present, and `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
-    .harness/state.json --milestones .harness/milestones.md
-    --requirements .harness/requirements.md` passes.
+    Confirm both files exist, every template heading is present, and
+    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
+    --milestones .harness/milestones.md --requirements .harness/requirements.md`
+    passes.
+
+    Then STOP at the planning boundary: report the plan and the full-suite
+    question, and do not enter the LOOP in this run. The answer must be able to
+    reach the batch's last review, which in a one-milestone batch is the very
+    next one. The next run finds milestones.md present and enters the LOOP;
+    record any yes before it does.
 
 LOOP:
     find the first milestone that is not DONE

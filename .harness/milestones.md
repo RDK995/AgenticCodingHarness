@@ -2,7 +2,7 @@
 
 ## M1 — /harness:design draws three options in the project's theme and revises them until the owner picks
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `/harness:design <screen or change>` is a plugin skill that reads the project's theme from `.harness/design/README.md` `## Theme` (deriving and confirming it from existing styles, or offering three whole themes when there is no UI), draws exactly three named options A/B/C at the theme's main width (390 px phone when none is recorded), publishes them side by side on a claude.ai design canvas with source files always saved under `.harness/design/<short-name>/` and a local side-by-side HTML page when the canvas cannot be published, and revises, mixes or replaces options until the owner picks one. Operational-complexity signals: none (one new skill file plus one new `.harness-dev` test; the plugin listing in M1-AC5 is a read-only check, not live-environment proof).
@@ -23,6 +23,10 @@ N/A
 880e031f8712a7756bfa37a65d6cf4c06f9b8a61 on design-options-skill (tree clean; the batch runs on its own branch per the requirements constraint, as the step-speed batch did)
 
 ### Evidence
+- M1-T1 — skill + test: Mid (sonnet), attempt 3, PASS — commit 7201a2a; .harness/evidence/M1-T1-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 6 OK)
+- M1-T3 — assertions tightened to rule sentences: Cheap (haiku), attempt 1, PASS — commit 0a8a39a; .harness/evidence/M1-T3-verifier.log (exit 0; mutation check fails tests when rule sentences removed)
+- M1-T2 — plugin listing: Cheap (haiku), attempt 1, PASS — commit deebc1b; .harness/evidence/M1-AC5-plugin-listing.log (`SKILL:harness:design`, `PLUGIN_ERRORS: none`, exit 0), re-run in .harness/evidence/M1-T2-verifier.log; .harness/evidence/M1-AC5-plugin-validate.log (exit 0)
+- AC1-AC4: test methods in .harness-dev/test-design-skill.py; AC5: listing logs above. Full test loop not run by the orchestrator: reviewer runs it.
 
 ### Validation
 Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
@@ -33,6 +37,7 @@ Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-de
 0
 
 ### Follow-ups
+- `claude plugin validate .` reports LICENSE_MISSING (directory-submission problem) and frontmatter warnings for `agents/references/*.md`; pre-existing, outside M1.
 
 ## M2 — The owner's pick is recorded and reaches the requirements through roasting, which offers the design skill
 

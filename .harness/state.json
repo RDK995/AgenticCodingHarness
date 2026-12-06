@@ -18,7 +18,7 @@
   "milestones": {
     "M1": {
       "outcome": "/harness:design draws three options in the project's theme and revises them until the owner picks",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -34,31 +34,41 @@
           "id": "M1-AC1",
           "status": "PENDING",
           "text": "`skills/design/SKILL.md` exists with valid skill frontmatter whose description makes it the entry point for design options for a screen or change in the current theme; it takes the screen or change as its argument or asks for it, reads the theme from `.harness/design/README.md` `## Theme`, designs exactly three named options A, B, C (each a materially different approach described in one line, realistic sample content marked as sample, the theme's shared rules honoured), and draws one drawing per option at the theme's main width or 390 px when none is recorded \u2014 text assertions in a new `.harness-dev/test-design-skill.py` (FR1, FR3, FR6, FR7, AC1).",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M1-T1-verifier.log, .harness/evidence/M1-T3-verifier.log: `python3 .harness-dev/test-design-skill.py` exit 0, 6 tests OK \u2014 test_frontmatter_and_entry_point, test_input_theme_and_three_options (skills/design/SKILL.md steps 1, 2, 4)"
+          ]
         },
         {
           "id": "M1-AC2",
           "status": "PENDING",
           "text": "The skill text states that with no recorded theme and existing UI it derives the theme from the project's styles, writes it to `.harness/design/README.md` `## Theme` (creating the file if missing) and asks the owner to confirm before drawing any option; and that with no UI the three options are three distinct overall themes, the chosen one written to `## Theme` \u2014 text assertions (FR4, FR5, AC1, edge case \"README missing\").",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M1-T3-verifier.log: test_no_recorded_theme passes (skills/design/SKILL.md step 3)"
+          ]
         },
         {
           "id": "M1-AC3",
           "status": "PENDING",
           "text": "The skill text requires the options to be published side by side on a private claude.ai design canvas, their source files always saved under `.harness/design/<short-name>/`, and, when the canvas cannot be published, a single local HTML page showing the three options side by side in that folder whose path is given to the owner, without the step stopping for this alone \u2014 text assertions (FR8, AC3, edge case \"canvas unavailable\").",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M1-T3-verifier.log: test_presentation passes; mutation check fails it when the always-save or fallback-page sentence is removed (skills/design/SKILL.md step 5)"
+          ]
         },
         {
           "id": "M1-AC4",
           "status": "PENDING",
           "text": "The skill text lets the owner pick one option, change one, mix parts of two or more, or ask for three new options, and revises and re-presents with no limit until the owner picks \u2014 text assertions (FR9, AC1, edge case \"rejects all options\").",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M1-T1-verifier.log: test_revise_loop passes (skills/design/SKILL.md steps 6-7)"
+          ]
         },
         {
           "id": "M1-AC5",
           "status": "PENDING",
           "text": "The plugin lists the new skill as `/harness:design` (plugin listing evidence recorded), and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC6, AC7).",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M1-AC5-plugin-listing.log line 4 `SKILL:harness:design`, `PLUGIN_ERRORS: none`, exit 0; re-run independently in .harness/evidence/M1-T2-verifier.log; `claude plugin validate .` exit 0 (.harness/evidence/M1-AC5-plugin-validate.log). Full test loop is the reviewer's milestone validation."
+          ]
         }
       ],
       "tasks": [
@@ -70,7 +80,9 @@
             "model": "sonnet",
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "New plugin skill prose defining owner-facing behaviour plus its text-assertion test"
-          }
+          },
+          "result": "Mid (sonnet) attempt 3, PASS",
+          "commit": "7201a2a"
         },
         {
           "id": "M1-T2",
@@ -80,7 +92,9 @@
             "model": "haiku",
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "Run the plugin listing and validate commands and save their output as evidence"
-          }
+          },
+          "result": "Cheap (haiku) attempt 1, PASS",
+          "commit": "deebc1b"
         },
         {
           "id": "M1-T3",
@@ -90,13 +104,20 @@
             "model": "haiku",
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "Tighten keyword assertions to exact rule phrases stated in the packet"
-          }
+          },
+          "result": "Cheap (haiku) attempt 1, PASS",
+          "commit": "0a8a39a"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": [],
+      "validation": [
+        "python3 .harness-dev/test-design-skill.py",
+        "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+      ],
+      "follow_ups": [
+        "`claude plugin validate .` reports LICENSE_MISSING (directory-submission problem) and frontmatter warnings for agents/references/*.md; pre-existing, outside M1."
+      ],
       "complexity_signals": []
     },
     "M2": {

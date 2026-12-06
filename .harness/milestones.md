@@ -140,7 +140,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M4 — Second and later reviews run the correction's tests rather than the milestone's
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A review cycle after the first runs the build and type checks, the unit tests related to files changed in `<Pre-correction>..HEAD`, every test that failed in the previous cycle, and browser tests by the page rule applied to the correction diff; the whole unit suite runs only when the correction touches shared test set-up, fixtures or test config, with the reason stated. Operational-complexity signals: none.
@@ -158,6 +158,7 @@ N/A
 - [ ] M4-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+61708e38c84c72321a27f3d2492f839435582a9c on step-speed-and-fewer-stops (existing branch convention for this run; tree clean)
 
 ### Evidence
 

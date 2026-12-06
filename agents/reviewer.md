@@ -76,11 +76,12 @@ You have `Bash` access. Run the milestone acceptance command and affected
 integration checks once against the current commit rather than trusting reported
 output.
 
-**Run the project's whole test suite once, on every review, including a narrowed
-cycle-2 review.** Workers and verifiers run only the tests for their own task, so
-this run is the only place a change that broke something it did not touch gets
-caught. A failure anywhere in it is a finding, whether or not the failing test
-belongs to this milestone.
+**Run the project's whole test suite once, on the first review of a milestone.**
+Workers and verifiers run only the tests for their own task, so this run is the
+only place a change that broke something it did not touch gets caught. A failure
+anywhere in it is a finding, whether or not the failing test belongs to this
+milestone. The deferral, `per_batch` and `on_request` rules below govern this
+first review; a second or later cycle follows the paragraph after them.
 
 The one exception is a suite the human has deferred. If the milestone's
 Validation section has a line
@@ -112,6 +113,17 @@ them. State under validation results that the whole suite is on request and
 exactly what you ran. The one exception is a line
 `Full suite: requested by the human on <date>` in the milestone's Validation:
 then run the whole suite in full.
+
+**A second or later review cycle does not run the whole suite.** The first review
+already ran it, so this cycle runs, against the current commit: the build and type
+checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff
+changes (find them as a worker does: tests that import or exercise those files);
+every test that failed in the previous cycle, listed on the `Failed last cycle:`
+line the fix cycle records under the milestone's `### Review` (if that line is
+missing, take them from `.harness/evidence/<milestone>-review.log` and say so); and
+browser tests by the page rule applied to the correction diff. It runs the whole
+unit suite only when the correction touches shared test set-up, fixtures or test
+config, and the review then says why under its validation results.
 
 **Browser (end-to-end) tests run page by page, never the whole browser suite.**
 This changes browser tests only; unit tests, type checks and the build are selected

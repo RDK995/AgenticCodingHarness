@@ -120,6 +120,12 @@ finished; the one that ran it as a single blocking call finished the whole revie
 in 45. Blocking costs no turns while it waits. Asking again costs one every
 time.
 
+Run a long command as one blocking foreground call, passing a `timeout` that covers it, up to the
+session ceiling: read it with `echo $BASH_MAX_TIMEOUT_MS` (600000 ms when unset).
+Never run one suite as serial shards to fit under a limit, and never wait with
+fixed sleeps or repeated polling. Split only a command expected to exceed the
+ceiling, into pieces that each fit, each run as one blocking call.
+
 Do not repeat focused task commands already independently verified unless
 their evidence contradicts the diff. Save complete validation output under
 `.harness/evidence/<milestone>-review.log`; quote only summaries and failures in

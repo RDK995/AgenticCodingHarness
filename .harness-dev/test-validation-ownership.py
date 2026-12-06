@@ -54,7 +54,6 @@ class ValidationOwnershipTests(unittest.TestCase):
 
     def test_long_commands_never_left_running_in_background(self):
         for text in (self.worker, self.verifier):
-            self.assertIn("explicit timeout of 600000", text)
             self.assertIn("make sure nothing you started is still", text)
         self.assertIn("Never let two attempts overlap", self.orchestrator)
         self.assertIn("wait for that agent's completion notice", self.orchestrator)

@@ -111,11 +111,15 @@ against your `maxTurns` ceiling; blocking costs none while it waits. Agents have
 been cut off mid-task having spent a third of their budget asking a test suite
 whether it had finished yet.
 
-**Always pass the Bash call an explicit timeout of 600000 (ten minutes) for a
-test or build command.** Without one, the call's two-minute default runs out
-and the runtime silently moves the command to the background. It then keeps
-running, and keeps writing, after you have moved on or handed off. If one
-command could run past ten minutes, split it into several foreground calls.
+**Pass the Bash call a `timeout` that covers the whole command, up to the
+session ceiling.** Read the ceiling with `echo $BASH_MAX_TIMEOUT_MS` (600000 ms
+when unset). Without a timeout, the two-minute default runs out and the runtime
+silently moves the command to the background. It then keeps running, and keeps
+writing, after you have moved on or handed off. Run a long test or build as one
+blocking foreground call. Never run one suite as serial shards to fit under a
+limit, and never wait with fixed sleeps or repeated polling. Split only a command
+expected to exceed the ceiling, into pieces that each fit, each run as one
+blocking call.
 **Before you return or hand off, make sure nothing you started is still
 running.** If a command did end up in the background, stop it and say so in
 your return. Report back only once nothing you started is running. Stop

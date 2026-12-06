@@ -433,6 +433,17 @@ def markdown_criteria(body: list[str]) -> list[str]:
     return criteria
 
 
+def rewordings(body: list[str]) -> list[str]:
+    """The `Reworded ...` items under `### Decisions` in milestones.md, without the leading `Reworded `."""
+    items = []
+    for line in subsection(body, "Decisions") or []:
+        match = CRITERION_ITEM.match(line)
+        text = collapse(match.group(1)) if match else ""
+        if text.startswith("Reworded "):
+            items.append(text[len("Reworded "):])
+    return items
+
+
 def milestone_start_summary(project: Path, identifier: str) -> str:
     """The notification sent before a session starts a milestone: id, name, goal and scope, criteria."""
     heading, body = milestone_section(project, identifier)
@@ -454,8 +465,9 @@ def milestone_start_summary(project: Path, identifier: str) -> str:
 
 
 def milestone_finish_report(project: Path, identifier: str) -> str:
-    """The notification sent when a milestone reaches DONE: result, task count, tiers, and reviewers."""
-    heading, _body = milestone_section(project, identifier)
+    """The notification sent when a milestone reaches DONE: result, task count, tiers, and reviewers,
+    then one `reworded:` line for each rewording recorded under the milestone's `### Decisions`."""
+    heading, body = milestone_section(project, identifier)
     record = milestone_record(project, identifier)
     name = collapse(heading) or collapse(record.get("outcome")) or identifier
     result = collapse(record.get("status")) or "UNKNOWN"
@@ -480,7 +492,8 @@ def milestone_finish_report(project: Path, identifier: str) -> str:
     if unrecorded:
         tally += f", {unrecorded} unrecorded"
     review = f"reviewed by {' and '.join(reviewers)}" if reviewers else "no review recorded"
-    return f"{identifier} {result} — {name} — {tally}; {review}."
+    first = f"{identifier} {result} — {name} — {tally}; {review}."
+    return "\n".join([first, *(f"reworded: {item}" for item in rewordings(body))])
 
 
 # Driver identity and liveness.

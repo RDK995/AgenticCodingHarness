@@ -773,7 +773,7 @@
     },
     "M7": {
       "outcome": "Every rewording is recorded in the milestone and announced in the loop's DONE notification",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -789,13 +789,17 @@
           "id": "M7-AC1",
           "status": "PENDING",
           "text": "The milestones template in `skills/implement/references/milestones-template.md` gains a `### Decisions` heading (with `scripts/check-state.py`, `examples/milestones.example.md` and existing tests kept consistent), and `agents/orchestrator.md` requires each rewording to be recorded there with the original wording, the new wording, the reason and \"owner may revert\" — text assertions in a `.harness-dev` test (FR9, AC7).",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M7-T1-verifier.log"
+          ]
         },
         {
           "id": "M7-AC2",
           "status": "PENDING",
           "text": "A test in `.harness-dev/test-implement-loop.py` drives the loop driver over a step that sets a milestone `DONE` whose `### Decisions` holds two rewordings, and shows the DONE notification carries one `reworded:` line for each, taken from the milestone record; a milestone with no rewordings gets no `reworded:` line (FR9, AC7).",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M7-T2-verifier.log"
+          ]
         },
         {
           "id": "M7-AC3",
@@ -831,6 +835,27 @@
           ],
           "artifact": ".harness/evidence/M7-T1-verifier.log",
           "verification": "verifier: packet Tests chain (test-rewording-record 4 OK, test-orchestrator-inventory 3 OK, test-state 13 OK) exit 0; files within allowance; tests weakened NO; orchestrator.md 717 lines. Attempt 1 BLOCKED on a packet error (example state/milestones are not a matching pair); packet corrected, attempt 2 replaced only that test"
+        },
+        {
+          "id": "M7-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M7-T2.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "behaviour change in the loop driver's finish report plus an end-to-end driver test using the scripted-claude fixture"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M7-T2-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-implement-loop.py exit 0, 100 tests OK; files within allowance; tests weakened NO (test diff has no removed lines); new driver-level test goes through run_announced -> self.start; Red step not re-observed by verifier"
         }
       ],
       "reviews": [],

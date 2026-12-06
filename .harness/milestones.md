@@ -269,7 +269,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M7 — Every rewording is recorded in the milestone and announced in the loop's DONE notification
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Each rewording is recorded in the milestone's `### Decisions` with the original wording, the new wording, the reason and "owner may revert", and the loop's DONE notification for that milestone carries one `reworded:` line per rewording, taken from the milestone record. Operational-complexity signals: none.
@@ -289,14 +289,20 @@ N/A
 64979de1c6979df8a6e45daff71f5b1e5c242ff5 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M6; tree clean at pick-up)
 
 ### Evidence
+- M7-T1 — template `### Decisions` + orchestrator record rule  Cheap attempt 1 BLOCKED (packet error: example state/milestones are not a matching pair) → packet corrected → Cheap attempt 2 PASS. Verifier: `python3 .harness-dev/test-rewording-record.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-state.py` exit 0 (4, 3, 13 OK); orchestrator.md 717 lines. Commit 6a0a54c. Artifact `.harness/evidence/M7-T1-verifier.log` (M7-AC1).
+- M7-T2 — DONE notification `reworded:` lines  Mid attempt 3 PASS (routed Mid: ordinary implementation). Verifier: `python3 .harness-dev/test-implement-loop.py` exit 0, 100 OK; new test `test_done_notification_carries_one_reworded_line_per_rewording` drives the real driver. Artifact `.harness/evidence/M7-T2-verifier.log` (M7-AC2).
 
 ### Validation
+Milestone validation for the reviewer to run once: `python3 .harness-dev/test-rewording-record.py`, `python3 .harness-dev/test-implement-loop.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M7-AC3, not yet run at milestone level).
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
 
 ### Review Cycles
 0
+
+### Decisions
+None.
 
 ### Follow-ups
 Size check at pick-up: 3 criteria; shape: M7-AC2 drives the real loop driver entry point; operational-complexity signals: none.

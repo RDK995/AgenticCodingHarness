@@ -1624,6 +1624,33 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertIn("M1 DONE — Alpha thing — 2 tasks: 1 Cheap, 1 Mid, 0 Top; reviewed by Top.", notes[1])
         self.assertIn("implement loop stopped: finished", notes[2])
 
+    # --- M7-T2: the DONE notification carries one `reworded:` line per rewording ---
+    REWORD_1 = ('Reworded M1-AC1: "alpha one" → "alpha one, within five limits" '
+                '— reason: the original could not be met as written; owner may revert.')
+    REWORD_2 = ('Reworded M1-AC2: "alpha two" → "alpha two, per file" '
+                '— reason: it named a file that does not exist; owner may revert.')
+
+    def test_done_notification_carries_one_reworded_line_per_rewording(self):
+        notes_text = (
+            "# Milestones\n\n## M1 — Alpha thing\n\n### Outcome\n\nAlpha works.\n\n"
+            "### Acceptance Criteria\n\n- [ ] alpha one\n- [ ] alpha two\n\n"
+            f"### Decisions\n\n- {self.REWORD_1}\n- Kept the cap at 720 lines.\n- {self.REWORD_2}\n\n"
+            "## M2 — Beta thing\n\n### Outcome\n\nBeta works.\n\n"
+            "### Acceptance Criteria\n\n- [ ] beta one\n\n### Decisions\n\nNone.\n"
+        )
+        (self.project / ".harness" / "milestones.md").write_text(notes_text)
+        notes = self.run_announced(self.two_milestone_plan(), notes=False)
+        label = f"[{self.project.name}] "
+        m1_done = next(n for n in notes if "M1 DONE — Alpha thing" in n)
+        m2_done = next(n for n in notes if "M2 DONE — Beta thing" in n)
+        lines = m1_done.splitlines()
+        self.assertEqual([l for l in lines if l.startswith("reworded: ")],
+                         ["reworded: " + self.REWORD_1[len("Reworded "):],
+                          "reworded: " + self.REWORD_2[len("Reworded "):]], m1_done)
+        self.assertIn("M1 DONE — Alpha thing — 2 tasks: 1 Cheap, 1 Mid, 0 Top; reviewed by Top.", lines[0])
+        self.assertNotIn("reworded:", m2_done)
+        self.assertFalse(any("Kept the cap" in n for n in notes), notes)
+
     def test_failed_announcements_do_not_stop_the_loop(self):
         self.write_state({"M1": "TODO"})
         self.start_ntfy(self.scripted_claude([{"state": self.announce_state({"M1": "DONE"})}]))
@@ -1854,6 +1881,16 @@ class ImplementLoopTests(unittest.TestCase):
             module.milestone_finish_report(self.project, "M3"),
             "M3 DONE — M3 — 0 tasks: 0 Cheap, 0 Mid, 0 Top; no review recorded.",
         )
+
+    def test_milestone_finish_report_without_a_decisions_heading_has_no_reworded_line(self):
+        module = load_script()
+        self.write_harness(
+            milestones="## M3 — Accounts can be listed\n\n### Outcome\n\nList them.\n",
+            state={"milestones": {"M3": {"status": "DONE", "tasks": [], "reviews": [{"tier": "Top"}]}}},
+        )
+        report = module.milestone_finish_report(self.project, "M3")
+        self.assertNotIn("reworded:", report)
+        self.assertEqual(len(report.splitlines()), 1, report)
 
     def test_milestone_summaries_return_strings_when_state_is_missing_or_invalid(self):
         module = load_script()

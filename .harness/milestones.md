@@ -351,7 +351,7 @@ For the reviewer: `python3 .harness-dev/test-full-suite.py`, then `for f in .har
 
 ## M9 — The /harness:full-suite skill runs the script and turns a failing run into one fix milestone
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `/harness:full-suite` runs `scripts/full-suite.py`; on failure it adds one `TODO` fix milestone as the next milestone in `.harness/milestones.md` and `.harness/state.json`, with one criterion per failing test and one that the full browser suite passes, updating an existing open full-suite fix milestone instead of adding a second; it refuses to change the plan while the loop driver runs; on success it reports and changes nothing. Operational-complexity signals: none.
@@ -363,10 +363,10 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M9-AC1: `skills/full-suite/SKILL.md` exists, runs `scripts/full-suite.py`, and on success reports the result and changes no harness file — text assertions in a `.harness-dev` test (FR14, AC11).
-- [ ] M9-AC2: On a failing run the skill adds one fix milestone as the next milestone, `TODO`, in both `.harness/milestones.md` and `.harness/state.json`, with one criterion "<test> passes" per failing test and one that the full browser suite passes; a `.harness-dev` test fills the skill's literal fix-milestone template for two fake failing tests into a fixture plan and shows `scripts/check-state.py` passes on the result (FR14, AC11).
-- [ ] M9-AC3: The skill refuses to change the plan while the loop driver is running (as `scripts/implement-loop.py status` reports it) and tells the owner to stop the loop first, and updates the failing-test list of an existing open full-suite fix milestone instead of adding a second — text assertions (FR14, AC11, edge case).
-- [ ] M9-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M9-AC1: `skills/full-suite/SKILL.md` exists, runs `scripts/full-suite.py`, and on success reports the result and changes no harness file — text assertions in a `.harness-dev` test (FR14, AC11).
+- [x] M9-AC2: On a failing run the skill adds one fix milestone as the next milestone, `TODO`, in both `.harness/milestones.md` and `.harness/state.json`, with one criterion "<test> passes" per failing test and one that the full browser suite passes; a `.harness-dev` test fills the skill's literal fix-milestone template for two fake failing tests into a fixture plan and shows `scripts/check-state.py` passes on the result (FR14, AC11).
+- [x] M9-AC3: The skill refuses to change the plan while the loop driver is running (as `scripts/implement-loop.py status` reports it) and tells the owner to stop the loop first, and updates the failing-test list of an existing open full-suite fix milestone instead of adding a second — text assertions (FR14, AC11, edge case).
+- [x] M9-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 646cba02011cba53f504a24894a66551df4c0110 on step-speed-and-fewer-stops (existing branch, per this repository's convention: every milestone runs on it)
@@ -376,13 +376,14 @@ N/A
 - M9-AC1: test_frontmatter_and_script, test_success_path_changes_nothing.
 - M9-AC2: TemplateFill.test_filled_template_passes_check_state (templates read from skills/full-suite/SKILL.md; filled M3 for two fake failing tests before M2; scripts/check-state.py exit 0).
 - M9-AC3: test_refuses_while_loop_runs, test_updates_existing_open_fix_milestone.
-- M9-AC4: not yet run — left to the reviewer.
+- M9-AC4: reviewer cycle-1 run on HEAD 9a579f8 — every .harness-dev/test-*.py PASS (.harness/evidence/M9-review.log).
 
 ### Validation
 For the reviewer: `python3 .harness-dev/test-full-suite-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M9-AC4; not yet run by this phase).
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1 (full milestone, diff 646cba0..9a579f8): PASS — reviewer tier Mid (sonnet), reason HIGHEST_DIFF_TIER_MID; M9-AC1..AC4 all PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. Validation re-run by the reviewer: .harness/evidence/M9-review.log.
 
 ### Review Cycles
 0

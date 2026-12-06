@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M9",
+  "current_milestone": null,
   "requirements": {
     "FR1": "M1",
     "FR2": "M1",
@@ -1016,7 +1016,7 @@
     },
     "M9": {
       "outcome": "The /harness:full-suite skill runs the script and turns a failing run into one fix milestone",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1030,7 +1030,7 @@
       "criteria": [
         {
           "id": "M9-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`skills/full-suite/SKILL.md` exists, runs `scripts/full-suite.py`, and on success reports the result and changes no harness file — text assertions in a `.harness-dev` test (FR14, AC11).",
           "evidence": [
             "68855cf: .harness-dev/test-full-suite-skill.py test_frontmatter_and_script, test_success_path_changes_nothing (.harness/evidence/M9-T1-verifier.log, 5 tests OK)"
@@ -1038,7 +1038,7 @@
         },
         {
           "id": "M9-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "On a failing run the skill adds one fix milestone as the next milestone, `TODO`, in both `.harness/milestones.md` and `.harness/state.json`, with one criterion \"<test> passes\" per failing test and one that the full browser suite passes; a `.harness-dev` test fills the skill's literal fix-milestone template for two fake failing tests into a fixture plan and shows `scripts/check-state.py` passes on the result (FR14, AC11).",
           "evidence": [
             "68855cf: .harness-dev/test-full-suite-skill.py TemplateFill.test_filled_template_passes_check_state — reads the ## Markdown template / ## State template blocks from skills/full-suite/SKILL.md, fills M3 for two fake failing tests before M2, scripts/check-state.py exit 0 (.harness/evidence/M9-T1-verifier.log)"
@@ -1046,7 +1046,7 @@
         },
         {
           "id": "M9-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The skill refuses to change the plan while the loop driver is running (as `scripts/implement-loop.py status` reports it) and tells the owner to stop the loop first, and updates the failing-test list of an existing open full-suite fix milestone instead of adding a second — text assertions (FR14, AC11, edge case).",
           "evidence": [
             "68855cf: .harness-dev/test-full-suite-skill.py test_refuses_while_loop_runs, test_updates_existing_open_fix_milestone (.harness/evidence/M9-T1-verifier.log)"
@@ -1054,10 +1054,10 @@
         },
         {
           "id": "M9-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
           "evidence": [
-            "not yet run: whole .harness-dev loop left to the reviewer"
+            "reviewer cycle-1 run on HEAD 9a579f8: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done -> all PASS (.harness/evidence/M9-review.log)"
           ]
         }
       ],
@@ -1084,7 +1084,23 @@
           "verification": "verifier: python3 .harness-dev/test-full-suite-skill.py exit 0, 5 tests OK; files within allowance; tests weakened NO; template read from SKILL.md, check-state.py run via subprocess; packet decisions 1-6 each located in SKILL.md. Commit 68855cf"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "646cba0..9a579f8",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M9-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         "python3 .harness-dev/test-full-suite-skill.py",

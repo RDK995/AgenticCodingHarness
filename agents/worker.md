@@ -103,7 +103,14 @@ implementation.
    that import a changed file — plus every guard test listed in
    `.harness/guard-tests.md` that covers a changed area (none if the file is
    missing or empty). Never run the project's whole suite; the reviewer runs that
-   once per review. Save complete output
+   once per review.
+   Browser (end-to-end) tests run page by page, never the whole browser suite. Run
+   the browser tests only for: (a) pages whose own files changed; (b) every page
+   that uses a changed shared part (component, layout, stylesheet); (c) every page
+   that shows data from changed server, engine or rules code. A browser test file
+   the diff adds or changes always runs. Find the pages with `.harness/page-tests.md`
+   (the harness's map from each page to its browser test files) together with
+   import search. When no page is affected, no browser tests run. Save complete output
    to `.harness/evidence/<task-id>-worker.log`; return only the command, exit
    status, summary line and failure excerpts. The artifact records the current
    commit.

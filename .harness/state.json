@@ -330,7 +330,9 @@
           "id": "M3-AC3",
           "status": "PENDING",
           "text": "A template for `.harness/page-tests.md` exists under `skills/implement/references/`, mapping each page to its browser test files — file-existence and text assertions (FR11, AC8).",
-          "evidence": []
+          "evidence": [
+            "95de7f4: .harness-dev/test-page-tests.py PageTestsTemplate (verifier log .harness/evidence/M3-T1-verifier.log)"
+          ]
         },
         {
           "id": "M3-AC4",
@@ -339,7 +341,50 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "M3-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M3-T1.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one new template file with stated content plus file-existence and text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M3-T1-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-page-tests.py exit 0, 6 tests OK; committed 95de7f4"
+        },
+        {
+          "id": "M3-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M3-T2.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "agent-instruction rule in three role files; text assertions only partly verify the rule reads coherently with each role's existing validation steps"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M3-T2-verifier.log",
+          "verification": "verifier log: packet Tests chain (9 .harness-dev files) exit 0; diff confined to worker.md, verifier.md, reviewer.md, test-page-tests.py (class added only); tests weakened NO. Prior orchestrator was interrupted before judging; judged on resume from log and diff"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [

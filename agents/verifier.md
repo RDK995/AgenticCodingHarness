@@ -50,7 +50,14 @@ it. Read it last if it helps you avoid anchoring.
    where it has one, e.g. `vitest related`, `jest --findRelatedTests`; otherwise
    the test files that import a changed file), and every guard test listed in
    `.harness/guard-tests.md` that covers a changed area (none if the file is
-   missing or empty). Never the project's whole suite. Save their
+   missing or empty). Never the project's whole suite.
+   Browser (end-to-end) tests run page by page, never the whole browser suite. Run
+   the browser tests only for: (a) pages whose own files changed; (b) every page
+   that uses a changed shared part (component, layout, stylesheet); (c) every page
+   that shows data from changed server, engine or rules code. A browser test file
+   the diff adds or changes always runs. Find the pages with `.harness/page-tests.md`
+   (the harness's map from each page to its browser test files) together with
+   import search. When no page is affected, no browser tests run. Save their
    complete output under `.harness/evidence/<task-id>-verifier.log`, including
    the current commit, command and exit status; this evidence artifact is the
    only file you may write and is never production code. Quote only the result or

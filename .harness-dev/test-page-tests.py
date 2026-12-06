@@ -47,5 +47,32 @@ class PageTestsTemplate(unittest.TestCase):
         self.assertIn("- None yet.", self.text)
 
 
+class PageRulesInRoleAgents(unittest.TestCase):
+    """M3-AC1, M3-AC2."""
+
+    FILES = ["agents/worker.md", "agents/verifier.md", "agents/reviewer.md"]
+    PHRASES = [
+        "pages whose own files changed",
+        "uses a changed shared part",
+        "shows data from changed server, engine or rules code",
+        "browser test file the diff adds or changes always runs",
+        "no page is affected, no browser tests run",
+        "`.harness/page-tests.md`",
+        "together with import search",
+    ]
+
+    def test_each_file_states_page_rules(self):
+        for name in self.FILES:
+            text = read(name)
+            for phrase in self.PHRASES:
+                with self.subTest(file=name, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+    def test_reviewer_states_it_in_the_report(self):
+        text = read("agents/reviewer.md")
+        self.assertIn("no page affected — no browser tests run", text)
+        self.assertIn("say so in the report", text)
+
+
 if __name__ == "__main__":
     unittest.main()

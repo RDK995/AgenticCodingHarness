@@ -113,6 +113,17 @@ exactly what you ran. The one exception is a line
 `Full suite: requested by the human on <date>` in the milestone's Validation:
 then run the whole suite in full.
 
+**Browser (end-to-end) tests run page by page, never the whole browser suite.**
+This changes browser tests only; unit tests, type checks and the build are selected
+as before. Apply it to the milestone diff (the review cycle's diff): run the
+browser tests only for (a) pages whose own files changed; (b) every page that uses
+a changed shared part (component, layout, stylesheet); (c) every page that shows
+data from changed server, engine or rules code. A browser test file the diff adds
+or changes always runs. Find the pages with `.harness/page-tests.md` (the
+harness's map from each page to its browser test files) together with import
+search. When no page is affected, no browser tests run; say so in the report: "no
+page affected — no browser tests run".
+
 **Run a long command as one blocking foreground call with a timeout that fits
 it. Never background it and poll for completion.** Two reviews were lost spending
 roughly twenty of their fifty turns asking a 3m39s test suite whether it had

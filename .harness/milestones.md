@@ -117,6 +117,9 @@ N/A
 e4d7e25398ed55b042e90c8f233001eec828ba1f on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1/M2; tree clean at open)
 
 ### Evidence
+- T1 — page-tests template (commit 95de7f4): Cheap (haiku), attempt 1, PASS. Verifier re-ran `python3 .harness-dev/test-page-tests.py` → exit 0, 6 tests OK. Artifact: .harness/evidence/M3-T1-verifier.log
+- T2 — worker/verifier/reviewer page rule (commit below): Mid (sonnet), attempt 3, PASS — routed Mid: agent-instruction prose that text assertions only partly verify. Verifier re-ran the packet's 9-file Tests chain → exit 0; files within allowed set; tests weakened NO. Previous orchestrator was interrupted before judging; judged on resume from the log and the diff. Artifact: .harness/evidence/M3-T2-verifier.log
+- M3-AC3: test-page-tests.py `PageTestsTemplate`; skills/implement/references/page-tests-template.md
 
 ### Validation
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.

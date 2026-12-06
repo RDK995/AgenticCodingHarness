@@ -81,6 +81,16 @@
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "Run the plugin listing and validate commands and save their output as evidence"
           }
+        },
+        {
+          "id": "M1-T3",
+          "scope": "test",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Tighten keyword assertions to exact rule phrases stated in the packet"
+          }
         }
       ],
       "reviews": [],

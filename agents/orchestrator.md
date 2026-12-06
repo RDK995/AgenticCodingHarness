@@ -218,6 +218,10 @@ the picture, not your summary of it.
 Keep the packet on disk for the milestone's lifetime: a retry three tasks later
 must read the same packet the first attempt got, not your recollection of it.
 
+**A guard test in `.harness/guard-tests.md` that pins an area the task adds to**
+goes under the packet's `Files Allowed To Change`, with the reason in its `Constraints`. The seed rule is in
+`references/planning.md`; the grow rule is in `references/fix-cycle.md`.
+
 ## Delegate navigation, not the reading that follows
 
 **Before you run `wc`, `ls`, `find`, `sed -n`, `head`, `tail`, `grep`,
@@ -473,7 +477,8 @@ task's evidence, and it is what you record.
 What stays with you is *judging the evidence*, which costs a short structured
 return rather than a full diff and a test log:
 
-- Does `Command` match the packet's `Tests`? A check that ran something else has
+- Does `Command` include the packet's `Tests`? It may add the
+  related tests and covering guard tests, never the whole suite. A check that ran something else has
   not checked this task. A check that ran the whole suite instead of the packet's
   targeted tests has run something else.
 - Does `Exit Status` agree with `Result`? A `PASS` over a non-zero exit is a

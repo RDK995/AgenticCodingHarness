@@ -51,6 +51,10 @@ Review found something → record Pre-correction: git rev-parse HEAD
                        → return at REVIEW for the scoped re-review
 ```
 
+When a blocking finding (BLOCKER or IMPORTANT) is an existing test outside the
+task's files that the milestone broke, also add that test to
+`.harness/guard-tests.md`, with the finding as its reason.
+
 A cycle is one review plus the corrections for it. The review already happened;
 you route, validate and record. Findings are **routed like any other task** — a
 correction is delegated by tier exactly as the Routing rule in

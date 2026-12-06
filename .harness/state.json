@@ -251,7 +251,16 @@
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "orchestrator rules spread over orchestrator.md, planning.md and fix-cycle.md under the 720-line cap; text assertions only partly verify coherence"
           },
-          "attempts": []
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M2-T3-verifier.log",
+          "verification": "verifier: packet Tests chain (9 .harness-dev files) exit 0; files within allowed set; tests weakened NO; orchestrator.md 712 lines (cap 720); M2-AC2 asserted by GuardTestRulesForOrchestrator"
         }
       ],
       "reviews": [],

@@ -29,6 +29,15 @@ This exists to make milestone/task planning better, not to be an artifact in
 itself. Milestones must account for existing architecture, existing testing
 patterns, existing public interfaces, and relevant integration boundaries.
 
+**Guard-test list.** When `.harness/guard-tests.md` is missing or empty, create
+it from `${CLAUDE_PLUGIN_ROOT}/skills/implement/references/guard-tests-template.md`,
+seeded by scanning the project's tests for tests that pin an exact list, shape or
+registry (every registered route, the exact public methods of a module, a
+full-object match on a shared type). Give each entry what it covers and a
+reason. The scan is a search question and may go to the navigator. If the scan
+finds nothing, write the file with no entries and carry on: an empty list never
+blocks planning.
+
 ## Generating milestones
 
 If `.harness/requirements.md` exists and `.harness/milestones.md` does not,

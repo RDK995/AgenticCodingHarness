@@ -59,5 +59,44 @@ class GuardTestsTemplate(unittest.TestCase):
         self.assertIn("registry", self.text)
 
 
+class GuardTestRulesForOrchestrator(unittest.TestCase):
+    """M2-AC2."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.planning = read("references/planning.md")
+        cls.fix = read("references/fix-cycle.md")
+        cls.orch = read("orchestrator.md")
+
+    def test_seed_rule_in_planning(self):
+        t = self.planning
+        self.assertIn("`.harness/guard-tests.md`", t)
+        self.assertIn("guard-tests-template.md", t)
+        self.assertIn("missing or empty", t)
+        self.assertIn("pin an exact list, shape or registry", t)
+        self.assertIn("scan finds nothing", t)
+        self.assertIn("never blocks planning", t)
+
+    def test_grow_rule_in_fix_cycle(self):
+        t = self.fix
+        self.assertIn("`.harness/guard-tests.md`", t)
+        self.assertIn("existing test outside the task's files", t)
+        self.assertIn("with the finding as its reason", t)
+
+    def test_allow_rule_in_orchestrator(self):
+        t = self.orch
+        self.assertIn("pins an area the task adds to", t)
+        self.assertIn("under the packet's `Files Allowed To Change`", t)
+        self.assertIn("reason in its `Constraints`", t)
+        self.assertIn("references/planning.md", t)
+        self.assertIn("references/fix-cycle.md", t)
+
+    def test_verifier_judgement_bullet(self):
+        t = self.orch
+        self.assertIn("`Command` include the packet's `Tests`", t)
+        self.assertIn("related tests and covering guard tests", t)
+        self.assertIn("never the whole suite", t)
+
+
 if __name__ == "__main__":
     unittest.main()

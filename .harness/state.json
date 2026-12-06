@@ -506,9 +506,16 @@
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "adds a recorded-failures line and a pointer to the settled reviewer statement in fix-cycle.md, with stated assertions"
           },
-          "attempts": [],
-          "artifact": null,
-          "verification": ""
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M4-T2-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-rereview-tests.py && python3 .harness-dev/test-commit-discipline.py exit 0 (4 + 6 tests OK); files within allowance; tests weakened NO (one PHRASES entry tightened per packet); no contradiction with reviewer.md by reading"
         }
       ],
       "reviews": [],

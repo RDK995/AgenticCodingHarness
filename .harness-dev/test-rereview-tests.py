@@ -23,7 +23,7 @@ class SecondCycleTestSetInReviewer(unittest.TestCase):
         "`Failed last cycle:`",
         "browser tests by the page rule applied to the correction diff",
         "the whole unit suite only when the correction touches shared test set-up, fixtures or test config",
-        "say why",
+        "and the review then says why",
     ]
 
     @classmethod
@@ -37,6 +37,39 @@ class SecondCycleTestSetInReviewer(unittest.TestCase):
 
     def test_old_narrowed_cycle_whole_suite_wording_absent(self):
         self.assertNotIn("including a narrowed cycle-2 review", self.text)
+
+
+class SecondCycleTestSetInFixCycle(unittest.TestCase):
+    """M4-AC3."""
+
+    PHRASES = [
+        "`Failed last cycle:",
+        "`Failed last cycle: none`",
+        "second-cycle test set",
+        "agents/reviewer.md",
+        "every test that failed in the previous cycle",
+        "applied to the correction diff",
+        "only when the correction touches shared test set-up, fixtures or test config",
+    ]
+
+    ABSENT = [
+        "whole test suite",
+        "run the whole suite",
+    ]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = read("agents/references/fix-cycle.md")
+
+    def test_phrases_present(self):
+        for phrase in self.PHRASES:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.text)
+
+    def test_whole_suite_wording_absent(self):
+        for phrase in self.ABSENT:
+            with self.subTest(phrase=phrase):
+                self.assertNotIn(phrase, self.text)
 
 
 if __name__ == "__main__":

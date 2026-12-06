@@ -95,6 +95,15 @@ trustworthy as this list. If a correction touched a file no finding named, say s
 explicitly — that is the fact that widens the next review back to the whole
 milestone, and it is invisible unless you record it.
 
+**Record what failed last cycle.** Also under `### Review`, for the cycle you
+just ran, write `Failed last cycle: <test ids or files>` listing every test that
+failed in the review's validation results, or `Failed last cycle: none`. The next
+review runs the second-cycle test set in `${CLAUDE_PLUGIN_ROOT}/agents/reviewer.md`:
+the build and type checks; the unit tests related to the files the correction
+diff changes; every test that failed in the previous cycle; and browser tests by
+the page rule applied to the correction diff. The whole unit suite runs only when
+the correction touches shared test set-up, fixtures or test config.
+
 End the invocation in one of three states, and say which in your return:
 
 - **`REVIEW`** — findings were fixed and validated; the work needs a fresh review

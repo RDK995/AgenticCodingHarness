@@ -351,7 +351,7 @@ For the reviewer: `python3 .harness-dev/test-full-suite.py`, then `for f in .har
 
 ## M9 — The /harness:full-suite skill runs the script and turns a failing run into one fix milestone
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `/harness:full-suite` runs `scripts/full-suite.py`; on failure it adds one `TODO` fix milestone as the next milestone in `.harness/milestones.md` and `.harness/state.json`, with one criterion per failing test and one that the full browser suite passes, updating an existing open full-suite fix milestone instead of adding a second; it refuses to change the plan while the loop driver runs; on success it reports and changes nothing. Operational-complexity signals: none.
@@ -372,8 +372,14 @@ N/A
 646cba02011cba53f504a24894a66551df4c0110 on step-speed-and-fewer-stops (existing branch, per this repository's convention: every milestone runs on it)
 
 ### Evidence
+- M9-T1 — skill + test        Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS — commit 68855cf; verifier .harness/evidence/M9-T1-verifier.log (`python3 .harness-dev/test-full-suite-skill.py` exit 0, 5 tests OK; files within allowance; tests weakened NO).
+- M9-AC1: test_frontmatter_and_script, test_success_path_changes_nothing.
+- M9-AC2: TemplateFill.test_filled_template_passes_check_state (templates read from skills/full-suite/SKILL.md; filled M3 for two fake failing tests before M2; scripts/check-state.py exit 0).
+- M9-AC3: test_refuses_while_loop_runs, test_updates_existing_open_fix_milestone.
+- M9-AC4: not yet run — left to the reviewer.
 
 ### Validation
+For the reviewer: `python3 .harness-dev/test-full-suite-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M9-AC4; not yet run by this phase).
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
@@ -382,3 +388,6 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+- test_refuses_while_loop_runs asserts the bare word "status", which appears elsewhere in SKILL.md; a tighter phrase would be stronger (M9-T1 verifier).
+- The fix-milestone markdown template includes ### Decisions, following skills/implement/references/milestones-template.md; the packet heading list had omitted it.
+- README.md does not mention /harness:full-suite; out of M9 criteria.

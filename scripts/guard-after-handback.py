@@ -4,8 +4,11 @@
 A subagent that has handed back its report can still be woken by a background
 command finishing. It then carries on editing and running tests while its caller
 has already started the next agent on the same tree. This hook records the
-hand-back (PostToolUse on SubagentHandback) and afterwards denies Bash, Edit,
-Write and NotebookEdit for that agent. It covers only harness:worker and
+hand-back and afterwards denies Bash, Edit, Write and NotebookEdit for that agent.
+
+The hand-back is recorded on either signal: PostToolUse on SubagentHandback (a
+tool Claude Code provides only in auto mode) or SubagentStop (every mode,
+including the bypassPermissions mode the implement loop runs its sessions in). It covers only harness:worker and
 harness:verifier, which are never resumed: every attempt is a new invocation.
 """
 
@@ -38,7 +41,7 @@ def evaluate(payload: dict) -> dict | None:
         return None
     tool = payload.get("tool_name")
     event = payload.get("hook_event_name")
-    if event == "PostToolUse" and tool == "SubagentHandback":
+    if event == "SubagentStop" or (event == "PostToolUse" and tool == "SubagentHandback"):
         try:
             path = marker(payload)
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -40,6 +41,31 @@ class GuardAfterHandbackTests(unittest.TestCase):
                 result = self.run_hook("PreToolUse", tool)
                 self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertIsNone(self.run_hook("PreToolUse", "SubagentHandback"))
+
+    def test_subagent_stop_records_the_hand_back_outside_auto_mode(self):
+        # The loop runs sessions in bypassPermissions mode, where SubagentHandback
+        # is not provided; SubagentStop (which carries no tool_name) must arm the guard.
+        for agent_type in ("harness:worker", "harness:verifier"):
+            with self.subTest(agent_type=agent_type):
+                agent = agent_type + "-1"
+                self.assertIsNone(self.run_hook("PreToolUse", "Bash", agent=agent, agent_type=agent_type))
+                self.assertIsNone(self.run_hook("SubagentStop", None, agent=agent, agent_type=agent_type))
+                result = self.run_hook("PreToolUse", "Edit", agent=agent, agent_type=agent_type)
+                self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_hooks_json_registers_both_hand_back_signals(self):
+        hooks = json.loads((ROOT / "hooks" / "hooks.json").read_text())["hooks"]
+        script = "guard-after-handback.py"
+        handback = [e for e in hooks["PostToolUse"] if e["matcher"] == "SubagentHandback"]
+        self.assertTrue(handback and script in handback[0]["hooks"][0]["command"])
+        stop = hooks["SubagentStop"]
+        self.assertEqual(len(stop), 1)
+        self.assertIn(script, stop[0]["hooks"][0]["command"])
+        matcher = re.compile(stop[0]["matcher"])
+        for agent_type in ("harness:worker", "harness:verifier", "worker", "verifier"):
+            self.assertTrue(matcher.fullmatch(agent_type), agent_type)
+        for agent_type in ("harness:orchestrator", "harness:reviewer", "Explore", ""):
+            self.assertFalse(matcher.search(agent_type), agent_type)
 
     def test_scoped_to_the_agent_that_handed_back(self):
         self.run_hook("PostToolUse", "SubagentHandback", agent="w1")

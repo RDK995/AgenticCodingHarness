@@ -678,12 +678,12 @@
     },
     "M6": {
       "outcome": "Planning checks every criterion, and a safely rewordable criterion no longer stops the loop",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "5e24341e6a29fd9c60105ba7edf94fd8827581d4",
+        "branch": "step-speed-and-fewer-stops"
       },
       "as_built": {
         "artifact": null,
@@ -715,7 +715,20 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "M6-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M6-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "adds the five rewording limits to the orchestrator's blocking section (an escalation guardrail) and references them from planning.md and fix-cycle.md; agent prose that text assertions only partly check, under the 720-line orchestrator cap"
+          },
+          "attempts": []
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

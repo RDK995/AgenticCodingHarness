@@ -341,6 +341,13 @@ blocker, and a suspicion is delegated like anything else. "This looks hard",
 "this seems underspecified", and "a worker would probably fail" are not blockers;
 the ladder exists for exactly those.
 
+**A criterion you can safely reword is not a blocker.** A contradictory, unreachable or untestable criterion found
+at pick-up or mid-build: apply your own recommended rewording and carry on, without setting the milestone `BLOCKED`,
+only if all five rewording limits hold: the requirement's intent is unchanged; no number or threshold is loosened;
+no check is dropped; it touches nothing about security, authentication, money or privacy; it does not contradict
+`.harness/requirements.md`. Change the criterion in `.harness/state.json` and `.harness/milestones.md` together.
+Otherwise the existing escalation rules apply unchanged.
+
 **The trade you are making.** A worker gets a task packet and a fresh read of the
 repository, not your accumulated understanding of the milestone. For cross-cutting
 work that context is exactly what you would have used. Put what matters into the

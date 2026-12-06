@@ -104,6 +104,11 @@ diff changes; every test that failed in the previous cycle; and browser tests by
 the page rule applied to the correction diff. The whole unit suite runs only when
 the correction touches shared test set-up, fixtures or test config.
 
+A rewording needed during a fix cycle (a contradictory, unreachable or
+untestable criterion) applies the same five rewording limits in
+`${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` ("Blocking a milestone before
+any task is routed"); otherwise the existing escalation rules apply unchanged.
+
 End the invocation in one of three states, and say which in your return:
 
 - **`REVIEW`** — findings were fixed and validated; the work needs a fresh review

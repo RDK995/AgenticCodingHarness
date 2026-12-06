@@ -66,6 +66,21 @@ generation is incomplete if they disagree.
 Milestones represent **observable outcomes**, not implementation steps. Tests
 belong inside each milestone, not as a separate milestone.
 
+### Every criterion checked before the plan is written
+
+Before the plan is written, check every acceptance criterion. Each one:
+
+- names how it is tested (a test, a command or a recorded check);
+- is reachable in the project as it stands or after the milestone's own work;
+- is checked against every other criterion in the plan for contradiction.
+
+A criterion that fails any of these is reworded before the plan is written,
+within the five rewording limits in
+`${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` ("Blocking a milestone before
+any task is routed"). One that cannot be fixed within them is a planning
+question for the owner, carried in the planning hand-back like the per-batch
+question below, not a criterion written as it stands.
+
 ### Full browser suite: ask once per batch
 
 The milestones one generation pass adds are a batch. The generation return, which

@@ -227,7 +227,7 @@ Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `a60
 
 ## M6 — Planning checks every criterion, and a safely rewordable criterion no longer stops the loop
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 When milestones are generated, every criterion names how it is tested, is reachable, and contradicts no other; at pick-up, mid-build or in a fix cycle, a contradictory, unreachable or untestable criterion is reworded by the orchestrator and work carries on, but only within five limits (intent unchanged, nothing loosened, no check dropped, nothing about security, authentication, money or privacy, no contradiction of `.harness/requirements.md`); otherwise escalation is unchanged. Operational-complexity signals: none.
@@ -245,6 +245,7 @@ N/A
 - [ ] M6-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+5e24341e6a29fd9c60105ba7edf94fd8827581d4 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M5; tree clean at pick-up)
 
 ### Evidence
 

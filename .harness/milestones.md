@@ -310,7 +310,7 @@ Size check at pick-up: 3 criteria; shape: M7-AC2 drives the real loop driver ent
 
 ## M8 — A plain script runs the full browser suite for people and CI/CD and writes a report
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `scripts/full-suite.py` (Python standard library only, no AI) runs the project's full browser suite command from `full_suite_command` in `.harness/settings.json` or from `--command`, writes `.harness/full-suite/<timestamp>.md` (command, start time, duration, exit status, failing tests it can identify, log path), and exits non-zero when the suite fails; the README shows a pipeline call. Operational-complexity signals: none.
@@ -332,9 +332,12 @@ N/A
 fd44e661924341456ceaae83917dbcbbd045c78b on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M7; tree clean at open). Size check: 5 criteria; shape: AC1-AC4 run the script as a CLI; operational-complexity signals: none.
 
 ### Evidence
+- M8-T1 — full-suite script + tests   Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS — commit 62ce18e; .harness/evidence/M8-T1-verifier.log (6 tests OK). AC1 test_passing_run; AC2 test_failing_run; AC3 test_missing_command; AC4 test_settings_source, test_command_flag_wins, test_standard_library_only.
+- M8-T2 — README pipeline section     Cheap, attempt 1, PASS — commit 2f7e9ea; .harness/evidence/M8-T2-verifier.log (9 tests OK). AC5 text assertion: ReadmePipelineTests.
 
 ### Validation
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+For the reviewer: `python3 .harness-dev/test-full-suite.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M8-AC5; not yet run by this phase).
 
 ### Review
 
@@ -342,6 +345,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+- README says exit 2 means no suite command is configured; the script also exits 2 when `.harness/settings.json` cannot be read or parsed (M8-T2 verifier). Optional wording fix.
 
 ## M9 — The /harness:full-suite skill runs the script and turns a failing run into one fix milestone
 

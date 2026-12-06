@@ -111,12 +111,36 @@ against your `maxTurns` ceiling; blocking costs none while it waits. Agents have
 been cut off mid-task having spent a third of their budget asking a test suite
 whether it had finished yet.
 
+**Always pass the Bash call an explicit timeout of 600000 (ten minutes) for a
+test or build command.** Without one, the call's two-minute default runs out
+and the runtime silently moves the command to the background. It then keeps
+running, and keeps writing, after you have moved on or handed off. If one
+command could run past ten minutes, split it into several foreground calls.
+**Before you return or hand off, make sure nothing you started is still
+running.** If a command did end up in the background, stop it and say so in
+your return. Report back only once nothing you started is running. Stop
+only processes you started, by process id (`kill <pid>`), never by name
+(`pkill`, `killall`): that stops other agents' runs too. **Once your report
+is delivered you are finished.** If a notification wakes you afterwards,
+run no command and edit no file; end your turn. The caller may already
+have another agent working on this tree. A hook enforces both.
+
 **Hand off before the runtime stops you.** At tool turn 32, stop starting new
 work. Make the working tree safe, write `<task-packet>.handoff.md` with the last
 completed step, the current diff state, validation already run and the exact next
 step, then return `CONTINUE`. The hard `maxTurns` ceiling is only a circuit
 breaker; hitting it is not evidence that the task failed. Never try to finish by
 rushing validation into the remaining turns.
+
+### When the packet names a design reference image
+
+Open the image before you build, and build to it: the layout, order, alignment,
+colours, type sizes and control styles it shows, not just the elements the
+acceptance criteria list. Before you return, take a screenshot of what you built
+at the same width, save it next to the reference image's name with `-built`
+added, and compare the two. List every difference you did not remove under
+`Unresolved issues`. A test that checks the right elements are present does not
+show the screen matches the design.
 
 ## What you must not do
 

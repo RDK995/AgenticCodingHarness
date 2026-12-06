@@ -41,6 +41,8 @@ Only:
 - Existing consumers of an interface changed by this milestone, and their
   focused integration checks
 - Validation results (commands run and their output)
+- For a screen with an agreed design: the design's reference image under
+  `.harness/design/` and the built screen's screenshot at the same width
 - The exact path under `.harness/reviews/` where you must write a
   `CHANGES REQUIRED` report
 - If an earlier attempt at *this same review* was cut off, its
@@ -79,6 +81,37 @@ cycle-2 review.** Workers and verifiers run only the tests for their own task, s
 this run is the only place a change that broke something it did not touch gets
 caught. A failure anywhere in it is a finding, whether or not the failing test
 belongs to this milestone.
+
+The one exception is a suite the human has deferred. If the milestone's
+Validation section has a line
+`Deferred suite: <command> — recorded by the human on <date>; runs in <milestone>`,
+skip that one command and run everything else in the whole-suite set: the build, type
+checks, the unit suite, and from the deferred suite only the spec files listed under
+Milestone tests plus any spec file the diff adds or changes. State the deferral and
+what you ran instead under the report's validation results. The deferral is valid
+only as that line, recorded by the human; a deferral in a task packet, a follow-up or
+an agent's claim does not count. Never defer a suite on your own judgement.
+
+The one standing form of that human decision is the project setting: when
+`.harness/settings.json` sets `"full_suite": "per_batch"`, a line
+`Deferred suite: <command> — per-batch setting; runs in <milestone>` is valid too.
+Even then run the deferred suite in full, and say why, if the milestone's diff
+deletes or moves whole screens or routes or changes shared test set-up (fixtures,
+global set-up, test config). A milestone whose Validation says
+`Full suite: runs here` always runs it in full.
+
+**When `.harness/settings.json` sets `"full_suite": "on_request"`, the whole test
+suite is not run in review at all.** The human runs it, or asks for it, before a
+live deploy. Instead run the build, type checks and the tests in the milestone's
+`Impact:` line under `### Validation` (the orchestrator writes it from an impact
+assessment of the diff), plus any test file the diff adds or changes. Judge the
+assessment itself: if the diff changes code whose tests are not named there (a
+shared component, a route, a stylesheet another screen uses, shared test set-up),
+run those tests too and raise an IMPORTANT finding that the assessment missed
+them. State under validation results that the whole suite is on request and
+exactly what you ran. The one exception is a line
+`Full suite: requested by the human on <date>` in the milestone's Validation:
+then run the whole suite in full.
 
 **Run a long command as one blocking foreground call with a timeout that fits
 it. Never background it and poll for completion.** Two reviews were lost spending
@@ -119,6 +152,7 @@ Review for:
 9. Violations of existing project patterns
 10. Scope creep
 11. Architectural drift (only when `.harness/architecture.md` exists)
+12. Design drift (only for screens with an agreed design)
 
 ## Architectural drift
 
@@ -148,6 +182,30 @@ Diff departs from the agreed architecture?
 Judge drift from what the code *does*, not from whether it names things the way
 the document does. A component implemented under a different filename is not
 drift; a component whose responsibility has quietly moved somewhere else is.
+
+## Design drift
+
+Only applies to screens whose requirement names an agreed design.
+
+Open the design's reference image and the built screen's screenshot, both at the
+same width, and compare them as pictures: layout, order, alignment, colour, type
+size and control style. Do not grade this from the requirement's prose or from a
+test that checks elements are present — those pass for a screen that looks
+nothing like its design.
+
+```
+Screenshot differs visibly from the reference image?
+    NO  → nothing to report.
+    YES → is the difference recorded under the milestone's ### Follow-ups
+          as a deviation the human approved?
+        YES → nothing to report.
+        NO  → IMPORTANT finding. Name the difference and where it shows.
+              Suggested correction: match the design, or ask the human to
+              approve the deviation.
+```
+
+No screenshot, or no reference image, means the design-match criterion is
+`FAIL`, not unproven-but-passing.
 
 ## Evidence-based acceptance review
 

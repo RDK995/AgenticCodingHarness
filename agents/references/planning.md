@@ -49,6 +49,32 @@ generation is incomplete if they disagree.
 Milestones represent **observable outcomes**, not implementation steps. Tests
 belong inside each milestone, not as a separate milestone.
 
+### Full suite per batch
+
+When `.harness/settings.json` sets `"full_suite": "per_batch"`, the milestones
+added in one planning pass are a batch. Write `Full suite: runs here (end of
+batch)` as the first line of the last one's `### Validation`.
+
+At a milestone's first phase the orchestrator writes one line at the top of its
+`### Validation`, unless the human already wrote one: `Full suite: runs here —
+<reason>` when it is marked as the end of its batch, when no later milestone that
+is not `DONE` or `DEFERRED` came from the same planning batch, or when its outcome
+deletes or moves whole screens or routes or changes shared test set-up; otherwise
+`Deferred suite: <the setting's "full_suite_command"> — per-batch setting; runs
+in <the batch's last milestone>`.
+
+### Full suite on request
+
+When `.harness/settings.json` sets `"full_suite": "on_request"`, no milestone
+runs the whole suite and no milestone is marked as a batch end for it. At a
+milestone's first phase the orchestrator writes, at the top of its
+`### Validation`, unless the human already wrote a line:
+`Deferred suite: <the setting's "full_suite_command"> — on-request setting; runs only when the human asks, before a live deploy`
+and, once the tasks are planned, one impact line:
+`Impact: <the areas the change touches and what uses them> → <every test file or spec that checks them>`.
+The impact line is the milestone's validation set. Update it whenever a task
+changes code outside the areas it names.
+
 ### Slice thin, end to end
 
 A milestone is a **thin vertical slice**: the narrowest behaviour that runs
@@ -112,6 +138,31 @@ M2 — Add classes
 M3 — Write functions
 M4 — Write tests
 ```
+
+### Screens with an agreed design
+
+When a requirement a milestone owns names an agreed visual design (a mock-up,
+prototype, artboard or design link the human chose), that milestone gets one
+extra acceptance criterion, worded like this:
+
+```
+<M>-AC<n>: Design match: a screenshot of the built screen at the design's width
+is saved beside the design's reference image (`.harness/design/<file>.png`), and
+every visible difference in layout, order, alignment, colour, type size and
+control style is either fixed or recorded under ### Follow-ups as a deviation
+the human approved (<requirement id>).
+```
+
+The requirement's prose description of the design does **not** replace this
+criterion. Prose turns a design into a checklist of things that must be present,
+and a build can tick every item while looking nothing like the picture — a
+score "over" a label passes whether it is centred or pushed to one edge. On the
+one project this was measured on, every designed screen in a run of sixteen
+milestones passed review this way and still differed visibly from its design.
+
+If the requirement names a design but no reference image exists under
+`.harness/design/`, the milestone cannot prove the criterion: record that as a
+planning gap and ask for the image rather than dropping the criterion.
 
 ### How big is a milestone
 

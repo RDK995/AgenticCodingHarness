@@ -72,6 +72,13 @@ IF missing:
     writes the plan in full or writes nothing. BLOCKED here means it could
     not, and the recon it recorded is what the next attempt starts from.
 
+    The orchestrator's return ends with the per-batch full-browser-suite
+    question. Put that question, in plain words, in what you report to the
+    human. Record `Full suite: runs here (end of batch) — owner chose on <date>`
+    as the first line of the named milestone's `### Validation` only on the
+    human's explicit yes; no answer, or anything else, records nothing and means
+    no full run.
+
     Before entering the LOOP, confirm both files exist, every template heading
     is present, and `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
     .harness/state.json --milestones .harness/milestones.md

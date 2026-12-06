@@ -360,8 +360,7 @@ milestone tests yourself unless two evidence artifacts contradict each other.
 **A task packet's `Tests` names only the tests that check that task** — the test
 files or ids it adds or touches, never the whole suite: the worker and the
 verifier each run it. The whole suite runs at most once per review, in the
-reviewer, as `.harness/settings.json` `full_suite` allows (see Git discipline,
-steps 4-5).
+reviewer, and the whole browser suite only on the owner's per-batch line.
 Browser tests in `Tests` run page by page: pages whose own files changed, every page that uses a
 changed shared part (component, layout, stylesheet), every page that shows data from changed server,
 engine or rules code. A browser test file the diff adds or changes always runs. If no page is affected,
@@ -530,17 +529,9 @@ If `### Baseline` is empty, this is the milestone's first phase:
    the narrow exception the navigation rule allows, since it decides the very
    next thing you write. The milestone's diff is then exactly
    `git diff <Baseline> HEAD`, with no worktree caveat attached to it.
-4. **If `.harness/settings.json` sets `"full_suite": "per_batch"`**, add the
-   per-batch setting's Validation line as `references/planning.md` "Full suite per
-   batch" says, unless the human already wrote one.
-5. **If it sets `"full_suite": "on_request"`**, add the on-request Deferred suite
-   line and, once the tasks are planned, the `Impact:` line as
-   `references/planning.md` "Full suite on request" says. Do the impact
-   assessment yourself: list what each task changes, find what uses it (callers,
-   screens sharing a stylesheet or component, routes, shared test set-up), and
-   name the tests that check those. Task packets' `Tests` and every re-run draw
-   from that list; never the whole suite. A worker or verifier re-running more
-   than its task's tests is a defect to correct in the next packet.
+4. **Never write a `Full suite:` line yourself.** Only the owner's explicit yes at
+   planning writes it (`references/planning.md` "Full browser suite: ask once per
+   batch").
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
 confirm you are on that branch and carry on. A milestone gets one branch.

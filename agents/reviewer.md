@@ -107,7 +107,7 @@ browser tests by the page rule applied to the correction diff. It runs the whole
 unit suite only when the correction touches shared test set-up, fixtures or test
 config, and the review then says why under its validation results.
 
-**Browser (end-to-end) tests run page by page, never the whole browser suite.**
+**Browser (end-to-end) tests run page by page, never the whole browser suite, except on the owner's per-batch line above.**
 This changes browser tests only; unit tests, type checks and the build are selected
 as before. Apply it to the milestone diff (the review cycle's diff): run the
 browser tests only for (a) pages whose own files changed; (b) every page that uses

@@ -28,18 +28,6 @@ class ValidationOwnershipTests(unittest.TestCase):
         self.assertIn("Run the milestone acceptance command", self.reviewer)
         self.assertIn("<milestone>-review.log", self.reviewer)
 
-    def test_per_batch_setting_defers_full_suite_except_where_it_must_run(self):
-        planning = (ROOT / "agents" / "references" / "planning.md").read_text()
-        self.assertIn('"full_suite": "per_batch"', self.orchestrator)
-        self.assertIn("Full suite per\n   batch", self.orchestrator)
-        self.assertIn("Full suite: runs here (end of", planning)
-        self.assertIn("per-batch setting; runs", planning)
-
-    def test_on_request_setting_runs_only_impact_assessed_tests(self):
-        planning = (ROOT / "agents" / "references" / "planning.md").read_text()
-        self.assertIn('"full_suite": "on_request"', self.orchestrator)
-        self.assertIn("on-request setting; runs only when the human asks", planning)
-
     def test_long_commands_never_left_running_in_background(self):
         for text in (self.worker, self.verifier):
             self.assertIn("make sure nothing you started is still", text)

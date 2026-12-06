@@ -66,31 +66,25 @@ generation is incomplete if they disagree.
 Milestones represent **observable outcomes**, not implementation steps. Tests
 belong inside each milestone, not as a separate milestone.
 
-### Full suite per batch
+### Full browser suite: ask once per batch
 
-When `.harness/settings.json` sets `"full_suite": "per_batch"`, the milestones
-added in one planning pass are a batch. Write `Full suite: runs here (end of
-batch)` as the first line of the last one's `### Validation`.
+The milestones one generation pass adds are a batch. The generation return, which
+is the planning hand-back the loop already stops on (so it adds no extra stop),
+ends with one question to the owner, in plain words: whether to run the project's
+full browser suite once, in the review of the batch's last milestone, naming that
+milestone's id.
 
-At a milestone's first phase the orchestrator writes one line at the top of its
-`### Validation`, unless the human already wrote one: `Full suite: runs here —
-<reason>` when it is marked as the end of its batch, when no later milestone that
-is not `DONE` or `DEFERRED` came from the same planning batch, or when its outcome
-deletes or moves whole screens or routes or changes shared test set-up; otherwise
-`Deferred suite: <the setting's "full_suite_command"> — per-batch setting; runs
-in <the batch's last milestone>`.
+Generation never writes the line itself. Only an explicit yes from the owner is
+recorded, as the first line of that milestone's `### Validation`: `Full suite:
+runs here (end of batch) — owner chose on <date>`, `<date>` being the day of the
+answer. Whoever receives the yes writes it: the implement skill, or the owner
+editing the file. No answer, or anything other than an explicit yes, means no full
+run: nothing is written and the batch stays page-level. Restarting the loop
+without answering is no answer.
 
-### Full suite on request
-
-When `.harness/settings.json` sets `"full_suite": "on_request"`, no milestone
-runs the whole suite and no milestone is marked as a batch end for it. At a
-milestone's first phase the orchestrator writes, at the top of its
-`### Validation`, unless the human already wrote a line:
-`Deferred suite: <the setting's "full_suite_command"> — on-request setting; runs only when the human asks, before a live deploy`
-and, once the tasks are planned, one impact line:
-`Impact: <the areas the change touches and what uses them> → <every test file or spec that checks them>`.
-The impact line is the milestone's validation set. Update it whenever a task
-changes code outside the areas it names.
+The full run uses `full_suite_command` in `.harness/settings.json`, the same
+command `scripts/full-suite.py` uses. No other setting or Validation line turns a
+full run on or defers any part of the suite.
 
 ### Slice thin, end to end
 

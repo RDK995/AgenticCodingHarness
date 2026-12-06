@@ -48,5 +48,75 @@ class ReviewerRunsFullSuiteOnlyOnOwnersLine(unittest.TestCase):
                 self.assertNotIn(phrase, self.text)
 
 
+class PlanningAsksOwnerOncePerBatch(unittest.TestCase):
+    """M5-AC1."""
+
+    PHRASES = {
+        "agents/references/planning.md": [
+            "### Full browser suite: ask once per batch",
+            "planning hand-back",
+            "Full suite: runs here (end of batch) — owner chose on <date>",
+            "first line of that milestone's `### Validation`",
+            "Only an explicit yes",
+            "means no full run",
+            "full_suite_command",
+            "scripts/full-suite.py",
+        ],
+        "skills/implement/SKILL.md": [
+            "per-batch full-browser-suite question",
+            "Full suite: runs here (end of batch) — owner chose on <date>",
+            "explicit yes",
+            "no full run",
+        ],
+    }
+
+    def test_phrases_present(self):
+        for name, phrases in self.PHRASES.items():
+            text = read(name)
+            for phrase in phrases:
+                with self.subTest(file=name, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+
+class RetiredSuiteSettingsGone(unittest.TestCase):
+    """M5-AC3."""
+
+    FORBIDDEN = [
+        "per_batch",
+        "on_request",
+        "Deferred suite:",
+        "Full suite: requested by the human",
+        '"full_suite":',
+    ]
+
+    def test_no_retired_string_under_agents_or_skills(self):
+        for top in ("agents", "skills"):
+            for path in sorted((ROOT / top).rglob("*")):
+                if not path.is_file():
+                    continue
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except UnicodeDecodeError:
+                    continue
+                for forbidden in self.FORBIDDEN:
+                    with self.subTest(file=str(path.relative_to(ROOT)), string=forbidden):
+                        self.assertNotIn(forbidden, text)
+
+    def test_orchestrator_and_reviewer_phrases(self):
+        orchestrator = read("agents/orchestrator.md")
+        self.assertIn("Never write a `Full suite:` line yourself", orchestrator)
+        self.assertIn("Full browser suite: ask once per batch", orchestrator)
+        self.assertIn(
+            "except on the owner's per-batch line", read("agents/reviewer.md")
+        )
+
+    def test_full_suite_command_documented(self):
+        for name in ("agents/references/planning.md", "agents/reviewer.md"):
+            text = read(name)
+            for phrase in ("full_suite_command", "scripts/full-suite.py"):
+                with self.subTest(file=name, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+
 if __name__ == "__main__":
     unittest.main()

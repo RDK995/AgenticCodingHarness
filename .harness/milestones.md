@@ -49,7 +49,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M2 — Workers and verifiers run related tests and harness-kept guard tests before hand-back
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Before hand-back a worker, and then its verifier, run the packet's `Tests`, the tests related to the files the task changed, and every guard test covering a changed area; the orchestrator keeps `.harness/guard-tests.md` (seeded by a scan, grown from review findings) and lists a pinning guard test under a task's `Files Allowed To Change`. Operational-complexity signals: none (agent text and one template).
@@ -70,8 +70,16 @@ N/A
 d5c32f5dc343f27ed3da39c2927b48cc1bfd987b on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1; tree clean at open)
 
 ### Evidence
+- T1 — worker/verifier related + guard tests (commit 2467fb9): Mid (sonnet), attempt 3, PASS — routed Mid: agent-instruction prose that text assertions only partly verify. Verifier re-ran the packet's 8-file Tests chain → exit 0; files within allowed set; tests weakened NO. Artifact: .harness/evidence/M2-T1-verifier.log
+- T2 — guard-tests template (commit 1c6e163): Cheap (haiku), attempt 1, PASS. Verifier re-ran `python3 .harness-dev/test-guard-tests.py` → exit 0, 5 tests OK; tests weakened NO. Artifact: .harness/evidence/M2-T2-verifier.log
+- T3 — orchestrator guard-test rules (commit fcbbc4e): Mid (sonnet), attempt 3, PASS — routed Mid: rules across orchestrator.md, planning.md and fix-cycle.md under the 720-line cap. Verifier re-ran the packet's 9-file Tests chain → exit 0; orchestrator.md 712 lines; tests weakened NO. Artifact: .harness/evidence/M2-T3-verifier.log
+- M2-AC1: test-guard-tests.py `RelatedAndGuardTestsInWorkerAndVerifier.test_runs_packet_tests_related_tests_and_guard_tests`
+- M2-AC2: test-guard-tests.py `GuardTestRulesForOrchestrator` (`test_seed_rule_in_planning`, `test_grow_rule_in_fix_cycle`, `test_allow_rule_in_orchestrator`, `test_verifier_judgement_bullet`); seed rule in agents/references/planning.md, grow rule in agents/references/fix-cycle.md, allow rule and pointers in agents/orchestrator.md "Creating task packets"
+- M2-AC3: skills/implement/references/guard-tests-template.md; test-guard-tests.py `GuardTestsTemplate`
+- M2-AC4: milestone validation below, for the reviewer to run once
 
 ### Validation
+Milestone: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M2-AC4) — not yet run; for the reviewer to run once.
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
@@ -81,6 +89,9 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ### Follow-ups
 - Planning risk: `agents/orchestrator.md` is 707 lines against a 720-line cap in `.harness-dev/test-orchestrator-inventory.py`; M2, M3, M6 and M7 all add orchestrator rules, so the detail may need to live in an existing reference the orchestrator already reads rather than in the definition itself.
+- agents/orchestrator.md: the reworded verifier-judgement bullet (~line 480) and the guard-test paragraph (~line 222) have lines past the usual wrap width; orchestrator.md is now 712/720 lines.
+- planning.md seed rule re-seeds whenever `.harness/guard-tests.md` is "empty", so a project whose scan found nothing is re-scanned each implementation phase (consistent with the requirements edge case, but costs a scan).
+- `GuardTestsTemplate.test_names_pin_kinds` is a bare substring match ("list" passes almost anywhere).
 
 ## M3 — Browser tests run page by page, from a harness-kept page-to-test map
 

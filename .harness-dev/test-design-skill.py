@@ -7,6 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "design" / "SKILL.md"
+ROAST = ROOT / "skills" / "roast-requirements" / "SKILL.md"
 
 
 def skill_text():
@@ -111,6 +112,25 @@ class SkillText(unittest.TestCase):
         self.assertIn("the pick reaches the requirements only through roast-requirements", text)
         self.assertIn("started from roast-requirements: hand the record back to that roast, which writes it", text)
         self.assertIn("started by the owner directly: pass the record through the roast-requirements process (`/harness:roast-requirements`), so the owner agrees the requirement wording and the requirements gate applies as usual", text)
+
+
+class RoastOffersDesign(unittest.TestCase):
+    def test_offers_design_skill(self):
+        text = " ".join(ROAST.read_text().split())
+        self.assertIn(
+            "If a requirement changes how a screen looks and no agreed design covers it, offer the owner the design skill (`/harness:design`) before writing that requirement.",
+            text,
+        )
+        self.assertIn("If the owner declines, continue roasting unchanged.", text)
+        self.assertIn(
+            "When `/harness:design` hands back its record, write its requirement text and design-match acceptance criterion into the requirements as given, after the owner agrees the wording.",
+            text,
+        )
+        raw = ROAST.read_text()
+        self.assertLess(
+            raw.index("### When a requirement changes how a screen looks"),
+            raw.index("## Step 6 — Write the file"),
+        )
 
 
 if __name__ == "__main__":

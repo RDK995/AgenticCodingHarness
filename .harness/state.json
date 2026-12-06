@@ -190,7 +190,19 @@
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "New owner-facing skill steps recording the pick and handing it to roasting, plus text-assertion tests"
           },
-          "result": "Mid (sonnet) attempt 3 FAIL (step-11 'the pick'/'the date' not caught by tests) -> Top (opus) attempt 4, PASS"
+          "result": "Mid (sonnet) attempt 3 FAIL (step-11 'the pick'/'the date' not caught by tests) -> Top (opus) attempt 4, PASS",
+          "commit": "36e8862"
+        },
+        {
+          "id": "M2-T2",
+          "scope": "implementation",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Insert two packet-stated paragraphs into roast-requirements and a test class asserting them"
+          },
+          "result": "Cheap (haiku) attempt 1, PASS"
         }
       ],
       "reviews": [],

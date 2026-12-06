@@ -63,7 +63,8 @@ N/A
 caab0472a961d0f015f5eddee098bc5bf09eb16f on design-options-skill (tree clean; same branch as M1 per the requirements constraint)
 
 ### Evidence
-- M2-T1 — design skill records the pick and hands it to roasting: Mid (sonnet) attempt 3 FAIL (verifier: step-11 "the pick"/"the date" lines not caught by any test) → Top (opus) attempt 4, PASS — .harness/evidence/M2-T1-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 10 OK; per-line removal of steps 9-12: every line fails a test)
+- M2-T1 — design skill records the pick and hands it to roasting: Mid (sonnet) attempt 3 FAIL (verifier: step-11 "the pick"/"the date" lines not caught by any test) → Top (opus) attempt 4, PASS — .harness/evidence/M2-T1-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 10 OK; per-line removal of steps 9-12: every line fails a test); commit 36e8862
+- M2-T2 — roast-requirements offers /harness:design and writes its hand-back: Cheap (haiku) attempt 1, PASS — .harness/evidence/M2-T2-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 11 OK; blocks verbatim per packet)
 
 ### Validation
 Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.

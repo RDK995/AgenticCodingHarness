@@ -119,5 +119,34 @@ class FullSuiteTests(unittest.TestCase):
             self.assertIn(n, sys.stdlib_module_names)
 
 
+class ReadmePipelineTests(unittest.TestCase):
+    HEADING = "## Running the full browser suite"
+
+    def section(self):
+        text = (ROOT / "README.md").read_text()
+        self.assertIn(self.HEADING, text)
+        body = text.split(self.HEADING, 1)[1]
+        return body.split("\n## ", 1)[0]
+
+    def test_readme_has_section(self):
+        text = (ROOT / "README.md").read_text()
+        self.assertIn(self.HEADING, text)
+        self.assertIn("scripts/full-suite.py", text)
+        self.assertIn("full_suite_command", text)
+
+    def test_readme_states_failure_fails_pipeline(self):
+        text = (ROOT / "README.md").read_text()
+        self.assertIn("A failing suite exits non-zero, so it fails the pipeline.", text)
+
+    def test_section_has_fenced_example_calling_script(self):
+        body = self.section()
+        blocks = re.findall(r"```.*?```", body, re.DOTALL)
+        self.assertTrue(blocks, "section has no fenced code block")
+        self.assertTrue(
+            any("scripts/full-suite.py" in b for b in blocks),
+            "no fenced code block mentions scripts/full-suite.py",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

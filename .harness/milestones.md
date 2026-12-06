@@ -2,7 +2,7 @@
 
 ## M1 — Loop step sessions get a 30-minute command ceiling and agents run long commands as one blocking call
 
-Status: TODO
+Status: REVIEW
 
 ### Outcome
 A step started by `scripts/implement-loop.py start` runs with `BASH_MAX_TIMEOUT_MS` set (1800000 by default, or the `start` option's value), recorded in `.harness/loop/config.json`; worker, verifier and reviewer run a long test or build as a single foreground Bash call up to that ceiling instead of serial shards or sleep/poll waits. First slice because whether the driver-set environment variable reaches the session's Bash tool is the integration point most likely to be wrong. Operational-complexity signals: none.
@@ -20,10 +20,18 @@ N/A
 - [ ] M1-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+065fb453f268e167618db6503d52a7ebac88040a on step-speed-and-fewer-stops (requirements Constraints name this branch, so no separate m1-* branch; baseline commit holds the planning files and the analysis notes they cite)
 
 ### Evidence
+- T1 — loop driver option + env (commit f832f8b): Cheap (haiku), attempt 1, PASS. Verifier re-ran `python3 .harness-dev/test-implement-loop.py` → exit 0, 98 tests OK; files within allowed set; tests weakened NO. Artifact: .harness/evidence/M1-T1-verifier.log
+- T2 — agent long-command rule (commit 3a7a3d2): Mid (sonnet), attempt 3, PASS — routed Mid: agent-instruction prose that text assertions only partly verify. Verifier re-ran the six focused test files → exit 0; only the packet-authorised `explicit timeout of 600000` assertion removed from test-validation-ownership.py. Artifact: .harness/evidence/M1-T2-verifier.log
+- M1-AC1: test-implement-loop.py `test_bash_max_timeout_defaults_to_thirty_minutes_and_is_listed_in_help`, `test_bash_max_timeout_option_sets_step_env_and_config`, `test_parent_bash_max_timeout_does_not_override_configured_value`, `test_config_without_bash_max_timeout_key_runs_with_default`, `test_bash_max_timeout_must_be_a_positive_integer`
+- M1-AC2: test-long-commands.py `test_rule_present_in_each_agent`
+- M1-AC3: test-long-commands.py `test_fixed_ten_minute_rule_retired`
+- M1-AC4: milestone validation below, for the reviewer to run once
 
 ### Validation
+Milestone: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M1-AC4) — not yet run; the reviewer runs it once.
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
@@ -32,6 +40,11 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+- agents/reviewer.md: the new long-command paragraph (~lines 123-128) partly repeats the bold sentence above it, and its first line runs past the usual wrap width.
+- `--bash-max-timeout-ms` is not yet documented in the implement-loop skill or README text.
+- `session_command()` also sets BASH_MAX_TIMEOUT_MS for the pre-start sign-in check session (no practical effect).
+- `test_config_without_bash_max_timeout_key_runs_with_default` checks the Driver attribute only, not a full step run.
+- Not proven by tests: that Claude Code's Bash tool honours BASH_MAX_TIMEOUT_MS from the session environment (tests prove the variable reaches the claude process only); confirm on a live loop step.
 
 ## M2 — Workers and verifiers run related tests and harness-kept guard tests before hand-back
 

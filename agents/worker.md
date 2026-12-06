@@ -96,9 +96,13 @@ implementation.
    `${CLAUDE_PLUGIN_ROOT}/skills/implement/references/engineering-practices.md` —
    read it before you start. That file is the authority on how you work; do not
    rely on your own recollection of the loop.
-4. Run the requested focused validation (the `Tests` command if given, otherwise
-   the most focused command available for what you changed). Run only the tests
-   for what you changed — never the project's whole suite; the reviewer runs that
+4. Run the requested focused validation: the packet's `Tests` command (otherwise
+   the most focused command available for what you changed), plus the tests related
+   to the files you changed — the runner's related-test command where it has one
+   (e.g. `vitest related`, `jest --findRelatedTests`), otherwise the test files
+   that import a changed file — plus every guard test listed in
+   `.harness/guard-tests.md` that covers a changed area (none if the file is
+   missing or empty). Never run the project's whole suite; the reviewer runs that
    once per review. Save complete output
    to `.harness/evidence/<task-id>-worker.log`; return only the command, exit
    status, summary line and failure excerpts. The artifact records the current

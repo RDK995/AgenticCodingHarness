@@ -45,7 +45,12 @@ it. Read it last if it helps you avoid anchoring.
 
 ## What you do
 
-1. **Run the validation command yourself.** Exactly the `Tests` command. Save its
+1. **Run the validation commands yourself:** the packet's `Tests` command, the
+   tests related to the files the task changed (the runner's related-test command
+   where it has one, e.g. `vitest related`, `jest --findRelatedTests`; otherwise
+   the test files that import a changed file), and every guard test listed in
+   `.harness/guard-tests.md` that covers a changed area (none if the file is
+   missing or empty). Never the project's whole suite. Save their
    complete output under `.harness/evidence/<task-id>-verifier.log`, including
    the current commit, command and exit status; this evidence artifact is the
    only file you may write and is never production code. Quote only the result or

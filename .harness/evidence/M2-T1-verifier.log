@@ -1,0 +1,43 @@
+commit: d5c32f5dc343f27ed3da39c2927b48cc1bfd987b
+command: python3 .harness-dev/test-guard-tests.py && python3 .harness-dev/test-long-commands.py && python3 .harness-dev/test-validation-ownership.py && python3 .harness-dev/test-agent-guards.py && python3 .harness-dev/test-compact-returns.py && python3 .harness-dev/test-interrupted-review.py && python3 .harness-dev/test-no-project-review.py && python3 .harness-dev/test-guard-after-handback.py
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.001s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.964s
+
+OK
+exit status: 0

@@ -49,7 +49,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M2 — Workers and verifiers run related tests and harness-kept guard tests before hand-back
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Before hand-back a worker, and then its verifier, run the packet's `Tests`, the tests related to the files the task changed, and every guard test covering a changed area; the orchestrator keeps `.harness/guard-tests.md` (seeded by a scan, grown from review findings) and lists a pinning guard test under a task's `Files Allowed To Change`. Operational-complexity signals: none (agent text and one template).
@@ -67,6 +67,7 @@ N/A
 - [ ] M2-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+d5c32f5dc343f27ed3da39c2927b48cc1bfd987b on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1; tree clean at open)
 
 ### Evidence
 

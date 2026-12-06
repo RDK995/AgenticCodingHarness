@@ -1,0 +1,22 @@
+commit: b842d0db9592a9d67b7d20fbea46e33acc08d881
+command: python3 .harness-dev/test-design-skill.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.002s
+
+OK
+exit: 0
+command: python3 .harness-dev/test-orchestrator-inventory.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+exit: 0
+
+--- mutation check (each inserted block removed alone, files restored byte-identical after each run) ---
+skill (skills/design/SKILL.md line 58): FAIL: test_skill_is_interactive_only ; Ran 15 tests ; FAILED (failures=1)
+loop  (skills/implement-loop/SKILL.md lines 27-29): FAIL: test_loop_skill_never_runs_design ; FAILED (failures=1)
+orch  (agents/orchestrator.md lines 84-85): FAIL: test_orchestrator_never_runs_design ; FAILED (failures=1)
+readme (README.md lines 27-29): FAIL: test_readme_lists_design ; FAILED (failures=1)
+restore: cmp against pre-mutation backup identical for all four files.

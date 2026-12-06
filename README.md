@@ -24,6 +24,9 @@ No database, MCP server, or other external runtime is required.
 1. Run requirement roasting: `/harness:roast-requirements <your rough requirement>`
 2. Agree the requirements (answer whatever questions come back; the skill
    won't write `Open Questions: None` until you have)
+   If a requirement changes how a screen looks, roasting offers
+   `/harness:design`: three options in the project's theme, revised until you
+   pick one. It runs only with you present; the unattended loop never runs it.
 3. For a **new** project, agree an architecture: `/harness:architect` — it
    proposes components, boundaries and technology choices from the requirements,
    draws them as a diagram, and writes `.harness/architecture.md` once you agree.

@@ -247,12 +247,12 @@
     },
     "M3": {
       "outcome": "The unattended loop never runs the design skill, and the README lists it",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "b842d0db9592a9d67b7d20fbea46e33acc08d881",
+        "branch": "design-options-skill"
       },
       "as_built": {
         "artifact": null,
@@ -284,7 +284,20 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "M3-T1",
+          "scope": "implementation",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Insert packet-stated sentences into four text files plus a test class asserting them"
+          },
+          "result": "PENDING",
+          "commit": null
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

@@ -8,6 +8,9 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "design" / "SKILL.md"
 ROAST = ROOT / "skills" / "roast-requirements" / "SKILL.md"
+LOOP = ROOT / "skills" / "implement-loop" / "SKILL.md"
+ORCH = ROOT / "agents" / "orchestrator.md"
+README = ROOT / "README.md"
 
 
 def skill_text():
@@ -131,6 +134,38 @@ class RoastOffersDesign(unittest.TestCase):
             raw.index("### When a requirement changes how a screen looks"),
             raw.index("## Step 6 — Write the file"),
         )
+
+
+class LoopNeverRunsDesign(unittest.TestCase):
+    def test_skill_is_interactive_only(self):
+        text = " ".join(SKILL.read_text().split())
+        self.assertIn("This skill runs only with the owner present to choose.", text)
+        self.assertIn(
+            "The unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf.",
+            text,
+        )
+
+    def test_loop_skill_never_runs_design(self):
+        text = " ".join(LOOP.read_text().split())
+        self.assertIn(
+            "The loop never runs the design skill (`/harness:design`) and never chooses a design on the owner's behalf",
+            text,
+        )
+
+    def test_orchestrator_never_runs_design(self):
+        text = " ".join(ORCH.read_text().split())
+        self.assertIn(
+            "Never invoke `/harness:design` or choose a design on the owner's behalf; it runs only with the owner present.",
+            text,
+        )
+
+    def test_readme_lists_design(self):
+        text = " ".join(README.read_text().split())
+        self.assertIn("`/harness:design`", text)
+        self.assertIn("the unattended loop never runs it", text)
+        raw = README.read_text()
+        self.assertGreater(raw.index("`/harness:design`"), raw.index("## Workflow"))
+        self.assertLess(raw.index("`/harness:design`"), raw.index("## What it does to your repository"))
 
 
 if __name__ == "__main__":

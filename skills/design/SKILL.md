@@ -55,3 +55,4 @@ them with the owner until the owner picks one. Write no code for the screen itse
 
 - The tools used to draw, screenshot or view the options are examples only (for example a headless browser); use whatever the project has. Do not assume a stack.
 - Create no state files beyond the `.harness/design/` folder.
+- Interactive only. This skill runs only with the owner present to choose. The unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf.

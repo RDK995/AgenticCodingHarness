@@ -2,7 +2,7 @@
 
 ## M1 — Loop step sessions get a 30-minute command ceiling and agents run long commands as one blocking call
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A step started by `scripts/implement-loop.py start` runs with `BASH_MAX_TIMEOUT_MS` set (1800000 by default, or the `start` option's value), recorded in `.harness/loop/config.json`; worker, verifier and reviewer run a long test or build as a single foreground Bash call up to that ceiling instead of serial shards or sleep/poll waits. First slice because whether the driver-set environment variable reaches the session's Bash tool is the integration point most likely to be wrong. Operational-complexity signals: none.
@@ -14,10 +14,10 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M1-AC1: Every step session the driver launches carries `BASH_MAX_TIMEOUT_MS=1800000` in its environment by default, and the `start` option's value when given; the value used is written to `.harness/loop/config.json` — proven by tests in `.harness-dev/test-implement-loop.py` that run the driver against a fake `claude` executable (FR1, AC1).
-- [ ] M1-AC2: `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` require a long test or build command to run as one foreground Bash call whose `timeout` covers it, up to the session ceiling read from `BASH_MAX_TIMEOUT_MS` (600000 ms when unset); forbid serial shards of one run and fixed-sleep or repeated-poll waits; and allow splitting only into pieces that each fit, each run as one blocking call — text assertions in a `.harness-dev` test (FR2, AC2).
-- [ ] M1-AC3: The fixed "explicit timeout of 600000" rule no longer appears in `agents/worker.md` or `agents/verifier.md` — text assertion in the same `.harness-dev` test (FR2, AC2).
-- [ ] M1-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M1-AC1: Every step session the driver launches carries `BASH_MAX_TIMEOUT_MS=1800000` in its environment by default, and the `start` option's value when given; the value used is written to `.harness/loop/config.json` — proven by tests in `.harness-dev/test-implement-loop.py` that run the driver against a fake `claude` executable (FR1, AC1).
+- [x] M1-AC2: `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` require a long test or build command to run as one foreground Bash call whose `timeout` covers it, up to the session ceiling read from `BASH_MAX_TIMEOUT_MS` (600000 ms when unset); forbid serial shards of one run and fixed-sleep or repeated-poll waits; and allow splitting only into pieces that each fit, each run as one blocking call — text assertions in a `.harness-dev` test (FR2, AC2).
+- [x] M1-AC3: The fixed "explicit timeout of 600000" rule no longer appears in `agents/worker.md` or `agents/verifier.md` — text assertion in the same `.harness-dev` test (FR2, AC2).
+- [x] M1-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 065fb453f268e167618db6503d52a7ebac88040a on step-speed-and-fewer-stops (requirements Constraints name this branch, so no separate m1-* branch; baseline commit holds the planning files and the analysis notes they cite)
@@ -31,10 +31,11 @@ N/A
 - M1-AC4: milestone validation below, for the reviewer to run once
 
 ### Validation
-Milestone: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M1-AC4) — not yet run; the reviewer runs it once.
+Milestone: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M1-AC4) — PASS, run once by the cycle-1 reviewer on HEAD 8d4a675 (.harness/evidence/M1-review.log).
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1: PASS — reviewer tier Mid (sonnet), reason: highest routed tier in diff is Mid; diff 065fb45..8d4a675; per-criterion M1-AC1..AC4 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; no report file (PASS); log .harness/evidence/M1-review.log
 
 ### Review Cycles
 0

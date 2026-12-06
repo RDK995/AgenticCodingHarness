@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M1",
+  "current_milestone": "M2",
   "requirements": {
     "FR1": "M1",
     "FR2": "M1",
@@ -20,7 +20,7 @@
   "milestones": {
     "M1": {
       "outcome": "Loop step sessions get a 30-minute command ceiling and agents run long commands as one blocking call",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -34,7 +34,7 @@
       "criteria": [
         {
           "id": "M1-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every step session the driver launches carries `BASH_MAX_TIMEOUT_MS=1800000` in its environment by default, and the `start` option's value when given; the value used is written to `.harness/loop/config.json` — proven by tests in `.harness-dev/test-implement-loop.py` that run the driver against a fake `claude` executable (FR1, AC1).",
           "evidence": [
             "f832f8b: .harness-dev/test-implement-loop.py test_bash_max_timeout_defaults_to_thirty_minutes_and_is_listed_in_help, test_bash_max_timeout_option_sets_step_env_and_config, test_parent_bash_max_timeout_does_not_override_configured_value, test_config_without_bash_max_timeout_key_runs_with_default, test_bash_max_timeout_must_be_a_positive_integer (verifier log .harness/evidence/M1-T1-verifier.log, 98 tests OK)"
@@ -42,7 +42,7 @@
         },
         {
           "id": "M1-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` require a long test or build command to run as one foreground Bash call whose `timeout` covers it, up to the session ceiling read from `BASH_MAX_TIMEOUT_MS` (600000 ms when unset); forbid serial shards of one run and fixed-sleep or repeated-poll waits; and allow splitting only into pieces that each fit, each run as one blocking call — text assertions in a `.harness-dev` test (FR2, AC2).",
           "evidence": [
             "3a7a3d2: .harness-dev/test-long-commands.py test_rule_present_in_each_agent (verifier log .harness/evidence/M1-T2-verifier.log)"
@@ -50,7 +50,7 @@
         },
         {
           "id": "M1-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The fixed \"explicit timeout of 600000\" rule no longer appears in `agents/worker.md` or `agents/verifier.md` — text assertion in the same `.harness-dev` test (FR2, AC2).",
           "evidence": [
             "3a7a3d2: .harness-dev/test-long-commands.py test_fixed_ten_minute_rule_retired (verifier log .harness/evidence/M1-T2-verifier.log)"
@@ -58,10 +58,11 @@
         },
         {
           "id": "M1-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
           "evidence": [
-            "Not run by the orchestrator: milestone validation command recorded for the reviewer to run once"
+            "Not run by the orchestrator: milestone validation command recorded for the reviewer to run once",
+            "reviewer cycle-1 run on HEAD 8d4a675: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done -> all PASS (.harness/evidence/M1-review.log)"
           ]
         }
       ],
@@ -111,7 +112,23 @@
           "verification": "verifier: test-long-commands, test-validation-ownership, test-agent-guards, test-compact-returns, test-interrupted-review, test-no-project-review exit 0; files within allowed set; only the packet-authorised 600000 assertion removed"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "065fb453f268e167618db6503d52a7ebac88040a..8d4a675",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M1-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -129,7 +146,8 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (M1-AC4); reviewer runs once",
-          "result": "PENDING"
+          "result": "PASS (reviewer cycle 1, all files exit 0)",
+          "artifact": ".harness/evidence/M1-review.log"
         }
       ],
       "follow_ups": [

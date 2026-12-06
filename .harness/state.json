@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M7",
+  "current_milestone": "M8",
   "requirements": {
     "FR1": "M1",
     "FR2": "M1",
@@ -773,7 +773,7 @@
     },
     "M7": {
       "outcome": "Every rewording is recorded in the milestone and announced in the loop's DONE notification",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -787,25 +787,29 @@
       "criteria": [
         {
           "id": "M7-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The milestones template in `skills/implement/references/milestones-template.md` gains a `### Decisions` heading (with `scripts/check-state.py`, `examples/milestones.example.md` and existing tests kept consistent), and `agents/orchestrator.md` requires each rewording to be recorded there with the original wording, the new wording, the reason and \"owner may revert\" — text assertions in a `.harness-dev` test (FR9, AC7).",
           "evidence": [
-            ".harness/evidence/M7-T1-verifier.log"
+            ".harness/evidence/M7-T1-verifier.log",
+            "reviewer cycle 1: test-rewording-record.py 4 OK; template/example/orchestrator.md:348 checked"
           ]
         },
         {
           "id": "M7-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A test in `.harness-dev/test-implement-loop.py` drives the loop driver over a step that sets a milestone `DONE` whose `### Decisions` holds two rewordings, and shows the DONE notification carries one `reworded:` line for each, taken from the milestone record; a milestone with no rewordings gets no `reworded:` line (FR9, AC7).",
           "evidence": [
-            ".harness/evidence/M7-T2-verifier.log"
+            ".harness/evidence/M7-T2-verifier.log",
+            "reviewer cycle 1: test-implement-loop.py 100 OK; test_done_notification_carries_one_reworded_line_per_rewording drives real driver"
           ]
         },
         {
           "id": "M7-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
-          "evidence": []
+          "evidence": [
+            "reviewer cycle 1: every .harness-dev/test-*.py exited 0 incl. test-orchestrator-inventory.py (orchestrator.md 717 lines)"
+          ]
         }
       ],
       "tasks": [
@@ -858,7 +862,23 @@
           "verification": "verifier: python3 .harness-dev/test-implement-loop.py exit 0, 100 tests OK; files within allowance; tests weakened NO (test diff has no removed lines); new driver-level test goes through run_announced -> self.start; Red step not re-observed by verifier"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "64979de..2eb2ed1",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [],
       "follow_ups": []

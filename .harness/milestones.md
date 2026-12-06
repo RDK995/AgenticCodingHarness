@@ -269,7 +269,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M7 — Every rewording is recorded in the milestone and announced in the loop's DONE notification
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 Each rewording is recorded in the milestone's `### Decisions` with the original wording, the new wording, the reason and "owner may revert", and the loop's DONE notification for that milestone carries one `reworded:` line per rewording, taken from the milestone record. Operational-complexity signals: none.
@@ -281,9 +281,9 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M7-AC1: The milestones template in `skills/implement/references/milestones-template.md` gains a `### Decisions` heading (with `scripts/check-state.py`, `examples/milestones.example.md` and existing tests kept consistent), and `agents/orchestrator.md` requires each rewording to be recorded there with the original wording, the new wording, the reason and "owner may revert" — text assertions in a `.harness-dev` test (FR9, AC7).
-- [ ] M7-AC2: A test in `.harness-dev/test-implement-loop.py` drives the loop driver over a step that sets a milestone `DONE` whose `### Decisions` holds two rewordings, and shows the DONE notification carries one `reworded:` line for each, taken from the milestone record; a milestone with no rewordings gets no `reworded:` line (FR9, AC7).
-- [ ] M7-AC3: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M7-AC1: The milestones template in `skills/implement/references/milestones-template.md` gains a `### Decisions` heading (with `scripts/check-state.py`, `examples/milestones.example.md` and existing tests kept consistent), and `agents/orchestrator.md` requires each rewording to be recorded there with the original wording, the new wording, the reason and "owner may revert" — text assertions in a `.harness-dev` test (FR9, AC7).
+- [x] M7-AC2: A test in `.harness-dev/test-implement-loop.py` drives the loop driver over a step that sets a milestone `DONE` whose `### Decisions` holds two rewordings, and shows the DONE notification carries one `reworded:` line for each, taken from the milestone record; a milestone with no rewordings gets no `reworded:` line (FR9, AC7).
+- [x] M7-AC3: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 64979de1c6979df8a6e45daff71f5b1e5c242ff5 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M6; tree clean at pick-up)
@@ -297,6 +297,7 @@ Milestone validation for the reviewer to run once: `python3 .harness-dev/test-re
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1 (full milestone, diff 64979de..2eb2ed1): PASS — reviewer tier Mid (sonnet), reason HIGHEST_DIFF_TIER_MID; M7-AC1..AC3 all PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. Validation re-run by the reviewer (no log saved).
 
 ### Review Cycles
 0

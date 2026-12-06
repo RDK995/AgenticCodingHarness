@@ -230,7 +230,16 @@
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "one new template file with stated content plus file-existence and text assertions"
           },
-          "attempts": []
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M2-T2-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-guard-tests.py exit 0, 5 tests OK; files within allowed set; tests weakened NO; M2-AC3 asserted by GuardTestsTemplate (pin-kind check is a weak substring match, noted)"
         },
         {
           "id": "M2-T3",

@@ -43,7 +43,7 @@ Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-de
 
 ## M2 — The owner's pick is recorded and reaches the requirements through roasting, which offers the design skill
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 Once the owner picks, `/harness:design` saves the reference image at the designed width to `.harness/design/<requirement id>-<short-name>.png`, adds or updates a CHOSEN entry in `.harness/design/README.md`, and produces FR224-form requirement text with a design-match criterion; started from `/harness:roast-requirements` it hands that record back to the roast, started directly it passes the record through the roast process. `/harness:roast-requirements` offers the design skill when a requirement changes how a screen looks with no agreed design, and continues unchanged if declined. Operational-complexity signals: none (two skill files and one test file).
@@ -52,12 +52,13 @@ Once the owner picks, `/harness:design` saves the reference image at the designe
 N/A
 
 ### As-Built
+N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M2-AC1: The skill text requires, once the owner picks, (a) a reference image of the chosen option at its designed width at `.harness/design/<requirement id>-<short-name>.png`, asking the owner to save a screenshot at the stated width to the stated path when no headless browser is available and not recording the pick complete until the file exists; (b) an added or updated `.harness/design/README.md` entry with status CHOSEN, the owner and date, the canvas link or local page path, the chosen file, the other options marked "kept for reference only", and which earlier pick it replaces if any; (c) requirement text in the FR224 form — the pick, the date, the canvas link and artboard, the local copy, the reference image and width, and an acceptance criterion comparing a screenshot at that width with the reference image with every visible difference fixed or approved by the owner — text assertions in `.harness-dev/test-design-skill.py` (FR10, AC4, edge cases "no headless browser", "supersedes an earlier pick").
-- [ ] M2-AC2: The skill text states that when started from roast-requirements it hands the FR10 record back to that roast, which writes it, and when started by the owner directly it passes the record through the roast-requirements process so the owner agrees the wording and the requirements gate applies — text assertions (FR11, AC4).
-- [ ] M2-AC3: `skills/roast-requirements/SKILL.md` offers the owner the design skill when a requirement changes how a screen looks and no agreed design covers it, before writing that requirement, and continues roasting unchanged if the owner declines — text assertions (FR2, AC2).
-- [ ] M2-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC7).
+- [x] M2-AC1: The skill text requires, once the owner picks, (a) a reference image of the chosen option at its designed width at `.harness/design/<requirement id>-<short-name>.png`, asking the owner to save a screenshot at the stated width to the stated path when no headless browser is available and not recording the pick complete until the file exists; (b) an added or updated `.harness/design/README.md` entry with status CHOSEN, the owner and date, the canvas link or local page path, the chosen file, the other options marked "kept for reference only", and which earlier pick it replaces if any; (c) requirement text in the FR224 form — the pick, the date, the canvas link and artboard, the local copy, the reference image and width, and an acceptance criterion comparing a screenshot at that width with the reference image with every visible difference fixed or approved by the owner — text assertions in `.harness-dev/test-design-skill.py` (FR10, AC4, edge cases "no headless browser", "supersedes an earlier pick").
+- [x] M2-AC2: The skill text states that when started from roast-requirements it hands the FR10 record back to that roast, which writes it, and when started by the owner directly it passes the record through the roast-requirements process so the owner agrees the wording and the requirements gate applies — text assertions (FR11, AC4).
+- [x] M2-AC3: `skills/roast-requirements/SKILL.md` offers the owner the design skill when a requirement changes how a screen looks and no agreed design covers it, before writing that requirement, and continues roasting unchanged if the owner declines — text assertions (FR2, AC2).
+- [x] M2-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC7).
 
 ### Baseline
 caab0472a961d0f015f5eddee098bc5bf09eb16f on design-options-skill (tree clean; same branch as M1 per the requirements constraint)
@@ -71,11 +72,13 @@ caab0472a961d0f015f5eddee098bc5bf09eb16f on design-options-skill (tree clean; sa
 For the reviewer, diff caab047..HEAD: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1: PASS — reviewer tier Top (opus), reason: diff contains Opus-routed task M2-T1; diff caab047..3d52904; per-criterion M2-AC1..AC4 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 1 OPTIONAL; no report file (PASS); log .harness/evidence/M2-review.log
 
 ### Review Cycles
 0
 
 ### Follow-ups
+- skills/design/SKILL.md step 9 names the image `<requirement id>-<short-name>.png`, but when /harness:design is started directly the requirement has no id yet; add one clause saying where the id comes from (ask the owner, or next free FR number). Reviewer OPTIONAL, cycle 1.
 
 ## M3 — The unattended loop never runs the design skill, and the README lists it
 

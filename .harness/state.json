@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M2",
+  "current_milestone": "M3",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -143,7 +143,7 @@
     },
     "M2": {
       "outcome": "The owner's pick is recorded and reaches the requirements through roasting, which offers the design skill",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -152,39 +152,43 @@
       },
       "as_built": {
         "artifact": null,
-        "result": "PENDING"
+        "result": "N/A"
       },
       "criteria": [
         {
           "id": "M2-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The skill text requires, once the owner picks, (a) a reference image of the chosen option at its designed width at `.harness/design/<requirement id>-<short-name>.png`, asking the owner to save a screenshot at the stated width to the stated path when no headless browser is available and not recording the pick complete until the file exists; (b) an added or updated `.harness/design/README.md` entry with status CHOSEN, the owner and date, the canvas link or local page path, the chosen file, the other options marked \"kept for reference only\", and which earlier pick it replaces if any; (c) requirement text in the FR224 form — the pick, the date, the canvas link and artboard, the local copy, the reference image and width, and an acceptance criterion comparing a screenshot at that width with the reference image with every visible difference fixed or approved by the owner — text assertions in `.harness-dev/test-design-skill.py` (FR10, AC4, edge cases \"no headless browser\", \"supersedes an earlier pick\").",
           "evidence": [
-            ".harness/evidence/M2-T1-verifier.log: test_reference_image, test_readme_entry, test_requirement_text pass; per-line removal of skills/design/SKILL.md steps 9-11 fails a test (commit 36e8862)"
+            ".harness/evidence/M2-T1-verifier.log: test_reference_image, test_readme_entry, test_requirement_text pass; per-line removal of skills/design/SKILL.md steps 9-11 fails a test (commit 36e8862)",
+            ".harness/evidence/M2-review.log"
           ]
         },
         {
           "id": "M2-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The skill text states that when started from roast-requirements it hands the FR10 record back to that roast, which writes it, and when started by the owner directly it passes the record through the roast-requirements process so the owner agrees the wording and the requirements gate applies — text assertions (FR11, AC4).",
           "evidence": [
-            ".harness/evidence/M2-T1-verifier.log: test_into_requirements_through_roasting passes; skills/design/SKILL.md step 12 (commit 36e8862)"
+            ".harness/evidence/M2-T1-verifier.log: test_into_requirements_through_roasting passes; skills/design/SKILL.md step 12 (commit 36e8862)",
+            ".harness/evidence/M2-review.log"
           ]
         },
         {
           "id": "M2-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`skills/roast-requirements/SKILL.md` offers the owner the design skill when a requirement changes how a screen looks and no agreed design covers it, before writing that requirement, and continues roasting unchanged if the owner declines — text assertions (FR2, AC2).",
           "evidence": [
-            ".harness/evidence/M2-T2-verifier.log: RoastOffersDesign.test_offers_design_skill passes; skills/roast-requirements/SKILL.md \"### When a requirement changes how a screen looks\" (commit 7001e3e)"
+            ".harness/evidence/M2-T2-verifier.log: RoastOffersDesign.test_offers_design_skill passes; skills/roast-requirements/SKILL.md \"### When a requirement changes how a screen looks\" (commit 7001e3e)",
+            ".harness/evidence/M2-review.log"
           ]
         },
         {
           "id": "M2-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC7).",
           "evidence": [
-            "Milestone validation for the reviewer: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (not run by the orchestrator)"
+            "Milestone validation for the reviewer: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (not run by the orchestrator)",
+            ".harness/evidence/M2-review.log"
           ]
         }
       ],
@@ -214,13 +218,31 @@
           "commit": "7001e3e"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Top",
+          "model": "opus",
+          "reason_code": "HIGHEST_DIFF_TIER_TOP",
+          "diff_range": "caab047..3d52904",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 1
+          },
+          "artifact": ".harness/evidence/M2-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         "python3 .harness-dev/test-design-skill.py",
         "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
       ],
-      "follow_ups": [],
+      "follow_ups": [
+        "skills/design/SKILL.md step 9 names the image `<requirement id>-<short-name>.png`, but when /harness:design is started directly the requirement has no id yet; add one clause saying where the id comes from (ask the owner, or next free FR number). Reviewer OPTIONAL, cycle 1."
+      ],
       "complexity_signals": []
     },
     "M3": {

@@ -310,7 +310,7 @@ Size check at pick-up: 3 criteria; shape: M7-AC2 drives the real loop driver ent
 
 ## M8 — A plain script runs the full browser suite for people and CI/CD and writes a report
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `scripts/full-suite.py` (Python standard library only, no AI) runs the project's full browser suite command from `full_suite_command` in `.harness/settings.json` or from `--command`, writes `.harness/full-suite/<timestamp>.md` (command, start time, duration, exit status, failing tests it can identify, log path), and exits non-zero when the suite fails; the README shows a pipeline call. Operational-complexity signals: none.
@@ -322,11 +322,11 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M8-AC1: A test in a new `.harness-dev/test-full-suite.py` runs `scripts/full-suite.py` with a fake passing suite command and shows exit 0 and a report under `.harness/full-suite/<timestamp>.md` holding the command, start time, duration, exit status and log path (FR13, AC10).
-- [ ] M8-AC2: A test runs it with a fake failing suite command that prints identifiable failing test names and shows a non-zero exit and those failing tests listed in the report (FR13, AC10).
-- [ ] M8-AC3: A test runs it with no `full_suite_command` in `.harness/settings.json` and no `--command` and shows a clear error message and exit status 2 (FR13, AC10).
-- [ ] M8-AC4: Tests show the command is taken from `full_suite_command` in `.harness/settings.json`, and from `--command` when given, and that the script imports only the Python standard library (FR13, AC10).
-- [ ] M8-AC5: `README.md` shows how to call `scripts/full-suite.py` from a pipeline so a failing suite fails the pipeline — text assertion; and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M8-AC1: A test in a new `.harness-dev/test-full-suite.py` runs `scripts/full-suite.py` with a fake passing suite command and shows exit 0 and a report under `.harness/full-suite/<timestamp>.md` holding the command, start time, duration, exit status and log path (FR13, AC10).
+- [x] M8-AC2: A test runs it with a fake failing suite command that prints identifiable failing test names and shows a non-zero exit and those failing tests listed in the report (FR13, AC10).
+- [x] M8-AC3: A test runs it with no `full_suite_command` in `.harness/settings.json` and no `--command` and shows a clear error message and exit status 2 (FR13, AC10).
+- [x] M8-AC4: Tests show the command is taken from `full_suite_command` in `.harness/settings.json`, and from `--command` when given, and that the script imports only the Python standard library (FR13, AC10).
+- [x] M8-AC5: `README.md` shows how to call `scripts/full-suite.py` from a pipeline so a failing suite fails the pipeline — text assertion; and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 fd44e661924341456ceaae83917dbcbbd045c78b on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M7; tree clean at open). Size check: 5 criteria; shape: AC1-AC4 run the script as a CLI; operational-complexity signals: none.
@@ -340,12 +340,14 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 For the reviewer: `python3 .harness-dev/test-full-suite.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M8-AC5; not yet run by this phase).
 
 ### Review
+- Cycle 1 (full milestone, diff fd44e66..c67460d): PASS — reviewer tier Mid (sonnet), reason HIGHEST_DIFF_TIER_MID; M8-AC1..AC5 all PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. Validation re-run by the reviewer: .harness/evidence/M8-review.log.
 
 ### Review Cycles
 0
 
 ### Follow-ups
 - README says exit 2 means no suite command is configured; the script also exits 2 when `.harness/settings.json` cannot be read or parsed (M8-T2 verifier). Optional wording fix.
+- `test_standard_library_only` uses `sys.stdlib_module_names`, which needs Python 3.10+ (reviewer cycle 1 note).
 
 ## M9 — The /harness:full-suite skill runs the script and turns a failing run into one fix milestone
 

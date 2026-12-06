@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M8",
+  "current_milestone": "M9",
   "requirements": {
     "FR1": "M1",
     "FR2": "M1",
@@ -885,7 +885,7 @@
     },
     "M8": {
       "outcome": "A plain script runs the full browser suite for people and CI/CD and writes a report",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -899,42 +899,47 @@
       "criteria": [
         {
           "id": "M8-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A test in a new `.harness-dev/test-full-suite.py` runs `scripts/full-suite.py` with a fake passing suite command and shows exit 0 and a report under `.harness/full-suite/<timestamp>.md` holding the command, start time, duration, exit status and log path (FR13, AC10).",
           "evidence": [
-            ".harness/evidence/M8-T1-verifier.log (test_passing_run)"
+            ".harness/evidence/M8-T1-verifier.log (test_passing_run)",
+            "reviewer cycle 1: test_passing_run checks exit 0, timestamped report with command/start/duration/exit/log path (scripts/full-suite.py:114-123)"
           ]
         },
         {
           "id": "M8-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A test runs it with a fake failing suite command that prints identifiable failing test names and shows a non-zero exit and those failing tests listed in the report (FR13, AC10).",
           "evidence": [
-            ".harness/evidence/M8-T1-verifier.log (test_failing_run)"
+            ".harness/evidence/M8-T1-verifier.log (test_failing_run)",
+            "reviewer cycle 1: test_failing_run exit 3, Exit status: 3, both failing names listed"
           ]
         },
         {
           "id": "M8-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A test runs it with no `full_suite_command` in `.harness/settings.json` and no `--command` and shows a clear error message and exit status 2 (FR13, AC10).",
           "evidence": [
-            ".harness/evidence/M8-T1-verifier.log (test_missing_command)"
+            ".harness/evidence/M8-T1-verifier.log (test_missing_command)",
+            "reviewer cycle 1: test_missing_command covers absent settings.json and missing key; exit 2, no report"
           ]
         },
         {
           "id": "M8-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Tests show the command is taken from `full_suite_command` in `.harness/settings.json`, and from `--command` when given, and that the script imports only the Python standard library (FR13, AC10).",
           "evidence": [
-            ".harness/evidence/M8-T1-verifier.log (test_settings_source, test_command_flag_wins, test_standard_library_only)"
+            ".harness/evidence/M8-T1-verifier.log (test_settings_source, test_command_flag_wins, test_standard_library_only)",
+            "reviewer cycle 1: test_settings_source, test_command_flag_wins, test_standard_library_only (sys.stdlib_module_names)"
           ]
         },
         {
           "id": "M8-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`README.md` shows how to call `scripts/full-suite.py` from a pipeline so a failing suite fails the pipeline — text assertion; and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
           "evidence": [
-            ".harness/evidence/M8-T2-verifier.log (ReadmePipelineTests); whole .harness-dev loop left to the reviewer"
+            ".harness/evidence/M8-T2-verifier.log (ReadmePipelineTests); whole .harness-dev loop left to the reviewer",
+            "reviewer cycle 1: ReadmePipelineTests; every .harness-dev/test-*.py exited 0 incl. test-orchestrator-inventory.py (.harness/evidence/M8-review.log)"
           ]
         }
       ],
@@ -982,14 +987,31 @@
           "verification": "verifier: python3 .harness-dev/test-full-suite.py exit 0, 9 tests OK; README diff one additive hunk; test diff additions only; README flags and exit codes match the script. Commit 2f7e9ea"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "fd44e66..c67460d",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M8-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         "python3 .harness-dev/test-full-suite.py",
         "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
       ],
       "follow_ups": [
-        "README says exit 2 means no suite command is configured; the script also exits 2 when .harness/settings.json cannot be read or parsed (M8-T2 verifier). Optional wording fix."
+        "README says exit 2 means no suite command is configured; the script also exits 2 when .harness/settings.json cannot be read or parsed (M8-T2 verifier). Optional wording fix.",
+        "test_standard_library_only uses sys.stdlib_module_names, which needs Python 3.10+ (reviewer cycle 1 note)."
       ]
     },
     "M9": {

@@ -1016,12 +1016,12 @@
     },
     "M9": {
       "outcome": "The /harness:full-suite skill runs the script and turns a failing run into one fix milestone",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "646cba02011cba53f504a24894a66551df4c0110",
+        "branch": "step-speed-and-fewer-stops"
       },
       "as_built": {
         "artifact": null,

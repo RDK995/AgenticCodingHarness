@@ -351,7 +351,7 @@ For the reviewer: `python3 .harness-dev/test-full-suite.py`, then `for f in .har
 
 ## M9 — The /harness:full-suite skill runs the script and turns a failing run into one fix milestone
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `/harness:full-suite` runs `scripts/full-suite.py`; on failure it adds one `TODO` fix milestone as the next milestone in `.harness/milestones.md` and `.harness/state.json`, with one criterion per failing test and one that the full browser suite passes, updating an existing open full-suite fix milestone instead of adding a second; it refuses to change the plan while the loop driver runs; on success it reports and changes nothing. Operational-complexity signals: none.
@@ -369,6 +369,7 @@ N/A
 - [ ] M9-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+646cba02011cba53f504a24894a66551df4c0110 on step-speed-and-fewer-stops (existing branch, per this repository's convention: every milestone runs on it)
 
 ### Evidence
 

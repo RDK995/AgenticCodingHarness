@@ -1,0 +1,19 @@
+$ python3 .harness-dev/test-rewording-record.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-state.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.052s
+
+OK
+exit1=0
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+exit2=0
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.977s
+
+OK
+exit3=0

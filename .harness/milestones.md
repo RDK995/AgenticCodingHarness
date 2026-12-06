@@ -269,7 +269,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M7 — Every rewording is recorded in the milestone and announced in the loop's DONE notification
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Each rewording is recorded in the milestone's `### Decisions` with the original wording, the new wording, the reason and "owner may revert", and the loop's DONE notification for that milestone carries one `reworded:` line per rewording, taken from the milestone record. Operational-complexity signals: none.
@@ -286,6 +286,7 @@ N/A
 - [ ] M7-AC3: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+64979de1c6979df8a6e45daff71f5b1e5c242ff5 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M6; tree clean at pick-up)
 
 ### Evidence
 
@@ -298,6 +299,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+Size check at pick-up: 3 criteria; shape: M7-AC2 drives the real loop driver entry point; operational-complexity signals: none.
 
 ## M8 — A plain script runs the full browser suite for people and CI/CD and writes a report
 

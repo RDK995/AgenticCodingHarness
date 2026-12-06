@@ -96,7 +96,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M3 — Browser tests run page by page, from a harness-kept page-to-test map
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 In tasks and in every review, browser tests run only for pages whose own files changed, pages using a changed shared part, and pages showing data from changed server, engine or rules code, plus any browser test file the diff adds or changes; with no affected page none run and the review says so. The harness keeps `.harness/page-tests.md`, seeded by scanning browser tests and updated when a task adds or changes one. Operational-complexity signals: SUBSYSTEMS_GT_3 is borderline (four agent files, text only); seam checked — the rule is one shared statement each role applies, so splitting by role would leave halves that cannot be reviewed alone.
@@ -118,8 +118,12 @@ e4d7e25398ed55b042e90c8f233001eec828ba1f on step-speed-and-fewer-stops (requirem
 
 ### Evidence
 - T1 — page-tests template (commit 95de7f4): Cheap (haiku), attempt 1, PASS. Verifier re-ran `python3 .harness-dev/test-page-tests.py` → exit 0, 6 tests OK. Artifact: .harness/evidence/M3-T1-verifier.log
-- T2 — worker/verifier/reviewer page rule (commit below): Mid (sonnet), attempt 3, PASS — routed Mid: agent-instruction prose that text assertions only partly verify. Verifier re-ran the packet's 9-file Tests chain → exit 0; files within allowed set; tests weakened NO. Previous orchestrator was interrupted before judging; judged on resume from the log and the diff. Artifact: .harness/evidence/M3-T2-verifier.log
+- T2 — worker/verifier/reviewer page rule (commit ae4057d): Mid (sonnet), attempt 3, PASS — routed Mid: agent-instruction prose that text assertions only partly verify. Verifier re-ran the packet's 9-file Tests chain → exit 0; files within allowed set; tests weakened NO. Previous orchestrator was interrupted before judging; judged on resume from the log and the diff. Artifact: .harness/evidence/M3-T2-verifier.log
+- T3 — orchestrator page rule, map update, seed (commit below): Mid (sonnet), attempt 3, PASS — routed Mid: rules split across orchestrator.md and planning.md under the 720-line cap. Verifier re-ran the packet's 10-file Tests chain → exit 0; orchestrator.md 717 lines; files within allowed set; tests weakened NO. Artifact: .harness/evidence/M3-T3-verifier.log
+- M3-AC1: test-page-tests.py `PageRulesInRoleAgents` (`test_each_file_states_page_rules`, `test_reviewer_states_it_in_the_report`) and `PageRulesForOrchestrator.test_orchestrator_states_rules_and_map_update`
+- M3-AC2: test-page-tests.py `PageRulesInRoleAgents` and `PageRulesForOrchestrator` (`test_orchestrator_states_rules_and_map_update`, `test_planning_seeds_the_map`); seed rule in agents/references/planning.md "Page-to-test map."
 - M3-AC3: test-page-tests.py `PageTestsTemplate`; skills/implement/references/page-tests-template.md
+- M3-AC4: task-level chains exit 0 including test-orchestrator-inventory.py; whole `.harness-dev` run is the reviewer's
 
 ### Validation
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
@@ -130,6 +134,8 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+- orchestrator.md is at 717 of its 720-line cap after M3; M4-M6 edits to it will need compression or a reference split.
+- The orchestrator's page-rule paragraph (agents/orchestrator.md ~line 365) has two lines over 100 columns, and does not say the map update happens when the accepted task is recorded; wording only, not asserted.
 
 ## M4 — Second and later reviews run the correction's tests rather than the milestone's
 

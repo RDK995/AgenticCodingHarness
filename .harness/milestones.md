@@ -43,7 +43,7 @@ Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-de
 
 ## M2 — The owner's pick is recorded and reaches the requirements through roasting, which offers the design skill
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Once the owner picks, `/harness:design` saves the reference image at the designed width to `.harness/design/<requirement id>-<short-name>.png`, adds or updates a CHOSEN entry in `.harness/design/README.md`, and produces FR224-form requirement text with a design-match criterion; started from `/harness:roast-requirements` it hands that record back to the roast, started directly it passes the record through the roast process. `/harness:roast-requirements` offers the design skill when a requirement changes how a screen looks with no agreed design, and continues unchanged if declined. Operational-complexity signals: none (two skill files and one test file).
@@ -60,8 +60,10 @@ N/A
 - [ ] M2-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC7).
 
 ### Baseline
+caab0472a961d0f015f5eddee098bc5bf09eb16f on design-options-skill (tree clean; same branch as M1 per the requirements constraint)
 
 ### Evidence
+- M2-T1 — design skill records the pick and hands it to roasting: Mid (sonnet) attempt 3 FAIL (verifier: step-11 "the pick"/"the date" lines not caught by any test) → Top (opus) attempt 4, PASS — .harness/evidence/M2-T1-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 10 OK; per-line removal of steps 9-12: every line fails a test)
 
 ### Validation
 Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.

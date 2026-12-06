@@ -72,7 +72,45 @@ class SkillText(unittest.TestCase):
         text = skill_text()
         self.assertIn("are examples only", text)
         self.assertIn("Do not assume a stack", text)
-        self.assertNotIn("CHOSEN", text)
+
+    def test_reference_image(self):
+        text = skill_text()
+        self.assertIn("save a reference image of the chosen option at its designed width to `.harness/design/<requirement id>-<short-name>.png`", text)
+        self.assertIn("ask the owner to save a screenshot of the chosen option at the stated width to the stated path", text)
+        self.assertIn("do not record the pick as complete until the file exists", text)
+
+    def test_readme_entry(self):
+        text = skill_text()
+        self.assertIn("Add an entry to `.harness/design/README.md`, or update the existing entry for the same screen (never duplicate it)", text)
+        self.assertIn("status CHOSEN", text)
+        self.assertIn("the owner and the date", text)
+        self.assertIn("the canvas link (or the local page path when there was no canvas)", text)
+        self.assertIn("the chosen file", text)
+        self.assertIn('the other options marked "kept for reference only"', text)
+        self.assertIn("which earlier pick it replaces, if it supersedes one for the same screen (the earlier one stays for reference)", text)
+
+    def test_requirement_text(self):
+        text = skill_text()
+        self.assertIn("Prepare requirement text in this form:", text)
+        # Each part is asserted as its whole bullet line (marker and terminator
+        # included), so it can only match step 11 and removing it fails.
+        for line in (
+            "    - which option the owner picked;\n",
+            "    - the date of the pick;\n",
+            "    - the canvas link and artboard;\n",
+            "    - the local copy;\n",
+            "    - the reference image and its width;\n",
+            "    - which earlier pick it replaces, if any;\n",
+            "    - an acceptance criterion that compares a screenshot of the built screen at that width with the reference image, with every visible difference fixed or approved by the owner.\n",
+        ):
+            self.assertIn(line, text)
+
+    def test_into_requirements_through_roasting(self):
+        text = skill_text()
+        self.assertIn("Never write `.harness/requirements.md` yourself", text)
+        self.assertIn("the pick reaches the requirements only through roast-requirements", text)
+        self.assertIn("started from roast-requirements: hand the record back to that roast, which writes it", text)
+        self.assertIn("started by the owner directly: pass the record through the roast-requirements process (`/harness:roast-requirements`), so the owner agrees the requirement wording and the requirements gate applies as usual", text)
 
 
 if __name__ == "__main__":

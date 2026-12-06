@@ -30,6 +30,26 @@ them with the owner until the owner picks one. Write no code for the screen itse
    - ask for three new options: start again from step 4 with a fresh set.
 7. After any change or mix, revise and re-present as in step 5 (same folder, updated files and canvas), then ask again. There is no limit on rounds: if the owner keeps rejecting, keep offering new options, until the owner picks one.
 8. When the owner picks, report which option was picked and where it lives: its canvas link (if any) and its local files under `.harness/design/<short-name>/`.
+9. Record the pick. Once the owner picks, save a reference image of the chosen option at its designed width to `.harness/design/<requirement id>-<short-name>.png`.
+   - Capturing it with a headless browser is an example only. If no tool is available to capture it, ask the owner to save a screenshot of the chosen option at the stated width to the stated path, and do not record the pick as complete until the file exists.
+10. Add an entry to `.harness/design/README.md`, or update the existing entry for the same screen (never duplicate it). The entry states:
+    - status CHOSEN;
+    - the owner and the date;
+    - the canvas link (or the local page path when there was no canvas);
+    - the chosen file;
+    - the other options marked "kept for reference only";
+    - which earlier pick it replaces, if it supersedes one for the same screen (the earlier one stays for reference).
+11. Prepare requirement text in this form:
+    - which option the owner picked;
+    - the date of the pick;
+    - the canvas link and artboard;
+    - the local copy;
+    - the reference image and its width;
+    - which earlier pick it replaces, if any;
+    - an acceptance criterion that compares a screenshot of the built screen at that width with the reference image, with every visible difference fixed or approved by the owner.
+12. Hand the requirement text over. Never write `.harness/requirements.md` yourself: the pick reaches the requirements only through roast-requirements.
+    - started from roast-requirements: hand the record back to that roast, which writes it;
+    - started by the owner directly: pass the record through the roast-requirements process (`/harness:roast-requirements`), so the owner agrees the requirement wording and the requirements gate applies as usual.
 
 ## Rules
 

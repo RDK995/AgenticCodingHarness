@@ -143,12 +143,12 @@
     },
     "M2": {
       "outcome": "The owner's pick is recorded and reaches the requirements through roasting, which offers the design skill",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "caab0472a961d0f015f5eddee098bc5bf09eb16f",
+        "branch": "design-options-skill"
       },
       "as_built": {
         "artifact": null,
@@ -180,10 +180,25 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "M2-T1",
+          "scope": "implementation",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "New owner-facing skill steps recording the pick and handing it to roasting, plus text-assertion tests"
+          },
+          "result": "Mid (sonnet) attempt 3 FAIL (step-11 'the pick'/'the date' not caught by tests) -> Top (opus) attempt 4, PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
+      "validation": [
+        "python3 .harness-dev/test-design-skill.py",
+        "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+      ],
       "follow_ups": [],
       "complexity_signals": []
     },

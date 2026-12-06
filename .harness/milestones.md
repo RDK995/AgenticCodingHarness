@@ -2,7 +2,7 @@
 
 ## M1 — /harness:design draws three options in the project's theme and revises them until the owner picks
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `/harness:design <screen or change>` is a plugin skill that reads the project's theme from `.harness/design/README.md` `## Theme` (deriving and confirming it from existing styles, or offering three whole themes when there is no UI), draws exactly three named options A/B/C at the theme's main width (390 px phone when none is recorded), publishes them side by side on a claude.ai design canvas with source files always saved under `.harness/design/<short-name>/` and a local side-by-side HTML page when the canvas cannot be published, and revises, mixes or replaces options until the owner picks one. Operational-complexity signals: none (one new skill file plus one new `.harness-dev` test; the plugin listing in M1-AC5 is a read-only check, not live-environment proof).
@@ -11,13 +11,14 @@ Status: REVIEW
 N/A
 
 ### As-Built
+N/A — no `.harness/architecture.md` in this repository
 
 ### Acceptance Criteria
-- [ ] M1-AC1: `skills/design/SKILL.md` exists with valid skill frontmatter whose description makes it the entry point for design options for a screen or change in the current theme; it takes the screen or change as its argument or asks for it, reads the theme from `.harness/design/README.md` `## Theme`, designs exactly three named options A, B, C (each a materially different approach described in one line, realistic sample content marked as sample, the theme's shared rules honoured), and draws one drawing per option at the theme's main width or 390 px when none is recorded — text assertions in a new `.harness-dev/test-design-skill.py` (FR1, FR3, FR6, FR7, AC1).
-- [ ] M1-AC2: The skill text states that with no recorded theme and existing UI it derives the theme from the project's styles, writes it to `.harness/design/README.md` `## Theme` (creating the file if missing) and asks the owner to confirm before drawing any option; and that with no UI the three options are three distinct overall themes, the chosen one written to `## Theme` — text assertions (FR4, FR5, AC1, edge case "README missing").
-- [ ] M1-AC3: The skill text requires the options to be published side by side on a private claude.ai design canvas, their source files always saved under `.harness/design/<short-name>/`, and, when the canvas cannot be published, a single local HTML page showing the three options side by side in that folder whose path is given to the owner, without the step stopping for this alone — text assertions (FR8, AC3, edge case "canvas unavailable").
-- [ ] M1-AC4: The skill text lets the owner pick one option, change one, mix parts of two or more, or ask for three new options, and revises and re-presents with no limit until the owner picks — text assertions (FR9, AC1, edge case "rejects all options").
-- [ ] M1-AC5: The plugin lists the new skill as `/harness:design` (plugin listing evidence recorded), and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC6, AC7).
+- [x] M1-AC1: `skills/design/SKILL.md` exists with valid skill frontmatter whose description makes it the entry point for design options for a screen or change in the current theme; it takes the screen or change as its argument or asks for it, reads the theme from `.harness/design/README.md` `## Theme`, designs exactly three named options A, B, C (each a materially different approach described in one line, realistic sample content marked as sample, the theme's shared rules honoured), and draws one drawing per option at the theme's main width or 390 px when none is recorded — text assertions in a new `.harness-dev/test-design-skill.py` (FR1, FR3, FR6, FR7, AC1).
+- [x] M1-AC2: The skill text states that with no recorded theme and existing UI it derives the theme from the project's styles, writes it to `.harness/design/README.md` `## Theme` (creating the file if missing) and asks the owner to confirm before drawing any option; and that with no UI the three options are three distinct overall themes, the chosen one written to `## Theme` — text assertions (FR4, FR5, AC1, edge case "README missing").
+- [x] M1-AC3: The skill text requires the options to be published side by side on a private claude.ai design canvas, their source files always saved under `.harness/design/<short-name>/`, and, when the canvas cannot be published, a single local HTML page showing the three options side by side in that folder whose path is given to the owner, without the step stopping for this alone — text assertions (FR8, AC3, edge case "canvas unavailable").
+- [x] M1-AC4: The skill text lets the owner pick one option, change one, mix parts of two or more, or ask for three new options, and revises and re-presents with no limit until the owner picks — text assertions (FR9, AC1, edge case "rejects all options").
+- [x] M1-AC5: The plugin lists the new skill as `/harness:design` (plugin listing evidence recorded), and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC6, AC7).
 
 ### Baseline
 880e031f8712a7756bfa37a65d6cf4c06f9b8a61 on design-options-skill (tree clean; the batch runs on its own branch per the requirements constraint, as the step-speed batch did)
@@ -32,6 +33,7 @@ N/A
 Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1: PASS — reviewer tier Mid (sonnet), reason: highest routed tier in diff is Mid; diff 880e031..3738c70; per-criterion M1-AC1..AC5 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; no report file (PASS); log .harness/evidence/M1-review.log
 
 ### Review Cycles
 0

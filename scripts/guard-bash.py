@@ -14,6 +14,7 @@ import tempfile
 
 SHELL_SLEEP = re.compile(r"(?im)(?:^|[;&|]\s*|\n\s*)sleep(?:\s|$)")
 SHELL_POLL_LOOP = re.compile(r"(?im)(?:^|[;&|]\s*|\n\s*)(?:until|while)\b")
+KILL_BY_NAME = re.compile(r"(?m)(?:^|[;&|]\s*|\n\s*)(?:pkill|killall)(?:\s|$)")
 CURL = re.compile(r"(?m)(?:^|[;&|]\s*|\n\s*)curl(?:\s|$)")
 CURL_TIMEOUT = re.compile(
     r"(?:^|\s)(?:--max-time(?:=|\s+)|-m(?:=|\s*))"
@@ -96,6 +97,12 @@ def evaluate(payload: dict) -> dict:
         return deny(
             "Harness policy forbids shell while/until polling. Run one bounded "
             "readiness check, then return instead of polling."
+        )
+    if KILL_BY_NAME.search(command):
+        return deny(
+            "Harness policy forbids stopping processes by name (pkill/killall): it "
+            "also stops other agents' runs. Stop only a process you started, with "
+            "kill <pid>."
         )
     if CURL.search(command) and not CURL_TIMEOUT.search(command):
         return deny(

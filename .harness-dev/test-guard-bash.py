@@ -100,6 +100,14 @@ class GuardBashTests(unittest.TestCase):
             result = self.run_hook("python -m unittest discover -q")
             self.assertEqual(self.decision(result), "allow")
 
+    def test_denies_stopping_processes_by_name(self):
+        for command in ('pkill -f "playwright test"', "npm test; killall node"):
+            with self.subTest(command=command):
+                result = self.run_hook(command)
+                self.assertEqual(self.decision(result), "deny")
+                self.assertIn("kill <pid>", result["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertEqual(self.decision(self.run_hook("kill 12345", agent="k")), "allow")
+
     def test_malformed_input_fails_closed(self):
         env = os.environ.copy()
         env["HARNESS_GUARD_STATE_DIR"] = self.temp.name

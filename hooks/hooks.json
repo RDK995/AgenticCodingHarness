@@ -1,5 +1,5 @@
 {
-  "description": "Deterministically blocks open-ended polling in harness agents.",
+  "description": "Deterministically blocks open-ended polling, stopping processes by name, and acting after a hand-back in harness agents.",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,6 +8,26 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-bash.py\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "SubagentHandback",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
           }
         ]
       }

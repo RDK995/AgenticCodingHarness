@@ -60,6 +60,16 @@ Present the interpreted requirements back to the human in full. Require explicit
 agreement before treating requirements as complete. If the human pushes back or
 introduces new information, return to Step 2.
 
+### When the human chooses a visual design
+
+Record in the requirement where the design lives, and save a **reference image**
+of the chosen option at the width it was designed for under
+`.harness/design/<requirement id>-<short-name>.png` (plus a local copy of its
+source if it is a file). The image is what the build, the review and the design
+-match criterion compare against. Agents later in the pipeline may not be able
+to open an external link, and a written description of a design is not a
+substitute for it.
+
 ## Step 6 — Write the file
 
 Write `.harness/requirements.md` using the template. Set:

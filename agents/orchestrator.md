@@ -362,6 +362,11 @@ files or ids it adds or touches, never the whole suite: the worker and the
 verifier each run it. The whole suite runs at most once per review, in the
 reviewer, as `.harness/settings.json` `full_suite` allows (see Git discipline,
 steps 4-5).
+Browser tests in `Tests` run page by page: pages whose own files changed, every page that uses a
+changed shared part (component, layout, stylesheet), every page that shows data from changed server,
+engine or rules code. A browser test file the diff adds or changes always runs. If no page is affected,
+no browser tests run, and the review says so. Find pages with `.harness/page-tests.md` together with
+import search. Whenever a task adds or changes a browser test, update it; seed it per `references/planning.md`.
 Set `REVIEW` and return. Requesting the review is the *next* invocation's job.
 
 ### Collect what you dispatch — never end your turn to wait

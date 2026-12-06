@@ -38,6 +38,14 @@ reason. The scan is a search question and may go to the navigator. If the scan
 finds nothing, write the file with no entries and carry on: an empty list never
 blocks planning.
 
+**Page-to-test map.** When `.harness/page-tests.md` is missing or empty, create
+it from `${CLAUDE_PLUGIN_ROOT}/skills/implement/references/page-tests-template.md`,
+seeded by scanning the project's browser (end-to-end) tests for the pages they
+visit. Give each entry the page, its own files, and its browser test files. The
+scan is a search question and may go to the navigator. If the project has no
+browser tests or the scan finds nothing, write the file with no entries and
+carry on: an empty map never blocks planning.
+
 ## Generating milestones
 
 If `.harness/requirements.md` exists and `.harness/milestones.md` does not,

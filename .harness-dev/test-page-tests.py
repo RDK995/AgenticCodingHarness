@@ -74,5 +74,41 @@ class PageRulesInRoleAgents(unittest.TestCase):
         self.assertIn("say so in the report", text)
 
 
+class PageRulesForOrchestrator(unittest.TestCase):
+    """M3-AC1, M3-AC2."""
+
+    ORCH = [
+        "pages whose own files changed",
+        "uses a changed shared part",
+        "shows data from changed server, engine or rules code",
+        "browser test file the diff adds or changes always runs",
+        "no page is affected, no browser tests run",
+        "`.harness/page-tests.md`",
+        "together with import search",
+        "Whenever a task adds or changes a browser test",
+        "`references/planning.md`",
+    ]
+    PLANNING = [
+        "`.harness/page-tests.md`",
+        "page-tests-template.md",
+        "scanning the project's browser",
+        "pages they visit",
+        "carry on",
+    ]
+
+    def test_orchestrator_states_rules_and_map_update(self):
+        text = read("agents/orchestrator.md")
+        for phrase in self.ORCH:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        self.assertIn("seed", text)
+
+    def test_planning_seeds_the_map(self):
+        text = read("agents/references/planning.md")
+        for phrase in self.PLANNING:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+
 if __name__ == "__main__":
     unittest.main()

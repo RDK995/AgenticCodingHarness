@@ -2,217 +2,152 @@
 
 ## Goal
 
-Make each harness loop step faster and stop the loop asking the owner avoidable
-questions, without reducing accuracy or quality. Evidence and measurements:
-`.harness-dev/notes/2026-12-06-step-speed-analysis.md` (findings 1, 2, 3 and the
-"criterion contradictory, unreachable or untestable" stop pattern), plus the owner's
-request for page-level browser testing (6 Dec 2026).
+Add a `/harness:design` skill that takes a project's current visual theme and
+designs three UI options for a screen or change, lets the owner choose, and records
+the chosen option in `.harness/requirements.md` the same way FootballGame records
+design picks today (for example FR224: canvas link, artboard, local copy, reference
+image at the designed width, and a design-match acceptance criterion). Source of the
+existing practice: `~/Projects/FootballGame/.harness/design/README.md`,
+`.harness/design/<name>/` canvases (`*.dc.html` artboards + `canvas.json`), and
+FR224 / its criterion in that project's requirements.
 
 ## Functional Requirements
 
-- [FR1] Longer command ceiling in loop sessions. The loop driver
-  (`scripts/implement-loop.py`) sets `BASH_MAX_TIMEOUT_MS=1800000` (30 minutes) in
-  every step session's environment. `start` takes an option to change the value, and
-  the value used is recorded in `.harness/loop/config.json`.
-- [FR2] Long commands run as one blocking call. Worker, verifier and reviewer run a
-  long test or build command as a single foreground Bash call whose `timeout` covers
-  it, up to the session's ceiling (read from `BASH_MAX_TIMEOUT_MS`; 600000 ms when it
-  is unset). They never run a suite as serial shards to fit under a limit, and never
-  wait on a run with fixed sleeps or repeated polling. A command expected to exceed
-  the ceiling is split only into pieces that each fit, each run as one blocking call.
-  This replaces the fixed "explicit timeout of 600000" rule in `agents/worker.md` and
-  `agents/verifier.md`.
-- [FR3] Re-reviews run the correction's tests. A second or later review cycle runs:
-  the build and type checks; the unit tests related to the files the correction diff
-  (`<Pre-correction>..HEAD`) changes; every test that failed in the previous cycle;
-  and browser tests by the FR10 page rule applied to the correction diff. It runs the
-  whole unit suite only when the correction touches shared test set-up, fixtures or
-  test config, and says why.
-- [FR4] Related tests before hand-back. A worker, and then its verifier, run the task
-  packet's `Tests` plus the tests related to the files the task changed (the
-  project's related-test command where its test runner has one, for example
-  `vitest related` or `jest --findRelatedTests`; otherwise the test files that import
-  a changed file) and every guard test (FR5) covering a changed area.
-- [FR5] Harness-kept guard-test list. The harness keeps `.harness/guard-tests.md`
-  in the project: tests that pin an exact list, shape or registry (every registered
-  route, the exact public methods of a module, a full-object match on a shared type).
-  It is seeded on first use by scanning the project's tests for such patterns. Whenever
-  a review's blocking finding is an existing test outside the task's files that the
-  milestone broke, the orchestrator adds that test with the finding as its reason. It
-  is a plain file the owner can read and edit.
-- [FR6] Guard tests in a task's allowed files. When a task adds to an area that a
-  guard test pins, the orchestrator lists that guard test under the task packet's
-  `Files Allowed To Change` and states why in its constraints.
-- [FR7] Criteria checked at planning. When milestones are generated, every acceptance
-  criterion must name how it is tested (a test, a command or a recorded check), be
-  reachable in the project as it stands or after the milestone's own work, and not
-  contradict another criterion in the plan. A criterion that fails is reworded before
-  the plan is written, within the FR8 limits; one that cannot be fixed within them is
-  a planning question for the owner.
-- [FR8] Reword at pick-up instead of stopping. When a milestone is found, at pick-up
-  or mid-build, to have a contradictory, unreachable or untestable criterion, the
-  orchestrator applies its own recommended rewording and carries on, without setting
-  the milestone `BLOCKED`, only if all hold: the requirement's intent is unchanged;
-  no number or threshold is loosened; no check is dropped; it touches nothing about
-  security, authentication, money or privacy; it does not contradict
-  `.harness/requirements.md`. Otherwise the existing escalation rules apply unchanged.
-- [FR9] Rewordings are recorded and announced. Each rewording is recorded in the
-  milestone's `### Decisions` with the original wording, the new wording, the reason
-  and "owner may revert". The loop's DONE notification for that milestone carries a
-  short `reworded:` line for each one.
-- [FR10] Page-level browser testing is the default for every project. In tasks and
-  in every review cycle, browser (end-to-end) tests run only for: (a) pages whose own
-  files changed; (b) every page that uses a changed shared part (component, layout,
-  stylesheet); (c) every page that shows data from changed server, engine or rules
-  code. When no page is affected, no browser tests run, and the review says so. A
-  browser test file the diff adds or changes always runs. First-review rules for unit
-  tests, type checks and the build are unchanged.
-- [FR11] Harness-kept page-to-test map. The harness keeps `.harness/page-tests.md`
-  in the project, mapping each page to the browser test files that cover it. It is
-  seeded by scanning the browser tests for the pages they visit and updated whenever a
-  task adds or changes a browser test. Orchestrator, worker, verifier and reviewer use
-  it, together with import search, to apply FR10. The owner can read and edit it.
-- [FR12] No automatic full browser run, except a per-batch full run the owner opts
-  into. The harness never runs the whole browser suite automatically, with one
-  exception: each time milestones are planned (a planning pass, which is a batch),
-  the harness asks the owner whether to run the full browser suite once, in the review
-  of the batch's last milestone. The question is carried in the planning hand-back the
-  loop already stops on, so it adds no extra stop. Only an explicit "yes" turns it on,
-  recorded as the first line of the batch's last milestone's `### Validation`:
-  `Full suite: runs here (end of batch) — owner chose on <date>`. Without a yes, the
-  batch stays page-level. The `.harness/settings.json` `full_suite` values
-  (`per_batch`, `on_request`) and the `Deferred suite:` and
-  `Full suite: requested by the human on <date>` Validation lines are retired: no
-  longer written or honoured. `full_suite_command` stays, as the command the per-batch
-  run and the full-run script (FR13) use.
-- [FR13] Full-run script for people and CI/CD. `scripts/full-suite.py` (Python
-  standard library only; no AI) runs the project's full browser suite command, taken
-  from `full_suite_command` in `.harness/settings.json` or from `--command`, and
-  writes a report to `.harness/full-suite/<timestamp>.md`: the command, start time,
-  duration, exit status, the failing tests it can identify, and the log path. It exits
-  non-zero when the suite fails, so a pipeline fails. The README shows how to call it
-  from a pipeline.
-- [FR14] `/harness:full-suite` skill. The skill runs the FR13 script. On failure it
-  adds one fix milestone to the plan as the next milestone (`TODO`, in
-  `.harness/milestones.md` and `.harness/state.json`, passing
-  `scripts/check-state.py`), with one acceptance criterion per failing test
-  ("<test> passes") and one that the full browser suite passes. It refuses to change
-  the plan while the loop driver is running and says to stop the loop first. On
-  success it reports and changes nothing.
+- [FR1] New skill `skills/design/SKILL.md`, invoked as `/harness:design`, with a
+  description that makes it the entry point for "design options for this screen /
+  change in the current theme". It takes the screen or change to design as its
+  argument (or asks for it if none is given).
+- [FR2] Offered from requirements roasting. `skills/roast-requirements/SKILL.md`
+  says: when a requirement changes how a screen looks and no agreed design covers
+  it, offer the owner the design skill before writing that requirement. If the owner
+  declines, roasting continues unchanged.
+- [FR3] Theme source. The skill reads the project's recorded theme from
+  `.harness/design/README.md` (its `## Theme` section: colours, fonts, logo, shared
+  rules such as touch-target size or "never colour alone", and the main screen
+  width). All three options must use that theme.
+- [FR4] No recorded theme, existing UI. If no theme is recorded but the project has
+  UI, the skill derives the theme from the project's existing styles, writes it to
+  `.harness/design/README.md` `## Theme`, and asks the owner to confirm it before
+  drawing any option.
+- [FR5] No recorded theme, no UI. If the project has no UI yet, the three options
+  are three distinct overall themes (rather than three layouts in one theme); the
+  chosen one is written to `## Theme`.
+- [FR6] Three distinct options. The skill designs exactly three options (A, B, C),
+  each a materially different approach, each named and described in one line. They
+  use realistic sample content (marked as sample) and honour the theme's shared
+  rules.
+- [FR7] Screen width. Options are drawn at the project's main width as recorded in
+  the theme; phone width (390 px) when none is recorded. One drawing per option.
+- [FR8] Presentation: online canvas with local fallback. The options are published
+  side by side on a private claude.ai design canvas (the Design artifact type, as
+  FootballGame uses today), and their source files are always also saved under
+  `.harness/design/<short-name>/`. If the canvas cannot be published, the skill
+  instead writes a single local HTML page showing the three options side by side
+  under the same folder, tells the owner its path, and continues.
+- [FR9] Choosing and revising. The owner can pick one option, ask for changes to
+  one, ask for a mix of parts of two or more, or ask for three new options. The
+  skill revises and re-presents until the owner picks one.
+- [FR10] Recording the pick. Once the owner picks, the skill: (a) saves a reference
+  image of the chosen option at its designed width to
+  `.harness/design/<requirement id>-<short-name>.png` (the existing roast rule);
+  (b) adds or updates an entry in `.harness/design/README.md` with status CHOSEN,
+  the owner and date, the canvas link (or local page path), the chosen file, and the
+  other options marked "kept for reference only"; (c) produces the requirement text
+  in the FootballGame FR224 form: the pick, the date, the canvas link and artboard,
+  the local copy, the reference image and width, and an acceptance criterion that
+  compares a screenshot at that width with the reference image, with every visible
+  difference fixed or approved by the owner.
+- [FR11] Into requirements through roasting. When started from roast-requirements,
+  the skill hands the FR10 record back to that roast, which writes it. When started
+  by the owner directly, the skill passes the record through the roast-requirements
+  process, so the owner agrees the requirement wording and the requirements gate
+  applies as usual.
+- [FR12] Interactive only. The skill runs only with the owner present to choose.
+  The unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and
+  the agents it runs never invoke it and never choose a design on the owner's
+  behalf; the skill text and the orchestrator say so.
 
 ## Acceptance Criteria
 
-- AC1 (FR1): every step session's environment carries `BASH_MAX_TIMEOUT_MS=1800000`
-  by default, and the `start` option's value when given; the value is in
-  `config.json` — proven in `.harness-dev/test-implement-loop.py`.
-- AC2 (FR2): `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md`
-  require a single blocking call with a timeout up to the session ceiling and forbid
-  serial shards and sleep or poll waits; the fixed 600000 rule is gone — text
-  assertions in a `.harness-dev` test.
-- AC3 (FR3): `agents/reviewer.md` (and `agents/references/fix-cycle.md` where it
-  sets the second cycle's inputs) states the second-cycle test set and the
-  shared-test-set-up exception — text assertions.
-- AC4 (FR4): `agents/worker.md` and `agents/verifier.md` require related tests and
-  the relevant guard tests — text assertions.
-- AC5 (FR5, FR6): `agents/orchestrator.md` has the seed, grow-on-finding and
-  allowed-files rules, and a template for `.harness/guard-tests.md` exists under
-  `skills/implement/references/` — text assertions.
-- AC6 (FR7): `agents/references/planning.md` requires each criterion's test method,
-  a reachability check and a contradiction check — text assertions.
-- AC7 (FR8, FR9): `agents/orchestrator.md`'s blocking section allows rewording only
-  within the five limits and requires the Decisions record; a loop test shows the DONE
-  notification carries `reworded:` lines taken from the milestone record.
-- AC8 (FR10, FR11): orchestrator, worker, verifier and reviewer text states page
-  rules (a), (b), (c), the no-page-means-no-browser-tests rule and the use of
-  `.harness/page-tests.md`; a template for it exists — text assertions.
-- AC9 (FR12): planning text asks the per-batch question in the planning hand-back
-  and records only an explicit yes as the `Full suite: runs here (end of batch) —
-  owner chose on <date>` line; the reviewer runs the full browser suite only on that
-  line; no agent text writes or honours the retired `full_suite` values or the
-  `Deferred suite:` / `Full suite: requested by the human` lines; the orchestrator
-  size check (`test-orchestrator-inventory.py`) still passes.
-- AC10 (FR13): script tests with a fake suite command prove a passing run (exit 0,
-  report written), a failing run (non-zero exit, failing tests listed in the report),
-  a missing command (clear error, exit 2), and both command sources (settings and
-  `--command`).
-- AC11 (FR14): tests prove the skill text adds one fix milestone with per-test
-  criteria that passes `check-state.py`, refuses while the loop driver is running,
-  updates an existing open full-suite fix milestone instead of adding a second, and
-  changes nothing on success.
-- AC12: every `.harness-dev/test-*.py` file passes.
+- AC1 (FR1, FR3–FR7, FR9, FR12): `skills/design/SKILL.md` exists with valid skill
+  frontmatter and states the theme source, the derive-and-confirm rule, the
+  three-themes rule, exactly three options, the width rule, the revise loop and the
+  interactive-only rule — text assertions in a new `.harness-dev/test-design-skill.py`.
+- AC2 (FR2): `skills/roast-requirements/SKILL.md` offers the design skill when a
+  requirement changes how a screen looks and continues if declined — text
+  assertions.
+- AC3 (FR8): the skill text requires the online canvas, the local copy under
+  `.harness/design/<short-name>/`, and the local side-by-side HTML fallback when the
+  canvas cannot be published — text assertions.
+- AC4 (FR10, FR11): the skill text requires the reference image path and width, the
+  `.harness/design/README.md` entry fields, the FR224-form requirement text with a
+  design-match criterion, and the hand-back / pass-through to roast-requirements —
+  text assertions.
+- AC5 (FR12): `agents/orchestrator.md` (or the loop skill) states the loop never
+  runs the design skill or chooses a design; the orchestrator size check
+  (`.harness-dev/test-orchestrator-inventory.py`) still passes.
+- AC6: the plugin lists the new skill (plugin listing evidence), and the README's
+  skill list mentions it.
+- AC7: every `.harness-dev/test-*.py` file passes.
 
 ## Constraints
 
-- Stack-agnostic: harness rules name tools and commands only as examples.
-- No new runtime infrastructure beyond the two project markdown files
-  (`guard-tests.md`, `page-tests.md`), the full-run script and the skill.
+- Stack-agnostic: no project-specific tool is required; screenshot tools are named
+  only as examples.
+- No new runtime infrastructure: one skill file (plus references if needed), edits
+  to roast-requirements, orchestrator/loop text and README. No new state files
+  beyond the existing `.harness/design/` convention.
 - Keep agent instruction files within their existing size checks.
-- Built in the `~/Tools/harness-in-dev` worktree on branch
-  `step-speed-and-fewer-stops`, starting from PR #31's branch
-  (`harness-design-and-handback-guards`). The stable harness in
-  `~/Tools/AgenticCodingHarness` is what existing projects load and what builds this
-  work; nothing here changes it until the owner merges.
+- Built in the `~/Tools/harness-in-dev` worktree on branch `design-options-skill`,
+  branched from `step-speed-and-fewer-stops` (not yet merged). The stable harness in
+  `~/Tools/AgenticCodingHarness` is unaffected until the owner merges.
 
 ## Non-Goals
 
-- Flaky-test handling, the scripted-match migration, step-deadline awareness,
-  running the as-built drawing alongside review, and parallel tasks (findings 4-7 in
-  the analysis notes).
-- Changing first-review rules for unit tests, type checks or the build.
-- Other stop patterns: cosmetic design approvals, new requirements arriving mid-plan,
-  balance baselines.
-- Any automatic full browser run other than the owner-chosen per-batch run.
+- Changing how the reviewer compares a built screen with the reference image (it
+  already does).
+- Redesigning existing projects or migrating FootballGame's design records.
+- Logos and product names, unless the owner asks for them in the design request.
+- Drawing both phone and desktop sizes by default.
 
 ## Edge Cases
 
-- A command expected to take longer than the 30-minute ceiling: split into pieces
-  that each fit; never serial shards of one run.
-- No related-test command for the project's test runner: use the test files that
-  import a changed file.
-- Empty or missing `guard-tests.md` or `page-tests.md`: seed it; if the scan finds
-  nothing, carry on.
-- A change with no page impact: no browser tests; the review states that.
-- A shared part used by most pages: most of the browser suite runs; accepted.
-- A rewording needed during a fix cycle: the same FR8 limits apply.
-- The owner restarts the loop after planning without answering the per-batch
-  question: no full run for that batch.
-- The full-run script with no command configured and no `--command`: a clear error
-  and exit 2.
-- `/harness:full-suite` run while an earlier full-suite fix milestone is still
-  `TODO`: update that milestone's failing-test list rather than add a second one.
+- Online canvas unavailable (tool missing, publish fails): local side-by-side page;
+  the step never stops for this alone.
+- No headless browser available to capture the reference image: the skill asks the
+  owner to save a screenshot of the chosen option at the stated width to the stated
+  path, and does not record the pick as complete until the file exists.
+- `.harness/design/README.md` missing: the skill creates it with a `## Theme`
+  section (FR4/FR5).
+- A design that supersedes an earlier pick for the same screen: the README entry and
+  requirement say which pick it replaces; the earlier one stays for reference.
+- The owner rejects all options repeatedly: the skill keeps offering new options; no
+  limit is imposed.
+- The design is requested while the loop is running: the skill still works
+  (it only writes design files and, via roasting, requirements), and the existing
+  rules on changing requirements mid-batch apply.
 
 ## Decisions / Clarifications
 
 Owner, 6 Dec 2026:
 
-- Command ceiling for loop sessions: 30 minutes (not 60), changeable on `start` as
-  the suite grows.
-- Re-review: the correction's tests and the previous failures; widened by shared
-  test set-up for unit tests, and by FR10 for browser tests; never an automatic full
-  browser run.
-- Guard-test list: kept by the harness (seeded by a scan, grown from review
-  findings), not owner-maintained, and not replaced by a full unit run before every
-  review.
-- Rewording limit: same intent, nothing loosened, no dropped check; security,
-  authentication, money and privacy always stop.
-- Browser tests: page-level for every project by default. A server, engine or rules
-  change runs the tests of the pages that show that data; a shared part runs every
-  page that uses it.
-- Full browser suite: never automatic in the harness, except a per-batch full run
-  the owner is asked about at each planning pass ("Have it as an option to be asked
-  when a batch is created"). Otherwise run by the owner through a skill, or in CI/CD
-  through a plain script the skill wraps. A failing full run adds one fix milestone.
-- Development happens in a separate `harness-in-dev` worktree so existing projects
-  keep using the stable harness, and the stable harness builds the new version.
+- Entry: both a standalone `/harness:design` command and an offer from
+  roast-requirements when a requirement changes how a screen looks.
+- Presentation: online design canvas as in FootballGame, with a local copy always
+  kept and a local side-by-side page when the canvas cannot be made.
+- No recorded theme: derive it from existing UI and confirm with the owner; with no
+  UI at all, the three options are three themes.
+- Size: the project's main width (phone 390 px unless the theme says otherwise),
+  one drawing per option.
+- Housekeeping: build on a new branch from `step-speed-and-fewer-stops`; the finished
+  step-speed batch's state is archived under `.harness/archive/step-speed/`.
 
 Decided by Claude (minor, owner not asked):
 
-- The ceiling is set in the session environment by the driver rather than through an
-  `env` block in `--settings`, because the docs do not confirm the latter reaches Bash.
-- The `per_batch` and `on_request` settings are retired: the per-batch question and
-  page-level default replace them.
-- A second failing full run updates the existing open fix milestone.
-- An unanswered per-batch question means no full run.
+- Skill name `design`; option labels A/B/C; the owner may revise or mix freely.
+- The pick reaches `requirements.md` only through the roast-requirements process, so
+  one place writes requirements and the gate is unchanged.
+- The skill is interactive-only because choosing a design is the owner's decision.
 
 ## Open Questions
 

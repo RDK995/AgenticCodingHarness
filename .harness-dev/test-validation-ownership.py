@@ -28,17 +28,8 @@ class ValidationOwnershipTests(unittest.TestCase):
         self.assertIn("Run the milestone acceptance command", self.reviewer)
         self.assertIn("<milestone>-review.log", self.reviewer)
 
-    def test_reviewer_honours_only_a_human_recorded_suite_deferral(self):
-        self.assertIn("Deferred suite:", self.reviewer)
-        self.assertIn("recorded by the human", self.reviewer)
-        self.assertIn("Never defer a suite on your own judgement", self.reviewer)
-
     def test_per_batch_setting_defers_full_suite_except_where_it_must_run(self):
         planning = (ROOT / "agents" / "references" / "planning.md").read_text()
-        self.assertIn('"full_suite": "per_batch"', self.reviewer)
-        self.assertIn("per-batch setting", self.reviewer)
-        self.assertIn("deletes or moves whole screens or routes", self.reviewer)
-        self.assertIn("Full suite: runs here", self.reviewer)
         self.assertIn('"full_suite": "per_batch"', self.orchestrator)
         self.assertIn("Full suite per\n   batch", self.orchestrator)
         self.assertIn("Full suite: runs here (end of", planning)
@@ -46,9 +37,6 @@ class ValidationOwnershipTests(unittest.TestCase):
 
     def test_on_request_setting_runs_only_impact_assessed_tests(self):
         planning = (ROOT / "agents" / "references" / "planning.md").read_text()
-        self.assertIn('"full_suite": "on_request"', self.reviewer)
-        self.assertIn("Full suite: requested by the human on", self.reviewer)
-        self.assertIn("Impact:", self.reviewer)
         self.assertIn('"full_suite": "on_request"', self.orchestrator)
         self.assertIn("on-request setting; runs only when the human asks", planning)
 

@@ -184,7 +184,7 @@ Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `617
 
 ## M5 — The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Each planning pass carries, in the hand-back the loop already stops on, a question whether to run the full browser suite once in the review of the batch's last milestone; only an explicit yes is recorded, as `Full suite: runs here (end of batch) — owner chose on <date>`, and the reviewer runs the full suite only on that line. The `full_suite` values `per_batch` and `on_request` and the `Deferred suite:` / `Full suite: requested by the human on <date>` lines are no longer written or honoured; `full_suite_command` stays. Operational-complexity signals: none.
@@ -202,6 +202,7 @@ N/A
 - [ ] M5-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
+a60908bd4a24364329c772147c9e725ab73a9ed1 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M4; tree clean at pick-up)
 
 ### Evidence
 

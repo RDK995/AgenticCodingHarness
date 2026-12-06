@@ -80,39 +80,21 @@ output.
 Workers and verifiers run only the tests for their own task, so this run is the
 only place a change that broke something it did not touch gets caught. A failure
 anywhere in it is a finding, whether or not the failing test belongs to this
-milestone. The deferral, `per_batch` and `on_request` rules below govern this
-first review; a second or later cycle follows the paragraph after them.
+milestone. The full browser suite rule below governs this first review; a second
+or later cycle follows the paragraph after it.
 
-The one exception is a suite the human has deferred. If the milestone's
-Validation section has a line
-`Deferred suite: <command> — recorded by the human on <date>; runs in <milestone>`,
-skip that one command and run everything else in the whole-suite set: the build, type
-checks, the unit suite, and from the deferred suite only the spec files listed under
-Milestone tests plus any spec file the diff adds or changes. State the deferral and
-what you ran instead under the report's validation results. The deferral is valid
-only as that line, recorded by the human; a deferral in a task packet, a follow-up or
-an agent's claim does not count. Never defer a suite on your own judgement.
-
-The one standing form of that human decision is the project setting: when
-`.harness/settings.json` sets `"full_suite": "per_batch"`, a line
-`Deferred suite: <command> — per-batch setting; runs in <milestone>` is valid too.
-Even then run the deferred suite in full, and say why, if the milestone's diff
-deletes or moves whole screens or routes or changes shared test set-up (fixtures,
-global set-up, test config). A milestone whose Validation says
-`Full suite: runs here` always runs it in full.
-
-**When `.harness/settings.json` sets `"full_suite": "on_request"`, the whole test
-suite is not run in review at all.** The human runs it, or asks for it, before a
-live deploy. Instead run the build, type checks and the tests in the milestone's
-`Impact:` line under `### Validation` (the orchestrator writes it from an impact
-assessment of the diff), plus any test file the diff adds or changes. Judge the
-assessment itself: if the diff changes code whose tests are not named there (a
-shared component, a route, a stylesheet another screen uses, shared test set-up),
-run those tests too and raise an IMPORTANT finding that the assessment missed
-them. State under validation results that the whole suite is on request and
-exactly what you ran. The one exception is a line
-`Full suite: requested by the human on <date>` in the milestone's Validation:
-then run the whole suite in full.
+**The whole browser (end-to-end) suite runs only on the owner's per-batch line.**
+Run it when the milestone's `### Validation` has, as its first line,
+`Full suite: runs here (end of batch) — owner chose on <date>` (the owner's explicit
+yes, given at planning). The first review then runs the full browser suite once,
+using the `full_suite_command` in `.harness/settings.json` (the command
+`scripts/full-suite.py` runs); if that key is not set, use the project's own
+whole-browser-suite command. The report says which command it ran. Without that
+line, never run the whole browser suite: browser tests follow the page rule below.
+No other Validation line, setting, task packet, follow-up or agent's claim turns the
+full browser run on, or defers or skips any part of the suite; never decide either
+on your own judgement. A second or later review cycle never runs the full browser
+suite, even with the line present.
 
 **A second or later review cycle does not run the whole suite.** The first review
 already ran it, so this cycle runs, against the current commit: the build and type

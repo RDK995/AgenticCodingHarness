@@ -558,12 +558,12 @@
     },
     "M5": {
       "outcome": "The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "a60908bd4a24364329c772147c9e725ab73a9ed1",
+        "branch": "step-speed-and-fewer-stops"
       },
       "as_built": {
         "artifact": null,

@@ -678,7 +678,7 @@
     },
     "M6": {
       "outcome": "Planning checks every criterion, and a safely rewordable criterion no longer stops the loop",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -694,25 +694,33 @@
           "id": "M6-AC1",
           "status": "PENDING",
           "text": "`agents/references/planning.md` requires that every acceptance criterion names how it is tested (a test, a command or a recorded check), is checked as reachable in the project as it stands or after the milestone's own work, and is checked against every other criterion in the plan for contradiction; a failing criterion is reworded within the rewording limits before the plan is written, and one that cannot be is a planning question for the owner — text assertions in a `.harness-dev` test (FR7, AC6).",
-          "evidence": []
+          "evidence": [
+            "test-criterion-rewording.py PlanningChecksEveryCriterion.test_phrases_present, test_heading_inside_generating_milestones (commit 20f6b71)"
+          ]
         },
         {
           "id": "M6-AC2",
           "status": "PENDING",
           "text": "`agents/orchestrator.md`'s blocking section allows the orchestrator to apply its own rewording of a contradictory, unreachable or untestable criterion found at pick-up or mid-build and carry on without `BLOCKED` only when all five limits hold, and keeps the existing escalation rules otherwise — text assertions (FR8, AC7).",
-          "evidence": []
+          "evidence": [
+            "test-criterion-rewording.py OrchestratorRewordsWithinFiveLimits.test_phrases_present, test_phrases_inside_blocking_section, test_existing_blocking_rules_kept"
+          ]
         },
         {
           "id": "M6-AC3",
           "status": "PENDING",
           "text": "`agents/references/fix-cycle.md` applies the same five limits to a rewording needed during a fix cycle — text assertion (FR8, edge case).",
-          "evidence": []
+          "evidence": [
+            "test-criterion-rewording.py FixCycleUsesTheSameLimits.test_phrases_present, test_orchestrator_heading_still_exists"
+          ]
         },
         {
           "id": "M6-AC4",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
-          "evidence": []
+          "evidence": [
+            "milestone validation below, for the reviewer to run once; verifier ran 16 of the files incl. test-orchestrator-inventory.py (exit 0)"
+          ]
         }
       ],
       "tasks": [
@@ -726,13 +734,26 @@
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "adds the five rewording limits to the orchestrator's blocking section (an escalation guardrail) and references them from planning.md and fix-cycle.md; agent prose that text assertions only partly check, under the 720-line orchestrator cap"
           },
-          "attempts": []
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M6-T1-verifier.log",
+          "verification": "verifier: packet Tests chain (16 .harness-dev files) exit 0; files within allowance; tests weakened NO (existing test files untouched, agent diffs pure insertions); orchestrator.md 715 lines; Red step not re-observed by verifier; orchestrator paragraph wrapped at ~116 columns (packet asked ~80) to fit 715 lines"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        "Milestone: python3 .harness-dev/test-criterion-rewording.py, then for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M6-AC4) — to be run once by the reviewer"
+      ],
+      "follow_ups": [
+        "agents/orchestrator.md is at 715 of its 720-line cap after M6; the new rewording paragraph is wrapped at ~116 columns to fit. M7 must also add orchestrator text (the Decisions record), so it will need to stay within 5 lines, tighten existing text, or raise the cap deliberately with a reason in test-orchestrator-inventory.py."
+      ]
     },
     "M7": {
       "outcome": "Every rewording is recorded in the milestone and announced in the loop's DONE notification",

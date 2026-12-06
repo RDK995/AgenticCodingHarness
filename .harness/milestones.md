@@ -227,7 +227,7 @@ Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `a60
 
 ## M6 — Planning checks every criterion, and a safely rewordable criterion no longer stops the loop
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 When milestones are generated, every criterion names how it is tested, is reachable, and contradicts no other; at pick-up, mid-build or in a fix cycle, a contradictory, unreachable or untestable criterion is reworded by the orchestrator and work carries on, but only within five limits (intent unchanged, nothing loosened, no check dropped, nothing about security, authentication, money or privacy, no contradiction of `.harness/requirements.md`); otherwise escalation is unchanged. Operational-complexity signals: none.
@@ -248,8 +248,14 @@ N/A
 5e24341e6a29fd9c60105ba7edf94fd8827581d4 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M5; tree clean at pick-up)
 
 ### Evidence
+- T1 — rewording limits in orchestrator, planning and fix-cycle (commit 20f6b71): Mid (sonnet), attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION, an escalation guardrail in agent prose that text assertions only partly check. Verifier re-ran the packet's 16-file chain → exit 0; existing test files untouched, agent diffs pure insertions; orchestrator.md 715 lines. Artifact: .harness/evidence/M6-T1-verifier.log
+- M6-AC1: test-criterion-rewording.py `PlanningChecksEveryCriterion.test_phrases_present`, `test_heading_inside_generating_milestones`
+- M6-AC2: test-criterion-rewording.py `OrchestratorRewordsWithinFiveLimits.test_phrases_present`, `test_phrases_inside_blocking_section`, `test_existing_blocking_rules_kept`
+- M6-AC3: test-criterion-rewording.py `FixCycleUsesTheSameLimits.test_phrases_present`, `test_orchestrator_heading_still_exists`
+- M6-AC4: milestone validation below, for the reviewer to run once
 
 ### Validation
+Milestone: `python3 .harness-dev/test-criterion-rewording.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M6-AC4) — to be run once by the reviewer.
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
@@ -258,6 +264,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 0
 
 ### Follow-ups
+- `agents/orchestrator.md` is at 715 of its 720-line cap after M6; the new rewording paragraph is wrapped at ~116 columns (packet asked ~80) to fit. M7 must also add orchestrator text (the Decisions record), so it will need to stay within 5 lines, tighten existing text, or raise the cap deliberately with a reason in `test-orchestrator-inventory.py`.
 
 ## M7 — Every rewording is recorded in the milestone and announced in the loop's DONE notification
 

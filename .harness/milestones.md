@@ -49,7 +49,7 @@ Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then
 
 ## M2 — Workers and verifiers run related tests and harness-kept guard tests before hand-back
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 Before hand-back a worker, and then its verifier, run the packet's `Tests`, the tests related to the files the task changed, and every guard test covering a changed area; the orchestrator keeps `.harness/guard-tests.md` (seeded by a scan, grown from review findings) and lists a pinning guard test under a task's `Files Allowed To Change`. Operational-complexity signals: none (agent text and one template).
@@ -61,10 +61,10 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M2-AC1: `agents/worker.md` and `agents/verifier.md` require running the task packet's `Tests`, the tests related to the files the task changed (the runner's related-test command where it has one, given only as examples such as `vitest related` / `jest --findRelatedTests`; otherwise the test files that import a changed file), and every guard test listed in `.harness/guard-tests.md` that covers a changed area — text assertions in a `.harness-dev` test (FR4, AC4).
-- [ ] M2-AC2: `agents/orchestrator.md` (or a reference it directs the orchestrator to read) states the guard-test rules: seed `.harness/guard-tests.md` on first use by scanning the project's tests for exact list, shape or registry pins, carrying on when the scan finds nothing; add an existing test outside the task's files that a review's blocking finding shows the milestone broke, with the finding as its reason; and list a guard test pinning an area the task adds to under the packet's `Files Allowed To Change`, with the reason in its constraints — text assertions (FR5, FR6, AC5).
-- [ ] M2-AC3: A template for `.harness/guard-tests.md` exists under `skills/implement/references/`, as a plain owner-editable list with a reason per test — file-existence and text assertions (FR5, AC5).
-- [ ] M2-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M2-AC1: `agents/worker.md` and `agents/verifier.md` require running the task packet's `Tests`, the tests related to the files the task changed (the runner's related-test command where it has one, given only as examples such as `vitest related` / `jest --findRelatedTests`; otherwise the test files that import a changed file), and every guard test listed in `.harness/guard-tests.md` that covers a changed area — text assertions in a `.harness-dev` test (FR4, AC4).
+- [x] M2-AC2: `agents/orchestrator.md` (or a reference it directs the orchestrator to read) states the guard-test rules: seed `.harness/guard-tests.md` on first use by scanning the project's tests for exact list, shape or registry pins, carrying on when the scan finds nothing; add an existing test outside the task's files that a review's blocking finding shows the milestone broke, with the finding as its reason; and list a guard test pinning an area the task adds to under the packet's `Files Allowed To Change`, with the reason in its constraints — text assertions (FR5, FR6, AC5).
+- [x] M2-AC3: A template for `.harness/guard-tests.md` exists under `skills/implement/references/`, as a plain owner-editable list with a reason per test — file-existence and text assertions (FR5, AC5).
+- [x] M2-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 d5c32f5dc343f27ed3da39c2927b48cc1bfd987b on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1; tree clean at open)
@@ -79,10 +79,11 @@ d5c32f5dc343f27ed3da39c2927b48cc1bfd987b on step-speed-and-fewer-stops (requirem
 - M2-AC4: milestone validation below, for the reviewer to run once
 
 ### Validation
-Milestone: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M2-AC4) — not yet run; for the reviewer to run once.
+Milestone: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M2-AC4) — PASS, run once by the cycle-1 reviewer on HEAD 0d6eb43 (.harness/evidence/M2-review.log).
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1: PASS — reviewer tier Mid (sonnet), reason: highest routed tier in diff is Mid; diff d5c32f5..0d6eb43; per-criterion M2-AC1..AC4 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; no report file (PASS); log .harness/evidence/M2-review.log
 
 ### Review Cycles
 0

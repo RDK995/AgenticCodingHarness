@@ -43,7 +43,7 @@ Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-de
 
 ## M2 — The owner's pick is recorded and reaches the requirements through roasting, which offers the design skill
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Once the owner picks, `/harness:design` saves the reference image at the designed width to `.harness/design/<requirement id>-<short-name>.png`, adds or updates a CHOSEN entry in `.harness/design/README.md`, and produces FR224-form requirement text with a design-match criterion; started from `/harness:roast-requirements` it hands that record back to the roast, started directly it passes the record through the roast process. `/harness:roast-requirements` offers the design skill when a requirement changes how a screen looks with no agreed design, and continues unchanged if declined. Operational-complexity signals: none (two skill files and one test file).
@@ -64,10 +64,11 @@ caab0472a961d0f015f5eddee098bc5bf09eb16f on design-options-skill (tree clean; sa
 
 ### Evidence
 - M2-T1 — design skill records the pick and hands it to roasting: Mid (sonnet) attempt 3 FAIL (verifier: step-11 "the pick"/"the date" lines not caught by any test) → Top (opus) attempt 4, PASS — .harness/evidence/M2-T1-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 10 OK; per-line removal of steps 9-12: every line fails a test); commit 36e8862
-- M2-T2 — roast-requirements offers /harness:design and writes its hand-back: Cheap (haiku) attempt 1, PASS — .harness/evidence/M2-T2-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 11 OK; blocks verbatim per packet)
+- M2-T2 — roast-requirements offers /harness:design and writes its hand-back: Cheap (haiku) attempt 1, PASS — .harness/evidence/M2-T2-verifier.log (`python3 .harness-dev/test-design-skill.py` exit 0, 11 OK; blocks verbatim per packet); commit 7001e3e
+- AC1: test_reference_image, test_readme_entry, test_requirement_text; AC2: test_into_requirements_through_roasting; AC3: RoastOffersDesign.test_offers_design_skill — all in .harness-dev/test-design-skill.py. AC4: full test loop not run by the orchestrator; the reviewer runs it.
 
 ### Validation
-Planned: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
+For the reviewer, diff caab047..HEAD: `python3 .harness-dev/test-design-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC7). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
 

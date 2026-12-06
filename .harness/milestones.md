@@ -227,7 +227,7 @@ Cycle 1: PASS — reviewer tier Mid (`sonnet`, HIGHEST_DIFF_TIER_MID), diff `a60
 
 ## M6 — Planning checks every criterion, and a safely rewordable criterion no longer stops the loop
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 When milestones are generated, every criterion names how it is tested, is reachable, and contradicts no other; at pick-up, mid-build or in a fix cycle, a contradictory, unreachable or untestable criterion is reworded by the orchestrator and work carries on, but only within five limits (intent unchanged, nothing loosened, no check dropped, nothing about security, authentication, money or privacy, no contradiction of `.harness/requirements.md`); otherwise escalation is unchanged. Operational-complexity signals: none.
@@ -239,10 +239,10 @@ N/A
 N/A
 
 ### Acceptance Criteria
-- [ ] M6-AC1: `agents/references/planning.md` requires that every acceptance criterion names how it is tested (a test, a command or a recorded check), is checked as reachable in the project as it stands or after the milestone's own work, and is checked against every other criterion in the plan for contradiction; a failing criterion is reworded within the rewording limits before the plan is written, and one that cannot be is a planning question for the owner — text assertions in a `.harness-dev` test (FR7, AC6).
-- [ ] M6-AC2: `agents/orchestrator.md`'s blocking section allows the orchestrator to apply its own rewording of a contradictory, unreachable or untestable criterion found at pick-up or mid-build and carry on without `BLOCKED` only when all five limits hold, and keeps the existing escalation rules otherwise — text assertions (FR8, AC7).
-- [ ] M6-AC3: `agents/references/fix-cycle.md` applies the same five limits to a rewording needed during a fix cycle — text assertion (FR8, edge case).
-- [ ] M6-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
+- [x] M6-AC1: `agents/references/planning.md` requires that every acceptance criterion names how it is tested (a test, a command or a recorded check), is checked as reachable in the project as it stands or after the milestone's own work, and is checked against every other criterion in the plan for contradiction; a failing criterion is reworded within the rewording limits before the plan is written, and one that cannot be is a planning question for the owner — text assertions in a `.harness-dev` test (FR7, AC6).
+- [x] M6-AC2: `agents/orchestrator.md`'s blocking section allows the orchestrator to apply its own rewording of a contradictory, unreachable or untestable criterion found at pick-up or mid-build and carry on without `BLOCKED` only when all five limits hold, and keeps the existing escalation rules otherwise — text assertions (FR8, AC7).
+- [x] M6-AC3: `agents/references/fix-cycle.md` applies the same five limits to a rewording needed during a fix cycle — text assertion (FR8, edge case).
+- [x] M6-AC4: Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).
 
 ### Baseline
 5e24341e6a29fd9c60105ba7edf94fd8827581d4 on step-speed-and-fewer-stops (requirements Constraints name this branch, as for M1-M5; tree clean at pick-up)
@@ -259,6 +259,7 @@ Milestone: `python3 .harness-dev/test-criterion-rewording.py`, then `for f in .h
 Planned: the milestone's `.harness-dev` test file(s) named in its criteria, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (AC12). No `.harness/settings.json` exists in this repository, so no full-suite line applies.
 
 ### Review
+- Cycle 1 (full milestone, diff 5e24341..5b4d6fa): PASS — reviewer tier Mid (sonnet), reason HIGHEST_DIFF_TIER_MID; M6-AC1..AC4 all PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. Validation re-run by the reviewer: .harness/evidence/M6-review.log
 
 ### Review Cycles
 0

@@ -36,6 +36,7 @@ HARNESS_ROOT = SCRIPT.parent.parent
 STEP_PROMPT = "/harness:implement"
 DEFAULT_GRACE = 20.0
 DEFAULT_STEP_TIMEOUT = 3 * 60 * 60
+DEFAULT_BASH_MAX_TIMEOUT_MS = 30 * 60 * 1000  # longest one Bash command may run in a step session
 START_WAIT = 4.0
 STOP_EXTRA_WAIT = 10.0
 POLL = 0.1
@@ -178,7 +179,9 @@ def describe_command(command: list[str]) -> str:
     return " ".join(shown)
 
 
-def session_command(claude: str, prompt: str, parent_env=None) -> tuple[list[str], dict[str, str]]:
+def session_command(
+    claude: str, prompt: str, parent_env=None, bash_max_timeout_ms: int = DEFAULT_BASH_MAX_TIMEOUT_MS
+) -> tuple[list[str], dict[str, str]]:
     """Return the locked-down command line and minimal environment for one claude session."""
     parent = os.environ if parent_env is None else parent_env
     rules = list(DENY_RULES)
@@ -206,6 +209,8 @@ def session_command(claude: str, prompt: str, parent_env=None) -> tuple[list[str
     # wake-up longer than 10 minutes) and was read as a human stop. "0" waits
     # indefinitely; the step time limit still bounds a hung step.
     env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] = "0"
+    # Set here rather than in SESSION_ENV_NAMES so a parent value never overrides the configured one.
+    env["BASH_MAX_TIMEOUT_MS"] = str(bash_max_timeout_ms)
     return command, env
 
 
@@ -690,6 +695,7 @@ class Driver:
         self.config = read_json(self.loop / "config.json") or {}
         self.grace = float(self.config.get("grace", DEFAULT_GRACE))
         self.step_timeout = float(self.config.get("step_timeout", DEFAULT_STEP_TIMEOUT))
+        self.bash_max_timeout_ms = int(self.config.get("bash_max_timeout_ms", DEFAULT_BASH_MAX_TIMEOUT_MS))
         self.stop_requested = False
         self.finished = False
         self.notified = False
@@ -760,7 +766,7 @@ class Driver:
     def run_step(self, number: int, attempt: int) -> tuple[int | None, bool, bool]:
         self.milestone = current_milestone(self.project)
         claude = self.config.get("claude") or "claude"
-        command, env = session_command(claude, STEP_PROMPT)
+        command, env = session_command(claude, STEP_PROMPT, bash_max_timeout_ms=self.bash_max_timeout_ms)
         log(self.project, f"step {number} started: milestone {self.milestone}, attempt {attempt}")
         out_path = self.loop / f"step-{number}.out"
         offset = out_path.stat().st_size if out_path.exists() else 0  # an earlier start may have used this name
@@ -1062,6 +1068,10 @@ def command_start(args, project: Path) -> int:
     if not (math.isfinite(args.step_timeout) and args.step_timeout > 0):
         print("cannot start: --step-timeout must be a positive number of seconds", file=sys.stderr)
         return 2
+    bash_max = args.bash_max_timeout_ms
+    if not (bash_max.isascii() and bash_max.isdigit() and int(bash_max) > 0):
+        print("cannot start: --bash-max-timeout-ms must be a positive whole number of milliseconds", file=sys.stderr)
+        return 2
     claude = resolve_claude(args.claude)
     if claude is None:
         print("cannot start: claude executable not found", file=sys.stderr)
@@ -1081,6 +1091,7 @@ def command_start(args, project: Path) -> int:
         {
             "claude": claude, "notify_file": notify_file, "alert_config": alert_config,
             "grace": args.grace, "step_timeout": args.step_timeout,
+            "bash_max_timeout_ms": int(bash_max),
         },
     )
     for stale in ("current-step.json", "outcome.json"):
@@ -1168,6 +1179,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     start.add_argument("--grace", type=float, default=DEFAULT_GRACE, help="seconds between SIGTERM and SIGKILL")
     start.add_argument(
         "--step-timeout", type=float, default=DEFAULT_STEP_TIMEOUT, help="seconds a step may run (default: 10800)"
+    )
+    # Read as text and checked in command_start, so a bad value gets the one-line "cannot start:" refusal.
+    start.add_argument(
+        "--bash-max-timeout-ms",
+        default=str(DEFAULT_BASH_MAX_TIMEOUT_MS),
+        help="longest one Bash command may run in a step session, in milliseconds (default: 1800000)",
     )
     check = commands.add_parser("check", help="run the pre-start checks without starting")
     check.add_argument("--claude", help="claude executable (default: $HARNESS_LOOP_CLAUDE or claude on PATH)")

@@ -50,7 +50,7 @@ RECORDING_CLAUDE = (
 ALLOWED_ENV = {
     "PATH", "HOME", "USER", "GIT_TERMINAL_PROMPT",
     "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR",
-    "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS",
+    "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS", "BASH_MAX_TIMEOUT_MS",
 }
 REQUIRED_DENY = [
     "Bash(git push:*)",
@@ -270,8 +270,8 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(argv[start:start + len(deny)], deny)
         return deny
 
-    def run_recording_step(self, extra_env=None):
-        self.start(self.fake_claude(RECORDING_CLAUDE), extra_env=extra_env)
+    def run_recording_step(self, extra_env=None, start_args=()):
+        self.start(self.fake_claude(RECORDING_CLAUDE), *start_args, extra_env=extra_env)
         finished = wait_for(
             lambda: (self.loop / "outcome.json").exists() and not (self.loop / "driver.pid").exists()
         )
@@ -535,7 +535,7 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(command[0], "/bin/claude")
         deny = self.assert_locked_down(command[1:])
         self.assertEqual(deny, list(module.DENY_RULES))
-        self.assertEqual(env, {"PATH": "/usr/bin", "GIT_TERMINAL_PROMPT": "0", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0"})
+        self.assertEqual(env, {"PATH": "/usr/bin", "GIT_TERMINAL_PROMPT": "0", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0", "BASH_MAX_TIMEOUT_MS": "1800000"})
 
     def test_deny_rules_leave_path_resets_and_ordinary_commits_allowed(self):
         module = load_script()
@@ -1063,6 +1063,43 @@ class ImplementLoopTests(unittest.TestCase):
                 result = self.run_loop("start", "--claude", str(claude), f"--step-timeout={value}")
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertIn("--step-timeout", result.stderr)
+                self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+                self.assertFalse((self.loop / "driver.pid").exists())
+                self.assertFalse((self.loop / "config.json").exists())
+
+    def test_bash_max_timeout_defaults_to_thirty_minutes_and_is_listed_in_help(self):
+        argv, env = self.run_recording_step()
+        self.assertEqual(env["BASH_MAX_TIMEOUT_MS"], "1800000")
+        config = json.loads((self.loop / "config.json").read_text())
+        self.assertEqual(config["bash_max_timeout_ms"], 1800000)
+        result = self.run_loop("start", "--help")
+        self.assertIn("--bash-max-timeout-ms", result.stdout)
+
+    def test_bash_max_timeout_option_sets_step_env_and_config(self):
+        argv, env = self.run_recording_step(start_args=("--bash-max-timeout-ms", "2400000"))
+        self.assertEqual(env["BASH_MAX_TIMEOUT_MS"], "2400000")
+        config = json.loads((self.loop / "config.json").read_text())
+        self.assertEqual(config["bash_max_timeout_ms"], 2400000)
+
+    def test_parent_bash_max_timeout_does_not_override_configured_value(self):
+        argv, env = self.run_recording_step(
+            extra_env={"BASH_MAX_TIMEOUT_MS": "1000"}, start_args=("--bash-max-timeout-ms", "2400000")
+        )
+        self.assertEqual(env["BASH_MAX_TIMEOUT_MS"], "2400000")
+
+    def test_config_without_bash_max_timeout_key_runs_with_default(self):
+        self.loop.mkdir(parents=True)
+        (self.loop / "config.json").write_text(json.dumps({"claude": "/bin/claude", "grace": 20.0, "step_timeout": 10800}))
+        self.assertEqual(load_script().Driver(self.project).bash_max_timeout_ms, 1800000)
+
+    def test_bash_max_timeout_must_be_a_positive_integer(self):
+        claude = self.fake_claude(QUICK_CLAUDE)
+        for value in ("0", "-5", "1.5", "1e6", "abc", "2400000ms", ""):
+            with self.subTest(value=value):
+                result = self.run_loop("start", "--claude", str(claude), f"--bash-max-timeout-ms={value}")
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("cannot start:", result.stderr)
+                self.assertIn("--bash-max-timeout-ms", result.stderr)
                 self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
                 self.assertFalse((self.loop / "driver.pid").exists())
                 self.assertFalse((self.loop / "config.json").exists())

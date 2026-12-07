@@ -269,12 +269,12 @@
     },
     "M3": {
       "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "aa17e3fb79cae670c5a5e57cf3f24f818fc3b358",
+        "branch": "m3-plan-feature-split"
       },
       "as_built": {
         "artifact": null,

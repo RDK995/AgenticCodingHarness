@@ -114,7 +114,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M3 — /harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `/harness:plan` decides whether the agreed requirements fall into two or more groups that can each be built and tested without another's unmerged work. If not (including a one-feature split, or a criterion spanning two groups that keeps them together) it plans as one piece without asking. If so it shows each suggested feature's name, ids and one-line reason and creates nothing until the owner answers: yes makes the features (M2), no plans everything in place as today, adjust shows the new split again, no answer creates nothing. After a yes the main checkout's full requirements are moved to `.harness/archive/` with an id-to-feature note, and only that move is committed there. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the split judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
@@ -132,6 +132,7 @@ N/A (no architecture.md)
 - [ ] M3-AC4: Fixture run: a fixture builder committed with the tests makes a repository whose agreed requirements form two independent groups, and one whose requirements depend on each other. Following `skills/plan/SKILL.md` on the first shows the split and creates no branch or worktree before the answer; after yes both `feature/<name>` branches start at main's commit, both worktrees exist at the FR2 paths, each holds only its own ids and a plan that passes `scripts/check-state.py`, all committed, and the main checkout's requirements are archived with the id note and nothing else there changes; answering no instead produces a single plan in place; the dependent fixture produces no split suggestion. The commands run, the split shown and the resulting `git log`/`git worktree list` are saved under `.harness/evidence/M3-fixture-run/` (AC1).
 
 ### Baseline
+aa17e3fb79cae670c5a5e57cf3f24f818fc3b358 on m3-plan-feature-split
 
 ### Evidence
 

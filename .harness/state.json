@@ -269,7 +269,7 @@
     },
     "M3": {
       "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -288,32 +288,97 @@
           "id": "M3-AC1",
           "status": "PENDING",
           "text": "`skills/plan/SKILL.md` tells the planner to decide whether the requirements form two or more independently buildable and testable groups; to plan as one piece without asking when they do not, when the split has only one feature, or by keeping together groups an acceptance criterion spans; and otherwise to show, before anything is created, each feature's name (lowercase letters, digits and hyphens), its requirement and criterion ids (each id in exactly one feature) and one line on why it stands alone, with Goal, Constraints, Non-Goals and Decisions copied to every feature; for a new batch it splits only that batch's requirements \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR20, edge cases).",
-          "evidence": []
+          "evidence": [
+            "test-plan-skill.py FeatureSplitDecision (test_rules_present_in_order, test_creates_nothing_before_the_answer, test_new_batch_splits_only_its_own_requirements, test_algorithm_decides_before_each_orchestrator_invocation, test_section_sits_between_algorithm_and_yes_section); verifier: 25 tests OK exit 0 \u2014 M3-T2-verifier.log (1f64720)"
+          ]
         },
         {
           "id": "M3-AC2",
           "status": "PENDING",
           "text": "`skills/plan/SKILL.md` accepts **yes**, **no** or **adjust**: *adjust* (move ids, rename, merge two) shows the new split again for another answer; *no* plans everything as one piece in the current checkout exactly as M1; no answer creates nothing \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR21).",
-          "evidence": []
+          "evidence": [
+            "test-plan-skill.py FeatureSplitDecision.test_answers_yes_no_adjust; verifier: 25 tests OK exit 0 \u2014 M3-T2-verifier.log (1f64720)"
+          ]
         },
         {
           "id": "M3-AC3",
           "status": "PENDING",
           "text": "After the feature copies are made, `python3 scripts/start-features.py` (its archive step) moves the main checkout's `.harness/requirements.md` to `.harness/archive/` with a note mapping each requirement and criterion id to the feature that took it, and commits only that move: the commit's `git show --name-status` lists only those paths and `git status --porcelain` is empty afterwards \u2014 `.harness-dev/test-start-features.py` (FR22, AC1).",
-          "evidence": []
+          "evidence": [
+            "test-start-features.py TestM3AC3 (test_requirements_archived_with_note, test_existing_archive_directory_not_overwritten, test_untracked_requirements_archived); verifier: 12 tests OK exit 0, ad hoc staged-file check shows only the archive move committed \u2014 M3-T1-verifier.log (3fcaa74)"
+          ]
         },
         {
           "id": "M3-AC4",
           "status": "PENDING",
           "text": "Fixture run: a fixture builder committed with the tests makes a repository whose agreed requirements form two independent groups, and one whose requirements depend on each other. Following `skills/plan/SKILL.md` on the first shows the split and creates no branch or worktree before the answer; after yes both `feature/<name>` branches start at main's commit, both worktrees exist at the FR2 paths, each holds only its own ids and a plan that passes `scripts/check-state.py`, all committed, and the main checkout's requirements are archived with the id note and nothing else there changes; answering no instead produces a single plan in place; the dependent fixture produces no split suggestion. The commands run, the split shown and the resulting `git log`/`git worktree list` are saved under `.harness/evidence/M3-fixture-run/` (AC1).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/fixtures/plan-split/build.py + recorded run in .harness/evidence/M3-fixture-run/ (README.md maps each clause); verifier re-ran builder, start-features and check-state on a fresh build: merge-bases == pre-split commit, worktrees at <parent>/independent.features/<name>, own ids only, check-state exit 0, main HEAD = R100 requirements.md + A feature-split.md, status empty \u2014 M3-T3-verifier.log (d42d5bb). Plan files written by the task worker in place of a harness:orchestrator invocation (stated in README)."
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "start-features.py archive step + TestM3AC3",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "git-writing script commit restricted to named paths"
+          },
+          "attempts": [
+            "Mid attempt 3 FAIL (untracked-requirements pathspec crash; packet defect)",
+            "Top attempt 4 PASS"
+          ],
+          "commit": "3fcaa74",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "/harness:plan split decision + FeatureSplitDecision tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "owner-facing instruction text carrying several rules"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "1f64720",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "plan-split fixture builder + recorded fixture run",
+          "routing": {
+            "tier": "Top",
+            "model": "opus",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": "split judgement following skill text has no mechanical oracle"
+          },
+          "attempts": [
+            "Top attempt 4 PASS"
+          ],
+          "commit": "d42d5bb",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "NOT_RUN",
+          "note": "milestone command for the reviewer; task-level runs only in this phase"
+        }
+      ],
+      "follow_ups": [
+        "start-features.py requires every id in requirements.md to be in the split, and FR22 archives main's whole requirements.md; a new-batch split (skill text: split only that batch's requirements) on a project with an existing plan would be refused or would strand the existing plan's requirements. Needs a requirements decision.",
+        "skills/plan/SKILL.md 'After the owner's yes' step 2 says 'exactly as FR1 planning above' (a requirement id, not a section) and does not say whether the split decision re-runs inside a feature worktree.",
+        "On the no/no-split path the Algorithm writes milestones.md/state.json in the main checkout without a commit step (unchanged M1 behaviour), while the yes path commits each feature's plan."
+      ]
     },
     "M4": {
       "outcome": "Two features combine onto a new combined branch with their harness state filed per feature",

@@ -7,57 +7,7 @@ Status: DONE
 ### Outcome
 A new owner-run skill `skills/plan/SKILL.md` (`/harness:plan`) does the planning `/harness:implement`'s first run does today: it refuses unless `## Open Questions` is `None`, has the orchestrator generate milestones or add a batch, asks the per-batch full-suite question, and stops. `/harness:implement` and `/harness:implement-loop` no longer plan: with agreed requirements unplanned (or `.harness/milestones.md` missing) they stop with a plain message to run `/harness:plan` first, and `scripts/implement-loop.py start` refuses before starting a step session. Roasting offers no feature choice and its closing message points to `/harness:plan`. This slice plans everything as one piece; the feature split comes in M2-M3. Walking skeleton of the batch: every later fixture is planned through this entry point. Operational-complexity signals: SUBSYSTEMS_GT_3 (seam check: the implement skill, loop script and skill, orchestrator and roast skill each get one redirect of the same rule, and the only code change is the loop's start-time check; splitting it would leave a half where implement no longer plans and nothing does, so the single signal does not require a split). `agents/orchestrator.md` is at its 720-line cap (`.harness-dev/test-orchestrator-inventory.py`), so its owner-run rule must replace or extend existing lines, not add lines.
 
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M1-AC1: `python3 scripts/implement-loop.py start` exits non-zero with one plain line telling the owner to run `/harness:plan` first, and starts no step session, in a fixture whose requirements are agreed but `.harness/milestones.md` is missing, and in one where `scripts/check-state.py` reports a requirement with no owning milestone; a fully planned fixture still starts — tests in `.harness-dev/test-implement-loop.py` (FR23, AC8).
-- [x] M1-AC2: `skills/implement/SKILL.md` no longer invokes the orchestrator to generate milestones or add a batch; when `.harness/milestones.md` is missing or a requirement has no owning milestone it stops with a plain message to run `/harness:plan` first; `skills/implement-loop/SKILL.md`, the system prompt `scripts/implement-loop.py` appends to each step session, and `agents/orchestrator.md` each say planning is owner-run through `/harness:plan`; `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions in `.harness-dev/test-plan-skill.py` (FR23, AC8).
-- [x] M1-AC3: `skills/plan/SKILL.md` has valid frontmatter that makes it `/harness:plan`, refuses unless `## Open Questions` is `None`, invokes `harness:orchestrator` to generate milestones (or add a batch, `references/planning.md` "Adding a batch"), puts the per-batch full-suite question to the owner, checks the plan with `scripts/check-state.py`, and then stops without implementing — text assertions in `.harness-dev/test-plan-skill.py` (FR1).
-- [x] M1-AC4: `skills/roast-requirements/SKILL.md` offers no step that marks work as a feature, still carries its existing questions and requirements-gate sentences, and ends with a closing message pointing the owner to `/harness:plan` — text assertions in `.harness-dev/test-plan-skill.py` (FR1, AC8).
-- [x] M1-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), and any existing assertion edited because planning moved out of `/harness:implement` and the loop (for example the planning-stop tests in `.harness-dev/test-implement-loop.py` and the planning-boundary assertions in `.harness-dev/test-full-suite-question.py`) is listed with its reason under this milestone's Evidence (FR23, AC7).
-
-### Baseline
-13b02f280e13687c33f504debf5104c6a0b39357 on m1-plan-skill
-
-### Evidence
-Tasks (each re-verified by a fresh harness:verifier in this phase; logs under `.harness/evidence/`):
-- T1 — loop start refusal (`not_planned()` in `check_documents`, RESULT_INSTRUCTION owner-run) — Mid attempt 3, PASS — dca9d9a — `python3 .harness-dev/test-implement-loop.py` 105 OK exit 0 (M1-T1-verifier.log)
-- T2 — `/harness:plan` skill, implement stops and points to it — Mid attempt 3, PASS — 3f39eca — test-plan-skill.py + test-full-suite-question.py OK exit 0; all 27 `.harness-dev/test-*.py` exit 0 at 3d05155 (M1-T2-verifier.log)
-- T3 — loop skill, orchestrator, roast closing message, planning.md phrase — Cheap attempt 1, PASS — 3d05155 — plan-skill 13, orchestrator-inventory 3 (orchestrator.md 720 lines), design-skill 15, full-suite-question 9, all OK (M1-T3-verifier.log)
-- T4 — separate assertions for the two implement-skill `/harness:plan` stops — Cheap attempt 1, PASS — 6277781 — test-plan-skill.py 15 OK exit 0 (M1-T4-verifier.log)
-
-Per criterion:
-- M1-AC1: `test_agreed_requirements_without_milestones_refuse_start`, `test_requirement_without_owning_milestone_refuses_start`, `test_fully_planned_requirements_start` (test-implement-loop.py). The ownership case uses state.json requirement ownership, the condition `check-state.py` reports as `requirements missing milestone ownership`; the test does not invoke `check-state.py` itself.
-- M1-AC2: test-plan-skill.py `ImplementNoLongerPlans` (4 tests, one per stop branch), `LoopAndOrchestratorOwnerRun`; test-implement-loop.py `test_result_instruction_says_planning_is_owner_run`; test-orchestrator-inventory.py OK.
-- M1-AC3: test-plan-skill.py `PlanSkill`.
-- M1-AC4: test-plan-skill.py `RoastClosingMessage` (the roast skill had no feature-marking step before this milestone; that assertion guards it).
-- M1-AC5: all 27 `.harness-dev/test-*.py` exit 0 (verifier at 3d05155). Existing assertions edited because planning moved out of implement and the loop:
-  - test-implement-loop.py `setUp`: fixture now writes `milestones.md` (a planned fixture), since `start` refuses unplanned requirements.
-  - test-implement-loop.py `test_first_session_planning_milestones_is_a_human_stop`: no longer drives a planning session through `start`; calls `judge_step` directly and asserts the same "stopped for the human: milestones planned; review the plan" string — planning-by-session is unreachable from `start`. (Decision: `human_stop()`'s "milestones planned" stop kept, as a judged outcome a session can still report.)
-  - test-implement-loop.py `test_milestone_planned_and_begun_in_one_session_is_announced_after_that_session` → `test_milestone_begun_in_one_session_is_announced_once_before_that_session`: the planning-first ordering assertions (`runs[0]["sink"] == ""`, no "M1 starting" at end) replaced by "M1 starting" in the first sink — the fixture is planned before the first session.
-  - test-implement-loop.py `test_milestone_planned_and_finished_in_one_session_gets_start_then_finish` → `test_milestone_finished_in_one_session_gets_start_then_finish`: fixture planned; assertions unchanged.
-  - test-full-suite-question.py `PlanningAsksOwnerOncePerBatch` and `AddingABatchAsksAndStops`: retargeted from `skills/implement/SKILL.md` to `skills/plan/SKILL.md`, phrases unchanged.
-  - test-full-suite-question.py `ImplementStopsAtPlanningBoundary` → `PlanStopsAtPlanningBoundary`: slice moved to the plan skill; "do not enter the LOOP in this run" → "do not implement" (the plan skill has no LOOP), "record any yes before it does" → "record any yes before the owner runs it"; "STOP at the planning boundary" unchanged.
-
-### Validation
-Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-implement-loop.py`, `python3 .harness-dev/test-orchestrator-inventory.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`. No `.harness/settings.json` exists in this repository, so no full-suite line applies.
-Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — 27/27 exit 0 at 3d05155 (verifier).
-
-### Review
-- Cycle 1: PASS at Mid (sonnet), reason ORDINARY_IMPLEMENTATION, diff 13b02f2..6f69837; M1-AC1..AC5 all PASS; 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL. Validation log: `.harness/evidence/M1-review.log`. Reviewer noted `.harness-dev/test-implement-loop.py` failed once on a second pass (output not captured) — consistent with the timing-flaky test already under Follow-ups.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning now lives in `/harness:plan`; the loop's existing "milestones planned" human stop in `human_stop()` becomes unreachable from a normal run and may be removed or kept, with the choice recorded in Evidence (planning decision, 2026-12-07).
-
-### Follow-ups
-- `test_check_session_over_the_limit_is_killed_and_refused` (.harness-dev/test-implement-loop.py) errored once with FileNotFoundError on tools/child.pid and passed on re-run: timing-flaky, outside this milestone.
+Detail: `.harness/archive/M1.md`
 
 ## M2 — An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split
 
@@ -114,7 +64,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M3 — /harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `/harness:plan` decides whether the agreed requirements fall into two or more groups that can each be built and tested without another's unmerged work. If not (including a one-feature split, or a criterion spanning two groups that keeps them together) it plans as one piece without asking. If so it shows each suggested feature's name, ids and one-line reason and creates nothing until the owner answers: yes makes the features (M2), no plans everything in place as today, adjust shows the new split again, no answer creates nothing. After a yes the main checkout's full requirements are moved to `.harness/archive/` with an id-to-feature note, and only that move is committed there. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the split judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
@@ -135,9 +85,20 @@ N/A (no architecture.md)
 aa17e3fb79cae670c5a5e57cf3f24f818fc3b358 on m3-plan-feature-split
 
 ### Evidence
+Tasks (each re-verified by a fresh harness:verifier; logs under `.harness/evidence/`):
+- T1 — `scripts/start-features.py` archive step + `TestM3AC3` — Mid attempt 3 FAIL (untracked `requirements.md` pathspec crash; packet defect, corrected) → Top attempt 4 PASS — 3fcaa74 — test-start-features.py 12 OK exit 0 (M3-T1-verifier.log)
+- T2 — `/harness:plan` "Deciding on a feature split" + `FeatureSplitDecision` — Mid attempt 3 PASS — 1f64720 — test-plan-skill.py 25 OK exit 0 (M3-T2-verifier.log)
+- T3 — `.harness-dev/fixtures/plan-split/build.py` + recorded run — Top attempt 4 PASS, routed Top: NO_TEST_ORACLE — d42d5bb — verifier re-ran builder, start-features and check-state on a fresh build (M3-T3-verifier.log)
+
+Per criterion:
+- M3-AC1: test-plan-skill.py FeatureSplitDecision (test_rules_present_in_order, test_creates_nothing_before_the_answer, test_new_batch_splits_only_its_own_requirements, test_algorithm_decides_before_each_orchestrator_invocation, test_section_sits_between_algorithm_and_yes_section); verifier: 25 tests OK exit 0 — M3-T2-verifier.log (1f64720)
+- M3-AC2: test-plan-skill.py FeatureSplitDecision.test_answers_yes_no_adjust; verifier: 25 tests OK exit 0 — M3-T2-verifier.log (1f64720)
+- M3-AC3: test-start-features.py TestM3AC3 (test_requirements_archived_with_note, test_existing_archive_directory_not_overwritten, test_untracked_requirements_archived); verifier: 12 tests OK exit 0, ad hoc staged-file check shows only the archive move committed — M3-T1-verifier.log (3fcaa74)
+- M3-AC4: .harness-dev/fixtures/plan-split/build.py + recorded run in .harness/evidence/M3-fixture-run/ (README.md maps each clause); verifier re-ran builder, start-features and check-state on a fresh build: merge-bases == pre-split commit, worktrees at <parent>/independent.features/<name>, own ids only, check-state exit 0, main HEAD = R100 requirements.md + A feature-split.md, status empty — M3-T3-verifier.log (d42d5bb). Plan files written by the task worker in place of a harness:orchestrator invocation (stated in README).
 
 ### Validation
 Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-start-features.py`, the recorded fixture run under `.harness/evidence/M3-fixture-run/`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — not run in this phase (task-level runs only).
 
 ### Review
 
@@ -145,8 +106,13 @@ Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-s
 0
 
 ### Decisions
+- Main checkout's requirements are filed at `.harness/archive/feature-split/` (`-2`, `-3` if taken) as `requirements.md` plus `feature-split.md` (`- FR1 → <name>` per id); the commit pathspec names `.harness/requirements.md` only when it was tracked (M3 implementation decision).
+- The fixture run's per-feature and in-place plans were written by the T3 worker in place of a `harness:orchestrator` invocation (a worker cannot spawn agents); the run proves the skill's steps and scripts, not the orchestrator's milestone judgement.
 
 ### Follow-ups
+- start-features.py requires every id in requirements.md to be in the split, and FR22 archives main's whole requirements.md; a new-batch split (skill text: split only that batch's requirements) on a project with an existing plan would be refused or would strand the existing plan's requirements. Needs a requirements decision.
+- skills/plan/SKILL.md 'After the owner's yes' step 2 says 'exactly as FR1 planning above' (a requirement id, not a section) and does not say whether the split decision re-runs inside a feature worktree.
+- On the no/no-split path the Algorithm writes milestones.md/state.json in the main checkout without a commit step (unchanged M1 behaviour), while the yes path commits each feature's plan.
 
 ## M4 — Two features combine onto a new combined branch with their harness state filed per feature
 

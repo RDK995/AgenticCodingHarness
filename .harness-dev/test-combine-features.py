@@ -477,13 +477,122 @@ class TestAC4(unittest.TestCase):
 
 
 class TestCodeConflict(unittest.TestCase):
-    def test_code_conflict_is_refused(self):
+    def stopped(self):
         fx = make(self, conflict=True)
         r = fx.run("a", "b")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("app.py", r.stderr)
-        self.assertFalse((fx.proj / ".git" / "MERGE_HEAD").exists())
+        return fx, r
+
+    def merge_head(self, fx):
+        return (fx.proj / ".git" / "MERGE_HEAD").exists()
+
+    def record(self, fx, by="skill", file="app.py", **over):
+        fields = {"--file": file, "--ours": "ours text", "--theirs": "theirs text",
+                  "--resolution": "kept both", "--decided-by": by}
+        fields.update(over)
+        args = [x for kv in fields.items() for x in kv]
+        return fx.run("--record-conflict", *args)
+
+    def settle(self, fx):
+        write(fx.proj / "app.py", "changed by a and b\nline two\n")
+        git(fx.proj, "add", "app.py")
+
+    def test_stops_on_conflict_with_merge_in_progress(self):
+        fx, r = self.stopped()
+        self.assertEqual(r.returncode, 4, r.stderr)
+        self.assertIn("conflict: app.py", r.stderr.splitlines())
+        self.assertIn("--record-conflict", r.stderr)
+        self.assertIn("--continue", r.stderr)
+        self.assertIn("--abort", r.stderr)
+        self.assertTrue(self.merge_head(fx))
+        self.assertEqual(subprocess.run(["git", "merge-base", "--is-ancestor", "feature/a", "HEAD"],
+                                        cwd=fx.proj).returncode, 0)
+        self.assertEqual(subprocess.run(["git", "merge-base", "--is-ancestor", "feature/b", "HEAD"],
+                                        cwd=fx.proj).returncode, 1)
+        self.assertEqual(git(fx.proj, "branch", "--show-current").strip(), "combine/a+b")
+        self.assertFalse((fx.proj / ".harness" / "combine.md").exists())
+
+    def test_record_conflict_appends_entries(self):
+        fx, r = self.stopped()
+        r1 = self.record(fx, "skill")
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        r2 = self.record(fx, "owner", file="other.py", **{"--resolution": "took theirs"})
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        text = (fx.proj / ".harness" / "combine.md").read_text()
+        self.assertIn("## Conflicts", text)
+        self.assertIn("- `app.py` (merging `feature/b`) \u2014 ours: ours text; theirs: theirs text; "
+                      "resolved: kept both; decided by: skill", text.splitlines())
+        self.assertIn("- `other.py` (merging `feature/b`) \u2014 ours: ours text; theirs: theirs text; "
+                      "resolved: took theirs; decided by: owner", text.splitlines())
+        self.assertNotIn("- None.", text)
+        self.assertIn("combine.md", git(fx.proj, "diff", "--cached", "--name-only"))
+
+    def test_record_conflict_refusals(self):
+        fx, r = self.stopped()
+        bad = self.record(fx, "bob")
+        self.assertEqual(bad.returncode, 1)
+        self.assertTrue(bad.stderr.startswith("refused:"))
+        empty = self.record(fx, "skill", **{"--theirs": ""})
+        self.assertEqual(empty.returncode, 1)
+        self.assertTrue(empty.stderr.startswith("refused:"))
+        self.assertFalse((fx.proj / ".harness" / "combine.md").exists())
+        fx2 = make(self)
+        none = self.record(fx2)
+        self.assertEqual(none.returncode, 1)
+        self.assertTrue(none.stderr.startswith("refused:"))
+        self.assertEqual(len(none.stderr.splitlines()), 1)
+
+    def test_continue_finishes_the_combine(self):
+        fx, r = self.stopped()
+        self.settle(fx)
+        self.assertEqual(self.record(fx).returncode, 0)
+        c = fx.run("--continue")
+        self.assertEqual(c.returncode, 0, c.stderr)
+        self.assertEqual(c.stdout, "combine/a+b\n")
+        self.assertFalse(self.merge_head(fx))
         self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        text = git(fx.proj, "show", "combine/a+b:.harness/combine.md")
+        self.assertIn("- `app.py` (merging `feature/b`)", text)
+        self.assertIn("decided by: skill", text)
+        self.assertNotIn("- None.", text)
+        self.assertRegex(text, r"- `feature/a` \u2014 merged [0-9a-f]{40}")
+        self.assertRegex(text, r"- `feature/b` \u2014 merged [0-9a-f]{40}")
+        self.assertEqual(git(fx.proj, "show", "combine/a+b:app.py"), "changed by a and b\nline two\n")
+
+    def test_continue_refuses_while_unresolved_or_unrecorded(self):
+        fx, r = self.stopped()
+        c = fx.run("--continue")
+        self.assertEqual(c.returncode, 1)
+        self.assertTrue(c.stderr.startswith("refused:"))
+        self.assertTrue(self.merge_head(fx))
+        self.settle(fx)
+        c = fx.run("--continue")
+        self.assertEqual(c.returncode, 1)
+        self.assertIn("app.py", c.stderr)
+        self.assertTrue(self.merge_head(fx))
+        # resolved in the file but still holding markers
+        self.assertEqual(self.record(fx).returncode, 0)
+        write(fx.proj / "app.py", "<<<<<<< ours\nx\n=======\ny\n>>>>>>> theirs\n")
+        git(fx.proj, "add", "app.py")
+        c = fx.run("--continue")
+        self.assertEqual(c.returncode, 1)
+        self.assertTrue(self.merge_head(fx))
+
+    def test_abort_leaves_nothing_half_merged(self):
+        fx, r = self.stopped()
+        head = git(fx.proj, "rev-parse", "HEAD")
+        a = fx.run("--abort")
+        self.assertEqual(a.returncode, 0, a.stderr)
+        self.assertFalse(self.merge_head(fx))
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD"), head)
+        self.assertEqual(subprocess.run(["git", "merge-base", "--is-ancestor", "feature/a", "HEAD"],
+                                        cwd=fx.proj).returncode, 0)
+        self.assertEqual(subprocess.run(["git", "merge-base", "--is-ancestor", "feature/b", "HEAD"],
+                                        cwd=fx.proj).returncode, 1)
+        self.assertEqual(git(fx.proj, "branch", "--show-current").strip(), "combine/a+b")
+        self.assertEqual(git(fx.proj, "rev-parse", "main"), fx.main_new + "\n")
+        again = fx.run("--abort")
+        self.assertEqual(again.returncode, 0)
 
 
 class TestOwnerOnlyText(unittest.TestCase):

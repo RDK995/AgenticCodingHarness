@@ -25,9 +25,25 @@ main checkout with uncommitted changes; the combined branch already exists; a
 feature's archive folder already exists. When a named feature has milestones not
 DONE they are listed on stderr and the script exits 3 (needs the owner's yes)
 without creating anything; `--yes` continues. Exit codes: 0 done or listed, 1
-refusal, 3 needs the owner's yes. A conflict in code is not handled yet: the merge
-is aborted, the files are named, and the combine stops with exit 1 (earlier merges
-stay committed).
+refusal, 3 needs the owner's yes, 4 stopped on conflicts.
+
+A conflict in code does not abort the combine. The merge of `feature/<name>` is left
+in progress (`.harness/` already settled and staged), stderr names each conflicted
+file as `conflict: <path>` and what to do next, and the script exits 4. Earlier
+merges stay committed. Three steps take it from there:
+
+- `--record-conflict --file PATH --ours TEXT --theirs TEXT --resolution TEXT
+  --decided-by {skill,owner}` appends one entry under `## Conflicts` in
+  `.harness/combine.md` and stages it, so it is committed with the merge. It refuses
+  (exit 1) with no combine merge in progress or with any field empty.
+- `--continue` (on the `combine/...` branch) refuses (exit 1) while a file is still
+  unmerged, still holds conflict markers, or has no recorded entry; otherwise it
+  commits the merge, merges the remaining features (exit 4 again on a new conflict)
+  and writes the record commit.
+- `--abort` aborts the merge in progress, leaving the branch with the merges already
+  committed and nothing half-merged. With no merge in progress it says so, exit 0.
+
+The three steps and feature names are mutually exclusive.
 
 The guard-test and page-test lists are combined as the union of the combined
 branch's entries and every feature's entries, in merge order, without duplicate
@@ -58,6 +74,10 @@ class Refused(Exception):
 
 class NeedsYes(Exception):
     pass
+
+
+class Stopped(Exception):
+    """A merge stopped on conflicts and was left in progress."""
 
 
 def git(cwd, *args, check=True):
@@ -259,14 +279,34 @@ def merge_lists(root, name):
             git(root, "add", "--", path)
 
 
+def merge_head(root):
+    out = git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False)
+    return out.stdout.strip() if out.returncode == 0 else None
+
+
+def conflict_state(root):
+    """Path of the file that remembers which files a stopped merge conflicted in."""
+    return Path(git(root, "rev-parse", "--path-format=absolute", "--git-path", "COMBINE_CONFLICTS").stdout.strip())
+
+
+def merging_feature(root):
+    """Name of the feature whose merge is in progress, or None."""
+    head = merge_head(root)
+    for line in git(root, "for-each-ref", "--format=%(objectname) %(refname:short)", "refs/heads/feature/").stdout.splitlines():
+        sha, ref = line.split(" ", 1)
+        if sha == head:
+            return ref[len("feature/"):]
+    return None
+
+
 def merge_feature(root, name):
-    """Merge one feature; return False when it was a no-op."""
+    """Merge one feature; return False when it was a no-op. Raise Stopped on code conflicts."""
     ref = f"feature/{name}"
     if git(root, "merge-base", "--is-ancestor", ref, "HEAD", check=False).returncode == 0:
         return False
     # no-renames: main moved requirements.md into archive/; do not let a feature's edits follow it
     git(root, "merge", "--no-ff", "--no-commit", "-X", "no-renames", "-m", f"combine: merge {ref}", ref, check=False)
-    if git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False).returncode != 0:
+    if merge_head(root) is None:
         raise Refused(f"git could not start the merge of {ref}: "
                       + (git(root, "status", "--porcelain").stdout.strip() or "unknown reason"))
     restore_ours(root, FILED + OURS_ONLY)
@@ -274,14 +314,43 @@ def merge_feature(root, name):
     merge_lists(root, name)
     unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
     if unmerged:
-        git(root, "merge", "--abort")
-        raise Refused(f"merging {ref} conflicts in {', '.join(unmerged)}; "
-                      "conflict handling is not supported yet")
+        conflict_state(root).write_text("\n".join(unmerged) + "\n")
+        raise Stopped(unmerged)
     git(root, "commit", "-q", "--no-edit")
     return True
 
 
+def conflict_entries(text):
+    """The bullet lines under `## Conflicts` (a `- None.` placeholder is not an entry)."""
+    lines = text.splitlines()
+    if "## Conflicts" not in lines:
+        return []
+    out = []
+    for line in lines[lines.index("## Conflicts") + 1:]:
+        if line.startswith("## "):
+            break
+        if line.startswith("- ") and line.strip() != "- None.":
+            out.append(line)
+    return out
+
+
+def combine_history(root, names):
+    """Return (base, {name: merged}) read from the combined branch's first-parent history."""
+    log = git(root, "log", "--first-parent", "--format=%H %s").stdout.splitlines()
+    base = git(root, "rev-parse", "HEAD").stdout.strip()
+    merged = {}
+    for line in log:
+        sha, subject = line.split(" ", 1)
+        for name in names:
+            if subject == f"combine: merge feature/{name}":
+                merged[name] = True
+                base = git(root, "rev-parse", f"{sha}^1").stdout.strip()
+    return base, {name: merged.get(name, False) for name in names}
+
+
 def record(root, branch, base, names, results):
+    path = root / ".harness" / "combine.md"
+    kept = conflict_entries(path.read_text()) if path.exists() else []
     lines = [f"# Combine: {'+'.join(names)}", "", f"Branch: `{branch}`",
              f"Base: {base} (main checkout HEAD when the combine started)",
              f"Order: {', '.join(names)}", "", "## Merges", ""]
@@ -292,12 +361,97 @@ def record(root, branch, base, names, results):
         else:
             lines.append(f"- `feature/{name}` — no-op: no commits beyond its starting point "
                          "(already contained in the combined branch)")
-    lines += ["", "## Conflicts", "", "- None.", ""]
+    lines += ["", "## Conflicts", ""] + (kept or ["- None."]) + [""]
     (root / ".harness").mkdir(exist_ok=True)
-    (root / ".harness" / "combine.md").write_text("\n".join(lines))
+    path.write_text("\n".join(lines))
     (root / ".harness" / "requirements.md").write_text(combined_requirements(names, branch))
     git(root, "add", "--", ".harness/combine.md", ".harness/requirements.md")
     git(root, "commit", "-q", "-m", f"combine: record {'+'.join(names)}")
+
+
+def merge_all(root, branch, names, base=None):
+    for name in names:
+        merge_feature(root, name)
+    found, merged = combine_history(root, names)
+    record(root, branch, base or found, names, [(n, merged[n]) for n in names])
+
+
+def combine_branch(root):
+    branch = git(root, "branch", "--show-current").stdout.strip()
+    if not branch.startswith("combine/"):
+        raise Refused("not on a combine/ branch.")
+    return branch
+
+
+def record_conflict(root, args):
+    branch = combine_branch(root)
+    fields = {"file": args.file, "ours": args.ours, "theirs": args.theirs, "resolution": args.resolution}
+    for key, value in fields.items():
+        if not (value or "").strip():
+            raise Refused(f"--{key} must not be empty.")
+    if args.decided_by not in ("skill", "owner"):
+        raise Refused("--decided-by must be skill or owner.")
+    if merge_head(root) is None:
+        raise Refused(f"no merge is in progress on {branch}.")
+    name = merging_feature(root)
+    if name is None:
+        raise Refused("the merge in progress is not a feature/<name> merge.")
+    clean = {k: " ".join(v.split()) for k, v in fields.items()}
+    entry = (f"- `{clean['file']}` (merging `feature/{name}`) — ours: {clean['ours']}; "
+             f"theirs: {clean['theirs']}; resolved: {clean['resolution']}; decided by: {args.decided_by}")
+    path = root / ".harness" / "combine.md"
+    lines = path.read_text().splitlines() if path.exists() else ["# Combine", ""]
+    if "## Conflicts" not in lines:
+        lines += ["", "## Conflicts", ""] if lines and lines[-1] else ["## Conflicts", ""]
+    at = lines.index("## Conflicts") + 1
+    end = next((i for i in range(at, len(lines)) if lines[i].startswith("## ")), len(lines))
+    section = [l for l in lines[at:end] if l.strip() and l.strip() != "- None."]
+    lines[at:end] = [""] + section + [entry] + ([""] if end < len(lines) else [])
+    (root / ".harness").mkdir(exist_ok=True)
+    path.write_text("\n".join(lines) + "\n")
+    git(root, "add", "--", ".harness/combine.md")
+
+
+def continue_combine(root):
+    branch = combine_branch(root)
+    names = branch[len("combine/"):].split("+")
+    if merge_head(root) is not None:
+        state = conflict_state(root)
+        paths = state.read_text().split() if state.exists() else []
+        paths = sorted(set(paths + git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()))
+        unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
+        if unmerged:
+            raise Refused(f"still unmerged: {', '.join(unmerged)}; settle and `git add` each file.")
+        marked = []
+        for p in paths:
+            f = root / p
+            if f.is_file() and any(l.startswith(("<<<<<<< ", ">>>>>>> "))
+                                   for l in f.read_text(errors="replace").splitlines()):
+                marked.append(p)
+        if marked:
+            raise Refused(f"conflict markers remain in {', '.join(marked)}.")
+        name = merging_feature(root)
+        path = root / ".harness" / "combine.md"
+        entries = conflict_entries(path.read_text()) if path.exists() else []
+        unrecorded = [p for p in paths if not any(e.startswith(f"- `{p}` (merging `feature/{name}`)") for e in entries)]
+        if unrecorded:
+            raise Refused(f"no recorded entry for {', '.join(unrecorded)}; run --record-conflict for each.")
+        git(root, "commit", "-q", "--no-edit")
+        state.unlink(missing_ok=True)
+    merge_all(root, branch, names)
+    return branch
+
+
+def abort_combine(root):
+    branch = combine_branch(root)
+    head = merge_head(root)
+    if head is None:
+        print(f"no merge is in progress on {branch}; nothing to abort.")
+        return
+    name = merging_feature(root)
+    git(root, "merge", "--abort")
+    conflict_state(root).unlink(missing_ok=True)
+    print(f"abandoned the merge of feature/{name or head}; {branch} keeps the merges already committed.")
 
 
 def main():
@@ -306,24 +460,45 @@ def main():
     ap.add_argument("--root", default=".", help="main checkout (default: current directory)")
     ap.add_argument("--yes", action="store_true",
                     help="the owner said yes to combining features with milestones not DONE")
+    ap.add_argument("--record-conflict", action="store_true", help="record a settled conflict in .harness/combine.md")
+    ap.add_argument("--continue", dest="resume", action="store_true", help="continue after the conflicts are settled")
+    ap.add_argument("--abort", action="store_true", help="abort the merge in progress")
+    for field in ("file", "ours", "theirs", "resolution", "decided-by"):
+        ap.add_argument(f"--{field}")
     args = ap.parse_args()
+    if sum([args.record_conflict, args.resume, args.abort, bool(args.names)]) > 1:
+        ap.error("--record-conflict, --continue, --abort and feature names are mutually exclusive")
     root = Path(args.root).resolve()
-    if not args.names:
+    if not (args.names or args.record_conflict or args.resume or args.abort):
         list_features(root)
         return 0
     names = args.names
     branch = "combine/" + "+".join(names)
     try:
-        check(root, names, args.yes)
-        base = git(root, "rev-parse", "HEAD").stdout.strip()
-        git(root, "checkout", "-q", "-b", branch)
-        results = [(name, merge_feature(root, name)) for name in names]
-        record(root, branch, base, names, results)
+        if args.record_conflict:
+            record_conflict(root, args)
+            return 0
+        if args.abort:
+            abort_combine(root)
+            return 0
+        if args.resume:
+            branch = continue_combine(root)
+        else:
+            check(root, names, args.yes)
+            base = git(root, "rev-parse", "HEAD").stdout.strip()
+            git(root, "checkout", "-q", "-b", branch)
+            merge_all(root, branch, names, base)
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
     except NeedsYes:
         return 3
+    except Stopped as stop:
+        for path in stop.args[0]:
+            print(f"conflict: {path}", file=sys.stderr)
+        print("settle each file, record it with --record-conflict, then run --continue; "
+              "or run --abort.", file=sys.stderr)
+        return 4
     print(branch)
     return 0
 

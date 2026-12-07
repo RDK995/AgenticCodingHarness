@@ -1,0 +1,19 @@
+277263570eca4b1b9e8294890ef8acd6c0ac6ce7
+test_branches_worktrees_and_requirements (__main__.TestAC1.test_branches_worktrees_and_requirements) ... ok
+test_earlier_batch_state_archived (__main__.TestAC2.test_earlier_batch_state_archived) ... ok
+test_bad_name (__main__.TestAC3.test_bad_name) ... ok
+test_branch_exists (__main__.TestAC3.test_branch_exists) ... ok
+test_id_to_no_feature (__main__.TestAC3.test_id_to_no_feature) ... ok
+test_id_to_two_features (__main__.TestAC3.test_id_to_two_features) ... ok
+test_parent_not_writable (__main__.TestAC3.test_parent_not_writable) ... ok
+test_single_feature_is_no_split (__main__.TestAC3.test_single_feature_is_no_split) ... ok
+test_worktree_path_exists (__main__.TestAC3.test_worktree_path_exists) ... ok
+test_existing_archive_directory_not_overwritten (__main__.TestM3AC3.test_existing_archive_directory_not_overwritten) ... ok
+test_requirements_archived_with_note (__main__.TestM3AC3.test_requirements_archived_with_note) ... ok
+test_untracked_requirements_archived (__main__.TestM3AC3.test_untracked_requirements_archived) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 6.638s
+
+OK
+exit 0

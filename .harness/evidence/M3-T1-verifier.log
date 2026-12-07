@@ -1,0 +1,31 @@
+commit: 277263570eca4b1b9e8294890ef8acd6c0ac6ce7
+command: python3 .harness-dev/test-start-features.py
+Mon Dec  7 16:14:58 GMT 2026
+............
+----------------------------------------------------------------------
+Ran 12 tests in 6.376s
+
+OK
+exit: 0
+== tracked=True exit=0 stderr=''
+stdout: feature/alpha /private/tmp/m3t1-adhoc/m3t1-c584ccdi/proj.features/alpha | feature/beta /private/tmp/m3t1-adhoc/m3t1-c584ccdi/proj.features/beta
+HEAD~1==base: True
+HEAD commit name-status:
+A	.harness/archive/feature-split/feature-split.md
+R100	.harness/requirements.md	.harness/archive/feature-split/requirements.md
+
+staged after (should be extra.txt only): A	extra.txt
+requirements exists: False extra exists: True
+status: A  extra.txt
+== tracked=False exit=0 stderr=''
+stdout: feature/alpha /private/tmp/m3t1-adhoc/m3t1-7t13dx4s/proj.features/alpha | feature/beta /private/tmp/m3t1-adhoc/m3t1-7t13dx4s/proj.features/beta
+HEAD~1==base: True
+HEAD commit name-status:
+A	.harness/archive/feature-split/feature-split.md
+A	.harness/archive/feature-split/requirements.md
+
+staged after (should be extra.txt only): A	extra.txt
+requirements exists: False extra exists: True
+status: A  extra.txt
+== refusal exit=1 stderr='refused: requirement FR9 given to feature alpha is not in the requirements' stdout=''
+HEAD unchanged: True status unchanged: True no worktrees/branches: True True

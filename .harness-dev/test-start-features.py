@@ -237,5 +237,85 @@ class TestAC3(unittest.TestCase):
         self.refused(fx, data)
 
 
+class TestM3AC3(unittest.TestCase):
+    NOTE = ("# Feature split\n\n- FR1 → alpha\n- FR2 → alpha\n- FR3 → beta\n"
+            "- AC1 → alpha\n- AC2 → beta\n")
+
+    def changes(self, fx):
+        out = git(fx.proj, "show", "--name-status", "--format=", "HEAD")
+        removed, added = set(), set()
+        for line in out.splitlines():
+            cols = line.split("\t")
+            if cols[0] == "D":
+                removed.add(cols[1])
+            elif cols[0] == "A":
+                added.add(cols[1])
+            elif cols[0].startswith("R"):
+                removed.add(cols[1])
+                added.add(cols[2])
+            else:
+                self.fail(f"unexpected change {line!r}")
+        return removed, added
+
+    def test_requirements_archived_with_note(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(r.stdout.strip().splitlines()), 2)
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD~1").strip(), fx.base)
+        dest = ".harness/archive/feature-split"
+        removed, added = self.changes(fx)
+        self.assertEqual(removed, {".harness/requirements.md"})
+        self.assertEqual(added, {f"{dest}/requirements.md", f"{dest}/feature-split.md"})
+        self.assertFalse((fx.proj / ".harness" / "requirements.md").exists())
+        self.assertEqual((fx.proj / dest / "requirements.md").read_text(), REQUIREMENTS)
+        self.assertEqual((fx.proj / dest / "feature-split.md").read_text(), self.NOTE)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        for name in ("alpha", "beta"):
+            self.assertEqual(git(fx.proj, "merge-base", f"feature/{name}", "main").strip(), fx.base)
+
+    def test_existing_archive_directory_not_overwritten(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        old = fx.proj / ".harness" / "archive" / "feature-split"
+        old.mkdir(parents=True)
+        (old / "old.md").write_text("keep me\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "earlier split")
+        fx.base = git(fx.proj, "rev-parse", "HEAD").strip()
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD~1").strip(), fx.base)
+        self.assertEqual(sorted(p.name for p in old.iterdir()), ["old.md"])
+        self.assertEqual((old / "old.md").read_text(), "keep me\n")
+        new = fx.proj / ".harness" / "archive" / "feature-split-2"
+        self.assertEqual((new / "feature-split.md").read_text(), self.NOTE)
+        self.assertEqual((new / "requirements.md").read_text(), REQUIREMENTS)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+    def test_untracked_requirements_archived(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        git(fx.proj, "rm", "-q", "--cached", ".harness/requirements.md")
+        git(fx.proj, "commit", "-q", "-m", "untrack requirements")
+        fx.base = git(fx.proj, "rev-parse", "HEAD").strip()
+        self.assertTrue((fx.proj / ".harness" / "requirements.md").exists())
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(r.stdout.strip().splitlines()), 2)
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD~1").strip(), fx.base)
+        dest = ".harness/archive/feature-split"
+        removed, added = self.changes(fx)
+        self.assertEqual(removed, set())
+        self.assertEqual(added, {f"{dest}/requirements.md", f"{dest}/feature-split.md"})
+        self.assertFalse((fx.proj / ".harness" / "requirements.md").exists())
+        self.assertEqual((fx.proj / dest / "requirements.md").read_text(), REQUIREMENTS)
+        self.assertEqual((fx.proj / dest / "feature-split.md").read_text(), self.NOTE)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        for name in ("alpha", "beta"):
+            self.assertEqual(git(fx.proj, "merge-base", f"feature/{name}", "main").strip(), fx.base)
+
+
 if __name__ == "__main__":
     unittest.main()

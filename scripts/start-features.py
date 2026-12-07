@@ -7,7 +7,10 @@ everything first, and either refuses the whole split with one stderr line
 (creating nothing) or, per feature, creates `feature/<name>` at the main
 checkout's HEAD and a worktree at `<root parent>/<root name>.features/<name>`,
 archives inherited earlier-batch state, writes that feature's share of
-`.harness/requirements.md` and commits both on the feature branch.
+`.harness/requirements.md` and commits both on the feature branch. Once every
+feature exists, the main checkout's full requirements are filed under
+`.harness/archive/feature-split/` with a note mapping each id to its feature,
+and only that move is committed there.
 """
 
 from __future__ import annotations
@@ -168,6 +171,37 @@ def archive_state(wt, name):
     git(wt, "commit", "-q", "-m", f"start {name}: archive earlier batch state")
 
 
+def section_ids(text, prefix):
+    body = next((b for h, b in split_sections(text) if h and h.startswith(prefix)), "")
+    return [i for _, i, _ in parse_items(body)[1]]
+
+
+def archive_requirements(root, features, text):
+    archive = root / ".harness" / "archive"
+    dest, n = "feature-split", 1
+    while (archive / dest).exists():
+        n += 1
+        dest = f"feature-split-{n}"
+    rel = f".harness/archive/{dest}"
+    (archive / dest).mkdir(parents=True)
+    src = ".harness/requirements.md"
+    tracked = bool(git(root, "ls-files", "--", src).stdout.strip())
+    if tracked:
+        git(root, "mv", src, f"{rel}/requirements.md")
+    else:
+        (root / src).rename(archive / dest / "requirements.md")
+    owner = {i: f["name"] for f in features for i in f["requirements"] + f["criteria"]}
+    ids = section_ids(text, "## Functional Requirements") + section_ids(text, "## Acceptance Criteria")
+    note = "# Feature split\n\n" + "".join(f"- {i} → {owner[i]}\n" for i in ids)
+    (archive / dest / "feature-split.md").write_text(note)
+    paths = [f"{rel}/requirements.md", f"{rel}/feature-split.md"]
+    git(root, "add", "--", *paths)
+    if tracked:
+        paths.insert(0, src)
+    names = ", ".join(f["name"] for f in features)
+    git(root, "commit", "-q", "-m", f"split: requirements filed to features {names}", "--", *paths)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("split", help="JSON split file")
@@ -197,6 +231,7 @@ def main():
         git(wt, "add", ".harness/requirements.md")
         git(wt, "commit", "-q", "-m", f"start {name}: requirements for this feature")
         print(f"feature/{name} {wt}")
+    archive_requirements(root, features, text)
     return 0
 
 

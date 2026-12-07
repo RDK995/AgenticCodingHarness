@@ -938,11 +938,117 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-tests fixture builder (pass and --break forms) + test-combine-tests-fixture.py",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "fixture builder with fully stated layout and one test"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "6034c00",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "combine-features.py --test [--full-suite]: run, record evidence, ready (0) or one fix milestone (5) + tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new step in a tested git-driving script writing state check-state must accept"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "c208dd6",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "combine-features skill step 8 (ask before full suite; ready on 0; stop with fix milestone on 5) + TestCombineTestText",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text with stated required phrases and text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "6699339",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T4",
+          "title": "recorded fixture runs under .harness/evidence/M7-fixture-run/{fail,pass}",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "following the skill end to end is the thing under test; expected outcome stated"
+          },
+          "attempts": [
+            "Mid attempt 3 not accepted: runs recorded as specified but porcelain non-empty (?? shop/__pycache__/ from the fixture build check) - a fixture defect, not the worker's; output kept at .harness/evidence/M7-T4-attempt1/; fixed by T5; rerun with the same packet at Mid (precondition defect, not a capability failure)"
+          ],
+          "commit": null,
+          "status": "PENDING"
+        },
+        {
+          "id": "T5",
+          "title": "combine-tests fixture .gitignore __pycache__/ + clean-porcelain-after---test assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one added file in a fixture and one assertion block"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "87f2299",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "harness:verifier at T3 (working tree on c208dd6+T3): 63 OK, exit 0",
+          "artifact": ".harness/evidence/M7-T3-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-combine-tests-fixture.py",
+          "status": "PASS",
+          "note": "harness:verifier at T5: 3 OK, exit 0",
+          "artifact": ".harness/evidence/M7-T5-verifier.log"
+        },
+        {
+          "command": "recorded fixture runs .harness/evidence/M7-fixture-run/",
+          "status": "PENDING",
+          "note": "T4 rerun outstanding",
+          "artifact": null
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "`--full-suite` without `full_suite_command` set is a refusal (exit 1); its test asserts only a nonzero exit (verifier T2).",
+        "No test covers a failing full browser suite (the `(full browser suite, from main)` criterion path) (verifier T2).",
+        "On a failing --test, state.json `requirements` is set to map every FR id in the combined requirements.md (FR1) to the fix milestone, overriding any earlier mapping (per packet; worker T2).",
+        "Step 3 sentence \"merging the combined branch is the owner's decision\" reworded into step 8 as \"merging is the owner's decision\" (verifier T3)."
+      ]
     },
     "M8": {
       "outcome": "Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches",

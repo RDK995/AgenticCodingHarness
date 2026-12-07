@@ -217,6 +217,13 @@ N/A (no architecture.md)
 5121834a1e05388bd24fc84606378d2e7c944117 on m7-combine-tests
 
 ### Evidence
+- Tasks (packets `.harness/tasks/M7-T<n>.md`):
+  - T1 fixture builder `.harness-dev/fixtures/combine-tests/build.py` + test — Cheap, attempt 1, PASS (6034c00; M7-T1-verifier.log, 3 OK)
+  - T2 `scripts/combine-features.py --test [--full-suite]` + tests — Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS (c208dd6; M7-T2-verifier.log, 60 OK, red 15 failures reproduced)
+  - T3 skill step 8 + TestCombineTestText — Cheap, attempt 1, PASS (6699339; M7-T3-verifier.log, 11 OK; whole file 63 OK)
+  - T4 recorded fixture runs — Mid, attempt 3 not accepted: porcelain non-empty from fixture build output (`?? shop/__pycache__/`), output kept at `.harness/evidence/M7-T4-attempt1/`; rerun PENDING after T5
+  - T5 fixture `.gitignore` `__pycache__/` + clean-porcelain assertions — Cheap, attempt 1, PASS (87f2299; M7-T5-verifier.log, 3 OK)
+- Remaining: T4 rerun with the same packet (Mid), then verifier, then REVIEW.
 
 ### Validation
 Planned: `python3 .harness-dev/test-combine-features.py`, the recorded fixture runs under `.harness/evidence/M7-fixture-run/`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
@@ -230,6 +237,10 @@ Planned: `python3 .harness-dev/test-combine-features.py`, the recorded fixture r
 - Size/shape check at pick-up: 4 criteria; real entry points (script CLI `--test`, skill run on fixtures); one operational signal IMPLEMENTATION_PLUS_LIVE_PROOF (implementation + recorded fixture runs) — seam check: one outcome (test step with pass/fail ends), not split.
 
 ### Follow-ups
+- `--full-suite` without `full_suite_command` set is a refusal (exit 1); its test asserts only a nonzero exit (verifier T2).
+- No test covers a failing full browser suite (the `(full browser suite, from main)` criterion path) (verifier T2).
+- On a failing --test, state.json `requirements` is set to map every FR id in the combined requirements.md (FR1) to the fix milestone, overriding any earlier mapping (per packet; worker T2).
+- Step 3 sentence "merging the combined branch is the owner's decision" reworded into step 8 as "merging is the owner's decision" (verifier T3).
 
 ## M8 — Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches
 

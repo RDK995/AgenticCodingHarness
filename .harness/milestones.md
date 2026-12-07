@@ -101,7 +101,7 @@ Cycle 2 — Mid (sonnet; corrections C1 haiku, C2 sonnet, C3 haiku), scope `git 
 
 ## M4 — Two features combine onto a new combined branch with their harness state filed per feature
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `/harness:combine-features <a> <b>` creates `combine/a+b` from current main in the main checkout and merges the features in the order given, filing each feature's harness state under `.harness/archive/features/<name>/` instead of merging it line by line, unioning the guard-test list and page-to-test map, and writing the combined branch's requirements. The mechanical steps live in a new `scripts/combine-features.py` that a first `skills/combine-features/SKILL.md` drives; this slice covers features whose code does not conflict, started through `scripts/start-features.py`. This is the combine half's largest integration risk: every two features both change `.harness/` state, so their merge conflicts there unless the state is filed. Operational-complexity signals: none (one new script, one new skill, one new test file).
@@ -113,11 +113,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M4-AC1: In a fixture with two feature worktrees whose code changes touch different files, and one commit added to main after they started, `python3 scripts/combine-features.py` (the combine step, features `a b`) creates `combine/a+b` from current main's commit in the main checkout and merges `feature/a` then `feature/b` in that order (first-parent history: main's commit, then a's merge, then b's), so main's new commit is on the combined branch — `.harness-dev/test-combine-features.py` (FR9, edge case "main has moved on").
-- [ ] M4-AC2: On `combine/a+b`, each feature's `.harness/requirements.md`, `milestones.md`, `state.json`, `evidence/`, `tasks/` and `reviews/` sit under `.harness/archive/features/<name>/` with their feature-branch contents, no file under `.harness/` contains a conflict marker, and no merge stopped on a `.harness/` state file — `.harness-dev/test-combine-features.py` (FR12a).
-- [ ] M4-AC3: `.harness/guard-tests.md` and `.harness/page-tests.md` on the combined branch hold the union of main's and every feature's entries with no duplicate entry, and when both features add an entry for the same file both entries are kept — `.harness-dev/test-combine-features.py` (FR12b, edge case "same guard test or page mapping").
-- [ ] M4-AC4: The combined branch's active `.harness/requirements.md` names the combined features and their merge order and has one functional requirement that every feature's acceptance-criteria tests pass together, and `scripts/requirements_ids.py` parses it without errors — `.harness-dev/test-combine-features.py` (FR12c).
-- [ ] M4-AC5: A feature with no commits beyond its starting point combines as a no-op merge, and that is recorded in the combined branch's `.harness/combine.md` — `.harness-dev/test-combine-features.py` (edge case "a feature has no commits").
+- [x] M4-AC1: In a fixture with two feature worktrees whose code changes touch different files, and one commit added to main after they started, `python3 scripts/combine-features.py` (the combine step, features `a b`) creates `combine/a+b` from current main's commit in the main checkout and merges `feature/a` then `feature/b` in that order (first-parent history: main's commit, then a's merge, then b's), so main's new commit is on the combined branch — `.harness-dev/test-combine-features.py` (FR9, edge case "main has moved on").
+- [x] M4-AC2: On `combine/a+b`, each feature's `.harness/requirements.md`, `milestones.md`, `state.json`, `evidence/`, `tasks/` and `reviews/` sit under `.harness/archive/features/<name>/` with their feature-branch contents, no file under `.harness/` contains a conflict marker, and no merge stopped on a `.harness/` state file — `.harness-dev/test-combine-features.py` (FR12a).
+- [x] M4-AC3: `.harness/guard-tests.md` and `.harness/page-tests.md` on the combined branch hold the union of main's and every feature's entries with no duplicate entry, and when both features add an entry for the same file both entries are kept — `.harness-dev/test-combine-features.py` (FR12b, edge case "same guard test or page mapping").
+- [x] M4-AC4: The combined branch's active `.harness/requirements.md` names the combined features and their merge order and has one functional requirement that every feature's acceptance-criteria tests pass together, and `scripts/requirements_ids.py` parses it without errors — `.harness-dev/test-combine-features.py` (FR12c).
+- [x] M4-AC5: A feature with no commits beyond its starting point combines as a no-op merge, and that is recorded in the combined branch's `.harness/combine.md` — `.harness-dev/test-combine-features.py` (edge case "a feature has no commits").
 
 ### Baseline
 4583088bee666b465be87bd1872f3b7e513ffd38 on m4-combine-features
@@ -142,6 +142,7 @@ Run at 2776fd4 by harness:navigator: test-combine-features.py 14 OK exit 0; dev 
 Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
 
 ### Review
+Cycle 1 — Mid (sonnet; highest routed task T1 sonnet), scope `git diff 4583088 db75dac` (whole milestone), log `.harness/evidence/M4-review.log` — PASS: M4-AC1..AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL; dev suite re-run exit 0.
 
 ### Review Cycles
 0

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M4",
+  "current_milestone": "M5",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -478,7 +478,7 @@
     },
     "M4": {
       "outcome": "Two features combine onto a new combined branch with their harness state filed per feature",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -493,7 +493,7 @@
       "criteria": [
         {
           "id": "M4-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "In a fixture with two feature worktrees whose code changes touch different files, and one commit added to main after they started, `python3 scripts/combine-features.py` (the combine step, features `a b`) creates `combine/a+b` from current main's commit in the main checkout and merges `feature/a` then `feature/b` in that order (first-parent history: main's commit, then a's merge, then b's), so main's new commit is on the combined branch \u2014 `.harness-dev/test-combine-features.py` (FR9, edge case \"main has moved on\").",
           "evidence": [
             "test-combine-features.py TestAC1.test_creates_branch_and_merges_in_order (first-parent: main_new -> merge a -> merge b -> record; parents checked); verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T1-verifier.log"
@@ -501,7 +501,7 @@
         },
         {
           "id": "M4-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "On `combine/a+b`, each feature's `.harness/requirements.md`, `milestones.md`, `state.json`, `evidence/`, `tasks/` and `reviews/` sit under `.harness/archive/features/<name>/` with their feature-branch contents, no file under `.harness/` contains a conflict marker, and no merge stopped on a `.harness/` state file \u2014 `.harness-dev/test-combine-features.py` (FR12a).",
           "evidence": [
             "test-combine-features.py TestAC2.test_state_filed_and_clean (filed files byte-equal to feature branch, no conflict markers under .harness/, no MERGE_HEAD, clean status); verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T1-verifier.log"
@@ -509,7 +509,7 @@
         },
         {
           "id": "M4-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`.harness/guard-tests.md` and `.harness/page-tests.md` on the combined branch hold the union of main's and every feature's entries with no duplicate entry, and when both features add an entry for the same file both entries are kept \u2014 `.harness-dev/test-combine-features.py` (FR12b, edge case \"same guard test or page mapping\").",
           "evidence": [
             "test-combine-features.py TestAC3.test_lists_hold_union_without_duplicates + TestMergeList (4); verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T2-verifier.log"
@@ -517,7 +517,7 @@
         },
         {
           "id": "M4-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The combined branch's active `.harness/requirements.md` names the combined features and their merge order and has one functional requirement that every feature's acceptance-criteria tests pass together, and `scripts/requirements_ids.py` parses it without errors \u2014 `.harness-dev/test-combine-features.py` (FR12c).",
           "evidence": [
             "test-combine-features.py TestAC4.test_combined_requirements_name_features_and_order (merge order, exact FR1 pass-together line, requirements_ids parse {FR1} no errors); verifier 14 OK exit 0 at 2776fd4 \u2014 M4-T4-verifier.log"
@@ -525,7 +525,7 @@
         },
         {
           "id": "M4-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A feature with no commits beyond its starting point combines as a no-op merge, and that is recorded in the combined branch's `.harness/combine.md` \u2014 `.harness-dev/test-combine-features.py` (edge case \"a feature has no commits\").",
           "evidence": [
             "test-combine-features.py TestAC5.test_feature_without_commits_is_a_recorded_no_op; verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T1-verifier.log"
@@ -594,7 +594,18 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "4583088..db75dac",
+          "verdict": "PASS (M4-AC1..AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M4-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {

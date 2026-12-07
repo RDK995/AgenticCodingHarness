@@ -1366,9 +1366,11 @@
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "README prose plus text assertions stated in the packet"
           },
-          "attempts": [],
+          "attempts": [
+            "Cheap attempt 1 PASS (test-plan-skill.py 35 OK, test-design-skill.py 15 OK, test-full-suite.py 9 OK, test-no-project-review.py 4 OK; verifier reproduced, red 11 failures on pre-edit README; M10-T1-verifier.log)"
+          ],
           "commit": null,
-          "status": "PENDING"
+          "status": "ACCEPTED"
         },
         {
           "id": "T2",

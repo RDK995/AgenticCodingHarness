@@ -292,5 +292,91 @@ class PlanningReferenceOwnerRun(unittest.TestCase):
         self.assertNotIn("the loop and the implement skill both stop on", text)
 
 
+class ReadmeDocumentsFeatures(unittest.TestCase):
+    """M10-AC1 (FR19, AC7): README documents /harness:plan, features, parallel loops and combine."""
+
+    WORKFLOW = "## Workflow"
+    AFTER = "## What it does to your repository"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = (ROOT / "README.md").read_text()
+        cls.workflow_start = cls.raw.find(cls.WORKFLOW)
+        cls.workflow_end = cls.raw.find(cls.AFTER)
+        cls.workflow_raw = cls.raw[cls.workflow_start:cls.workflow_end] if cls.workflow_start != -1 and cls.workflow_end != -1 else ""
+        cls.workflow = " ".join(cls.workflow_raw.split())
+
+    def section(self, heading):
+        start = self.raw.find("\n" + heading + "\n")
+        self.assertNotEqual(start, -1, f"missing heading {heading!r}")
+        start += 1
+        end = self.raw.find("\n## ", start + len(heading))
+        return " ".join(self.raw[start:end].split())
+
+    def test_workflow_and_after_headings_exist_in_order(self):
+        self.assertNotEqual(self.workflow_start, -1, "missing '## Workflow'")
+        self.assertNotEqual(self.workflow_end, -1, "missing '## What it does to your repository'")
+        self.assertLess(self.workflow_start, self.workflow_end)
+
+    def test_four_new_headings_sit_between_workflow_and_after(self):
+        headings = [
+            "## Planning: /harness:plan",
+            "## Features",
+            "## Running loops in parallel",
+            "## Combining features: /harness:combine-features",
+        ]
+        for heading in headings:
+            with self.subTest(heading=heading):
+                index = self.raw.find("\n" + heading + "\n")
+                self.assertNotEqual(index, -1, f"missing exact heading {heading!r}")
+                self.assertGreater(index, self.workflow_start)
+                self.assertLess(index, self.workflow_end)
+
+    def test_workflow_names_plan_before_implement(self):
+        plan = self.workflow.find("/harness:plan")
+        implement = self.workflow.find("/harness:implement")
+        self.assertNotEqual(plan, -1, "workflow does not name /harness:plan")
+        self.assertNotEqual(implement, -1, "workflow does not name /harness:implement")
+        self.assertLess(plan, implement)
+
+    def test_workflow_combine_step_is_owner_only(self):
+        self.assertIn("/harness:combine-features", self.workflow)
+        steps = re.split(r"(?m)^(?=\d+\. )", self.workflow_raw)
+        combine_steps = [s for s in steps if "/harness:combine-features" in " ".join(s.split())]
+        self.assertTrue(combine_steps, "no numbered workflow step names /harness:combine-features")
+        for step in combine_steps:
+            with self.subTest(step=step[:60]):
+                self.assertIn("owner-only", " ".join(step.split()))
+
+    def test_workflow_keeps_design_text(self):
+        self.assertIn("/harness:design", self.workflow)
+        self.assertIn("the unattended loop never runs it", self.workflow)
+
+    def test_workflow_step_six_is_not_stale(self):
+        self.assertNotIn("planning them if", self.raw)
+
+    def test_planning_section(self):
+        text = self.section("## Planning: /harness:plan")
+        for phrase in ["split", "**yes**", "**no**", "**adjust**", "current checkout"]:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_features_section(self):
+        text = self.section("## Features")
+        for phrase in ["feature/<name>", ".features/<name>"]:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_parallel_section(self):
+        text = self.section("## Running loops in parallel")
+        self.assertIn("[<project> / <feature>]", text)
+
+    def test_combine_section(self):
+        text = self.section("## Combining features: /harness:combine-features")
+        for phrase in ["combine/", ".harness/combine.md", "never merges into main"]:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -39,13 +39,21 @@ No database, MCP server, or other external runtime is required.
    they actually wanted, asks you whatever the documents can't answer, and
    records what was deferred and the order it comes back in. Skip it when the
    scope is already minimal, or when nothing short of all of it is usable.
-5. Run implementation: `/harness:implement`
-6. The harness works through milestones on its own — planning them if
-   `.harness/milestones.md` doesn't exist yet, then implementing, testing, and
-   getting each one fresh-reviewed before moving to the next
-7. When every milestone is `DONE`, the harness mechanically confirms requirement
+5. Plan the agreed requirements: `/harness:plan` — it refuses until the
+   requirements gate has passed, turns them into milestones, asks the per-batch
+   full-suite question, and stops. When the requirements split into groups that
+   can be built separately, it suggests features (see Planning below).
+6. Run implementation: `/harness:implement`
+7. The harness works through planned milestones on its own, implementing,
+   testing, and getting each one fresh-reviewed before moving to the next. If the
+   agreed requirements have no milestones yet, it stops and points you to
+   `/harness:plan`.
+8. When every milestone is `DONE`, the harness mechanically confirms requirement
    ownership and reports the completed milestones, evidence and follow-ups. It
    does not run an additional project-wide review.
+9. Combine features, owner-only: `/harness:combine-features <feature> <feature>`
+   merges finished feature worktrees onto one branch for your testing. Only you
+   run it; the unattended loop and the harness never run it.
 
 If you carved an MVP, put it in front of someone before going further — that is
 what building the small version first was for. Then re-invoke
@@ -64,6 +72,95 @@ into a separate project-wide review.
 If the harness ever stops with `BLOCKED`, that's deliberate: it hit an
 unresolved ambiguity or two failed review cycles, and it needs a decision only
 you can make, rather than continuing to guess.
+
+## Planning: /harness:plan
+
+`/harness:plan` is the owner-run planning step. It refuses until the requirements
+gate has passed: `Open Questions` must be `None`. Then it turns the agreed
+requirements into milestones (or adds a batch of milestones for new
+requirements), asks the per-batch full-suite question, and stops.
+`/harness:implement` and the implement loop no longer plan. If the requirements
+have no milestones yet, they stop and point you here.
+
+Before planning, `/harness:plan` checks whether the requirements split into two
+or more groups that can each be built and tested without another group's
+unmerged work. If they do not, it plans everything as one piece without asking.
+If they do, it suggests a split: for each feature, a name, the requirement and
+acceptance-criterion ids it takes, and one line on why it stands alone. Nothing
+is created before you answer:
+
+- **yes**: create the features (see Features below).
+- **no**: plan everything as one piece in the current checkout. No branch or
+  worktree is created.
+- **adjust**: move ids between features, rename one, or merge two. The new split
+  is shown again for another answer.
+
+If you give no answer, nothing is created.
+
+## Features
+
+On a yes, `/harness:plan` does this for each feature. It creates the branch
+`feature/<name>` from the main branch's current commit, and a worktree outside
+the repository at `<project parent>/<project dir name>.features/<name>`. The
+worktree gets that feature's share of the requirements, with the original ids,
+and its own plan, including its own full-suite question. All of it is committed
+on `feature/<name>`. In the main checkout, the split's requirements are archived
+under `.harness/archive/` with a note mapping each id to its feature, and only
+that move is committed.
+
+If any of the feature branches or worktree paths already exists, or a worktree's
+parent folder is not writable, the whole split is refused with one plain line,
+and nothing is created.
+
+Inside a feature worktree, everything works as in a normal project:
+`/harness:implement`, the implement loop and `/harness:full-suite` behave the
+same way, and milestone branches, review, and the guard-test and page-test
+lists all apply there too. A project that never splits has no features and
+works as before.
+
+## Running loops in parallel
+
+Start `/harness:implement-loop` in each feature worktree you want built. Loops
+in different worktrees of the same repository run at the same time. A second
+loop in the same worktree is still refused.
+
+Every notification from a feature worktree is labelled `[<project> / <feature>]`,
+for example `[FootballGame / auction-v2]`, so two loops running at once can be
+told apart. Plain projects keep the `[<project>]` label.
+
+## Combining features: /harness:combine-features
+
+This is owner-only. Only you run it; the unattended loop and the harness never
+run it.
+
+With no names, `/harness:combine-features` lists every feature worktree: its
+name, path, branch, milestones DONE out of total, and whether a loop is running
+there. It changes nothing.
+
+With two or more names, it checks first. It refuses, with one plain sentence per
+problem, if a named feature has no worktree or branch, if its loop is running,
+if its worktree has uncommitted changes, or if the main checkout has uncommitted
+changes. If a named feature has milestones that are not DONE, it lists them and
+continues only on your explicit yes.
+
+Then it creates `combine/<a>+<b>` from main's current commit, in the main
+checkout, and merges the features in the order you gave. Mechanical conflicts,
+such as both sides adding to the same list, are resolved without asking. A real
+conflict, where the two sides behave differently, stops the skill: it explains
+what each feature wanted and what each choice would mean, gives a
+recommendation, and applies your choice. Every conflict is recorded in
+`.harness/combine.md` on the combined branch. Each feature's harness state is
+filed under `.harness/archive/features/<name>/`, and the guard-test and page-test
+lists are combined as a union.
+
+It then runs the features' tests, the guard tests, and the build and type checks.
+It asks whether to also run the whole browser suite, and runs it only on a yes.
+If anything fails, it adds one fix milestone to the combined branch. You can then
+run `/harness:implement` or the loop there to fix it.
+
+The skill never merges into main, pushes, opens a pull request, or deletes a
+branch or worktree. If `combine/` already exists for the same features, it asks
+whether to update that branch or start fresh with a new branch numbered `-2`.
 
 ## What it does to your repository
 

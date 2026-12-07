@@ -1,0 +1,20 @@
+commit: 5757b857ddb95621515f23fa88c817cb27d90460
+command: python3 .harness-dev/test-combine-features.py
+Mon Dec  7 19:43:22 GMT 2026
+.............................................................................
+----------------------------------------------------------------------
+Ran 77 tests in 116.395s
+
+OK
+exit: 0
+
+===== related test: .harness-dev/test-combine-tests-fixture.py =====
+commit: 5757b857ddb95621515f23fa88c817cb27d90460
+command: python3 .harness-dev/test-combine-tests-fixture.py
+Mon Dec  7 19:45:34 GMT 2026
+...
+----------------------------------------------------------------------
+Ran 3 tests in 8.878s
+
+OK
+exit: 0

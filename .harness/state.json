@@ -1081,12 +1081,12 @@
     },
     "M8": {
       "outcome": "Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "5757b857ddb95621515f23fa88c817cb27d90460",
+        "branch": "m8-combine-rerun"
       },
       "as_built": {
         "artifact": null,
@@ -1113,7 +1113,49 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-features.py: existing combined branch asks (exit 6), --fresh next free -<n> from current main, merge only with a combine/ branch checked out, suffixed-branch names; source + fixture no-touch tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new modes in a tested git-driving script; branch naming and no-touch guarantees"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (77 OK; verifier reproduced, M8-T1-verifier.log)"
+          ],
+          "commit": null,
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "combine-features.py --update: merge features' newer commits into the existing combined branch under the same conflict/record/test steps; combine.md ## Updates; tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "extends merge/record flow incl. --continue path"
+          },
+          "attempts": [],
+          "commit": null,
+          "status": "PENDING"
+        },
+        {
+          "id": "T3",
+          "title": "combine-features skill: update-or-fresh question on exit 6 and never-list (FR16) + text assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text with stated required phrases and text assertions"
+          },
+          "attempts": [],
+          "commit": null,
+          "status": "PENDING"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

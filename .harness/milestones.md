@@ -254,7 +254,7 @@ N/A (no architecture.md)
 
 ## M8 — Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 When the combined branch for the same features already exists, `/harness:combine-features` asks whether to update it (merging each feature's newer commits under the same conflict, record and test rules) or start fresh on `combine/<...>-<n>`, the next free number, renaming and deleting nothing. No step of the skill or its script merges into main, pushes, opens a pull request, or deletes or moves a feature branch, feature worktree or combined branch. Operational-complexity signals: none (script and skill extended, tests).
@@ -271,6 +271,7 @@ N/A (no architecture.md)
 - [ ] M8-AC3: Neither `skills/combine-features/SKILL.md` nor `scripts/combine-features.py` runs `git merge` with main checked out, `git push`, `gh pr`, `git branch -d`/`-D`/`-m`, or `git worktree remove`/`move` — text and source assertions — and in a fixture main's ref and every feature branch, feature worktree and earlier combined branch are unchanged after a combine and a start fresh — `.harness-dev/test-combine-features.py` (FR16, AC6).
 
 ### Baseline
+5757b857ddb95621515f23fa88c817cb27d90460 on m8-combine-rerun
 
 ### Evidence
 
@@ -283,6 +284,8 @@ Planned: `python3 .harness-dev/test-combine-features.py`, then `for f in .harnes
 0
 
 ### Decisions
+- Size/shape check at pick-up: 3 criteria; real entry points (script CLI rerun, `--fresh`, `--update`; skill text); operational signals: none (2 production files, 3 worker tasks) — run as one milestone.
+- Script contract chosen for FR17: an existing `combine/<names>` makes the script exit 6 (needs the owner's choice) with nothing changed; `--fresh` / `--update` carry the owner's answer. `--update` targets the highest-numbered existing branch for those names (the latest start). `--fresh` starts from the main checkout's HEAD and refuses while that HEAD is on a `combine/` branch (it would not be "current main").
 
 ### Follow-ups
 

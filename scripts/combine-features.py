@@ -21,12 +21,25 @@ refusal is one stderr line `refused: ...` naming the feature and the reason, exi
 1, and creates nothing: fewer than two names; a named feature with no
 `feature/<name>` branch or no worktree on it; a named feature with a loop running;
 a named feature's worktree with uncommitted changes outside `.harness/loop/`; the
-main checkout with uncommitted changes; the combined branch already exists; a
-feature's archive folder already exists. When a named feature has milestones not
+main checkout with uncommitted changes; a feature's archive folder already
+exists. When a named feature has milestones not
 DONE they are listed on stderr and the script exits 3 (needs the owner's yes)
 without creating anything; `--yes` continues. Exit codes: 0 done or listed, 1
 refusal, 3 needs the owner's yes, 4 stopped on conflicts, 5 tests failed (fix
-milestone added).
+milestone added), 6 needs the owner's choice: update or start fresh.
+
+When `combine/<names>` already exists the script changes nothing, prints one stderr
+line `exists: ...` naming `--update` and `--fresh`, and exits 6 (this check comes
+after the main-checkout check and before the archive-folder check). `--fresh NAME
+NAME [...]` is the owner's "start fresh": with the main checkout on its main branch
+(not on a `combine/` branch) it creates `combine/<names>-<n>`, `n` the smallest
+integer from 2 for which no such branch exists, from the main checkout's current
+HEAD and merges into it exactly like a first combine. It renames, deletes and moves
+nothing, and it refuses when `combine/<names>` does not exist. No merge is ever run
+unless a `combine/` branch is checked out. The feature names of a combined branch
+are its `combine/` stem, with a trailing `-<n>` stripped when `combine/<stem>`
+exists, so `--continue`, `--abort`, `--record-conflict` and `--test` work on
+`combine/<names>-<n>` too.
 
 A conflict in code does not abort the combine. The merge of `feature/<name>` is left
 in progress (`.harness/` already settled and staged), stderr names each conflicted
@@ -96,6 +109,10 @@ class Refused(Exception):
 
 class NeedsYes(Exception):
     pass
+
+
+class Exists(Exception):
+    """The combined branch already exists; the owner chooses update or start fresh."""
 
 
 class Stopped(Exception):
@@ -168,6 +185,22 @@ def branch_exists(root, branch):
     return git(root, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", check=False).returncode == 0
 
 
+def next_free(root, stem):
+    n = 2
+    while branch_exists(root, f"{stem}-{n}"):
+        n += 1
+    return f"{stem}-{n}"
+
+
+def combine_names(root, branch):
+    """Feature names of a combined branch: its stem, minus a trailing -<n> when combine/<stem> exists."""
+    stem = branch[len("combine/"):]
+    m = re.fullmatch(r"(.+)-\d+", stem)
+    if m and branch_exists(root, "combine/" + m.group(1)):
+        stem = m.group(1)
+    return stem.split("+")
+
+
 def tree_files(root, rev, path):
     out = git_bytes(root, "ls-tree", "-r", "-z", "--name-only", rev, "--", path)
     return [p.decode() for p in out.split(b"\0") if p]
@@ -234,7 +267,7 @@ def unfinished(worktree):
     return [(m, s) for m, s in milestones(worktree).items() if s != "DONE"]
 
 
-def check(root, names, yes=False):
+def check(root, names, yes=False, fresh=False):
     if len(names) < 2:
         raise Refused("at least two features are needed to combine")
     worktrees = dict(feature_worktrees(root))
@@ -252,8 +285,17 @@ def check(root, names, yes=False):
             raise Refused(f"feature {name} has uncommitted changes in its worktree.")
     if git(root, "status", "--porcelain").stdout.strip():
         raise Refused("the main checkout has uncommitted changes.")
-    if branch_exists(root, "combine/" + "+".join(names)):
-        raise Refused(f"branch combine/{'+'.join(names)} already exists")
+    stem = "combine/" + "+".join(names)
+    if fresh:
+        if not branch_exists(root, stem):
+            raise Refused(f"--fresh needs {stem} to exist; run without --fresh for a first combine.")
+        current = git(root, "branch", "--show-current").stdout.strip()
+        if current.startswith("combine/"):
+            raise Refused(f"the main checkout is on {current}; check out the main branch first, "
+                          "so the fresh combine starts from current main.")
+    elif branch_exists(root, stem):
+        raise Exists(f"exists: {stem} already exists; rerun with --update to update it "
+                     f"or --fresh to start fresh on {next_free(root, stem)}.")
     for name in names:
         if tree_files(root, "HEAD", f".harness/archive/features/{name}"):
             raise Refused(f".harness/archive/features/{name}/ already exists")
@@ -324,6 +366,10 @@ def merging_feature(root):
 def merge_feature(root, name):
     """Merge one feature; return False when it was a no-op. Raise Stopped on code conflicts."""
     ref = f"feature/{name}"
+    current = git(root, "branch", "--show-current").stdout.strip()
+    if not current.startswith("combine/"):
+        raise Refused(f"will not merge {ref} with {current or 'a detached HEAD'} checked out; "
+                      "merges only happen on a combine/ branch.")
     if git(root, "merge-base", "--is-ancestor", ref, "HEAD", check=False).returncode == 0:
         return False
     # no-renames: main moved requirements.md into archive/; do not let a feature's edits follow it
@@ -436,7 +482,7 @@ def record_conflict(root, args):
 
 def continue_combine(root):
     branch = combine_branch(root)
-    names = branch[len("combine/"):].split("+")
+    names = combine_names(root, branch)
     if merge_head(root) is not None:
         state = conflict_state(root)
         paths = state.read_text().split() if state.exists() else []
@@ -709,7 +755,7 @@ def test_combined(root, full_suite):
     settings = load_settings(root)
     if full_suite and not str(settings.get("full_suite_command") or "").strip():
         raise Refused('--full-suite needs "full_suite_command" in .harness/settings.json.')
-    names = branch[len("combine/"):].split("+")
+    names = combine_names(root, branch)
     tests, changed = feature_test_files(root, base.group(1), names)
     template = settings.get("test_file_command") or "python3 {file}"
 
@@ -794,6 +840,8 @@ def main():
     ap.add_argument("--continue", dest="resume", action="store_true", help="continue after the conflicts are settled")
     ap.add_argument("--abort", action="store_true", help="abort the merge in progress")
     ap.add_argument("--test", action="store_true", help="test the finished combined branch")
+    ap.add_argument("--fresh", action="store_true",
+                    help="with names: combine/<names> exists and the owner chose to start fresh on combine/<names>-<n>")
     ap.add_argument("--full-suite", action="store_true",
                     help="with --test: the owner said yes to the whole browser suite")
     for field in ("file", "ours", "theirs", "resolution", "decided-by"):
@@ -801,6 +849,8 @@ def main():
     args = ap.parse_args()
     if sum([args.record_conflict, args.resume, args.abort, args.test, bool(args.names)]) > 1:
         ap.error("--record-conflict, --continue, --abort, --test and feature names are mutually exclusive")
+    if args.fresh and not args.names:
+        ap.error("--fresh is only valid with feature names")
     if args.full_suite and not args.test:
         ap.error("--full-suite is only valid with --test")
     root = Path(args.root).resolve()
@@ -822,13 +872,18 @@ def main():
         if args.resume:
             branch = continue_combine(root)
         else:
-            check(root, names, args.yes)
+            check(root, names, args.yes, args.fresh)
+            if args.fresh:
+                branch = next_free(root, branch)
             base = git(root, "rev-parse", "HEAD").stdout.strip()
             git(root, "checkout", "-q", "-b", branch)
             merge_all(root, branch, names, base)
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
+    except Exists as exc:
+        print(exc, file=sys.stderr)
+        return 6
     except NeedsYes:
         return 3
     except TestsFailed:

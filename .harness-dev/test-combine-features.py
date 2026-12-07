@@ -258,12 +258,33 @@ class TestRefusals(unittest.TestCase):
     def test_combined_branch_exists(self):
         fx = make(self)
         git(fx.proj, "branch", "combine/a+b")
-        before = fx.snapshot()
+        before = fx.full_snapshot()
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 6)
+        self.assertEqual(r.stdout, "")
+        self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
+        self.assertTrue(r.stderr.startswith("exists: "), r.stderr)
+        for text in ("combine/a+b", "--update", "--fresh", "combine/a+b-2"):
+            self.assertIn(text, r.stderr)
+        self.assertEqual(fx.combine_branches(), ["combine/a+b"])
+        self.assertEqual(fx.full_snapshot(), before)
+        self.assertEqual(fx.snapshot()[1], "main\n")
+
+    def test_exists_message_names_next_free_number(self):
+        fx = make(self)
+        for b in ("combine/a+b", "combine/a+b-2"):
+            git(fx.proj, "branch", b)
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 6)
+        self.assertIn("combine/a+b-3", r.stderr)
+
+    def test_earlier_refusals_come_before_exists(self):
+        fx = make(self)
+        git(fx.proj, "branch", "combine/a+b")
+        write(fx.proj / "scratch.txt", "x\n")
         r = fx.run("a", "b")
         self.assertEqual(r.returncode, 1)
-        self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
-        self.assertEqual(fx.combine_branches(), ["combine/a+b"])
-        self.assertEqual(fx.snapshot(), before)
+        self.assertIn("main checkout", r.stderr)
 
     def test_archive_already_exists(self):
         fx = make(self)
@@ -1104,6 +1125,177 @@ class TestTestStepRefusals(unittest.TestCase):
         fx = make_combined(self)
         r = fx.run("--test", "a", "b")
         self.assertNotEqual(r.returncode, 0)
+
+
+class TestFresh(unittest.TestCase):
+    """M8-AC1 / M8-AC3 (script halves): --fresh starts combine/<names>-<n>; nothing existing moves."""
+
+    def combined_on_main(self, **kw):
+        fx = make(self, **kw)
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        git(fx.proj, "checkout", "-q", "main")
+        return fx
+
+    def test_fresh_creates_suffix_2_then_3(self):
+        fx = self.combined_on_main()
+        old = git(fx.proj, "rev-parse", "combine/a+b")
+        r = fx.run("--fresh", "a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "combine/a+b-2\n")
+        self.assertEqual(git(fx.proj, "branch", "--show-current").strip(), "combine/a+b-2")
+        self.assertEqual(git(fx.proj, "rev-parse", "combine/a+b"), old)
+        revs = git(fx.proj, "rev-list", "--first-parent", "--reverse", f"main..combine/a+b-2").split()
+        self.assertEqual(len(revs), 3)
+        parents = lambda c: git(fx.proj, "rev-list", "--parents", "-n", "1", c).split()[1:]
+        self.assertEqual(parents(revs[0])[0], git(fx.proj, "rev-parse", "main").strip())
+        for f in ("main_new.py", "code_a.py", "code_b.py"):
+            self.assertTrue((fx.proj / f).exists(), f)
+        combine = (fx.proj / ".harness" / "combine.md").read_text()
+        self.assertIn("Branch: `combine/a+b-2`", combine)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        git(fx.proj, "checkout", "-q", "main")
+        r = fx.run("--fresh", "a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "combine/a+b-3\n")
+        self.assertEqual(sorted(fx.combine_branches()), ["combine/a+b", "combine/a+b-2", "combine/a+b-3"])
+        self.assertEqual(git(fx.proj, "rev-parse", "combine/a+b"), old)
+
+    def test_fresh_skips_taken_numbers(self):
+        fx = self.combined_on_main()
+        git(fx.proj, "branch", "combine/a+b-2")
+        r = fx.run("--fresh", "a", "b")
+        self.assertEqual(r.stdout, "combine/a+b-3\n", r.stderr)
+
+    def test_fresh_without_existing_branch_refuses(self):
+        fx = make(self)
+        before = fx.full_snapshot()
+        r = fx.run("--fresh", "a", "b")
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+        self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
+        self.assertEqual(fx.combine_branches(), [])
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_fresh_on_a_combine_branch_refuses(self):
+        fx = make(self)
+        self.assertEqual(fx.run("a", "b").returncode, 0)
+        before = fx.full_snapshot()
+        r = fx.run("--fresh", "a", "b")
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+        self.assertIn("main", r.stderr)
+        self.assertEqual(fx.combine_branches(), ["combine/a+b"])
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_fresh_needs_names(self):
+        fx = make(self)
+        self.assertNotEqual(fx.run("--fresh").returncode, 0)
+        self.assertNotEqual(fx.run("--fresh", "--abort").returncode, 0)
+
+    def test_nothing_existing_moves(self):
+        fx = make(self)
+        refs = lambda: dict(l.split(" ", 1)[::-1] for l in git(
+            fx.proj, "for-each-ref", "--format=%(objectname) %(refname)", "refs/heads/main",
+            "refs/heads/feature/", "refs/heads/combine/").splitlines())
+        trees = lambda: [(t.name, git(t, "rev-parse", "HEAD"), git(t, "status", "--porcelain", "-uall"))
+                         for t in sorted(p for p in fx.features_dir.iterdir() if p.is_dir())]
+        # the main checkout's own entry moves with its branch; every feature worktree's must not
+        wt = lambda: [e for e in git(fx.proj, "worktree", "list", "--porcelain").split("\n\n")
+                      if "/proj.features/" in e]
+        main0, trees0, wt0 = refs(), trees(), wt()
+        self.assertEqual(fx.run("a", "b").returncode, 0)
+        git(fx.proj, "checkout", "-q", "main")
+        after_first = refs()
+        self.assertEqual(fx.run("--fresh", "a", "b").returncode, 0)
+        after_fresh = refs()
+        for before, after in ((main0, after_first), (after_first, after_fresh)):
+            for ref, sha in before.items():
+                self.assertEqual(after.get(ref), sha, ref)
+        self.assertEqual(trees(), trees0)
+        self.assertEqual(wt(), wt0)
+        self.assertEqual(sorted(k for k in after_fresh if "combine/" in k),
+                         ["refs/heads/combine/a+b", "refs/heads/combine/a+b-2"])
+
+
+class TestNoForbiddenCommands(unittest.TestCase):
+    """M8-AC3 (script half): the script cannot push, delete, move or merge into main."""
+
+    def test_source_has_none_of_the_forbidden_commands(self):
+        source = SCRIPT.read_text()
+        for bad in ('"push"', '"gh"', "gh pr", "git push", '"branch", "-d"', '"branch", "-D"',
+                    '"branch", "-m"', '"branch", "-M"', "update-ref", '"worktree", "remove"',
+                    '"worktree", "move"'):
+            self.assertNotIn(bad, source)
+
+    def test_merge_feature_refuses_with_main_checked_out(self):
+        fx = make(self)
+        module = load_script()
+        before = git(fx.proj, "rev-parse", "main")
+        with self.assertRaises(module.Refused):
+            module.merge_feature(fx.proj, "a")
+        self.assertEqual(git(fx.proj, "rev-parse", "main"), before)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertEqual(git(fx.proj, "branch", "--show-current"), "main\n")
+
+
+class TestSuffixedBranch(unittest.TestCase):
+    """--continue, --abort, --record-conflict and --test work on combine/<names>-<n>."""
+
+    def stopped_fresh(self):
+        fx = make(self, conflict=True)
+        write_settle = lambda: (write(fx.proj / "app.py", "changed by a and b\nline two\n"),
+                                git(fx.proj, "add", "app.py"))
+        record = ["--record-conflict", "--file", "app.py", "--ours", "o", "--theirs", "t",
+                  "--resolution", "both", "--decided-by", "skill"]
+        self.assertEqual(fx.run("a", "b").returncode, 4)
+        write_settle()
+        self.assertEqual(fx.run(*record).returncode, 0)
+        self.assertEqual(fx.run("--continue").returncode, 0)
+        git(fx.proj, "checkout", "-q", "main")
+        r = fx.run("--fresh", "a", "b")
+        self.assertEqual(r.returncode, 4, r.stderr)
+        self.assertEqual(git(fx.proj, "branch", "--show-current").strip(), "combine/a+b-2")
+        return fx, write_settle, record
+
+    def test_record_and_continue_finish_on_suffixed_branch(self):
+        fx, settle, record = self.stopped_fresh()
+        settle()
+        r = fx.run(*record)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        c = fx.run("--continue")
+        self.assertEqual(c.returncode, 0, c.stderr)
+        self.assertEqual(c.stdout, "combine/a+b-2\n")
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        text = git(fx.proj, "show", "combine/a+b-2:.harness/combine.md")
+        self.assertIn("Branch: `combine/a+b-2`", text)
+        self.assertRegex(text, r"- `feature/a` \u2014 merged [0-9a-f]{40}")
+        self.assertRegex(text, r"- `feature/b` \u2014 merged [0-9a-f]{40}")
+        self.assertEqual(sorted(fx.combine_branches()), ["combine/a+b", "combine/a+b-2"])
+
+    def test_abort_on_suffixed_branch(self):
+        fx, _, _ = self.stopped_fresh()
+        a = fx.run("--abort")
+        self.assertEqual(a.returncode, 0, a.stderr)
+        self.assertIn("combine/a+b-2", a.stdout)
+        self.assertFalse((fx.proj / ".git" / "MERGE_HEAD").exists())
+        self.assertEqual(git(fx.proj, "branch", "--show-current").strip(), "combine/a+b-2")
+
+    def test_names_of_a_suffixed_branch(self):
+        module = load_script()
+        fx = make(self)
+        git(fx.proj, "branch", "combine/a+b")
+        self.assertEqual(module.combine_names(fx.proj, "combine/a+b-2"), ["a", "b"])
+        self.assertEqual(module.combine_names(fx.proj, "combine/a+b"), ["a", "b"])
+        self.assertEqual(module.combine_names(fx.proj, "combine/x-2"), ["x-2"])
+
+    def test_test_step_on_suffixed_branch(self):
+        fx = make_combined(self)
+        git(fx.proj, "checkout", "-q", "-b", "combine/a+b-2")
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("ready: combine/a+b-2", r.stdout)
+        self.assertEqual(sorted(fx.ran()), ["tests/test_a.py", "tests/test_b.py", "tests/test_guard.py"])
 
 
 if __name__ == "__main__":

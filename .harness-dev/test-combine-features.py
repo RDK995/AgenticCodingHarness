@@ -674,6 +674,42 @@ class TestOwnerOnlyText(unittest.TestCase):
         self.assertLessEqual(len(text.splitlines()), 720)
 
 
+class TestCombineTestText(unittest.TestCase):
+    """M7-AC2/AC3/AC4: the skill asks about the full suite before testing, stops on a failure and reports a pass."""
+
+    def body(self):
+        text = (ROOT / "skills/combine-features/SKILL.md").read_text()
+        front, sep, body = text[len("---\n"):].partition("\n---\n")
+        self.assertTrue(sep, "frontmatter has no closing ---")
+        return body
+
+    def test_full_suite_is_asked_before_the_test_run(self):
+        body = self.body()
+        self.assertIn("--test", body)
+        self.assertIn("--full-suite", body)
+        self.assertIn("whole browser suite", body)
+        self.assertIn("explicit yes", body)
+        self.assertIn("scripts/full-suite.py", body)
+        self.assertLess(body.index("whole browser suite"), body.index('combine-features.py" --test'))
+
+    def test_failure_adds_fix_milestone_and_stops(self):
+        body = self.body()
+        self.assertIn("Exit 5", body)
+        self.assertIn("fix milestone", body)
+        self.assertIn("the feature (or main)", body)
+        self.assertIn("/harness:implement", body)
+        self.assertIn("/harness:implement-loop", body)
+        self.assertIn("on the combined branch to fix it", body)
+        self.assertIn("Do not fix failing tests yourself", body)
+
+    def test_pass_reports_ready_for_owner_testing(self):
+        body = self.body()
+        self.assertIn("ready for the owner's testing", body)
+        self.assertIn(".harness/combine.md", body)
+        self.assertIn(".harness/evidence/combine-tests/", body)
+        self.assertIn("committed on the combined branch", body)
+
+
 class TestConflictFixture(unittest.TestCase):
     """M6-AC4 fixture: the builder's repository stops the combine on the list and on the function."""
 

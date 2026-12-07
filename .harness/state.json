@@ -168,7 +168,7 @@
     },
     "M2": {
       "outcome": "An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -185,32 +185,77 @@
           "id": "M2-AC1",
           "status": "PENDING",
           "text": "`python3 scripts/start-features.py <split file>` in a git fixture with a two-feature split creates, for each feature, branch `feature/<name>` at the main branch's commit and a worktree at `<fixture parent>/<fixture dir name>.features/<name>`, whose committed `.harness/requirements.md` holds only that feature's requirement and acceptance-criterion ids, unrenumbered, plus the copied Goal, Constraints, Non-Goals and Decisions, and parses with `scripts/requirements_ids.py` without errors \u2014 `.harness-dev/test-start-features.py` (FR2, AC1).",
-          "evidence": []
+          "evidence": [
+            "test-start-features.py TestAC1.test_branches_worktrees_and_requirements (merge-base == main commit; functional_requirement_ids no errors and exact ids; only own AC ids; Goal/Constraints/Non-Goals/Decisions text) \u2014 M2-T1-verifier.log"
+          ]
         },
         {
           "id": "M2-AC2",
           "status": "PENDING",
           "text": "When main carries an earlier batch's state (`.harness/milestones.md`, `.harness/state.json`, `tasks/`, `evidence/`, `reviews/`), each new worktree moves it into a new directory under `.harness/archive/` (no existing archive directory overwritten) and commits that on `feature/<name>`, so the worktree's active `.harness/` holds only the new requirements and lists \u2014 `.harness-dev/test-start-features.py` (FR2).",
-          "evidence": []
+          "evidence": [
+            "test-start-features.py TestAC2.test_earlier_batch_state_archived (state under archive/before-alpha-2 and before-beta on branch; pre-existing before-alpha unchanged; active .harness cleared) \u2014 M2-T1-verifier.log"
+          ]
         },
         {
           "id": "M2-AC3",
           "status": "PENDING",
           "text": "The script exits non-zero with one plain line naming the reason, and creates no branch, no worktree directory and no commit for any feature, when: a `feature/<name>` branch already exists; a worktree path already exists; a name is not only lowercase letters, digits and hyphens; a worktree path's parent directory is not writable; the split gives some requirement or criterion id to no feature or to two \u2014 one test per case in `.harness-dev/test-start-features.py` (FR3, FR20 name and exactly-one rules, AC1, edge case \"parent not writable\").",
-          "evidence": []
+          "evidence": [
+            "test-start-features.py TestAC3: test_branch_exists, test_worktree_path_exists, test_bad_name, test_parent_not_writable, test_id_to_no_feature, test_id_to_two_features (shared refused() asserts non-zero exit, one stderr line, no branch, no worktree dir, main HEAD and status unchanged) \u2014 M2-T1-verifier.log"
+          ]
         },
         {
           "id": "M2-AC4",
           "status": "PENDING",
           "text": "`skills/plan/SKILL.md`, after the owner's yes, runs `scripts/start-features.py` and then plans each feature inside its worktree as FR1 planning (the orchestrator generates that feature's milestones and that feature's full-suite question is asked), checks each plan with `scripts/check-state.py` and commits it on `feature/<name>` \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR2).",
-          "evidence": []
+          "evidence": [
+            "test-plan-skill.py FeatureSplitYes (heading, ordered steps start-features.py \u2192 inside its worktree \u2192 harness:orchestrator \u2192 full-browser-suite question \u2192 check-state.py \u2192 commit on feature/<name>) \u2014 M2-T2-verifier.log"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "M2-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M2-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "New script creating git branches and worktrees with all-or-nothing pre-checks, plus black-box fixture tests"
+          },
+          "commit": "f9b2871",
+          "result": "Mid (sonnet) attempt 3, PASS \u2014 verifier: test-start-features.py 9 OK exit 0 (not-writable case executed as uid 501)",
+          "artifact": ".harness/evidence/M2-T1-verifier.log"
+        },
+        {
+          "id": "M2-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M2-T2.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "One skill section with stated wording plus stated text assertions"
+          },
+          "commit": "6f915d0",
+          "result": "Cheap (haiku) attempt 1, PASS \u2014 verifier: test-plan-skill.py 18 OK exit 0, test-full-suite-question.py 9 OK; diff additions only",
+          "artifact": ".harness/evidence/M2-T2-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "result": "not run in this phase; task-level: test-start-features.py 9 OK, test-plan-skill.py 18 OK (verifiers); reviewer to run once",
+          "artifact": ".harness/evidence/M2-T1-verifier.log"
+        }
+      ],
+      "follow_ups": [
+        "start-features.py does not roll back features already created if a git command fails after all pre-checks pass (e.g. disk error mid-run); not required by M2-AC3, which covers refusals detected before creation."
+      ]
     },
     "M3": {
       "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",

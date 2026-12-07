@@ -61,7 +61,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M2 — An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Given a split the owner has approved, a new script `scripts/start-features.py` (a script so the git and file steps are testable at script level, as AC1 asks) checks every feature's name, branch and worktree path first and refuses the whole split with one plain line if any clashes or a parent is not writable. Otherwise, for each feature, it creates `feature/<name>` at the main branch's commit and a worktree at `<project parent>/<project dir name>.features/<name>`, archives any earlier batch state the worktree inherited, writes that feature's share of the requirements (original ids kept; Goal, Constraints, Non-Goals and Decisions copied) and commits it. `/harness:plan` then plans each feature's milestones inside its worktree and commits them there. Operational-complexity signals: none (one new script, one skill extended, one new test file).
@@ -82,9 +82,19 @@ N/A (no architecture.md)
 84526bfa558ce78a503ca20364a723709a72faf2 on m2-start-features
 
 ### Evidence
+Tasks (each re-verified by a fresh harness:verifier; logs under `.harness/evidence/`):
+- T1 — `scripts/start-features.py` + `.harness-dev/test-start-features.py` — Mid attempt 3, PASS — f9b2871 — test-start-features.py 9 OK exit 0 (M2-T1-verifier.log)
+- T2 — `/harness:plan` "After the owner's yes to a feature split" section + `FeatureSplitYes` assertions — Cheap attempt 1, PASS — 6f915d0 — test-plan-skill.py 18 OK exit 0 (M2-T2-verifier.log)
+
+Per criterion:
+- M2-AC1: test-start-features.py `TestAC1.test_branches_worktrees_and_requirements`.
+- M2-AC2: test-start-features.py `TestAC2.test_earlier_batch_state_archived`.
+- M2-AC3: test-start-features.py `TestAC3` — one test per case: branch exists, worktree path exists, bad name, parent not writable, id to no feature, id to two features (plus one-feature split refused).
+- M2-AC4: test-plan-skill.py `FeatureSplitYes`.
 
 ### Validation
 Planned: `python3 .harness-dev/test-start-features.py`, `python3 .harness-dev/test-plan-skill.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — not run in this phase (task-level runs only).
 
 ### Review
 
@@ -93,8 +103,13 @@ Planned: `python3 .harness-dev/test-start-features.py`, `python3 .harness-dev/te
 
 ### Decisions
 - Creating the feature copies is a script (`scripts/start-features.py`) that `/harness:plan` runs after the owner's yes; the split suggestion and the planning conversation stay in the skill (planning decision, 2026-12-07).
+- Split file is JSON `{"features": [{"name", "requirements", "criteria", "why"}]}`; CLI `start-features.py <split file> [--root DIR]`; base commit is `HEAD` of the main checkout (M2 implementation decision).
+- Inherited earlier-batch state goes to `.harness/archive/before-<name>/` (`-2`, `-3`… if taken), following the existing per-batch archive-directory convention (M2 implementation decision).
+- A feature's requirements copy every section except Functional Requirements and Acceptance Criteria verbatim (Goal, Constraints, Non-Goals, Edge Cases, Decisions, Open Questions); those two keep only the feature's bullets, unrenumbered, and a `###` sub-heading only if it keeps a bullet (M2 implementation decision).
+- A one-feature split and duplicate names are refused too (edge case "only one feature is no split"; "duplicate names are refused").
 
 ### Follow-ups
+- `start-features.py` does not roll back features already created if a git command fails after all pre-checks pass (e.g. disk error mid-run); M2-AC3 covers only refusals detected before creation.
 
 ## M3 — /harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements
 

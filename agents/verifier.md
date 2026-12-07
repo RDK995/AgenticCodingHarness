@@ -45,7 +45,19 @@ it. Read it last if it helps you avoid anchoring.
 
 ## What you do
 
-1. **Run the validation command yourself.** Exactly the `Tests` command. Save its
+1. **Run the validation commands yourself:** the packet's `Tests` command, the
+   tests related to the files the task changed (the runner's related-test command
+   where it has one, e.g. `vitest related`, `jest --findRelatedTests`; otherwise
+   the test files that import a changed file), and every guard test listed in
+   `.harness/guard-tests.md` that covers a changed area (none if the file is
+   missing or empty). Never the project's whole suite.
+   Browser (end-to-end) tests run page by page, never the whole browser suite. Run
+   the browser tests only for: (a) pages whose own files changed; (b) every page
+   that uses a changed shared part (component, layout, stylesheet); (c) every page
+   that shows data from changed server, engine or rules code. A browser test file
+   the diff adds or changes always runs. Find the pages with `.harness/page-tests.md`
+   (the harness's map from each page to its browser test files) together with
+   import search. When no page is affected, no browser tests run. Save their
    complete output under `.harness/evidence/<task-id>-verifier.log`, including
    the current commit, command and exit status; this evidence artifact is the
    only file you may write and is never production code. Quote only the result or
@@ -57,11 +69,15 @@ it. Read it last if it helps you avoid anchoring.
    off mid-task having spent a third of their budget asking a test suite whether
    it had finished yet.
 
-   **Always pass the Bash call an explicit timeout of 600000 (ten minutes) for a
-   test or build command.** Without one, the call's two-minute default runs out
-   and the runtime silently moves the command to the background. It then keeps
-   running, and keeps writing, after you have moved on or handed off. If one
-   command could run past ten minutes, split it into several foreground calls.
+   **Pass the Bash call a `timeout` that covers the whole command, up to the
+   session ceiling.** Read the ceiling with `echo $BASH_MAX_TIMEOUT_MS` (600000 ms
+   when unset). Without a timeout, the two-minute default runs out and the runtime
+   silently moves the command to the background. It then keeps running, and keeps
+   writing, after you have moved on or handed off. Run a long test or build as one
+   blocking foreground call. Never run one suite as serial shards to fit under a
+   limit, and never wait with fixed sleeps or repeated polling. Split only a command
+   expected to exceed the ceiling, into pieces that each fit, each run as one
+   blocking call.
    **Before you return or hand off, make sure nothing you started is still
    running.** If a command did end up in the background, stop it and say so in
    your return. Report back only once nothing you started is running. Stop

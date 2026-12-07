@@ -1,0 +1,21 @@
+commit: 64979de1c6979df8a6e45daff71f5b1e5c242ff5
+command: python3 .harness-dev/test-rewording-record.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-state.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.051s
+
+OK
+exit(rewording-record)=0
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+exit(orchestrator-inventory)=0
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.006s
+
+OK
+exit(state)=0
+overall exit: 0

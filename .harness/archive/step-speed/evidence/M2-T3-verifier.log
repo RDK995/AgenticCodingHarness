@@ -1,0 +1,48 @@
+commit: 1c6e163bb6e235dc650a2028a07eed13f20def57
+command: python3 .harness-dev/test-guard-tests.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-agent-guards.py && python3 .harness-dev/test-dispatch-collect.py && python3 .harness-dev/test-commit-discipline.py && python3 .harness-dev/test-no-project-review.py && python3 .harness-dev/test-milestone-complexity.py && python3 .harness-dev/test-model-routing.py && python3 .harness-dev/test-validation-ownership.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.003s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.004s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+exit status: 0

@@ -5,8 +5,9 @@ A fix cycle never needs it: the milestones exist by then, and the one in front o
 it has already been picked up and sized.
 
 Reconnaissance and the size/shape check run every implementation phase.
-"Generating milestones" runs once per project — only when
-`.harness/milestones.md` does not exist yet.
+"Generating milestones" runs when `.harness/milestones.md` does not exist yet,
+and again, as "Adding a batch", whenever agreed requirements have no owning
+milestone.
 
 ## Repository reconnaissance
 
@@ -29,6 +30,23 @@ This exists to make milestone/task planning better, not to be an artifact in
 itself. Milestones must account for existing architecture, existing testing
 patterns, existing public interfaces, and relevant integration boundaries.
 
+**Guard-test list.** When `.harness/guard-tests.md` is missing or empty, create
+it from `${CLAUDE_PLUGIN_ROOT}/skills/implement/references/guard-tests-template.md`,
+seeded by scanning the project's tests for tests that pin an exact list, shape or
+registry (every registered route, the exact public methods of a module, a
+full-object match on a shared type). Give each entry what it covers and a
+reason. The scan is a search question and may go to the navigator. If the scan
+finds nothing, write the file with no entries and carry on: an empty list never
+blocks planning.
+
+**Page-to-test map.** When `.harness/page-tests.md` is missing or empty, create
+it from `${CLAUDE_PLUGIN_ROOT}/skills/implement/references/page-tests-template.md`,
+seeded by scanning the project's browser (end-to-end) tests for the pages they
+visit. Give each entry the page, its own files, and its browser test files. The
+scan is a search question and may go to the navigator. If the project has no
+browser tests or the scan finds nothing, write the file with no entries and
+carry on: an empty map never blocks planning.
+
 ## Generating milestones
 
 If `.harness/requirements.md` exists and `.harness/milestones.md` does not,
@@ -46,34 +64,55 @@ ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json --milestones
 .harness/milestones.md --requirements .harness/requirements.md` before returning;
 generation is incomplete if they disagree.
 
+### Adding a batch
+
+When `.harness/milestones.md` exists and `check-state.py` reports
+`requirements missing milestone ownership`, generate milestones for those
+requirements only, by every rule in this section, and add them to both files.
+Existing milestones are not renumbered, rewritten or reordered; new ids continue
+from the highest existing number. Map each new requirement to its owning milestone
+in `.harness/state.json` and validate as above. The new milestones are one batch:
+the return ends with the full browser suite question below, naming the batch's
+last milestone.
+
 Milestones represent **observable outcomes**, not implementation steps. Tests
 belong inside each milestone, not as a separate milestone.
 
-### Full suite per batch
+### Every criterion checked before the plan is written
 
-When `.harness/settings.json` sets `"full_suite": "per_batch"`, the milestones
-added in one planning pass are a batch. Write `Full suite: runs here (end of
-batch)` as the first line of the last one's `### Validation`.
+Before the plan is written, check every acceptance criterion. Each one:
 
-At a milestone's first phase the orchestrator writes one line at the top of its
-`### Validation`, unless the human already wrote one: `Full suite: runs here —
-<reason>` when it is marked as the end of its batch, when no later milestone that
-is not `DONE` or `DEFERRED` came from the same planning batch, or when its outcome
-deletes or moves whole screens or routes or changes shared test set-up; otherwise
-`Deferred suite: <the setting's "full_suite_command"> — per-batch setting; runs
-in <the batch's last milestone>`.
+- names how it is tested (a test, a command or a recorded check);
+- is reachable in the project as it stands or after the milestone's own work;
+- is checked against every other criterion in the plan for contradiction.
 
-### Full suite on request
+A criterion that fails any of these is reworded before the plan is written,
+within the five rewording limits in
+`${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` ("Blocking a milestone before
+any task is routed"). One that cannot be fixed within them is a planning
+question for the owner, carried in the planning hand-back like the per-batch
+question below, not a criterion written as it stands.
 
-When `.harness/settings.json` sets `"full_suite": "on_request"`, no milestone
-runs the whole suite and no milestone is marked as a batch end for it. At a
-milestone's first phase the orchestrator writes, at the top of its
-`### Validation`, unless the human already wrote a line:
-`Deferred suite: <the setting's "full_suite_command"> — on-request setting; runs only when the human asks, before a live deploy`
-and, once the tasks are planned, one impact line:
-`Impact: <the areas the change touches and what uses them> → <every test file or spec that checks them>`.
-The impact line is the milestone's validation set. Update it whenever a task
-changes code outside the areas it names.
+### Full browser suite: ask once per batch
+
+The milestones one generation pass adds are a batch. The generation return, which
+is the planning hand-back the loop and the implement skill both stop on (so it
+adds no extra stop),
+ends with one question to the owner, in plain words: whether to run the project's
+full browser suite once, in the review of the batch's last milestone, naming that
+milestone's id.
+
+Generation never writes the line itself. Only an explicit yes from the owner is
+recorded, as the first line of that milestone's `### Validation`: `Full suite:
+runs here (end of batch) — owner chose on <date>`, `<date>` being the day of the
+answer. Whoever receives the yes writes it: the implement skill, or the owner
+editing the file. No answer, or anything other than an explicit yes, means no full
+run: nothing is written and the batch stays page-level. Restarting the loop
+without answering is no answer.
+
+The full run uses `full_suite_command` in `.harness/settings.json`, the same
+command `scripts/full-suite.py` uses. No other setting or Validation line turns a
+full run on or defers any part of the suite.
 
 ### Slice thin, end to end
 

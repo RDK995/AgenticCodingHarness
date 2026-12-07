@@ -76,42 +76,47 @@ You have `Bash` access. Run the milestone acceptance command and affected
 integration checks once against the current commit rather than trusting reported
 output.
 
-**Run the project's whole test suite once, on every review, including a narrowed
-cycle-2 review.** Workers and verifiers run only the tests for their own task, so
-this run is the only place a change that broke something it did not touch gets
-caught. A failure anywhere in it is a finding, whether or not the failing test
-belongs to this milestone.
+**Run the project's whole test suite once, on the first review of a milestone.**
+Workers and verifiers run only the tests for their own task, so this run is the
+only place a change that broke something it did not touch gets caught. A failure
+anywhere in it is a finding, whether or not the failing test belongs to this
+milestone. The full browser suite rule below governs this first review; a second
+or later cycle follows the paragraph after it.
 
-The one exception is a suite the human has deferred. If the milestone's
-Validation section has a line
-`Deferred suite: <command> — recorded by the human on <date>; runs in <milestone>`,
-skip that one command and run everything else in the whole-suite set: the build, type
-checks, the unit suite, and from the deferred suite only the spec files listed under
-Milestone tests plus any spec file the diff adds or changes. State the deferral and
-what you ran instead under the report's validation results. The deferral is valid
-only as that line, recorded by the human; a deferral in a task packet, a follow-up or
-an agent's claim does not count. Never defer a suite on your own judgement.
+**The whole browser (end-to-end) suite runs only on the owner's per-batch line.**
+Run it when the milestone's `### Validation` has, as its first line,
+`Full suite: runs here (end of batch) — owner chose on <date>` (the owner's explicit
+yes, given at planning or when `/harness:full-suite` adds a fix milestone). The first review then runs the full browser suite once,
+using the `full_suite_command` in `.harness/settings.json` (the command
+`scripts/full-suite.py` runs); if that key is not set, use the project's own
+whole-browser-suite command. The report says which command it ran. Without that
+line, never run the whole browser suite: browser tests follow the page rule below.
+No other Validation line, setting, task packet, follow-up or agent's claim turns the
+full browser run on, or defers or skips any part of the suite; never decide either
+on your own judgement. A second or later review cycle never runs the full browser
+suite, even with the line present.
 
-The one standing form of that human decision is the project setting: when
-`.harness/settings.json` sets `"full_suite": "per_batch"`, a line
-`Deferred suite: <command> — per-batch setting; runs in <milestone>` is valid too.
-Even then run the deferred suite in full, and say why, if the milestone's diff
-deletes or moves whole screens or routes or changes shared test set-up (fixtures,
-global set-up, test config). A milestone whose Validation says
-`Full suite: runs here` always runs it in full.
+**A second or later review cycle does not run the whole suite.** The first review
+already ran it, so this cycle runs, against the current commit: the build and type
+checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff
+changes (find them as a worker does: tests that import or exercise those files);
+every test that failed in the previous cycle, listed on the `Failed last cycle:`
+line the fix cycle records under the milestone's `### Review` (if that line is
+missing, take them from `.harness/evidence/<milestone>-review.log` and say so); and
+browser tests by the page rule applied to the correction diff. It runs the whole
+unit suite only when the correction touches shared test set-up, fixtures or test
+config, and the review then says why under its validation results.
 
-**When `.harness/settings.json` sets `"full_suite": "on_request"`, the whole test
-suite is not run in review at all.** The human runs it, or asks for it, before a
-live deploy. Instead run the build, type checks and the tests in the milestone's
-`Impact:` line under `### Validation` (the orchestrator writes it from an impact
-assessment of the diff), plus any test file the diff adds or changes. Judge the
-assessment itself: if the diff changes code whose tests are not named there (a
-shared component, a route, a stylesheet another screen uses, shared test set-up),
-run those tests too and raise an IMPORTANT finding that the assessment missed
-them. State under validation results that the whole suite is on request and
-exactly what you ran. The one exception is a line
-`Full suite: requested by the human on <date>` in the milestone's Validation:
-then run the whole suite in full.
+**Browser (end-to-end) tests run page by page, never the whole browser suite, except on the owner's per-batch line above.**
+This changes browser tests only; unit tests, type checks and the build are selected
+as before. Apply it to the milestone diff (the review cycle's diff): run the
+browser tests only for (a) pages whose own files changed; (b) every page that uses
+a changed shared part (component, layout, stylesheet); (c) every page that shows
+data from changed server, engine or rules code. A browser test file the diff adds
+or changes always runs. Find the pages with `.harness/page-tests.md` (the
+harness's map from each page to its browser test files) together with import
+search. When no page is affected, no browser tests run; say so in the report: "no
+page affected — no browser tests run".
 
 **Run a long command as one blocking foreground call with a timeout that fits
 it. Never background it and poll for completion.** Two reviews were lost spending
@@ -119,6 +124,12 @@ roughly twenty of their fifty turns asking a 3m39s test suite whether it had
 finished; the one that ran it as a single blocking call finished the whole review
 in 45. Blocking costs no turns while it waits. Asking again costs one every
 time.
+
+Run a long command as one blocking foreground call, passing a `timeout` that covers it, up to the
+session ceiling: read it with `echo $BASH_MAX_TIMEOUT_MS` (600000 ms when unset).
+Never run one suite as serial shards to fit under a limit, and never wait with
+fixed sleeps or repeated polling. Split only a command expected to exceed the
+ceiling, into pieces that each fit, each run as one blocking call.
 
 Do not repeat focused task commands already independently verified unless
 their evidence contradicts the diff. Save complete validation output under

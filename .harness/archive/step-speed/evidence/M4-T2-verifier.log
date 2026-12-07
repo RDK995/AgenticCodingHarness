@@ -1,0 +1,15 @@
+commit: 339519e600ed9c0cbd4431b30428207b303f2a2a
+command: python3 .harness-dev/test-rereview-tests.py && python3 .harness-dev/test-commit-discipline.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+[rereview exit 0]
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
+[commit-discipline exit 0]
+exit status: 0

@@ -1,0 +1,1116 @@
+{
+  "schema_version": 1,
+  "current_milestone": null,
+  "requirements": {
+    "FR1": "M1",
+    "FR2": "M1",
+    "FR4": "M2",
+    "FR5": "M2",
+    "FR6": "M2",
+    "FR10": "M3",
+    "FR11": "M3",
+    "FR3": "M4",
+    "FR12": "M5",
+    "FR7": "M6",
+    "FR8": "M6",
+    "FR9": "M7",
+    "FR13": "M8",
+    "FR14": "M9"
+  },
+  "milestones": {
+    "M1": {
+      "outcome": "Loop step sessions get a 30-minute command ceiling and agents run long commands as one blocking call",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "065fb453f268e167618db6503d52a7ebac88040a",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M1-AC1",
+          "status": "PASS",
+          "text": "Every step session the driver launches carries `BASH_MAX_TIMEOUT_MS=1800000` in its environment by default, and the `start` option's value when given; the value used is written to `.harness/loop/config.json` — proven by tests in `.harness-dev/test-implement-loop.py` that run the driver against a fake `claude` executable (FR1, AC1).",
+          "evidence": [
+            "f832f8b: .harness-dev/test-implement-loop.py test_bash_max_timeout_defaults_to_thirty_minutes_and_is_listed_in_help, test_bash_max_timeout_option_sets_step_env_and_config, test_parent_bash_max_timeout_does_not_override_configured_value, test_config_without_bash_max_timeout_key_runs_with_default, test_bash_max_timeout_must_be_a_positive_integer (verifier log .harness/evidence/M1-T1-verifier.log, 98 tests OK)"
+          ]
+        },
+        {
+          "id": "M1-AC2",
+          "status": "PASS",
+          "text": "`agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` require a long test or build command to run as one foreground Bash call whose `timeout` covers it, up to the session ceiling read from `BASH_MAX_TIMEOUT_MS` (600000 ms when unset); forbid serial shards of one run and fixed-sleep or repeated-poll waits; and allow splitting only into pieces that each fit, each run as one blocking call — text assertions in a `.harness-dev` test (FR2, AC2).",
+          "evidence": [
+            "3a7a3d2: .harness-dev/test-long-commands.py test_rule_present_in_each_agent (verifier log .harness/evidence/M1-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M1-AC3",
+          "status": "PASS",
+          "text": "The fixed \"explicit timeout of 600000\" rule no longer appears in `agents/worker.md` or `agents/verifier.md` — text assertion in the same `.harness-dev` test (FR2, AC2).",
+          "evidence": [
+            "3a7a3d2: .harness-dev/test-long-commands.py test_fixed_ten_minute_rule_retired (verifier log .harness/evidence/M1-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M1-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            "Not run by the orchestrator: milestone validation command recorded for the reviewer to run once",
+            "reviewer cycle-1 run on HEAD 8d4a675: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done -> all PASS (.harness/evidence/M1-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M1-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M1-T1.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one new start option following the existing --step-timeout pattern; settled by driver tests with a fake claude"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "commit": "f832f8b",
+          "artifact": ".harness/evidence/M1-T1-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-implement-loop.py exit 0, Ran 98 tests OK; files within allowed set; tests weakened NO"
+        },
+        {
+          "id": "M1-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M1-T2.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "agent-instruction rewrite across three files; text assertions only partly verify the rule reads coherently"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "commit": "3a7a3d2",
+          "artifact": ".harness/evidence/M1-T2-verifier.log",
+          "verification": "verifier: test-long-commands, test-validation-ownership, test-agent-guards, test-compact-returns, test-interrupted-review, test-no-project-review exit 0; files within allowed set; only the packet-authorised 600000 assertion removed"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "065fb453f268e167618db6503d52a7ebac88040a..8d4a675",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M1-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-implement-loop.py",
+          "scope": "M1-T1 focused",
+          "result": "PASS (verifier, exit 0, 98 tests)",
+          "artifact": ".harness/evidence/M1-T1-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-long-commands.py && python3 .harness-dev/test-validation-ownership.py && python3 .harness-dev/test-agent-guards.py && python3 .harness-dev/test-compact-returns.py && python3 .harness-dev/test-interrupted-review.py && python3 .harness-dev/test-no-project-review.py",
+          "scope": "M1-T2 focused",
+          "result": "PASS (verifier, exit 0)",
+          "artifact": ".harness/evidence/M1-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (M1-AC4); reviewer runs once",
+          "result": "PASS (reviewer cycle 1, all files exit 0)",
+          "artifact": ".harness/evidence/M1-review.log"
+        }
+      ],
+      "follow_ups": [
+        "agents/reviewer.md: the new long-command paragraph (lines ~123-128) partly repeats the bold sentence above it and its first line exceeds the usual wrap width; tidy in a later pass.",
+        "The start option --bash-max-timeout-ms is not yet documented in the implement-loop skill/README text.",
+        "session_command() also sets BASH_MAX_TIMEOUT_MS for the pre-start sign-in check session (no practical effect; it runs no tools).",
+        "test_config_without_bash_max_timeout_key_runs_with_default checks the Driver attribute only, not a full step run.",
+        "Decision: M1 runs on the existing branch step-speed-and-fewer-stops (requirements Constraints name it) rather than a separate m1-* branch.",
+        "Not proven by tests: that Claude Code's Bash tool honours BASH_MAX_TIMEOUT_MS from the session environment (tests prove the variable reaches the claude process only); confirm on a live loop step."
+      ]
+    },
+    "M2": {
+      "outcome": "Workers and verifiers run related tests and harness-kept guard tests before hand-back",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "d5c32f5dc343f27ed3da39c2927b48cc1bfd987b",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M2-AC1",
+          "status": "PASS",
+          "text": "`agents/worker.md` and `agents/verifier.md` require running the task packet's `Tests`, the tests related to the files the task changed (the runner's related-test command where it has one, given only as examples such as `vitest related` / `jest --findRelatedTests`; otherwise the test files that import a changed file), and every guard test listed in `.harness/guard-tests.md` that covers a changed area — text assertions in a `.harness-dev` test (FR4, AC4).",
+          "evidence": [
+            "2467fb9: .harness-dev/test-guard-tests.py RelatedAndGuardTestsInWorkerAndVerifier.test_runs_packet_tests_related_tests_and_guard_tests (verifier log .harness/evidence/M2-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M2-AC2",
+          "status": "PASS",
+          "text": "`agents/orchestrator.md` (or a reference it directs the orchestrator to read) states the guard-test rules: seed `.harness/guard-tests.md` on first use by scanning the project's tests for exact list, shape or registry pins, carrying on when the scan finds nothing; add an existing test outside the task's files that a review's blocking finding shows the milestone broke, with the finding as its reason; and list a guard test pinning an area the task adds to under the packet's `Files Allowed To Change`, with the reason in its constraints — text assertions (FR5, FR6, AC5).",
+          "evidence": [
+            "fcbbc4e: .harness-dev/test-guard-tests.py GuardTestRulesForOrchestrator test_seed_rule_in_planning, test_grow_rule_in_fix_cycle, test_allow_rule_in_orchestrator, test_verifier_judgement_bullet (verifier log .harness/evidence/M2-T3-verifier.log)"
+          ]
+        },
+        {
+          "id": "M2-AC3",
+          "status": "PASS",
+          "text": "A template for `.harness/guard-tests.md` exists under `skills/implement/references/`, as a plain owner-editable list with a reason per test — file-existence and text assertions (FR5, AC5).",
+          "evidence": [
+            "1c6e163: skills/implement/references/guard-tests-template.md; .harness-dev/test-guard-tests.py GuardTestsTemplate (verifier log .harness/evidence/M2-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M2-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            "Not run by the orchestrator: milestone validation command recorded for the reviewer to run once",
+            "reviewer cycle-1 run on HEAD 0d6eb43: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done -> all PASS (.harness/evidence/M2-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M2-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M2-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "agent-instruction rule in worker and verifier; text assertions only partly verify that the rule reads coherently with the surrounding validation steps"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M2-T1-verifier.log",
+          "verification": "verifier: packet Tests chain (8 .harness-dev files) exit 0; files within allowed set; tests weakened NO; M2-AC1 asserted by test-guard-tests.py RelatedAndGuardTestsInWorkerAndVerifier"
+        },
+        {
+          "id": "M2-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M2-T2.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one new template file with stated content plus file-existence and text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M2-T2-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-guard-tests.py exit 0, 5 tests OK; files within allowed set; tests weakened NO; M2-AC3 asserted by GuardTestsTemplate (pin-kind check is a weak substring match, noted)"
+        },
+        {
+          "id": "M2-T3",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M2-T3.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "orchestrator rules spread over orchestrator.md, planning.md and fix-cycle.md under the 720-line cap; text assertions only partly verify coherence"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M2-T3-verifier.log",
+          "verification": "verifier: packet Tests chain (9 .harness-dev files) exit 0; files within allowed set; tests weakened NO; orchestrator.md 712 lines (cap 720); M2-AC2 asserted by GuardTestRulesForOrchestrator"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "d5c32f5dc343f27ed3da39c2927b48cc1bfd987b..0d6eb43",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M2-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        "Milestone: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M2-AC4) — to be run once by the reviewer"
+      ],
+      "follow_ups": [
+        "Planning risk: `agents/orchestrator.md` is 707 lines against a 720-line cap in `.harness-dev/test-orchestrator-inventory.py`; M2, M3, M6 and M7 all add orchestrator rules, so the detail may need to live in an existing reference the orchestrator already reads rather than in the definition itself.",
+        "agents/orchestrator.md: the reworded verifier-judgement bullet (~line 480) and the guard-test paragraph (~line 222) have lines past the usual wrap width; orchestrator.md is now 712/720 lines.",
+        "planning.md seed rule re-seeds whenever .harness/guard-tests.md is \"empty\"; a project whose scan found nothing will be re-scanned each implementation phase (consistent with the requirements edge case, but costs a scan).",
+        "GuardTestsTemplate.test_names_pin_kinds is a bare substring match (\"list\" passes almost anywhere)."
+      ]
+    },
+    "M3": {
+      "outcome": "Browser tests run page by page, from a harness-kept page-to-test map",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "e4d7e25398ed55b042e90c8f233001eec828ba1f",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M3-AC1",
+          "status": "PASS",
+          "text": "`agents/orchestrator.md`, `agents/worker.md`, `agents/verifier.md` and `agents/reviewer.md` each state page rules (a) pages whose own files changed, (b) every page using a changed shared part, (c) every page showing data from changed server, engine or rules code; that a browser test file the diff adds or changes always runs; and that no affected page means no browser tests, which the review states — text assertions in a `.harness-dev` test (FR10, AC8).",
+          "evidence": [
+            "ae4057d + T3: .harness-dev/test-page-tests.py PageRulesInRoleAgents.test_each_file_states_page_rules, test_reviewer_states_it_in_the_report; PageRulesForOrchestrator.test_orchestrator_states_rules_and_map_update (verifier logs M3-T2, M3-T3)"
+          ]
+        },
+        {
+          "id": "M3-AC2",
+          "status": "PASS",
+          "text": "Those four files direct their reader to use `.harness/page-tests.md` together with import search to apply the page rules, and the orchestrator text seeds the map by scanning the browser tests for the pages they visit (carrying on when the scan finds nothing) and updates it whenever a task adds or changes a browser test — text assertions (FR11, AC8).",
+          "evidence": [
+            "test-page-tests.py PageRulesInRoleAgents (map + import search in worker/verifier/reviewer); PageRulesForOrchestrator.test_orchestrator_states_rules_and_map_update and test_planning_seeds_the_map (verifier log .harness/evidence/M3-T3-verifier.log)"
+          ]
+        },
+        {
+          "id": "M3-AC3",
+          "status": "PASS",
+          "text": "A template for `.harness/page-tests.md` exists under `skills/implement/references/`, mapping each page to its browser test files — file-existence and text assertions (FR11, AC8).",
+          "evidence": [
+            "95de7f4: .harness-dev/test-page-tests.py PageTestsTemplate (verifier log .harness/evidence/M3-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M3-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12), so the first-review rules for unit tests, type checks and the build asserted by existing tests are unchanged (FR10).",
+          "evidence": [
+            "Task-level: packet chains exit 0 incl. test-orchestrator-inventory.py (orchestrator.md 717 lines); full milestone run left to the reviewer"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M3-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M3-T1.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one new template file with stated content plus file-existence and text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M3-T1-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-page-tests.py exit 0, 6 tests OK; committed 95de7f4"
+        },
+        {
+          "id": "M3-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M3-T2.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "agent-instruction rule in three role files; text assertions only partly verify the rule reads coherently with each role's existing validation steps"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M3-T2-verifier.log",
+          "verification": "verifier log: packet Tests chain (9 .harness-dev files) exit 0; diff confined to worker.md, verifier.md, reviewer.md, test-page-tests.py (class added only); tests weakened NO. Prior orchestrator was interrupted before judging; judged on resume from log and diff; committed ae4057d"
+        },
+        {
+          "id": "M3-T3",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M3-T3.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "orchestrator rules split across orchestrator.md and planning.md under the 720-line cap; text assertions only partly verify coherence"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M3-T3-verifier.log",
+          "verification": "verifier: packet Tests chain (10 .harness-dev files) exit 0; orchestrator.md 717 lines; files within allowed set; tests weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "e4d7e25398ed55b042e90c8f233001eec828ba1f..1efe47c",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M3-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        "Milestone: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M3-AC4) — to be run once by the reviewer"
+      ],
+      "follow_ups": []
+    },
+    "M4": {
+      "outcome": "Second and later reviews run the correction's tests rather than the milestone's",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "61708e38c84c72321a27f3d2492f839435582a9c",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M4-AC1",
+          "status": "PASS",
+          "text": "`agents/reviewer.md` states the second-or-later-cycle test set: the build and type checks; the unit tests related to the files the `<Pre-correction>..HEAD` diff changes; every test that failed in the previous cycle; and browser tests by the page rule applied to the correction diff — text assertions in a `.harness-dev` test (FR3, AC3).",
+          "evidence": [
+            "c05a854: .harness-dev/test-rereview-tests.py SecondCycleTestSetInReviewer.test_phrases_present, test_old_narrowed_cycle_whole_suite_wording_absent (verifier log .harness/evidence/M4-T1-verifier.log)",
+            "reviewer.md L117-126; test-rereview-tests.py SecondCycleTestSetInReviewer (cycle-1 review PASS)"
+          ]
+        },
+        {
+          "id": "M4-AC2",
+          "status": "PASS",
+          "text": "`agents/reviewer.md` states that the whole unit suite runs in such a cycle only when the correction touches shared test set-up, fixtures or test config, and that the review then says why — text assertions (FR3, AC3).",
+          "evidence": [
+            "c05a854 + d2216b8: test-rereview-tests.py SecondCycleTestSetInReviewer phrases 'the whole unit suite only when the correction touches shared test set-up, fixtures or test config' and 'and the review then says why' (verifier logs M4-T1, M4-T2)",
+            "reviewer.md whole-unit-suite-only-when-shared-setup + say-why; SecondCycleTestSetInReviewer (cycle-1 review PASS)"
+          ]
+        },
+        {
+          "id": "M4-AC3",
+          "status": "PASS",
+          "text": "`agents/references/fix-cycle.md`, where it sets the next review's inputs, carries the same second-cycle test set (or points to the reviewer's statement of it) without contradicting it — text assertions (FR3, AC3).",
+          "evidence": [
+            "d2216b8: test-rereview-tests.py SecondCycleTestSetInFixCycle (test_phrases_present, test_whole_suite_wording_absent); non-contradiction checked by verifier reading (.harness/evidence/M4-T2-verifier.log)",
+            "fix-cycle.md L98-105 carries set and points to reviewer; SecondCycleTestSetInFixCycle (cycle-1 review PASS)"
+          ]
+        },
+        {
+          "id": "M4-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            "Task-level chains exit 0 (11 distinct .harness-dev files); orchestrator.md untouched by M4; whole .harness-dev run left to the reviewer",
+            "reviewer ran for f in .harness-dev/test-*.py loop: all pass; .harness/evidence/M4-review.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M4-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M4-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "rewrites the reviewer whole-suite rule for second and later cycles; must read coherently with the surrounding suite-setting paragraphs, which text assertions only partly check"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M4-T1-verifier.log",
+          "verification": "verifier: packet Tests chain (9 .harness-dev files) exit 0; files within allowance; tests weakened NO; 'say why' assertion matched pre-existing text, tightened in M4-T2"
+        },
+        {
+          "id": "M4-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M4-T2.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "adds a recorded-failures line and a pointer to the settled reviewer statement in fix-cycle.md, with stated assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M4-T2-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-rereview-tests.py && python3 .harness-dev/test-commit-discipline.py exit 0 (4 + 6 tests OK); files within allowance; tests weakened NO (one PHRASES entry tightened per packet); no contradiction with reviewer.md by reading"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "61708e38c84c72321a27f3d2492f839435582a9c..d591ea4",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M4-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        "Milestone: python3 .harness-dev/test-rereview-tests.py, then for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M4-AC4) — to be run once by the reviewer"
+      ],
+      "follow_ups": [
+        "skills/implement/SKILL.md 'What a second review sees' (~line 322) says the cycle-2 reviewer 're-runs the milestone's validation'; not contradicted outright, but could name the second-cycle test set. Outside M4's criteria.",
+        "agents/reviewer.md page-rule paragraph still says 'Apply it to the milestone diff (the review cycle's diff)'; consistent with the correction diff in a second cycle, wording only."
+      ]
+    },
+    "M5": {
+      "outcome": "The whole browser suite runs only when the owner says yes at planning, and the old full-suite settings are retired",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "a60908bd4a24364329c772147c9e725ab73a9ed1",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M5-AC1",
+          "status": "PASS",
+          "text": "`agents/references/planning.md` (and the implement skill's planning hand-back, if that is where the orchestrator's return is surfaced) asks the per-batch full-browser-suite question in the planning hand-back, records only an explicit yes as the first line of the batch's last milestone's `### Validation` in the form `Full suite: runs here (end of batch) — owner chose on <date>`, and states that no answer means no full run — text assertions in a `.harness-dev` test (FR12, AC9).",
+          "evidence": [
+            "64b1f29: .harness-dev/test-full-suite-question.py PlanningAsksOwnerOncePerBatch.test_phrases_present (planning.md 'Full browser suite: ask once per batch'; skills/implement/SKILL.md relay paragraph) (verifier log .harness/evidence/M5-T2-verifier.log)",
+            "test-full-suite-question.py PlanningAsksOwnerOncePerBatch (cycle-1 review PASS)"
+          ]
+        },
+        {
+          "id": "M5-AC2",
+          "status": "PASS",
+          "text": "`agents/reviewer.md` runs the full browser suite only when that line is present, and otherwise applies the page-level rule — text assertions (FR12, AC9).",
+          "evidence": [
+            "cddf1e5: .harness-dev/test-full-suite-question.py ReviewerRunsFullSuiteOnlyOnOwnersLine.test_phrases_present, test_retired_strings_absent (verifier log .harness/evidence/M5-T1-verifier.log)",
+            "test-full-suite-question.py ReviewerRunsFullSuiteOnlyOnOwnersLine (cycle-1 review PASS)"
+          ]
+        },
+        {
+          "id": "M5-AC3",
+          "status": "PASS",
+          "text": "No file under `agents/` or `skills/` writes or honours the `full_suite` values `per_batch` or `on_request`, or the `Deferred suite:` or `Full suite: requested by the human` Validation lines, while `full_suite_command` remains documented as the command the per-batch run and `scripts/full-suite.py` use — text assertions, with the existing assertions of the retired behaviour in `.harness-dev/test-validation-ownership.py` replaced (FR12, AC9).",
+          "evidence": [
+            "cddf1e5 + 64b1f29: .harness-dev/test-full-suite-question.py RetiredSuiteSettingsGone.test_no_retired_string_under_agents_or_skills, test_orchestrator_and_reviewer_phrases, test_full_suite_command_documented; retired-behaviour methods removed from .harness-dev/test-validation-ownership.py (verifier logs .harness/evidence/M5-T1-verifier.log, M5-T2-verifier.log; independent grep of agents/ and skills/ found none of the five retired strings)",
+            "test-full-suite-question.py RetiredSuiteSettingsGone; grep of retired strings under agents/ skills/ empty (cycle-1 review PASS)"
+          ]
+        },
+        {
+          "id": "M5-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            "Task-level chains exit 0 (16 distinct .harness-dev files incl. test-orchestrator-inventory.py; orchestrator.md 708 lines); whole .harness-dev run left to the reviewer",
+            ".harness-dev/test-*.py loop exit 0 at f458034 (.harness/evidence/M5-review.log, cycle-1 review PASS)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M5-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M5-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "rewrites the reviewer's first-review suite rules (removes three settings-driven paragraphs, adds one owner-line rule); must read coherently with the page rule and second-cycle paragraph, which text assertions only partly check"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M5-T1-verifier.log",
+          "verification": "verifier: packet Tests chain (10 .harness-dev files) exit 0; files within allowance; tests weakened NO (authorised deletions of retired reviewer assertions; packet miscounted 5 vs actual 4 in one method); Red step not re-observed by verifier"
+        },
+        {
+          "id": "M5-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M5-T2.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "replaces two planning sections with one owner-question rule, removes orchestrator steps that write retired lines, and adds a skill relay; prose across three agent files that text assertions only partly check"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M5-T2-verifier.log",
+          "verification": "verifier: packet Tests chain (15 .harness-dev files) exit 0; files within allowance; tests weakened NO (two authorised retired-behaviour methods deleted); independent grep: no retired string under agents/ or skills/; orchestrator.md 708 lines"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "a60908b..f458034",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M5-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        "Milestone: python3 .harness-dev/test-full-suite-question.py, then for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M5-AC4) — to be run once by the reviewer"
+      ],
+      "follow_ups": [
+        "agents/orchestrator.md Git discipline step 4 says 'Only the owner's explicit yes at planning writes it'; planning.md says the implement skill or the owner writes the line after the yes. Consistent in intent, wording could name the writer. Outside M5's criteria."
+      ]
+    },
+    "M6": {
+      "outcome": "Planning checks every criterion, and a safely rewordable criterion no longer stops the loop",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "5e24341e6a29fd9c60105ba7edf94fd8827581d4",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M6-AC1",
+          "status": "PASS",
+          "text": "`agents/references/planning.md` requires that every acceptance criterion names how it is tested (a test, a command or a recorded check), is checked as reachable in the project as it stands or after the milestone's own work, and is checked against every other criterion in the plan for contradiction; a failing criterion is reworded within the rewording limits before the plan is written, and one that cannot be is a planning question for the owner — text assertions in a `.harness-dev` test (FR7, AC6).",
+          "evidence": [
+            "test-criterion-rewording.py PlanningChecksEveryCriterion.test_phrases_present, test_heading_inside_generating_milestones (commit 20f6b71)"
+          ]
+        },
+        {
+          "id": "M6-AC2",
+          "status": "PASS",
+          "text": "`agents/orchestrator.md`'s blocking section allows the orchestrator to apply its own rewording of a contradictory, unreachable or untestable criterion found at pick-up or mid-build and carry on without `BLOCKED` only when all five limits hold, and keeps the existing escalation rules otherwise — text assertions (FR8, AC7).",
+          "evidence": [
+            "test-criterion-rewording.py OrchestratorRewordsWithinFiveLimits.test_phrases_present, test_phrases_inside_blocking_section, test_existing_blocking_rules_kept"
+          ]
+        },
+        {
+          "id": "M6-AC3",
+          "status": "PASS",
+          "text": "`agents/references/fix-cycle.md` applies the same five limits to a rewording needed during a fix cycle — text assertion (FR8, edge case).",
+          "evidence": [
+            "test-criterion-rewording.py FixCycleUsesTheSameLimits.test_phrases_present, test_orchestrator_heading_still_exists"
+          ]
+        },
+        {
+          "id": "M6-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            "milestone validation below, for the reviewer to run once; verifier ran 16 of the files incl. test-orchestrator-inventory.py (exit 0)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M6-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M6-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "adds the five rewording limits to the orchestrator's blocking section (an escalation guardrail) and references them from planning.md and fix-cycle.md; agent prose that text assertions only partly check, under the 720-line orchestrator cap"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M6-T1-verifier.log",
+          "verification": "verifier: packet Tests chain (16 .harness-dev files) exit 0; files within allowance; tests weakened NO (existing test files untouched, agent diffs pure insertions); orchestrator.md 715 lines; Red step not re-observed by verifier; orchestrator paragraph wrapped at ~116 columns (packet asked ~80) to fit 715 lines"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "5e24341..5b4d6fa",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M6-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        "Milestone: python3 .harness-dev/test-criterion-rewording.py, then for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (M6-AC4) — to be run once by the reviewer"
+      ],
+      "follow_ups": [
+        "agents/orchestrator.md is at 715 of its 720-line cap after M6; the new rewording paragraph is wrapped at ~116 columns to fit. M7 must also add orchestrator text (the Decisions record), so it will need to stay within 5 lines, tighten existing text, or raise the cap deliberately with a reason in test-orchestrator-inventory.py."
+      ]
+    },
+    "M7": {
+      "outcome": "Every rewording is recorded in the milestone and announced in the loop's DONE notification",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "64979de1c6979df8a6e45daff71f5b1e5c242ff5",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M7-AC1",
+          "status": "PASS",
+          "text": "The milestones template in `skills/implement/references/milestones-template.md` gains a `### Decisions` heading (with `scripts/check-state.py`, `examples/milestones.example.md` and existing tests kept consistent), and `agents/orchestrator.md` requires each rewording to be recorded there with the original wording, the new wording, the reason and \"owner may revert\" — text assertions in a `.harness-dev` test (FR9, AC7).",
+          "evidence": [
+            ".harness/evidence/M7-T1-verifier.log",
+            "reviewer cycle 1: test-rewording-record.py 4 OK; template/example/orchestrator.md:348 checked"
+          ]
+        },
+        {
+          "id": "M7-AC2",
+          "status": "PASS",
+          "text": "A test in `.harness-dev/test-implement-loop.py` drives the loop driver over a step that sets a milestone `DONE` whose `### Decisions` holds two rewordings, and shows the DONE notification carries one `reworded:` line for each, taken from the milestone record; a milestone with no rewordings gets no `reworded:` line (FR9, AC7).",
+          "evidence": [
+            ".harness/evidence/M7-T2-verifier.log",
+            "reviewer cycle 1: test-implement-loop.py 100 OK; test_done_notification_carries_one_reworded_line_per_rewording drives real driver"
+          ]
+        },
+        {
+          "id": "M7-AC3",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            "reviewer cycle 1: every .harness-dev/test-*.py exited 0 incl. test-orchestrator-inventory.py (orchestrator.md 717 lines)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M7-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M7-T1.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one template heading, its example mirror, one orchestrator sentence, and text-assertion tests whose phrases the packet states"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "BLOCKED"
+            },
+            {
+              "attempt": 2,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M7-T1-verifier.log",
+          "verification": "verifier: packet Tests chain (test-rewording-record 4 OK, test-orchestrator-inventory 3 OK, test-state 13 OK) exit 0; files within allowance; tests weakened NO; orchestrator.md 717 lines. Attempt 1 BLOCKED on a packet error (example state/milestones are not a matching pair); packet corrected, attempt 2 replaced only that test"
+        },
+        {
+          "id": "M7-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M7-T2.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "behaviour change in the loop driver's finish report plus an end-to-end driver test using the scripted-claude fixture"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M7-T2-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-implement-loop.py exit 0, 100 tests OK; files within allowance; tests weakened NO (test diff has no removed lines); new driver-level test goes through run_announced -> self.start; Red step not re-observed by verifier"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "64979de..2eb2ed1",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M8": {
+      "outcome": "A plain script runs the full browser suite for people and CI/CD and writes a report",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "fd44e661924341456ceaae83917dbcbbd045c78b",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M8-AC1",
+          "status": "PASS",
+          "text": "A test in a new `.harness-dev/test-full-suite.py` runs `scripts/full-suite.py` with a fake passing suite command and shows exit 0 and a report under `.harness/full-suite/<timestamp>.md` holding the command, start time, duration, exit status and log path (FR13, AC10).",
+          "evidence": [
+            ".harness/evidence/M8-T1-verifier.log (test_passing_run)",
+            "reviewer cycle 1: test_passing_run checks exit 0, timestamped report with command/start/duration/exit/log path (scripts/full-suite.py:114-123)"
+          ]
+        },
+        {
+          "id": "M8-AC2",
+          "status": "PASS",
+          "text": "A test runs it with a fake failing suite command that prints identifiable failing test names and shows a non-zero exit and those failing tests listed in the report (FR13, AC10).",
+          "evidence": [
+            ".harness/evidence/M8-T1-verifier.log (test_failing_run)",
+            "reviewer cycle 1: test_failing_run exit 3, Exit status: 3, both failing names listed"
+          ]
+        },
+        {
+          "id": "M8-AC3",
+          "status": "PASS",
+          "text": "A test runs it with no `full_suite_command` in `.harness/settings.json` and no `--command` and shows a clear error message and exit status 2 (FR13, AC10).",
+          "evidence": [
+            ".harness/evidence/M8-T1-verifier.log (test_missing_command)",
+            "reviewer cycle 1: test_missing_command covers absent settings.json and missing key; exit 2, no report"
+          ]
+        },
+        {
+          "id": "M8-AC4",
+          "status": "PASS",
+          "text": "Tests show the command is taken from `full_suite_command` in `.harness/settings.json`, and from `--command` when given, and that the script imports only the Python standard library (FR13, AC10).",
+          "evidence": [
+            ".harness/evidence/M8-T1-verifier.log (test_settings_source, test_command_flag_wins, test_standard_library_only)",
+            "reviewer cycle 1: test_settings_source, test_command_flag_wins, test_standard_library_only (sys.stdlib_module_names)"
+          ]
+        },
+        {
+          "id": "M8-AC5",
+          "status": "PASS",
+          "text": "`README.md` shows how to call `scripts/full-suite.py` from a pipeline so a failing suite fails the pipeline — text assertion; and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            ".harness/evidence/M8-T2-verifier.log (ReadmePipelineTests); whole .harness-dev loop left to the reviewer",
+            "reviewer cycle 1: ReadmePipelineTests; every .harness-dev/test-*.py exited 0 incl. test-orchestrator-inventory.py (.harness/evidence/M8-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M8-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M8-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new standard-library CLI script (subprocess, log tee, report, failing-test extraction) plus black-box tests"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M8-T1-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-full-suite.py exit 0, 6 tests OK; files within allowance; tests weakened NO; hand checks of exit 2 (no command, invalid JSON), --command precedence, timestamp -1/-2 suffixes, None identified lines; Red not re-observed (script was absent at baseline). Commit 62ce18e"
+        },
+        {
+          "id": "M8-T2",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M8-T2.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one README section plus a text-assertion test whose phrases the packet states"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "model": "haiku",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M8-T2-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-full-suite.py exit 0, 9 tests OK; README diff one additive hunk; test diff additions only; README flags and exit codes match the script. Commit 2f7e9ea"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "fd44e66..c67460d",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M8-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        "python3 .harness-dev/test-full-suite.py",
+        "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+      ],
+      "follow_ups": [
+        "README says exit 2 means no suite command is configured; the script also exits 2 when .harness/settings.json cannot be read or parsed (M8-T2 verifier). Optional wording fix.",
+        "test_standard_library_only uses sys.stdlib_module_names, which needs Python 3.10+ (reviewer cycle 1 note)."
+      ]
+    },
+    "M9": {
+      "outcome": "The /harness:full-suite skill runs the script and turns a failing run into one fix milestone",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "646cba02011cba53f504a24894a66551df4c0110",
+        "branch": "step-speed-and-fewer-stops"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M9-AC1",
+          "status": "PASS",
+          "text": "`skills/full-suite/SKILL.md` exists, runs `scripts/full-suite.py`, and on success reports the result and changes no harness file — text assertions in a `.harness-dev` test (FR14, AC11).",
+          "evidence": [
+            "68855cf: .harness-dev/test-full-suite-skill.py test_frontmatter_and_script, test_success_path_changes_nothing (.harness/evidence/M9-T1-verifier.log, 5 tests OK)"
+          ]
+        },
+        {
+          "id": "M9-AC2",
+          "status": "PASS",
+          "text": "On a failing run the skill adds one fix milestone as the next milestone, `TODO`, in both `.harness/milestones.md` and `.harness/state.json`, with one criterion \"<test> passes\" per failing test and one that the full browser suite passes; a `.harness-dev` test fills the skill's literal fix-milestone template for two fake failing tests into a fixture plan and shows `scripts/check-state.py` passes on the result (FR14, AC11).",
+          "evidence": [
+            "68855cf: .harness-dev/test-full-suite-skill.py TemplateFill.test_filled_template_passes_check_state — reads the ## Markdown template / ## State template blocks from skills/full-suite/SKILL.md, fills M3 for two fake failing tests before M2, scripts/check-state.py exit 0 (.harness/evidence/M9-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M9-AC3",
+          "status": "PASS",
+          "text": "The skill refuses to change the plan while the loop driver is running (as `scripts/implement-loop.py status` reports it) and tells the owner to stop the loop first, and updates the failing-test list of an existing open full-suite fix milestone instead of adding a second — text assertions (FR14, AC11, edge case).",
+          "evidence": [
+            "68855cf: .harness-dev/test-full-suite-skill.py test_refuses_while_loop_runs, test_updates_existing_open_fix_milestone (.harness/evidence/M9-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M9-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` (AC12).",
+          "evidence": [
+            "reviewer cycle-1 run on HEAD 9a579f8: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done -> all PASS (.harness/evidence/M9-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "M9-T1",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M9-T1.md",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new skill instruction file with a literal fix-milestone template, plus a stdlib test that fills the template into a fixture plan and runs check-state.py"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "model": "sonnet",
+              "result": "PASS"
+            }
+          ],
+          "artifact": ".harness/evidence/M9-T1-verifier.log",
+          "verification": "verifier: python3 .harness-dev/test-full-suite-skill.py exit 0, 5 tests OK; files within allowance; tests weakened NO; template read from SKILL.md, check-state.py run via subprocess; packet decisions 1-6 each located in SKILL.md. Commit 68855cf"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "HIGHEST_DIFF_TIER_MID",
+          "diff_range": "646cba0..9a579f8",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          },
+          "artifact": ".harness/evidence/M9-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        "python3 .harness-dev/test-full-suite-skill.py",
+        "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+      ],
+      "follow_ups": [
+        "test_refuses_while_loop_runs asserts the bare word \"status\", which appears elsewhere in SKILL.md; a tighter phrase would be stronger (M9-T1 verifier).",
+        "The fix-milestone markdown template includes ### Decisions, following skills/implement/references/milestones-template.md; the packet heading list had omitted it.",
+        "README.md does not mention /harness:full-suite; out of M9 criteria."
+      ]
+    }
+  }
+}

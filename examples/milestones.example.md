@@ -53,6 +53,10 @@ BLOCKER, IMPORTANT, or OPTIONAL findings.
 ### Review Cycles
 1
 
+### Decisions
+
+None.
+
 ### Follow-ups
 
 None.

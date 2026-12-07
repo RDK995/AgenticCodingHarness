@@ -168,12 +168,12 @@
     },
     "M2": {
       "outcome": "An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "84526bfa558ce78a503ca20364a723709a72faf2",
+        "branch": "m2-start-features"
       },
       "as_built": {
         "artifact": null,

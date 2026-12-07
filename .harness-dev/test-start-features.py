@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Black-box tests for scripts/start-features.py (feature branches and worktrees)."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "start-features.py"
+sys.path.insert(0, str(ROOT / "scripts"))
+from requirements_ids import functional_requirement_ids  # noqa: E402
+
+REQUIREMENTS = """# Requirements
+
+## Goal
+Build the thing.
+
+## Functional Requirements
+
+### Alpha group
+- [FR1] First requirement
+  continues here.
+- [FR2] Second requirement.
+
+### Beta group
+- [FR3] Third requirement.
+
+## Acceptance Criteria
+- AC1 (FR1-FR2): alpha works
+  with a second line.
+- AC2 (FR3): beta works
+
+## Constraints
+- Keep it small.
+
+## Non-Goals
+- Nothing fancy.
+
+## Decisions / Clarifications
+- D1: decided.
+"""
+
+SPLIT = {"features": [
+    {"name": "alpha", "requirements": ["FR1", "FR2"], "criteria": ["AC1"], "why": "a"},
+    {"name": "beta", "requirements": ["FR3"], "criteria": ["AC2"], "why": "b"},
+]}
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
+
+
+class Fixture:
+    def __init__(self, earlier_batch=False):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.parent = Path(self.tmp.name)
+        self.proj = self.parent / "proj"
+        self.proj.mkdir()
+        git(self.proj, "init", "-q", "-b", "main")
+        git(self.proj, "config", "user.name", "T")
+        git(self.proj, "config", "user.email", "t@example.com")
+        h = self.proj / ".harness"
+        h.mkdir()
+        (h / "requirements.md").write_text(REQUIREMENTS)
+        (h / "guard-tests.md").write_text("guards\n")
+        if earlier_batch:
+            (h / "milestones.md").write_text("old milestones\n")
+            (h / "state.json").write_text("{}\n")
+            for sub, name in (("tasks", "x.md"), ("evidence", "y.txt"), ("reviews", "z.md")):
+                (h / sub).mkdir()
+                (h / sub / name).write_text(sub + "\n")
+            (h / "archive" / "before-alpha").mkdir(parents=True)
+            (h / "archive" / "before-alpha" / "old.md").write_text("keep me\n")
+        git(self.proj, "add", "-A")
+        git(self.proj, "commit", "-q", "-m", "base")
+        self.base = git(self.proj, "rev-parse", "HEAD").strip()
+        self.features_dir = self.parent / "proj.features"
+
+    def split_file(self, data=SPLIT):
+        p = self.parent / "split.json"
+        p.write_text(json.dumps(data))
+        return p
+
+    def run(self, data=SPLIT):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), str(self.split_file(data)), "--root", str(self.proj)],
+            capture_output=True, text=True,
+        )
+
+    def branches(self):
+        return git(self.proj, "branch", "--list", "feature/*").split()
+
+    def snapshot(self):
+        return (git(self.proj, "rev-parse", "HEAD"), git(self.proj, "status", "--porcelain"))
+
+    def close(self):
+        if self.features_dir.exists():
+            os.chmod(self.features_dir, 0o755)
+        self.tmp.cleanup()
+
+
+def show(fx, branch, path):
+    return git(fx.proj, "show", f"{branch}:{path}")
+
+
+class TestAC1(unittest.TestCase):
+    def test_branches_worktrees_and_requirements(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(r.stdout.strip().splitlines()), 2)
+        expected = {"alpha": ({"FR1", "FR2"}, ["AC1"], ["AC2"]),
+                    "beta": ({"FR3"}, ["AC2"], ["AC1"])}
+        for name, (frs, acs, other_acs) in expected.items():
+            branch = f"feature/{name}"
+            wt = fx.features_dir / name
+            self.assertTrue(wt.is_dir())
+            self.assertEqual(git(fx.proj, "merge-base", branch, "main").strip(), fx.base)
+            self.assertIn(fx.base, git(fx.proj, "rev-list", branch).split())
+            text = show(fx, branch, ".harness/requirements.md")
+            ids, errors = functional_requirement_ids(text)
+            self.assertEqual(errors, [])
+            self.assertEqual(ids, frs)
+            for ac in acs:
+                self.assertIn(f"- {ac} ", text)
+            for ac in other_acs:
+                self.assertNotIn(f"- {ac} ", text)
+            for part in ("Build the thing.", "Keep it small.", "Nothing fancy.", "D1: decided."):
+                self.assertIn(part, text)
+            self.assertEqual((wt / ".harness" / "requirements.md").read_text(), text)
+            self.assertEqual(git(wt, "status", "--porcelain"), "")
+        self.assertIn("continues here.", show(fx, "feature/alpha", ".harness/requirements.md"))
+        self.assertIn("with a second line.", show(fx, "feature/alpha", ".harness/requirements.md"))
+        self.assertNotIn("Beta group", show(fx, "feature/alpha", ".harness/requirements.md"))
+        self.assertNotIn("Alpha group", show(fx, "feature/beta", ".harness/requirements.md"))
+
+
+class TestAC2(unittest.TestCase):
+    def test_earlier_batch_state_archived(self):
+        fx = Fixture(earlier_batch=True)
+        self.addCleanup(fx.close)
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for name, arch in (("alpha", "before-alpha-2"), ("beta", "before-beta")):
+            wt = fx.features_dir / name
+            h = wt / ".harness"
+            for gone in ("milestones.md", "state.json", "tasks", "evidence", "reviews"):
+                self.assertFalse((h / gone).exists(), gone)
+            a = h / "archive" / arch
+            self.assertEqual((a / "milestones.md").read_text(), "old milestones\n")
+            self.assertTrue((a / "state.json").exists())
+            self.assertTrue((a / "tasks" / "x.md").exists())
+            self.assertTrue((a / "evidence" / "y.txt").exists())
+            self.assertTrue((a / "reviews" / "z.md").exists())
+            self.assertTrue((h / "guard-tests.md").exists())
+            self.assertEqual(git(wt, "status", "--porcelain"), "")
+            tracked = git(wt, "ls-tree", "-r", "--name-only", f"feature/{name}").split()
+            self.assertIn(f".harness/archive/{arch}/tasks/x.md", tracked)
+        pre = fx.features_dir / "alpha" / ".harness" / "archive" / "before-alpha"
+        self.assertEqual((pre / "old.md").read_text(), "keep me\n")
+        self.assertEqual(sorted(p.name for p in pre.iterdir()), ["old.md"])
+
+
+class TestAC3(unittest.TestCase):
+    def refused(self, fx, data=SPLIT, before=None):
+        before_snap = fx.snapshot()
+        pre_branches = fx.branches()
+        r = fx.run(data)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.stdout, "")
+        lines = r.stderr.strip().splitlines()
+        self.assertEqual(len(lines), 1, r.stderr)
+        self.assertTrue(lines[0].strip())
+        self.assertEqual(fx.branches(), pre_branches)
+        self.assertEqual(fx.snapshot(), before_snap)
+        for name in ("alpha", "beta"):
+            if not (before and name in before):
+                self.assertFalse((fx.features_dir / name).exists())
+        return lines[0]
+
+    def test_branch_exists(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        git(fx.proj, "branch", "feature/beta")
+        self.assertIn("feature/beta", self.refused(fx))
+        self.assertFalse(fx.features_dir.exists())
+
+    def test_worktree_path_exists(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        (fx.features_dir / "beta").mkdir(parents=True)
+        self.assertIn("beta", self.refused(fx, before={"beta"}))
+        self.assertFalse((fx.features_dir / "alpha").exists())
+
+    def test_bad_name(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        data = json.loads(json.dumps(SPLIT))
+        data["features"][0]["name"] = "Auth_2"
+        self.assertIn("Auth_2", self.refused(fx, data))
+        self.assertFalse(fx.features_dir.exists())
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores permissions")
+    def test_parent_not_writable(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        fx.features_dir.mkdir()
+        os.chmod(fx.features_dir, 0o555)
+        self.refused(fx)
+
+    def test_id_to_no_feature(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        data = json.loads(json.dumps(SPLIT))
+        data["features"][1]["requirements"] = []
+        self.assertIn("FR3", self.refused(fx, data))
+        self.assertFalse(fx.features_dir.exists())
+
+    def test_id_to_two_features(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        data = json.loads(json.dumps(SPLIT))
+        data["features"][1]["criteria"] = ["AC1", "AC2"]
+        self.assertIn("AC1", self.refused(fx, data))
+        self.assertFalse(fx.features_dir.exists())
+
+    def test_single_feature_is_no_split(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        data = {"features": SPLIT["features"][:1]}
+        self.refused(fx, data)
+
+
+if __name__ == "__main__":
+    unittest.main()

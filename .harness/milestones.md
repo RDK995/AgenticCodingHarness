@@ -61,7 +61,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M2 — An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Given a split the owner has approved, a new script `scripts/start-features.py` (a script so the git and file steps are testable at script level, as AC1 asks) checks every feature's name, branch and worktree path first and refuses the whole split with one plain line if any clashes or a parent is not writable. Otherwise, for each feature, it creates `feature/<name>` at the main branch's commit and a worktree at `<project parent>/<project dir name>.features/<name>`, archives any earlier batch state the worktree inherited, writes that feature's share of the requirements (original ids kept; Goal, Constraints, Non-Goals and Decisions copied) and commits it. `/harness:plan` then plans each feature's milestones inside its worktree and commits them there. Operational-complexity signals: none (one new script, one skill extended, one new test file).
@@ -79,6 +79,7 @@ N/A (no architecture.md)
 - [ ] M2-AC4: `skills/plan/SKILL.md`, after the owner's yes, runs `scripts/start-features.py` and then plans each feature inside its worktree as FR1 planning (the orchestrator generates that feature's milestones and that feature's full-suite question is asked), checks each plan with `scripts/check-state.py` and commits it on `feature/<name>` — text assertions in `.harness-dev/test-plan-skill.py` (FR2).
 
 ### Baseline
+84526bfa558ce78a503ca20364a723709a72faf2 on m2-start-features
 
 ### Evidence
 

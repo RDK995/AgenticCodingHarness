@@ -101,7 +101,7 @@ Cycle 2 — Mid (sonnet; corrections C1 haiku, C2 sonnet, C3 haiku), scope `git 
 
 ## M4 — Two features combine onto a new combined branch with their harness state filed per feature
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `/harness:combine-features <a> <b>` creates `combine/a+b` from current main in the main checkout and merges the features in the order given, filing each feature's harness state under `.harness/archive/features/<name>/` instead of merging it line by line, unioning the guard-test list and page-to-test map, and writing the combined branch's requirements. The mechanical steps live in a new `scripts/combine-features.py` that a first `skills/combine-features/SKILL.md` drives; this slice covers features whose code does not conflict, started through `scripts/start-features.py`. This is the combine half's largest integration risk: every two features both change `.harness/` state, so their merge conflicts there unless the state is filed. Operational-complexity signals: none (one new script, one new skill, one new test file).
@@ -123,9 +123,23 @@ N/A (no architecture.md)
 4583088bee666b465be87bd1872f3b7e513ffd38 on m4-combine-features
 
 ### Evidence
+Tasks (each verified by a fresh harness:verifier; T1-T3 re-verified at 6bb15aa by this continuation; logs under `.harness/evidence/`):
+- T1 — `scripts/combine-features.py` merge-in-order + state filing + tests — Mid attempt 3 PASS — f86d9f5 — test-combine-features.py 14 OK exit 0 at HEAD; 8 OK exit 0 at f86d9f5 (M4-T1-verifier.log)
+- T2 — guard/page list union + combined requirements — Cheap attempt 1 PASS — 680a3a5 — 14 OK exit 0; T1 assertions unchanged (M4-T2-verifier.log)
+- T3 — first `skills/combine-features/SKILL.md` — Cheap attempt 1 PASS — 6bb15aa — test-full-suite-question.py 9 OK + frontmatter check exit 0; packet constraint checklist all pass (verifier report; M4-T3-verifier.log from first run)
+- T4 — AC4 test checks merge order and exact FR1 "pass together" line; Goal path in backticks per M4-T2 packet shape — Cheap attempt 1 PASS — 2776fd4 — 14 OK exit 0 (M4-T4-verifier.log)
+
+Per criterion:
+- M4-AC1: test-combine-features.py TestAC1.test_creates_branch_and_merges_in_order (first-parent main_new → merge a → merge b → record; each merge's parents checked; main_new.py on branch) — M4-T1-verifier.log
+- M4-AC2: TestAC2.test_state_filed_and_clean (filed files byte-equal to `feature/<name>` copies; no conflict marker under `.harness/`; no MERGE_HEAD; clean status) — M4-T1-verifier.log
+- M4-AC3: TestAC3.test_lists_hold_union_without_duplicates (each entry count 1; same-file different-text entries both kept; no placeholder) + TestMergeList (4) — M4-T2-verifier.log
+- M4-AC4: TestAC4.test_combined_requirements_name_features_and_order (`merged in this order: a, b.`; exact FR1 line; `functional_requirement_ids` → {FR1}, no errors) — M4-T4-verifier.log
+- M4-AC5: TestAC5.test_feature_without_commits_is_a_recorded_no_op (2 first-parent commits; combine.md `feature/c` line says no-op; no archive for c) — M4-T1-verifier.log
 
 ### Validation
 Planned: `python3 .harness-dev/test-combine-features.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+Run at 2776fd4 by harness:navigator: test-combine-features.py 14 OK exit 0; dev suite 29 files all OK, no FAILED — `.harness/evidence/M4-validation.log`.
+Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
 
 ### Review
 
@@ -136,6 +150,8 @@ Planned: `python3 .harness-dev/test-combine-features.py`, then `for f in .harnes
 - The mechanical steps of `/harness:combine-features` (listing, pre-checks, branch creation, merges, state filing, list union, test runs, fix milestone, records) go in `scripts/combine-features.py` so they are testable; judgement (classifying conflicts, asking the owner) stays in the skill (planning decision, 2026-12-07).
 
 ### Follow-ups
+- Red-first runs for T1/T2 are not reproducible from history (each landed as one commit); T4's Red run is reported by its worker only.
+- No `.harness/guard-tests.md` entry covers the combine-features area.
 
 ## M5 — /harness:combine-features lists features and refuses unsafe combines, and only the owner runs it
 

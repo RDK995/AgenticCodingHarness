@@ -478,7 +478,7 @@
     },
     "M4": {
       "outcome": "Two features combine onto a new combined branch with their harness state filed per feature",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -495,38 +495,125 @@
           "id": "M4-AC1",
           "status": "PENDING",
           "text": "In a fixture with two feature worktrees whose code changes touch different files, and one commit added to main after they started, `python3 scripts/combine-features.py` (the combine step, features `a b`) creates `combine/a+b` from current main's commit in the main checkout and merges `feature/a` then `feature/b` in that order (first-parent history: main's commit, then a's merge, then b's), so main's new commit is on the combined branch \u2014 `.harness-dev/test-combine-features.py` (FR9, edge case \"main has moved on\").",
-          "evidence": []
+          "evidence": [
+            "test-combine-features.py TestAC1.test_creates_branch_and_merges_in_order (first-parent: main_new -> merge a -> merge b -> record; parents checked); verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T1-verifier.log"
+          ]
         },
         {
           "id": "M4-AC2",
           "status": "PENDING",
           "text": "On `combine/a+b`, each feature's `.harness/requirements.md`, `milestones.md`, `state.json`, `evidence/`, `tasks/` and `reviews/` sit under `.harness/archive/features/<name>/` with their feature-branch contents, no file under `.harness/` contains a conflict marker, and no merge stopped on a `.harness/` state file \u2014 `.harness-dev/test-combine-features.py` (FR12a).",
-          "evidence": []
+          "evidence": [
+            "test-combine-features.py TestAC2.test_state_filed_and_clean (filed files byte-equal to feature branch, no conflict markers under .harness/, no MERGE_HEAD, clean status); verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T1-verifier.log"
+          ]
         },
         {
           "id": "M4-AC3",
           "status": "PENDING",
           "text": "`.harness/guard-tests.md` and `.harness/page-tests.md` on the combined branch hold the union of main's and every feature's entries with no duplicate entry, and when both features add an entry for the same file both entries are kept \u2014 `.harness-dev/test-combine-features.py` (FR12b, edge case \"same guard test or page mapping\").",
-          "evidence": []
+          "evidence": [
+            "test-combine-features.py TestAC3.test_lists_hold_union_without_duplicates + TestMergeList (4); verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T2-verifier.log"
+          ]
         },
         {
           "id": "M4-AC4",
           "status": "PENDING",
           "text": "The combined branch's active `.harness/requirements.md` names the combined features and their merge order and has one functional requirement that every feature's acceptance-criteria tests pass together, and `scripts/requirements_ids.py` parses it without errors \u2014 `.harness-dev/test-combine-features.py` (FR12c).",
-          "evidence": []
+          "evidence": [
+            "test-combine-features.py TestAC4.test_combined_requirements_name_features_and_order (merge order, exact FR1 pass-together line, requirements_ids parse {FR1} no errors); verifier 14 OK exit 0 at 2776fd4 \u2014 M4-T4-verifier.log"
+          ]
         },
         {
           "id": "M4-AC5",
           "status": "PENDING",
           "text": "A feature with no commits beyond its starting point combines as a no-op merge, and that is recorded in the combined branch's `.harness/combine.md` \u2014 `.harness-dev/test-combine-features.py` (edge case \"a feature has no commits\").",
-          "evidence": []
+          "evidence": [
+            "test-combine-features.py TestAC5.test_feature_without_commits_is_a_recorded_no_op; verifier 14 OK exit 0 at 6bb15aa \u2014 M4-T1-verifier.log"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-features.py merge in order onto combine/<a>+<b>, file harness state + tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new git-writing script with merges and refusals"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "f86d9f5",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "guard/page list union + combined requirements",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "stated list-merge rule and exact requirements shape"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "680a3a5",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "first skills/combine-features/SKILL.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction file driving a tested script"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "6bb15aa",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T4",
+          "title": "AC4 test checks merge order and FR1 wording; Goal path backticks",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "assertions stated in packet"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "2776fd4",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "run by harness:navigator at 2776fd4: 14 tests OK, exit 0",
+          "artifact": ".harness/evidence/M4-validation.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PASS",
+          "note": "run by harness:navigator at 2776fd4: 29 files OK, no FAILED",
+          "artifact": ".harness/evidence/M4-validation.log"
+        }
+      ],
+      "follow_ups": [
+        "T1/T2 Red-first runs are not reproducible from history (each task landed as one commit); T4's Red run is reported by its worker only.",
+        "combine-features area has no guard-tests.md entry."
+      ]
     },
     "M5": {
       "outcome": "/harness:combine-features lists features and refuses unsafe combines, and only the owner runs it",

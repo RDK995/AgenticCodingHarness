@@ -196,7 +196,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M7 — A combined branch is tested and either reported ready or given one fix milestone
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 After all merges, `/harness:combine-features` runs on the combined branch every test file each feature added or changed, the combined guard tests, and the project's build and type checks where it has them, recording each command, exit status and output pointer under `.harness/evidence/`; it runs the whole browser suite through `scripts/full-suite.py` only on the owner's yes. On a failure it adds exactly one fix milestone, the way `/harness:full-suite` does, naming each failing test and its feature (or main), and stops; when everything passes it reports the branch ready and commits the record and evidence. Operational-complexity signals: none (script and skill extended, tests, one fixture run).
@@ -221,12 +221,19 @@ N/A (no architecture.md)
   - T1 fixture builder `.harness-dev/fixtures/combine-tests/build.py` + test — Cheap, attempt 1, PASS (6034c00; M7-T1-verifier.log, 3 OK)
   - T2 `scripts/combine-features.py --test [--full-suite]` + tests — Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS (c208dd6; M7-T2-verifier.log, 60 OK, red 15 failures reproduced)
   - T3 skill step 8 + TestCombineTestText — Cheap, attempt 1, PASS (6699339; M7-T3-verifier.log, 11 OK; whole file 63 OK)
-  - T4 recorded fixture runs — Mid, attempt 3 not accepted: porcelain non-empty from fixture build output (`?? shop/__pycache__/`), output kept at `.harness/evidence/M7-T4-attempt1/`; rerun PENDING after T5
+  - T4 recorded fixture runs — Mid, attempt 3 not accepted: porcelain non-empty from fixture build output (`?? shop/__pycache__/`), output kept at `.harness/evidence/M7-T4-attempt1/`; fixed by T5 → Mid attempt 3 rerun (fresh worker, same packet; precondition defect, not capability) PASS (308590c; `.harness/evidence/M7-fixture-run/`; M7-T4-verifier.log reproduced both runs)
   - T5 fixture `.gitignore` `__pycache__/` + clean-porcelain assertions — Cheap, attempt 1, PASS (87f2299; M7-T5-verifier.log, 3 OK)
-- Remaining: T4 rerun with the same packet (Mid), then verifier, then REVIEW.
+- Criteria:
+  - M7-AC1: T2 tests in `.harness-dev/test-combine-features.py` (M7-T2-verifier.log 60 OK; whole file 63 OK in M7-T3-verifier.log).
+  - M7-AC2: T2 test (no `scripts/full-suite.py` without `--full-suite`) + T3 skill text assertions (M7-T3-verifier.log); fixture runs' `full-suite-question.md` (stand-in "no", no `--full-suite` run).
+  - M7-AC3: T2 failing-fixture test; `.harness/evidence/M7-fixture-run/fail/` — combine exit 0, `--test` exit 5, one fix milestone M1 naming `tests/test_discount.py` (feature `a`), check-state exit 0, porcelain empty, `stop-message.md`.
+  - M7-AC4: T2 passing-fixture test, T5 porcelain assertions; `.harness/evidence/M7-fixture-run/pass/` — `--test` exit 0, `ready: combine/a+b`, `git show --stat HEAD` lists `.harness/combine.md` and `.harness/evidence/combine-tests/`, porcelain empty, `ready-message.md`.
 
 ### Validation
-Planned: `python3 .harness-dev/test-combine-features.py`, the recorded fixture runs under `.harness/evidence/M7-fixture-run/`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+- `python3 .harness-dev/test-combine-features.py` — PASS, 63 OK (M7-T3-verifier.log)
+- `python3 .harness-dev/test-combine-tests-fixture.py` — PASS, 3 OK (M7-T5-verifier.log, M7-T4-verifier.log)
+- Recorded fixture runs `.harness/evidence/M7-fixture-run/` — PASS, reproduced by verifier (M7-T4-verifier.log)
+- Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -241,6 +248,8 @@ Planned: `python3 .harness-dev/test-combine-features.py`, the recorded fixture r
 - No test covers a failing full browser suite (the `(full browser suite, from main)` criterion path) (verifier T2).
 - On a failing --test, state.json `requirements` is set to map every FR id in the combined requirements.md (FR1) to the fix milestone, overriding any earlier mapping (per packet; worker T2).
 - Step 3 sentence "merging the combined branch is the owner's decision" reworded into step 8 as "merging is the owner's decision" (verifier T3).
+- `pass/` fixture run has no `milestones.md`/`state.json` copies (the passing fixture has no `state.json`; check-state exits 1 there) — the packet's "same as fail/" list is not literally met; accepted (verifier T4).
+- Stop message names `/harness:implement-loop` as "the loop", per SKILL.md (worker T4).
 
 ## M8 — Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches
 

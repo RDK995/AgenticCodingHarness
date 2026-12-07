@@ -254,7 +254,7 @@ N/A (no architecture.md)
 
 ## M8 — Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 When the combined branch for the same features already exists, `/harness:combine-features` asks whether to update it (merging each feature's newer commits under the same conflict, record and test rules) or start fresh on `combine/<...>-<n>`, the next free number, renaming and deleting nothing. No step of the skill or its script merges into main, pushes, opens a pull request, or deletes or moves a feature branch, feature worktree or combined branch. Operational-complexity signals: none (script and skill extended, tests).
@@ -266,17 +266,27 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M8-AC1: When `combine/a+b` already exists, the skill text asks whether to update it or start fresh, and *start fresh* creates `combine/a+b-2` (the next free number: `-3` when `-2` exists) from current main, renaming and deleting nothing — test plus text assertion in `.harness-dev/test-combine-features.py` (FR17, AC6).
-- [ ] M8-AC2: *Update* merges each feature's commits newer than the existing combined branch into it under the same conflict, record and test steps: a feature's new commit arrives on the existing branch and `.harness/combine.md` records the update — `.harness-dev/test-combine-features.py` (FR17).
-- [ ] M8-AC3: Neither `skills/combine-features/SKILL.md` nor `scripts/combine-features.py` runs `git merge` with main checked out, `git push`, `gh pr`, `git branch -d`/`-D`/`-m`, or `git worktree remove`/`move` — text and source assertions — and in a fixture main's ref and every feature branch, feature worktree and earlier combined branch are unchanged after a combine and a start fresh — `.harness-dev/test-combine-features.py` (FR16, AC6).
+- [x] M8-AC1: When `combine/a+b` already exists, the skill text asks whether to update it or start fresh, and *start fresh* creates `combine/a+b-2` (the next free number: `-3` when `-2` exists) from current main, renaming and deleting nothing — test plus text assertion in `.harness-dev/test-combine-features.py` (FR17, AC6).
+- [x] M8-AC2: *Update* merges each feature's commits newer than the existing combined branch into it under the same conflict, record and test steps: a feature's new commit arrives on the existing branch and `.harness/combine.md` records the update — `.harness-dev/test-combine-features.py` (FR17).
+- [x] M8-AC3: Neither `skills/combine-features/SKILL.md` nor `scripts/combine-features.py` runs `git merge` with main checked out, `git push`, `gh pr`, `git branch -d`/`-D`/`-m`, or `git worktree remove`/`move` — text and source assertions — and in a fixture main's ref and every feature branch, feature worktree and earlier combined branch are unchanged after a combine and a start fresh — `.harness-dev/test-combine-features.py` (FR16, AC6).
 
 ### Baseline
 5757b857ddb95621515f23fa88c817cb27d90460 on m8-combine-rerun
 
 ### Evidence
+- Tasks (packets `.harness/tasks/M8-T<n>.md`):
+  - T1 script: exit 6 on an existing combined branch, `--fresh` next free `-<n>` from current main, merge only on a `combine/` branch, suffixed-branch names + tests — Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS (adfaab7; M8-T1-verifier.log, 77 OK)
+  - T2 script `--update` + `## Updates` record + tests — Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS (1e6d507; M8-T2-verifier.log, 89 OK)
+  - T3 skill step 9 (update or start fresh on exit 6) + FR16 never-list + TestRerunText — Cheap, attempt 1, PASS (8a74663; M8-T3-verifier.log, 17 OK focused, 95 OK whole file)
+- Criteria:
+  - M8-AC1: TestRefusals exit-6 tests, TestFresh (`combine/a+b-2` then `-3` from main's HEAD; refusals) (M8-T1-verifier.log); TestRerunText skill-text assertions (M8-T3-verifier.log).
+  - M8-AC2: TestUpdate — new commit arrives on existing `combine/a+b`, `## Updates` entry, `Base:` unchanged, refs unchanged; conflict/continue/abort paths; `--test` after update (M8-T2-verifier.log).
+  - M8-AC3: TestNoForbiddenCommands (source assertions; `merge_feature` refuses with main checked out), TestFresh.test_nothing_existing_moves (main, `feature/*`, feature worktrees, earlier `combine/*` unchanged after a combine and a start fresh) (M8-T1-verifier.log); TestRerunText.test_forbidden_commands_absent_from_body (M8-T3-verifier.log).
 
 ### Validation
-Planned: `python3 .harness-dev/test-combine-features.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+- `python3 .harness-dev/test-combine-features.py` — PASS, 95 OK (M8-T3-verifier.log)
+- `python3 .harness-dev/test-combine-tests-fixture.py` — PASS, 3 OK (M8-T2-verifier.log)
+- Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -288,6 +298,11 @@ Planned: `python3 .harness-dev/test-combine-features.py`, then `for f in .harnes
 - Script contract chosen for FR17: an existing `combine/<names>` makes the script exit 6 (needs the owner's choice) with nothing changed; `--fresh` / `--update` carry the owner's answer. `--update` targets the highest-numbered existing branch for those names (the latest start). `--fresh` starts from the main checkout's HEAD and refuses while that HEAD is on a `combine/` branch (it would not be "current main").
 
 ### Follow-ups
+- AC3 fixture compares only feature entries of `git worktree list --porcelain`; the main checkout entry changes with `git checkout main` (main ref checked directly) (verifier T1).
+- Update drops the old `## Tests` section of combine.md so the next `--test` writes a fresh one (worker T2).
+- `## Updates` entries carry no date (packet gave no format) (worker T2).
+- Skill step 9 says "a new branch with the next number" without naming `-2` or "from current main"; that behaviour is pinned by script tests (TestFresh), not text (verifier T3).
+- TestRerunText check for the `--fresh` refusal wording is weak (words "main branch", "yourself") (verifier T3).
 
 ## M9 — Loops in two feature worktrees run at once and each notification names its feature
 

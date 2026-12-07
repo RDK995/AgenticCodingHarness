@@ -1081,7 +1081,7 @@
     },
     "M8": {
       "outcome": "Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1098,19 +1098,27 @@
           "id": "M8-AC1",
           "status": "PENDING",
           "text": "When `combine/a+b` already exists, the skill text asks whether to update it or start fresh, and *start fresh* creates `combine/a+b-2` (the next free number: `-3` when `-2` exists) from current main, renaming and deleting nothing — test plus text assertion in `.harness-dev/test-combine-features.py` (FR17, AC6).",
-          "evidence": []
+          "evidence": [
+            "T1 adfaab7: TestRefusals.test_combined_branch_exists / test_exists_message_names_next_free_number (exit 6, nothing changed), TestFresh.test_fresh_creates_suffix_2_then_3 / test_fresh_skips_taken_numbers (combine/a+b-2 then -3 from main HEAD), TestFresh refusals (M8-T1-verifier.log 77 OK)",
+            "T3: TestRerunText (skill step 9 asks update vs start fresh, nothing renamed or deleted; M8-T3-verifier.log 17 OK, whole file 95 OK)"
+          ]
         },
         {
           "id": "M8-AC2",
           "status": "PENDING",
           "text": "*Update* merges each feature's commits newer than the existing combined branch into it under the same conflict, record and test steps: a feature's new commit arrives on the existing branch and `.harness/combine.md` records the update — `.harness-dev/test-combine-features.py` (FR17).",
-          "evidence": []
+          "evidence": [
+            "T2 1e6d507: TestUpdate (new feature commit arrives on existing combine/a+b, ## Updates entry, Base unchanged, refs unchanged; conflict exit 4 + --record-conflict/--continue; --abort; --test after update) (M8-T2-verifier.log 89 OK)"
+          ]
         },
         {
           "id": "M8-AC3",
           "status": "PENDING",
           "text": "Neither `skills/combine-features/SKILL.md` nor `scripts/combine-features.py` runs `git merge` with main checked out, `git push`, `gh pr`, `git branch -d`/`-D`/`-m`, or `git worktree remove`/`move` — text and source assertions — and in a fixture main's ref and every feature branch, feature worktree and earlier combined branch are unchanged after a combine and a start fresh — `.harness-dev/test-combine-features.py` (FR16, AC6).",
-          "evidence": []
+          "evidence": [
+            "T1 adfaab7: TestNoForbiddenCommands (source assertions; merge_feature refuses with main checked out), TestFresh.test_nothing_existing_moves (main, feature/*, feature worktrees, earlier combine/* unchanged after combine + start fresh) (M8-T1-verifier.log)",
+            "T3: TestRerunText.test_forbidden_commands_absent_from_body, test_never_list_is_one_sentence (M8-T3-verifier.log)"
+          ]
         }
       ],
       "tasks": [
@@ -1141,7 +1149,7 @@
           "attempts": [
             "Mid attempt 3 PASS (89 OK; verifier reproduced, M8-T2-verifier.log)"
           ],
-          "commit": null,
+          "commit": "1e6d507",
           "status": "ACCEPTED"
         },
         {
@@ -1153,15 +1161,42 @@
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "instruction text with stated required phrases and text assertions"
           },
-          "attempts": [],
-          "commit": null,
-          "status": "PENDING"
+          "attempts": [
+            "Cheap attempt 1 PASS (17 OK focused, 95 OK whole file; verifier reproduced, M8-T3-verifier.log)"
+          ],
+          "commit": "8a74663",
+          "status": "ACCEPTED"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "harness:verifier at T3: 95 OK, exit 0",
+          "artifact": ".harness/evidence/M8-T3-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-combine-tests-fixture.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 3 OK, exit 0",
+          "artifact": ".harness/evidence/M8-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "AC3 fixture compares only feature entries of `git worktree list --porcelain`; the main checkout entry changes with `git checkout main` (main ref checked directly) (verifier T1).",
+        "Update drops the old `## Tests` section of combine.md so the next --test writes a fresh one (worker T2).",
+        "`## Updates` entries carry no date (packet gave no format) (worker T2).",
+        "Skill step 9 says \"a new branch with the next number\" without naming `-2` or \"from current main\"; that behaviour is pinned by script tests (TestFresh), not text (verifier T3).",
+        "TestRerunText check for the --fresh refusal wording is weak (words \"main branch\", \"yourself\") (verifier T3)."
+      ]
     },
     "M9": {
       "outcome": "Loops in two feature worktrees run at once and each notification names its feature",

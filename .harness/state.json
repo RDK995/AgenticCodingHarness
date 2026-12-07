@@ -29,7 +29,7 @@
   "milestones": {
     "M1": {
       "outcome": "Planning is run by the owner through /harness:plan, and implement and the loop point to it",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -48,31 +48,41 @@
           "id": "M1-AC1",
           "status": "PENDING",
           "text": "`python3 scripts/implement-loop.py start` exits non-zero with one plain line telling the owner to run `/harness:plan` first, and starts no step session, in a fixture whose requirements are agreed but `.harness/milestones.md` is missing, and in one where `scripts/check-state.py` reports a requirement with no owning milestone; a fully planned fixture still starts \u2014 tests in `.harness-dev/test-implement-loop.py` (FR23, AC8).",
-          "evidence": []
+          "evidence": [
+            "scripts/implement-loop.py not_planned() inside check_documents (dca9d9a); tests test_agreed_requirements_without_milestones_refuse_start, test_requirement_without_owning_milestone_refuses_start, test_fully_planned_requirements_start in .harness-dev/test-implement-loop.py; verifier: 105 tests OK exit 0 (.harness/evidence/M1-T1-verifier.log). Note: the ownership case is driven through state.json requirement ownership (the same condition check-state.py reports), not by invoking check-state.py."
+          ]
         },
         {
           "id": "M1-AC2",
           "status": "PENDING",
           "text": "`skills/implement/SKILL.md` no longer invokes the orchestrator to generate milestones or add a batch; when `.harness/milestones.md` is missing or a requirement has no owning milestone it stops with a plain message to run `/harness:plan` first; `skills/implement-loop/SKILL.md`, the system prompt `scripts/implement-loop.py` appends to each step session, and `agents/orchestrator.md` each say planning is owner-run through `/harness:plan`; `.harness-dev/test-orchestrator-inventory.py` still passes \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR23, AC8).",
-          "evidence": []
+          "evidence": [
+            "skills/implement/SKILL.md planning removed, two /harness:plan stops (3f39eca); loop SKILL.md + orchestrator.md owner-run wording (3d05155); RESULT_INSTRUCTION owner-run (dca9d9a). Assertions: test-plan-skill.py ImplementNoLongerPlans (4 tests incl. M1-T4 per-branch), LoopAndOrchestratorOwnerRun; test-implement-loop.py test_result_instruction_says_planning_is_owner_run; test-orchestrator-inventory.py 3 OK (orchestrator.md 720 lines)."
+          ]
         },
         {
           "id": "M1-AC3",
           "status": "PENDING",
           "text": "`skills/plan/SKILL.md` has valid frontmatter that makes it `/harness:plan`, refuses unless `## Open Questions` is `None`, invokes `harness:orchestrator` to generate milestones (or add a batch, `references/planning.md` \"Adding a batch\"), puts the per-batch full-suite question to the owner, checks the plan with `scripts/check-state.py`, and then stops without implementing \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR1).",
-          "evidence": []
+          "evidence": [
+            "skills/plan/SKILL.md (3f39eca); test-plan-skill.py PlanSkill (frontmatter, IF Open Questions != None, harness:orchestrator / generate milestones / Adding a batch, full-suite question, scripts/check-state.py, STOP) \u2014 15 tests OK (.harness/evidence/M1-T4-verifier.log)."
+          ]
         },
         {
           "id": "M1-AC4",
           "status": "PENDING",
           "text": "`skills/roast-requirements/SKILL.md` offers no step that marks work as a feature, still carries its existing questions and requirements-gate sentences, and ends with a closing message pointing the owner to `/harness:plan` \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR1, AC8).",
-          "evidence": []
+          "evidence": [
+            "skills/roast-requirements/SKILL.md ## Closing message added, nothing removed (3d05155); test-plan-skill.py RoastClosingMessage (3 tests) OK. The roast skill had no feature-marking step before this milestone, so that assertion is a guard."
+          ]
         },
         {
           "id": "M1-AC5",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), and any existing assertion edited because planning moved out of `/harness:implement` and the loop (for example the planning-stop tests in `.harness-dev/test-implement-loop.py` and the planning-boundary assertions in `.harness-dev/test-full-suite-question.py`) is listed with its reason under this milestone's Evidence (FR23, AC7).",
-          "evidence": []
+          "evidence": [
+            "All 27 .harness-dev/test-*.py exit 0 (M1-T2 verifier run at 3d05155, .harness/evidence/M1-T2-verifier.log); one flaky error seen once in test_check_session_over_the_limit_is_killed_and_refused (child.pid timing), passes on re-run. Edited existing assertions listed under milestones.md M1 Evidence."
+          ]
         }
       ],
       "tasks": [
@@ -85,7 +95,10 @@
             "model": "sonnet",
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "New start-time refusal in scripts/implement-loop.py plus edits to existing loop fixtures that assumed an unplanned start"
-          }
+          },
+          "commit": "dca9d9a",
+          "result": "Mid (sonnet) attempt 3, PASS \u2014 verifier re-run at 3d05155: test-implement-loop.py 105 OK exit 0",
+          "artifact": ".harness/evidence/M1-T1-verifier.log"
         },
         {
           "id": "M1-T2",
@@ -96,7 +109,10 @@
             "model": "sonnet",
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "New /harness:plan skill moving the planning procedure out of the implement skill, with new text tests and retargeted existing assertions"
-          }
+          },
+          "commit": "3f39eca",
+          "result": "Mid (sonnet) attempt 3, PASS \u2014 verifier re-run: test-plan-skill.py + test-full-suite-question.py OK exit 0",
+          "artifact": ".harness/evidence/M1-T2-verifier.log"
         },
         {
           "id": "M1-T3",
@@ -107,13 +123,38 @@
             "model": "haiku",
             "reason_code": "BOUNDED_LOW_RISK",
             "detail": "Three wording changes with stated text assertions; orchestrator line cap checked by an existing test"
-          }
+          },
+          "commit": "3d05155",
+          "result": "Cheap (haiku) attempt 1, PASS \u2014 verifier re-run: plan-skill 13, orchestrator-inventory 3, design-skill 15, full-suite-question 9, all OK exit 0",
+          "artifact": ".harness/evidence/M1-T3-verifier.log"
+        },
+        {
+          "id": "M1-T4",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M1-T4.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Test-only: separate assertions for the two implement-skill /harness:plan stops"
+          },
+          "commit": "6277781",
+          "result": "Cheap (haiku) attempt 1, PASS \u2014 verifier: test-plan-skill.py 15 OK exit 0",
+          "artifact": ".harness/evidence/M1-T4-verifier.log"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "result": "27/27 files OK exit 0 (verifier, 3d05155); reviewer to rerun once",
+          "artifact": ".harness/evidence/M1-T2-verifier.log"
+        }
+      ],
+      "follow_ups": [
+        "test_check_session_over_the_limit_is_killed_and_refused in .harness-dev/test-implement-loop.py errored once (FileNotFoundError tools/child.pid) and passed on re-run \u2014 timing-flaky."
+      ]
     },
     "M2": {
       "outcome": "An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split",

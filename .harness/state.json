@@ -1211,7 +1211,7 @@
     },
     "M9": {
       "outcome": "Loops in two feature worktrees run at once and each notification names its feature",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1230,32 +1230,86 @@
           "id": "M9-AC1",
           "status": "PENDING",
           "text": "Two loops started with `python3 scripts/implement-loop.py start` (fake claude, as the existing tests use) in two planned feature worktrees of one fixture repository run at once: `status` in each worktree reports a running driver and neither start is refused — test in `.harness-dev/test-implement-loop.py` (FR4, AC2).",
-          "evidence": []
+          "evidence": [
+            "ParallelFeatureLoopTests.test_two_feature_worktrees_run_loops_at_the_same_time: start in FootballGame.features/auction-v2 and /trade-rules both exit 0, distinct live driver pids, `status` in each exits 0, 'running', its own pid (df2c1f8; .harness/evidence/M9-T2-verifier.log, 111 OK). No production change was needed: start lock and loop state are per-worktree .harness/."
+          ]
         },
         {
           "id": "M9-AC2",
           "status": "PENDING",
           "text": "Every notification sent from a feature worktree is labelled `[<project> / <feature>]`, `<project>` being the main checkout's directory name and `<feature>` the feature's name (for example `[FootballGame / auction-v2]`) — test in `.harness-dev/test-implement-loop.py` (FR5, AC2).",
-          "evidence": []
+          "evidence": [
+            "scripts/implement-loop.py project_label() used by prepare_message (be82c3f); FeatureWorktreeLabelTests: feature worktree -> '[FootballGame / auction-v2] hi', holds with milestone branch m1-x checked out, end-to-end refused `start --project <worktree> --notify-file` notification contains '[FootballGame / auction-v2] loop did not start: requirements are missing' (.harness/evidence/M9-T1-verifier.log, 110 OK)."
+          ]
         },
         {
           "id": "M9-AC3",
           "status": "PENDING",
           "text": "A second `start` in a feature worktree whose loop is running is still refused with the existing reason — test in `.harness-dev/test-implement-loop.py` (FR4, AC2).",
-          "evidence": []
+          "evidence": [
+            "Same test as AC1: second `start --project auction-v2` exits non-zero with 'a driver is already running (pid <pid_a>)'; both drivers still alive; stop ends both (df2c1f8; M9-T2-verifier.log)."
+          ]
         },
         {
           "id": "M9-AC4",
           "status": "PENDING",
           "text": "In a project with no feature worktrees the label stays `[<project>]`: the existing label tests in `.harness-dev/test-implement-loop.py` pass unedited, and `test_builder_returns_locked_down_command` passes unedited, so `DENY_RULES` is unchanged — `python3 .harness-dev/test-implement-loop.py` (Constraints: deny-list unchanged).",
-          "evidence": []
+          "evidence": [
+            "test-implement-loop.py diffs from baseline add lines only (verifiers: zero removed lines); existing label tests, test_prepare_message_labels_*, test_builder_returns_locked_down_command pass unedited; DENY_RULES/env/RESULT_INSTRUCTION not in script diff; new tests: main checkout keeps '[FootballGame]', worktree outside .features keeps '[scratch]' (M9-T1/T2-verifier.log)."
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "implement-loop.py project_label: feature worktree notifications labelled [<project> / <feature>]; others keep [<project>]; FeatureWorktreeLabelTests (5)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "changes the label on every notification of a tested process-driving script; git worktree detection must not break non-git/plain-project paths"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (110 OK; verifier reproduced, M9-T1-verifier.log)"
+          ],
+          "commit": "be82c3f",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "ParallelFeatureLoopTests: two loops in two feature worktrees run at once; second start in a running worktree refused with the existing reason (tests only)",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "tests only, written from assertions the packet states; no production change expected"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (111 OK; verifier reproduced, M9-T2-verifier.log)"
+          ],
+          "commit": "df2c1f8",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-implement-loop.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 111 OK, exit 0",
+          "artifact": ".harness/evidence/M9-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "No end-to-end test drives notify() (as opposed to the refusal notification) from a feature worktree; it shares prepare_message, covered in-process (verifier note, T1)."
+      ]
     },
     "M10": {
       "outcome": "The README documents planning, features and combining, and projects without features work as before",

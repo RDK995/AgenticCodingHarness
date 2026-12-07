@@ -307,7 +307,7 @@ N/A (no architecture.md)
 
 ## M9 — Loops in two feature worktrees run at once and each notification names its feature
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `scripts/implement-loop.py` runs one loop per feature worktree at the same time, keeps refusing a second loop in the same worktree, and labels every notification from a feature worktree `[<project> / <feature>]` while a project without features keeps `[<project>]`. The deny-list is unchanged. Operational-complexity signals: CONCURRENCY_LIFECYCLE (seam check: the start lock is already an flock on each worktree's own `.harness/` and the driver state lives in that worktree's `.harness/loop/`, so no lock or lifecycle ownership is expected to change; the milestone proves concurrency with tests and changes only the label; a single signal does not require a split).
@@ -328,9 +328,18 @@ N/A (no architecture.md)
 11da6ecc9cc545044bc7a21ea2bf5a20c0268fc2 on m9-feature-loops-concurrent
 
 ### Evidence
+- Tasks (packets `.harness/tasks/M9-T<n>.md`):
+  - T1 `project_label` in `scripts/implement-loop.py` + FeatureWorktreeLabelTests — Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS (be82c3f; M9-T1-verifier.log, 110 OK)
+  - T2 ParallelFeatureLoopTests (tests only) — Cheap, attempt 1, PASS (df2c1f8; M9-T2-verifier.log, 111 OK)
+- Criteria:
+  - M9-AC1: ParallelFeatureLoopTests — both starts exit 0 in `FootballGame.features/auction-v2` and `/trade-rules`, distinct live drivers, `status` in each reports running with its own pid (M9-T2-verifier.log). No production change was needed.
+  - M9-AC2: FeatureWorktreeLabelTests — `[FootballGame / auction-v2] hi`, holds with milestone branch `m1-x` checked out, end-to-end refused `start --notify-file` names `[FootballGame / auction-v2]` (M9-T1-verifier.log).
+  - M9-AC3: same test — second `start` in auction-v2 refused with `a driver is already running (pid <pid_a>)`; both drivers still alive (M9-T2-verifier.log).
+  - M9-AC4: test file diff adds lines only; existing label tests and `test_builder_returns_locked_down_command` pass unedited; `DENY_RULES` not in the diff; main checkout keeps `[FootballGame]`, worktree outside `.features` keeps `[scratch]` (M9-T1/T2-verifier.log).
 
 ### Validation
-Planned: `python3 .harness-dev/test-implement-loop.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+- `python3 .harness-dev/test-implement-loop.py` — PASS, 111 OK (M9-T2-verifier.log)
+- Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -340,6 +349,7 @@ Planned: `python3 .harness-dev/test-implement-loop.py`, then `for f in .harness-
 ### Decisions
 
 ### Follow-ups
+- No end-to-end test drives `notify()` (as opposed to the refusal notification) from a feature worktree; both share `prepare_message`, which is covered in-process.
 
 ## M10 — The README documents planning, features and combining, and projects without features work as before
 

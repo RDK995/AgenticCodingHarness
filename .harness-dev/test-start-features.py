@@ -432,5 +432,26 @@ class TestNewBatchSplit(unittest.TestCase):
         self.refused(fx, NEW_BATCH_SPLIT, "state.json")
 
 
+class TestLegacyIds(unittest.TestCase):
+    """Review finding: unlabelled (legacy) requirements keep their position-based ids in a subset."""
+
+    def test_subset_writes_synthesised_ids(self):
+        fx = Fixture()
+        self.addCleanup(fx.close)
+        legacy = REQUIREMENTS.replace("- [FR1] ", "- ").replace("- [FR2] ", "- ").replace("- [FR3] ", "- ")
+        (fx.proj / ".harness" / "requirements.md").write_text(legacy)
+        git(fx.proj, "commit", "-q", "-am", "legacy ids")
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from requirements_ids import functional_requirement_ids
+        for name, want in (("alpha", {"FR1", "FR2"}), ("beta", {"FR3"})):
+            text = show(fx, f"feature/{name}", ".harness/requirements.md")
+            ids, errors = functional_requirement_ids(text)
+            self.assertEqual(errors, [], name)
+            self.assertEqual(ids, want, name)
+        self.assertIn("- [FR3] Third requirement.", show(fx, "feature/beta", ".harness/requirements.md"))
+
+
 if __name__ == "__main__":
     unittest.main()

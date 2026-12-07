@@ -65,7 +65,7 @@ def parse_items(body):
             sub, cur = line, None
         elif line.startswith("- "):
             n += 1
-            m = re.match(r"- (?:\[(FR\d+)\]|\*\*(FR\d+)\*\*|(FR\d+)\s*[:—-]|(AC\d+))", line, re.I)
+            m = EXPLICIT.match(line)
             ident = next(g for g in m.groups() if g).upper() if m else f"FR{n}"
             cur = [sub, ident, line]
             items.append(cur)
@@ -76,7 +76,12 @@ def parse_items(body):
     return "".join(pre), items
 
 
-def render(heading, pre, items, keep):
+EXPLICIT = re.compile(r"- (?:\[(FR\d+)\]|\*\*(FR\d+)\*\*|(FR\d+)\s*[:—-]|(AC\d+))", re.I)
+
+
+def render(heading, pre, items, keep, label=False):
+    """Keep only the items in `keep`. With label=True an unlabelled (legacy) item is
+    written as `- [FR<n>] ...` so its position-based id survives the subset."""
     out = [heading, pre.rstrip("\n") + "\n" if pre.strip() else "\n"]
     last = object()
     for sub, ident, text in items:
@@ -85,6 +90,8 @@ def render(heading, pre, items, keep):
         if sub is not None and sub is not last:
             out.append("\n" + (sub if sub.endswith("\n") else sub + "\n"))
         last = sub
+        if label and not EXPLICIT.match(text):
+            text = f"- [{ident}] " + text[2:]
         out.append(text.rstrip("\n") + "\n")
     return "".join(out) + "\n"
 
@@ -96,7 +103,7 @@ def feature_document(text, frs, acs):
             out.append(body)
         elif head.startswith("## Functional Requirements"):
             pre, items = parse_items(body)
-            out.append(render(head, pre, items, frs))
+            out.append(render(head, pre, items, frs, label=True))
         elif head.startswith("## Acceptance Criteria"):
             pre, items = parse_items(body)
             out.append(render(head, pre, items, acs))

@@ -352,6 +352,15 @@ def restore_ours(root, paths):
             git(root, "checkout", "-q", "HEAD", "--", *sorted(ours))
 
 
+def keep_ours_files(root, path):
+    """Put back every file the combined branch already has under path, leaving the
+    feature's new files there alone. Guards main's filed requirements against a git
+    that follows main's move of requirements.md into the archive despite no-renames."""
+    ours = tree_files(root, "HEAD", path)
+    if ours:
+        git(root, "checkout", "-q", "HEAD", "--", *ours)
+
+
 def file_state(root, name):
     dest = root / ".harness" / "archive" / "features" / name
     for path in FILED:
@@ -409,6 +418,7 @@ def merge_feature(root, name):
         raise Refused(f"git could not start the merge of {ref}: "
                       + (git(root, "status", "--porcelain").stdout.strip() or "unknown reason"))
     restore_ours(root, FILED + OURS_ONLY)
+    keep_ours_files(root, ".harness/archive")
     file_state(root, name)
     merge_lists(root, name)
     unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
@@ -668,12 +678,32 @@ def run_logged(root, command, log):
     return out.returncode
 
 
+NOT_RUN = ('no "test_file_command" in .harness/settings.json and this file only defines test '
+           'functions (pytest style, no `if __name__ == "__main__":`), so running it directly '
+           'would run none of them; set "test_file_command" (for example "python3 -m pytest {file}")')
+
+
+def runs_itself(root, path):
+    """False for a pytest-style Python file: `python3 <path>` would define its `test_`
+    functions without calling them and exit 0. Plain scripts and files with a
+    __main__ guard (unittest.main and the like) do run their checks."""
+    if not path.endswith(".py"):
+        return True
+    try:
+        text = (root / path).read_text(errors="replace")
+    except OSError:
+        return True
+    defines_tests = re.search(r"(?m)^\s*(?:async\s+)?def\s+test", text) is not None
+    has_main = re.search(r"""(?m)^if\s+__name__\s*==\s*['"]__main__['"]\s*:""", text) is not None
+    return has_main or not defines_tests
+
+
 def feature_test_files(root, base, names):
     """({file: [feature, ...]} of test files, {file: [feature, ...]} of every added/changed file)."""
     tests, changed = {}, {}
     for name in names:
         start = git(root, "merge-base", base, f"feature/{name}").stdout.strip()
-        out = git_bytes(root, "diff", "--name-only", "-z", "--diff-filter=AM", start, f"feature/{name}")
+        out = git_bytes(root, "diff", "--name-only", "-z", "--diff-filter=AMR", start, f"feature/{name}")
         for path in sorted(p.decode() for p in out.split(b"\0") if p):
             if path.startswith(".harness/") or not tree_files(root, "HEAD", path):
                 continue
@@ -838,7 +868,8 @@ def test_combined(root, full_suite):
         raise Refused('--full-suite needs "full_suite_command" in .harness/settings.json.')
     names = combine_names(root, branch)
     tests, changed = feature_test_files(root, base.group(1), names)
-    template = settings.get("test_file_command") or "python3 {file}"
+    configured = str(settings.get("test_file_command") or "").strip()
+    template = configured or "python3 {file}"
 
     # (kind, command, origin, subject, owners); kind is test / build check / type check / full browser suite
     checks = [("test", template.replace("{file}", shlex.quote(f)), origin_text(o), f, o) for f, o in tests.items()]
@@ -861,6 +892,13 @@ def test_combined(root, full_suite):
 
     def record_run(kind, command, origin, subject, owners, slug):
         log = evidence / f"{len(rows) + 1:02d}-{re.sub(r'[^A-Za-z0-9]+', '-', slug).strip('-')[:60] or 'check'}.log"
+        if kind == "test" and not configured and not runs_itself(root, subject):
+            # Running a pytest-style module directly defines its tests without running them
+            # and exits 0, so its exit status proves nothing.
+            log.write_text(NOT_RUN + "\n")
+            rows.append(f"- `{command}` — not run: {NOT_RUN} — origin: {origin} — log: `{log.relative_to(root)}`")
+            failing.append(criterion_text(subject, kind, owners))
+            return
         status = run_logged(root, command, log)
         rows.append(f"- `{command}` — exit {status} — origin: {origin} — log: `{log.relative_to(root)}`")
         if status != 0:

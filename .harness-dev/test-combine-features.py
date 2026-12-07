@@ -941,7 +941,7 @@ class CombinedFixture:
     milestones.md (one DONE milestone) on main before the features start.
     """
 
-    def __init__(self, settings=None, fail=(), prior=False):
+    def __init__(self, settings=None, fail=(), prior=False, pytest_style=(), rename=False):
         self.tmp = tempfile.TemporaryDirectory()
         self.proj = Path(self.tmp.name) / "proj"
         self.proj.mkdir()
@@ -956,6 +956,8 @@ class CombinedFixture:
               "- `tests/test_guard.py::test_x` — covers: main — reason: main\n"
               "- `tests/test_gone.py` — covers: nothing — reason: file absent\n")
         write(p / "tests" / "test_guard.py", RAN.format(what="tests/test_guard.py") + "\n")
+        if rename:
+            write(p / "tests" / "test_old.py", RAN.format(what="tests/test_old.py") + "\n")
         if prior:
             write(p / ".harness" / "state.json", json.dumps(MIN_STATE, indent=2) + "\n")
             write(p / ".harness" / "milestones.md", MIN_MILESTONES)
@@ -965,8 +967,13 @@ class CombinedFixture:
         for name in ("a", "b"):
             git(p, "checkout", "-q", "-b", f"feature/{name}", self.base)
             body = "raise SystemExit(1)\n" if name in fail else ""
-            write(p / "tests" / f"test_{name}.py",
-                  RAN.format(what=f"tests/test_{name}.py") + f"\nprint('test {name}')\n" + body)
+            if name in pytest_style:
+                write(p / "tests" / f"test_{name}.py", "def test_x():\n    assert False\n")
+            else:
+                write(p / "tests" / f"test_{name}.py",
+                      RAN.format(what=f"tests/test_{name}.py") + f"\nprint('test {name}')\n" + body)
+            if rename and name == "b":
+                git(p, "mv", "tests/test_old.py", "tests/test_renamed.py")  # a pure rename (R100)
             write(p / f"code_{name}.py", f"code of {name}\n")
             git(p, "add", "-A")
             git(p, "commit", "-q", "-m", f"{name} work")
@@ -1620,6 +1627,44 @@ class TestSuffixedBranch(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("ready: combine/a+b-2", r.stdout)
         self.assertEqual(sorted(fx.ran()), ["tests/test_a.py", "tests/test_b.py", "tests/test_guard.py"])
+
+
+class TestReviewFindings(unittest.TestCase):
+    """PR #34 review findings on combining and testing."""
+
+    def test_main_archive_is_kept_when_a_feature_writes_there(self):
+        fx = make(self)
+        archive = ".harness/archive/feature-split/requirements.md"
+        before = git(fx.proj, "show", f"main:{archive}")
+        wt = fx.features_dir / "a"
+        write(wt / archive, "feature a's subset\n")
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "a writes into the archive")
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual((fx.proj / archive).read_text(), before)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+    def test_pytest_style_file_without_runner_is_not_ready(self):
+        fx = make_combined(self, pytest_style=("a",))
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertIn("failing: `tests/test_a.py` passes (from feature `a`)", r.stdout.splitlines())
+        self.assertNotIn("ready:", r.stdout)
+        self.assertIn("not run:", fx.results())
+
+    def test_pytest_style_file_runs_with_configured_runner(self):
+        fx = make_combined(self, pytest_style=("a",), settings={"test_file_command": RAN_CMD("runner")})
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("not run:", fx.results())
+
+    def test_renamed_test_file_is_run(self):
+        fx = make_combined(self, rename=True)
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("tests/test_old.py", fx.ran())  # the moved file still logs its old name
+        self.assertIn("tests/test_renamed.py", fx.results())
 
 
 if __name__ == "__main__":

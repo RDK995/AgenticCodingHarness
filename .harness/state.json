@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M3",
+  "current_milestone": "M4",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -269,7 +269,7 @@
     },
     "M3": {
       "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 2,
       "review_override": null,
       "baseline": {
@@ -286,34 +286,38 @@
       "criteria": [
         {
           "id": "M3-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`skills/plan/SKILL.md` tells the planner to decide whether the requirements form two or more independently buildable and testable groups; to plan as one piece without asking when they do not, when the split has only one feature, or by keeping together groups an acceptance criterion spans; and otherwise to show, before anything is created, each feature's name (lowercase letters, digits and hyphens), its requirement and criterion ids (each id in exactly one feature) and one line on why it stands alone, with Goal, Constraints, Non-Goals and Decisions copied to every feature; for a new batch it splits only that batch's requirements \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR20, edge cases).",
           "evidence": [
-            "test-plan-skill.py FeatureSplitDecision (test_rules_present_in_order, test_creates_nothing_before_the_answer, test_new_batch_splits_only_its_own_requirements, test_algorithm_decides_before_each_orchestrator_invocation, test_section_sits_between_algorithm_and_yes_section); verifier: 25 tests OK exit 0 \u2014 M3-T2-verifier.log (1f64720)"
+            "test-plan-skill.py FeatureSplitDecision (test_rules_present_in_order, test_creates_nothing_before_the_answer, test_new_batch_splits_only_its_own_requirements, test_algorithm_decides_before_each_orchestrator_invocation, test_section_sits_between_algorithm_and_yes_section); verifier: 25 tests OK exit 0 \u2014 M3-T2-verifier.log (1f64720)",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 \u2014 .harness/evidence/M3-review.log"
           ]
         },
         {
           "id": "M3-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`skills/plan/SKILL.md` accepts **yes**, **no** or **adjust**: *adjust* (move ids, rename, merge two) shows the new split again for another answer; *no* plans everything as one piece in the current checkout exactly as M1; no answer creates nothing \u2014 text assertions in `.harness-dev/test-plan-skill.py` (FR21).",
           "evidence": [
-            "test-plan-skill.py FeatureSplitDecision.test_answers_yes_no_adjust; verifier: 25 tests OK exit 0 \u2014 M3-T2-verifier.log (1f64720)"
+            "test-plan-skill.py FeatureSplitDecision.test_answers_yes_no_adjust; verifier: 25 tests OK exit 0 \u2014 M3-T2-verifier.log (1f64720)",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 \u2014 .harness/evidence/M3-review.log"
           ]
         },
         {
           "id": "M3-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "After the feature copies are made, `python3 scripts/start-features.py` (its archive step) moves the main checkout's `.harness/requirements.md` to `.harness/archive/` with a note mapping each requirement and criterion id to the feature that took it, and commits only that move: the commit's `git show --name-status` lists only those paths and `git status --porcelain` is empty afterwards \u2014 `.harness-dev/test-start-features.py` (FR22, AC1).",
           "evidence": [
-            "test-start-features.py TestM3AC3 (test_requirements_archived_with_note, test_existing_archive_directory_not_overwritten, test_untracked_requirements_archived); verifier: 12 tests OK exit 0, ad hoc staged-file check shows only the archive move committed \u2014 M3-T1-verifier.log (3fcaa74)"
+            "test-start-features.py TestM3AC3 (test_requirements_archived_with_note, test_existing_archive_directory_not_overwritten, test_untracked_requirements_archived); verifier: 12 tests OK exit 0, ad hoc staged-file check shows only the archive move committed \u2014 M3-T1-verifier.log (3fcaa74)",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 \u2014 .harness/evidence/M3-review.log"
           ]
         },
         {
           "id": "M3-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Fixture run: a fixture builder committed with the tests makes a repository whose agreed requirements form two independent groups, and one whose requirements depend on each other. Following `skills/plan/SKILL.md` on the first shows the split and creates no branch or worktree before the answer; after yes both `feature/<name>` branches start at main's commit, both worktrees exist at the FR2 paths, each holds only its own ids and a plan that passes `scripts/check-state.py`, all committed, and the main checkout's requirements are archived with the id note and nothing else there changes; answering no instead produces a single plan in place; the dependent fixture produces no split suggestion. The commands run, the split shown and the resulting `git log`/`git worktree list` are saved under `.harness/evidence/M3-fixture-run/` (AC1).",
           "evidence": [
-            ".harness-dev/fixtures/plan-split/build.py + recorded run in .harness/evidence/M3-fixture-run/ (README.md maps each clause); verifier re-ran builder, start-features and check-state on a fresh build: merge-bases == pre-split commit, worktrees at <parent>/independent.features/<name>, own ids only, check-state exit 0, main HEAD = R100 requirements.md + A feature-split.md, status empty \u2014 M3-T3-verifier.log (d42d5bb). Plan files written by the task worker in place of a harness:orchestrator invocation (stated in README)."
+            ".harness-dev/fixtures/plan-split/build.py + recorded run in .harness/evidence/M3-fixture-run/ (README.md maps each clause); verifier re-ran builder, start-features and check-state on a fresh build: merge-bases == pre-split commit, worktrees at <parent>/independent.features/<name>, own ids only, check-state exit 0, main HEAD = R100 requirements.md + A feature-split.md, status empty \u2014 M3-T3-verifier.log (d42d5bb). Plan files written by the task worker in place of a harness:orchestrator invocation (stated in README).",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 \u2014 .harness/evidence/M3-review.log"
           ]
         }
       ],
@@ -386,13 +390,23 @@
           "failed_last_cycle": [
             ".harness-dev/test-full-suite-question.py::PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning"
           ]
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "diff_range": "f717fc931544f7d77a633dcf7a952d124ace69bc..794f872",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M3-review.log"
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "BLOCKER",
-          "status": "FIXED",
+          "status": "RESOLVED",
           "summary": "test-full-suite-question.py anchor 'IF missing: invoke' broken by M3-T2 SKILL.md edit; dev suite exits 1",
           "fix": {
             "task": "M3-C1",
@@ -401,14 +415,15 @@
             "reason_code": "BOUNDED_LOW_RISK",
             "attempts": "attempt 1 PASS",
             "artifact": ".harness/evidence/M3-C1-verifier.log"
-          }
+          },
+          "resolution": "Fixed and confirmed by cycle-2 review (PASS)"
         },
         {
           "id": "F2",
           "severity": "IMPORTANT",
-          "status": "FIXED",
+          "status": "RESOLVED",
           "summary": "new-batch split path cannot succeed: start-features.py refuses partial splits and FR22 archives main's whole requirements.md; needs owner decision",
-          "resolution": "owner decision 7 Dec 2026: option (b)",
+          "resolution": "Fixed and confirmed by cycle-2 review (PASS)",
           "fix": {
             "tasks": [
               {

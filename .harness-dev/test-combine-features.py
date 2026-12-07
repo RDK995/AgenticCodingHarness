@@ -674,5 +674,45 @@ class TestOwnerOnlyText(unittest.TestCase):
         self.assertLessEqual(len(text.splitlines()), 720)
 
 
+class TestConflictFixture(unittest.TestCase):
+    """M6-AC4 fixture: the builder's repository stops the combine on the list and on the function."""
+
+    BUILD = ROOT / ".harness-dev" / "fixtures" / "combine-conflicts" / "build.py"
+
+    def build(self, dest):
+        return subprocess.run([sys.executable, str(self.BUILD), str(dest)], capture_output=True, text=True)
+
+    def test_combine_stops_on_list_and_function_only(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        dest = Path(tmp.name) / "fixture"
+        r = self.build(dest)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        proj = Path(r.stdout.strip())
+        self.assertEqual(proj, dest / "proj")
+        self.assertTrue((dest / "proj.features" / "a").is_dir())
+        self.assertTrue((dest / "proj.features" / "b").is_dir())
+
+        c = subprocess.run([sys.executable, str(SCRIPT), "--root", str(proj), "a", "b"],
+                           capture_output=True, text=True)
+        self.assertEqual(c.returncode, 4, c.stderr)
+        conflicts = sorted(l[len("conflict: "):] for l in c.stderr.splitlines() if l.startswith("conflict: "))
+        self.assertEqual(conflicts, ["shop/fees.py", "shop/methods.py"])
+        methods = (proj / "shop" / "methods.py").read_text()
+        fees = (proj / "shop" / "fees.py").read_text()
+        self.assertIn("card", methods)
+        self.assertIn("voucher", methods)
+        self.assertIn("2 // 100", fees)
+        self.assertIn("5 // 100", fees)
+
+    def test_second_build_into_same_destination_refuses(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        dest = Path(tmp.name) / "fixture"
+        self.assertEqual(self.build(dest).returncode, 0)
+        r = self.build(dest)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,8 @@
+commit: 84526bfa558ce78a503ca20364a723709a72faf2
+$ python3 .harness-dev/test-plan-skill.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit=0

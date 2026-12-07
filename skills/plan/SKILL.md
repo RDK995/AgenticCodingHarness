@@ -78,5 +78,29 @@ IF missing:
     record any yes before the owner runs it.
 ```
 
+## After the owner's yes to a feature split
+
+Only on the owner's explicit yes to a shown split. Nothing here runs before it.
+
+1. Write the approved split as JSON (`{"features": [{"name", "requirements",
+   "criteria", "why"}]}`) to a temporary file outside the repository, and run
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start-features.py <split file> --root
+   <project root>`. It checks every name, branch and worktree path first. If it
+   exits non-zero, STOP and give the owner its one-line reason: nothing was
+   created.
+2. For each `feature/<name> <worktree path>` line it prints, plan that feature
+   inside its worktree exactly as FR1 planning above, with the worktree as the
+   project root: invoke harness:orchestrator there to generate that feature's
+   milestones, and ask that feature's per-batch full-browser-suite question,
+   naming the feature.
+3. In the worktree, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
+   .harness/state.json --milestones .harness/milestones.md --requirements
+   .harness/requirements.md`. If it fails, STOP and report it for that feature.
+4. Commit the plan on `feature/<name>` in the worktree:
+   `git add .harness && git commit -m "plan <name>: milestones"`.
+
+Then STOP: report each feature's branch, worktree path, plan and full-suite
+question. Do not implement.
+
 STOP. Report the plan and the full-suite question. Do not implement anything and
 do not run `/harness:implement` from this session.

@@ -152,6 +152,41 @@ class RoastClosingMessage(unittest.TestCase):
         self.assertIn("/harness:plan", last_section)
 
 
+class FeatureSplitYes(unittest.TestCase):
+    """M2-AC4."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = read("skills/plan/SKILL.md")
+        marker = "After the owner's yes to a feature split"
+        cls.found = marker in text
+        cls.section = text[text.find(marker):] if cls.found else ""
+
+    def test_section_heading_is_found(self):
+        self.assertTrue(self.found, "missing 'After the owner's yes to a feature split'")
+
+    def test_steps_appear_in_order(self):
+        steps = [
+            "scripts/start-features.py",
+            "inside its worktree",
+            "harness:orchestrator",
+            "full-browser-suite question",
+            "scripts/check-state.py",
+            "Commit the plan on `feature/<name>`",
+        ]
+        position = -1
+        for step in steps:
+            with self.subTest(step=step):
+                index = self.section.find(step)
+                self.assertNotEqual(index, -1, f"missing {step!r} after the heading")
+                self.assertGreater(index, position, f"{step!r} is out of order")
+                position = index
+
+    def test_gated_on_explicit_yes_and_creates_nothing_on_refusal(self):
+        self.assertIn("explicit yes", self.section)
+        self.assertIn("nothing was created", self.section)
+
+
 class PlanningReferenceOwnerRun(unittest.TestCase):
     """Part of M1-AC2: the planning reference names /harness:plan as the stop."""
 

@@ -108,3 +108,9 @@ Open Questions != None
 or while the implementing agent believes a material ambiguity remains, even if
 not yet written down.
 Minor technical decisions the human wasn't asked about do not block this gate.
+
+## Closing message
+
+Once the requirements gate has passed and `.harness/requirements.md` is written,
+end by telling the owner, in plain words: the requirements are agreed, and the
+next step is to run `/harness:plan`. Do not plan the work here.

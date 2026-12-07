@@ -2,6 +2,7 @@
 """Static tests for the owner-run /harness:plan skill and implement no longer planning."""
 
 from pathlib import Path
+import re
 import unittest
 
 
@@ -48,6 +49,9 @@ class PlanSkill(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.text)
 
+    def test_refuses_on_open_questions(self):
+        self.assertIn("IF Open Questions != None", self.text)
+
     def test_nothing_to_plan_when_all_owned(self):
         self.assertIn("nothing to plan", self.text)
 
@@ -79,6 +83,61 @@ class ImplementNoLongerPlans(unittest.TestCase):
         self.assertIn("requirements missing milestone ownership", self.text)
         self.assertIn("/harness:plan", self.text)
         self.assertIn("run /harness:plan first", self.text)
+
+
+class LoopAndOrchestratorOwnerRun(unittest.TestCase):
+    """M1-AC2 (part): planning is owner-run through /harness:plan."""
+
+    def test_loop_skill_says_planning_is_owner_run(self):
+        text = read("skills/implement-loop/SKILL.md")
+        self.assertIn("/harness:plan", text)
+        self.assertIn("owner-run", text)
+
+    def test_orchestrator_says_planning_is_owner_run(self):
+        raw = (ROOT / "agents/orchestrator.md").read_text()
+        text = read("agents/orchestrator.md")
+        self.assertIn("/harness:plan", text)
+        self.assertIn("owner-run", text)
+        self.assertLessEqual(len(raw.splitlines()), 720)
+
+
+class RoastClosingMessage(unittest.TestCase):
+    """M1-AC4 / FR1: roasting offers no feature step and ends by pointing to /harness:plan."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.raw = (ROOT / "skills/roast-requirements/SKILL.md").read_text()
+        cls.text = read("skills/roast-requirements/SKILL.md")
+
+    def test_offers_no_feature_marking_step(self):
+        for line in self.raw.splitlines():
+            with self.subTest(line=line):
+                self.assertFalse("feature" in line and "mark" in line.lower())
+
+    def test_keeps_existing_questions_and_gate(self):
+        for sentence in [
+            "## Step 3 — Ask only what matters",
+            "## Requirements Gate",
+            "Open Questions != None",
+            "Minor technical decisions the human wasn't asked about do not block this gate.",
+        ]:
+            with self.subTest(sentence=sentence):
+                self.assertIn(sentence, self.raw)
+
+    def test_closing_message_is_last_and_points_to_plan(self):
+        headings = [m.start() for m in re.finditer(r"(?m)^## ", self.raw)]
+        self.assertTrue(headings)
+        last_section = self.raw[headings[-1]:]
+        self.assertIn("/harness:plan", last_section)
+
+
+class PlanningReferenceOwnerRun(unittest.TestCase):
+    """Part of M1-AC2: the planning reference names /harness:plan as the stop."""
+
+    def test_planning_hand_back_names_plan_skill(self):
+        text = read("agents/references/planning.md")
+        self.assertIn("/harness:plan", text)
+        self.assertNotIn("the loop and the implement skill both stop on", text)
 
 
 if __name__ == "__main__":

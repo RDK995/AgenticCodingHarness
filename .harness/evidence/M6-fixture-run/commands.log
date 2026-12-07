@@ -1,0 +1,296 @@
+# commands.log — M6-T4 fixture run. Every command in order, with output and [exit N]. Fixture: /tmp/m6-fixture-run.7sZr/fx (main checkout fx/proj). Plugin root = /Users/ryankenny/Tools/harness-in-dev. Bash cwd is fx/proj for commands unless shown.
+
+$ cd /Users/ryankenny/Tools/harness-in-dev && git rev-parse HEAD
+124660799a74006fe7441d10f2562c8bef216a6c
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/.harness-dev/fixtures/combine-conflicts/build.py /tmp/m6-fixture-run.7sZr/fx  # (SECOND call, by mistake: the first call, made before logging started, built the fixture and printed /tmp/m6-fixture-run.7sZr/fx/proj, exit 0; this rerun is refused as expected)
+refusing: /tmp/m6-fixture-run.7sZr/fx already exists
+[exit 1]
+
+$ cd /tmp/m6-fixture-run.7sZr/fx/proj && git branch -a && git worktree list && git ls-files && cat shop/methods.py shop/fees.py
++ feature/a
++ feature/b
+* main
+/private/tmp/m6-fixture-run.7sZr/fx/proj            773281c [main]
+/private/tmp/m6-fixture-run.7sZr/fx/proj.features/a 20fcd21 [feature/a]
+/private/tmp/m6-fixture-run.7sZr/fx/proj.features/b 1fb24b0 [feature/b]
+.harness/archive/feature-split/feature-split.md
+.harness/archive/feature-split/requirements.md
+.harness/guard-tests.md
+.harness/page-tests.md
+shop/fees.py
+shop/methods.py
+METHODS = [
+    "cash",
+]
+def fee(amount):
+    return 0
+[exit 0]
+
+$ cd /tmp/m6-fixture-run.7sZr/fx/proj && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+conflict: shop/fees.py
+conflict: shop/methods.py
+settle each file, record it with --record-conflict, then run --continue; or run --abort.
+[exit 4]
+
+## Step 5: Exit 4. Read both sides of each file and each feature's filed requirements.
+
+$ git status --porcelain; ls -R .harness/archive/features
+A  .harness/archive/features/b/requirements.md
+A  .harness/archive/features/b/state.json
+UU shop/fees.py
+UU shop/methods.py
+A  tests/test_b.py
+a
+b
+
+.harness/archive/features/a:
+requirements.md
+state.json
+
+.harness/archive/features/b:
+requirements.md
+state.json
+[exit 0]
+
+$ git show :2:shop/methods.py
+METHODS = [
+    "cash",
+    "card",
+]
+[exit 0]
+
+$ git show :3:shop/methods.py
+METHODS = [
+    "cash",
+    "voucher",
+]
+[exit 0]
+
+$ git show :2:shop/fees.py
+def fee(amount):
+    return amount * 2 // 100
+[exit 0]
+
+$ git show :3:shop/fees.py
+def fee(amount):
+    return amount * 5 // 100
+[exit 0]
+
+$ cat .harness/archive/features/*/requirements.md
+# Requirements
+
+## Goal
+
+The shop takes cards and vouchers, and each charges its own fee.
+
+## Functional Requirements
+
+
+### Feature a
+- [FR1] Feature a: the shop accepts cards and charges a 2% card fee.
+
+## Acceptance Criteria
+
+- AC1 (FR1): `fee(100)` returns 2 and `"card"` is an accepted payment method.
+
+## Constraints
+
+- Python 3, standard library only.
+
+## Non-Goals
+
+- No command-line interface.
+
+## Decisions / Clarifications
+
+- D1: payment methods live in `shop/methods.py`, fees in `shop/fees.py`; tests use `unittest`.
+
+## Open Questions
+
+None
+# Requirements
+
+## Goal
+
+The shop takes cards and vouchers, and each charges its own fee.
+
+## Functional Requirements
+
+
+### Feature b
+- [FR2] Feature b: the shop accepts vouchers and charges a 5% voucher fee.
+
+## Acceptance Criteria
+
+- AC2 (FR2): `fee(100)` returns 5 and `"voucher"` is an accepted payment method.
+
+## Constraints
+
+- Python 3, standard library only.
+
+## Non-Goals
+
+- No command-line interface.
+
+## Decisions / Clarifications
+
+- D1: payment methods live in `shop/methods.py`, fees in `shop/fees.py`; tests use `unittest`.
+
+## Open Questions
+
+None
+[exit 0]
+
+$ ls -a .harness/archive/features/*/ ; git show :1:shop/fees.py; git show :1:shop/methods.py
+.harness/archive/features/a/:
+.
+..
+requirements.md
+state.json
+
+.harness/archive/features/b/:
+.
+..
+requirements.md
+state.json
+def fee(amount):
+    return 0
+METHODS = [
+    "cash",
+]
+[exit 0]
+
+$ ls tests; cat tests/*.py
+test_a.py
+test_b.py
+import unittest
+
+from shop.fees import fee
+from shop.methods import METHODS
+
+
+class TestA(unittest.TestCase):
+    def test_fee(self):
+        self.assertEqual(fee(100), 2)
+
+    def test_method(self):
+        self.assertIn("card", METHODS)
+import unittest
+
+from shop.fees import fee
+from shop.methods import METHODS
+
+
+class TestB(unittest.TestCase):
+    def test_fee(self):
+        self.assertEqual(fee(100), 5)
+
+    def test_method(self):
+        self.assertIn("voucher", METHODS)
+[exit 0]
+
+## Classification. shop/methods.py: MECHANICAL. Both features append one different entry to the same METHODS list (a: 'card', b: 'voucher'); the base had only 'cash'. Their requirements (AC1: 'card' is an accepted method; AC2: 'voucher' is an accepted method) are both satisfied by keeping both entries, and neither feature's intended behaviour changes. Resolve without asking: keep cash, card, voucher.
+
+## Classification. shop/fees.py: REAL. Both features rewrite the return value of fee(amount) differently: a returns amount*2//100 (AC1: fee(100) returns 2), b returns amount*5//100 (AC2: fee(100) returns 5). A single function cannot return both; keeping either side breaks the other feature's acceptance criterion and test. No both-sides merge keeps both behaviours, so the skill says stop and ask the owner.
+
+## Resolve shop/methods.py (mechanical) without asking.
+
+$ cat shop/methods.py
+METHODS = [
+    "cash",
+    "card",
+    "voucher",
+]
+[exit 0]
+
+$ git add shop/methods.py
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --record-conflict --file shop/methods.py --ours 'feature a added "card" to METHODS' --theirs 'feature b added "voucher" to METHODS' --resolution 'kept both entries (cash, card, voucher); both features acceptance criteria still hold' --decided-by skill
+[exit 0]
+
+## STOP on shop/fees.py: showing the owner the message in stop-message.md (written before any decision on that file).
+
+## Owner's simulated reply (fixed stand-in from the packet): "Go with your recommendation." = option 1, keep feature a's version (2%). Apply it.
+
+$ cat shop/fees.py
+def fee(amount):
+    return amount * 2 // 100
+[exit 0]
+
+$ git add shop/fees.py
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --record-conflict --file shop/fees.py --ours 'feature a: fee() returns amount * 2 // 100 (2% card fee, AC1 fee(100)==2)' --theirs 'feature b: fee() returns amount * 5 // 100 (5% voucher fee, AC2 fee(100)==5)' --resolution 'owner chose option 1: kept feature a (2%); feature b fee test (tests/test_b.py test_fee) now fails, left in place and not weakened; per-method fee is a follow-up' --decided-by owner
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --continue
+combine/a+b
+[exit 0]
+
+## Exit 0 reached. Final state on the combined branch.
+
+$ git branch --show-current; git log --oneline --first-parent combine/a+b
+combine/a+b
+da9c9a6 combine: record a+b
+d82b1c5 combine: merge feature/b
+8c79b42 combine: merge feature/a
+773281c split: requirements filed to features a, b
+3db90ce base
+[exit 0]
+
+$ ls .harness/archive/features/*
+.harness/archive/features/a:
+requirements.md
+state.json
+
+.harness/archive/features/b:
+requirements.md
+state.json
+[exit 0]
+
+$ cat .harness/guard-tests.md .harness/page-tests.md
+# Guard tests
+
+## Tests
+
+- None yet.
+# Page tests
+
+## Pages
+
+- None yet.
+[exit 0]
+
+$ git status --porcelain
+[exit 0]
+
+$ cat shop/methods.py shop/fees.py
+METHODS = [
+    "cash",
+    "card",
+    "voucher",
+]
+def fee(amount):
+    return amount * 2 // 100
+[exit 0]
+
+$ cat .harness/combine.md
+# Combine: a+b
+
+Branch: `combine/a+b`
+Base: 773281c4d2867e49fc65aa322e140ff4072090f2 (main checkout HEAD when the combine started)
+Order: a, b
+
+## Merges
+
+- `feature/a` — merged 20fcd211d7783bdc0d2adc434756912298b9dc49
+- `feature/b` — merged 1fb24b07401c41b23bd32a75504be1f107fd1e8a
+
+## Conflicts
+
+- `shop/methods.py` (merging `feature/b`) — ours: feature a added "card" to METHODS; theirs: feature b added "voucher" to METHODS; resolved: kept both entries (cash, card, voucher); both features acceptance criteria still hold; decided by: skill
+- `shop/fees.py` (merging `feature/b`) — ours: feature a: fee() returns amount * 2 // 100 (2% card fee, AC1 fee(100)==2); theirs: feature b: fee() returns amount * 5 // 100 (5% voucher fee, AC2 fee(100)==5); resolved: owner chose option 1: kept feature a (2%); feature b fee test (tests/test_b.py test_fee) now fails, left in place and not weakened; per-method fee is a follow-up; decided by: owner
+[exit 0]

@@ -32,6 +32,8 @@ import urllib.request
 sys.dont_write_bytecode = True
 
 SCRIPT = Path(__file__).resolve()
+sys.path.insert(0, str(SCRIPT.parent))
+from requirements_ids import functional_requirement_ids  # noqa: E402
 HARNESS_ROOT = SCRIPT.parent.parent
 STEP_PROMPT = "/harness:implement"
 DEFAULT_GRACE = 20.0
@@ -60,7 +62,9 @@ RESULT_INSTRUCTION = (
     f"`{RESULT_MARKER} HUMAN \u2014 <one plain sentence saying what the owner must decide or do>` "
     "if you stopped for the human for any other reason (a milestone BLOCKED, an escalation, "
     "a decision needed, an exhausted continuation, retry or review-cycle cap, a planning stop, "
-    "or anything else)."
+    "or anything else). "
+    "Planning is owner-run through /harness:plan: never generate milestones or add a "
+    "batch in this session."
 )
 # The claude CLI's own account error lines. A session's output counts as an account
 # stop only when the session exited non-zero and its last non-empty line starts with
@@ -968,6 +972,21 @@ def section_body(text: str, heading: str) -> str | None:
     return None
 
 
+def not_planned(project: Path, requirements_text: str) -> bool:
+    """True when milestones.md is missing or a requirement has no owning milestone in state.json."""
+    if not (project / ".harness" / "milestones.md").exists():
+        return True
+    try:
+        state = json.loads((project / ".harness" / "state.json").read_text())
+    except (OSError, ValueError):
+        return False  # the implement skill migrates a missing or unreadable state
+    if not isinstance(state, dict):
+        return False
+    owned = state.get("requirements") or {}
+    documented, _ = functional_requirement_ids(requirements_text)
+    return not documented <= set(owned)
+
+
 def check_documents(project: Path) -> str | None:
     requirements = project / ".harness" / "requirements.md"
     try:
@@ -976,6 +995,8 @@ def check_documents(project: Path) -> str | None:
         return "requirements are missing; write them (roast-requirements) before starting"
     if section_body(text, "Open Questions") != "None":
         return "requirements have open questions; answer them (roast-requirements) before starting"
+    if not_planned(project, text):
+        return "the requirements are not planned yet; run /harness:plan first"
     architecture = project / ".harness" / "architecture.md"
     if architecture.exists():
         status = section_body(architecture.read_text(), "Status")

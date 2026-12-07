@@ -190,6 +190,7 @@ class ImplementLoopTests(unittest.TestCase):
         (self.project / ".harness").mkdir()
         (self.project / ".harness" / "state.json").write_text(json.dumps(STATE, indent=2))
         (self.project / ".harness" / "requirements.md").write_text("## Open Questions\n\nNone\n")
+        (self.project / ".harness" / "milestones.md").write_text("# milestones\n")  # planned
         (self.project / "README.md").write_text("fixture\n")
         self.git("init", "-q")
         self.git("add", "-A")
@@ -768,11 +769,13 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(outcome, "stopped for the human: milestone M2 is BLOCKED")
 
     def test_first_session_planning_milestones_is_a_human_stop(self):
-        self.assertFalse((self.project / ".harness" / "milestones.md").exists())
-        self.assert_one_run_stop(
-            [{"notes": "# milestones\n", "statuses": {"M1": "TODO", "M2": "TODO"}}],
-            "stopped for the human: milestones planned; review the plan",
-        )
+        # Planning is owner-run, so `start` refuses before any session; a session that
+        # plans anyway still stops the loop (the judge's safety net).
+        judge = load_script().judge_step
+        before = {"statuses": {}, "current": None, "notes": None, "owned": []}
+        after = {"statuses": {"M1": "TODO", "M2": "TODO"}, "current": "M1", "notes": "x", "owned": ["FR1"]}
+        self.assertEqual(judge(before, after, 0, False),
+                         "stopped for the human: milestones planned; review the plan")
 
     def test_human_marker_stops_even_when_state_progressed(self):
         self.write_state({"M1": "TODO", "M2": "TODO"})
@@ -1142,6 +1145,44 @@ class ImplementLoopTests(unittest.TestCase):
     def test_open_questions_refuse_start(self):
         (self.project / ".harness" / "requirements.md").write_text("## Open Questions\n\n- Which colour?\n")
         self.assert_refused(self.try_start(), "open questions")
+
+    def assert_not_planned_refusal(self):
+        result = self.try_start()
+        self.assert_refused(result, "/harness:plan")
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+        self.assertIn("not planned", result.stderr)
+        self.assertFalse(self.loop.exists(), "loop state was written")
+
+    def test_agreed_requirements_without_milestones_refuse_start(self):
+        (self.project / ".harness" / "requirements.md").write_text(
+            "## Functional Requirements\n\n- [FR1] a thing\n\n## Open Questions\n\nNone\n"
+        )
+        (self.project / ".harness" / "milestones.md").unlink(missing_ok=True)
+        self.assert_not_planned_refusal()
+
+    def test_requirement_without_owning_milestone_refuses_start(self):
+        (self.project / ".harness" / "requirements.md").write_text(
+            "## Functional Requirements\n\n- [FR1] a thing\n\n## Open Questions\n\nNone\n"
+        )
+        (self.project / ".harness" / "milestones.md").write_text("# milestones\n")
+        self.assert_not_planned_refusal()
+
+    def test_fully_planned_requirements_start(self):
+        (self.project / ".harness" / "requirements.md").write_text(
+            "## Functional Requirements\n\n- [FR1] a thing\n\n## Open Questions\n\nNone\n"
+        )
+        (self.project / ".harness" / "milestones.md").write_text("# milestones\n")
+        state = json.loads(json.dumps(STATE))
+        state["requirements"] = {"FR1": {"milestones": ["M1"]}}
+        (self.project / ".harness" / "state.json").write_text(json.dumps(state))
+        result = self.try_start()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("cannot start", result.stderr)
+
+    def test_result_instruction_says_planning_is_owner_run(self):
+        instruction = load_script().RESULT_INSTRUCTION
+        self.assertIn("/harness:plan", instruction)
+        self.assertIn("Planning is owner-run", instruction)
 
     def test_architecture_must_be_agreed(self):
         architecture = self.project / ".harness" / "architecture.md"
@@ -1618,23 +1659,22 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertNotIn("M2 starting —", runs[1]["sink"])
         self.assertIn("M2 starting —", runs[2]["sink"])  # announced before the step that runs M2
 
-    def test_milestone_planned_and_begun_in_one_session_is_announced_after_that_session(self):
-        plan = [{"state": self.announce_state({"M1": "IN_PROGRESS"}), "notes": self.NOTES}]
-        notes = self.run_announced(plan, notes=False, state=False)
+    def test_milestone_begun_in_one_session_is_announced_once_before_that_session(self):
+        plan = [{"state": self.announce_state({"M1": "IN_PROGRESS"}),
+                 "print": "HARNESS_LOOP_RESULT: HUMAN \u2014 decide on M1"}]
+        notes = self.run_announced(plan)
         self.assertEqual(len(notes), 2, notes)
         self.assertIn("M1 starting — Alpha thing", notes[0])
         self.assertIn("Alpha works.", notes[0])
-        self.assertIn("implement loop stopped: ", notes[1])  # planning stops for the human, after the start
+        self.assertIn("implement loop stopped: ", notes[1])
         runs = self.recorded_runs()
         self.assertEqual(len(runs), 1)
-        self.assertEqual(runs[0]["sink"], "")  # nothing was sent before the planning session
-        at_end = (self.tools / "sink-at-end-1.txt").read_text()
-        self.assertNotIn("M1 starting", at_end)  # nor while it ran: the start was sent after it ended
+        self.assertIn("M1 starting", runs[0]["sink"])  # a planned milestone is announced before its session
         self.assertEqual(len([n for n in notes if "M1 starting" in n]), 1)
 
-    def test_milestone_planned_and_finished_in_one_session_gets_start_then_finish(self):
-        plan = [{"state": self.announce_state({"M1": "DONE"}), "notes": self.NOTES}]
-        notes = self.run_announced(plan, notes=False, state=False)
+    def test_milestone_finished_in_one_session_gets_start_then_finish(self):
+        plan = [{"state": self.announce_state({"M1": "DONE"})}]
+        notes = self.run_announced(plan)
         self.assertEqual(len(notes), 3, notes)
         self.assertIn("M1 starting — Alpha thing", notes[0])
         self.assertIn("M1 DONE — Alpha thing — 2 tasks: 1 Cheap, 1 Mid, 0 Top; reviewed by Top.", notes[1])

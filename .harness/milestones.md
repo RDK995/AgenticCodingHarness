@@ -2,7 +2,7 @@
 
 ## M1 — Planning is run by the owner through /harness:plan, and implement and the loop point to it
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A new owner-run skill `skills/plan/SKILL.md` (`/harness:plan`) does the planning `/harness:implement`'s first run does today: it refuses unless `## Open Questions` is `None`, has the orchestrator generate milestones or add a batch, asks the per-batch full-suite question, and stops. `/harness:implement` and `/harness:implement-loop` no longer plan: with agreed requirements unplanned (or `.harness/milestones.md` missing) they stop with a plain message to run `/harness:plan` first, and `scripts/implement-loop.py start` refuses before starting a step session. Roasting offers no feature choice and its closing message points to `/harness:plan`. This slice plans everything as one piece; the feature split comes in M2-M3. Walking skeleton of the batch: every later fixture is planned through this entry point. Operational-complexity signals: SUBSYSTEMS_GT_3 (seam check: the implement skill, loop script and skill, orchestrator and roast skill each get one redirect of the same rule, and the only code change is the loop's start-time check; splitting it would leave a half where implement no longer plans and nothing does, so the single signal does not require a split). `agents/orchestrator.md` is at its 720-line cap (`.harness-dev/test-orchestrator-inventory.py`), so its owner-run rule must replace or extend existing lines, not add lines.
@@ -21,6 +21,7 @@ N/A (no architecture.md)
 - [ ] M1-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), and any existing assertion edited because planning moved out of `/harness:implement` and the loop (for example the planning-stop tests in `.harness-dev/test-implement-loop.py` and the planning-boundary assertions in `.harness-dev/test-full-suite-question.py`) is listed with its reason under this milestone's Evidence (FR23, AC7).
 
 ### Baseline
+13b02f280e13687c33f504debf5104c6a0b39357 on m1-plan-skill
 
 ### Evidence
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M9",
+  "current_milestone": "M10",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -1211,7 +1211,7 @@
     },
     "M9": {
       "outcome": "Loops in two feature worktrees run at once and each notification names its feature",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1228,7 +1228,7 @@
       "criteria": [
         {
           "id": "M9-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Two loops started with `python3 scripts/implement-loop.py start` (fake claude, as the existing tests use) in two planned feature worktrees of one fixture repository run at once: `status` in each worktree reports a running driver and neither start is refused — test in `.harness-dev/test-implement-loop.py` (FR4, AC2).",
           "evidence": [
             "ParallelFeatureLoopTests.test_two_feature_worktrees_run_loops_at_the_same_time: start in FootballGame.features/auction-v2 and /trade-rules both exit 0, distinct live driver pids, `status` in each exits 0, 'running', its own pid (df2c1f8; .harness/evidence/M9-T2-verifier.log, 111 OK). No production change was needed: start lock and loop state are per-worktree .harness/."
@@ -1236,7 +1236,7 @@
         },
         {
           "id": "M9-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every notification sent from a feature worktree is labelled `[<project> / <feature>]`, `<project>` being the main checkout's directory name and `<feature>` the feature's name (for example `[FootballGame / auction-v2]`) — test in `.harness-dev/test-implement-loop.py` (FR5, AC2).",
           "evidence": [
             "scripts/implement-loop.py project_label() used by prepare_message (be82c3f); FeatureWorktreeLabelTests: feature worktree -> '[FootballGame / auction-v2] hi', holds with milestone branch m1-x checked out, end-to-end refused `start --project <worktree> --notify-file` notification contains '[FootballGame / auction-v2] loop did not start: requirements are missing' (.harness/evidence/M9-T1-verifier.log, 110 OK)."
@@ -1244,7 +1244,7 @@
         },
         {
           "id": "M9-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A second `start` in a feature worktree whose loop is running is still refused with the existing reason — test in `.harness-dev/test-implement-loop.py` (FR4, AC2).",
           "evidence": [
             "Same test as AC1: second `start --project auction-v2` exits non-zero with 'a driver is already running (pid <pid_a>)'; both drivers still alive; stop ends both (df2c1f8; M9-T2-verifier.log)."
@@ -1252,7 +1252,7 @@
         },
         {
           "id": "M9-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "In a project with no feature worktrees the label stays `[<project>]`: the existing label tests in `.harness-dev/test-implement-loop.py` pass unedited, and `test_builder_returns_locked_down_command` passes unedited, so `DENY_RULES` is unchanged — `python3 .harness-dev/test-implement-loop.py` (Constraints: deny-list unchanged).",
           "evidence": [
             "test-implement-loop.py diffs from baseline add lines only (verifiers: zero removed lines); existing label tests, test_prepare_message_labels_*, test_builder_returns_locked_down_command pass unedited; DENY_RULES/env/RESULT_INSTRUCTION not in script diff; new tests: main checkout keeps '[FootballGame]', worktree outside .features keeps '[scratch]' (M9-T1/T2-verifier.log)."
@@ -1291,7 +1291,18 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "11da6ec..133a9a5",
+          "verdict": "PASS (M9-AC1..AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M9-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {

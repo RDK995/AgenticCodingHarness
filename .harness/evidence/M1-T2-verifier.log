@@ -1,0 +1,65 @@
+commit: 13b02f280e13687c33f504debf5104c6a0b39357
+command: python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-full-suite-question.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+exit(plan): 0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.022s
+
+OK
+exit(fsq): 0
+
+=== related existing tests (reading changed skill/planning files) ===
+--- command: python3 .harness-dev/test-dispatch-collect.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK
+exit(test-dispatch-collect): 0
+--- command: python3 .harness-dev/test-criterion-rewording.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+exit(test-criterion-rewording): 0
+--- command: python3 .harness-dev/test-guard-tests.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+exit(test-guard-tests): 0
+--- command: python3 .harness-dev/test-interrupted-review.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.001s
+
+OK
+exit(test-interrupted-review): 0
+--- command: python3 .harness-dev/test-milestone-complexity.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit(test-milestone-complexity): 0
+--- command: python3 .harness-dev/test-model-routing.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.005s
+
+OK
+exit(test-model-routing): 0
+--- command: python3 .harness-dev/test-page-tests.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+exit(test-page-tests): 0

@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Primary workflow entry point — reads agreed requirements, plans milestones, and drives each milestone through implementation, testing, and fresh milestone review until its acceptance criteria are proven. Use when the user asks to implement, build, or continue work on agreed requirements via the harness.
+description: Primary workflow entry point — reads agreed requirements and a plan made by /harness:plan, and drives each milestone through implementation, testing, and fresh milestone review until its acceptance criteria are proven. Use when the user asks to implement, build, or continue work on agreed requirements via the harness.
 ---
 
 Drive `.harness/requirements.md` to a fully implemented, reviewed, evidence-backed
@@ -63,40 +63,15 @@ IF `.harness/state.json` is missing but `.harness/milestones.md` exists:
 
 Read .harness/milestones.md
 
+IF missing:
+    STOP — tell the owner in one plain line to run /harness:plan first. Planning
+    is not done here.
+
 IF present: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
 .harness/state.json --milestones .harness/milestones.md --requirements
 .harness/requirements.md`. If it reports `requirements missing milestone
-ownership`, agreed requirements have no milestone yet: they are a new batch.
-Invoke harness:orchestrator to generate milestones for those requirements only
-(`references/planning.md` "Adding a batch"), then handle its return exactly as
-for a missing plan below, from BLOCKED through the planning-boundary STOP.
-
-IF missing:
-    invoke harness:orchestrator to do reconnaissance and generate milestones
-
-    IF it returns BLOCKED: STOP and report to the human. Generation does not
-    hand off — a milestones.md covering half the requirements is
-    indistinguishable downstream from a complete one, so the orchestrator
-    writes the plan in full or writes nothing. BLOCKED here means it could
-    not, and the recon it recorded is what the next attempt starts from.
-
-    The orchestrator's return ends with the per-batch full-browser-suite
-    question. Put that question, in plain words, in what you report to the
-    human. Record `Full suite: runs here (end of batch) — owner chose on <date>`
-    as the first line of the named milestone's `### Validation` only on the
-    human's explicit yes; no answer, or anything else, records nothing and means
-    no full run.
-
-    Confirm both files exist, every template heading is present, and
-    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
-    --milestones .harness/milestones.md --requirements .harness/requirements.md`
-    passes.
-
-    Then STOP at the planning boundary: report the plan and the full-suite
-    question, and do not enter the LOOP in this run. The answer must be able to
-    reach the batch's last review, which in a one-milestone batch is the very
-    next one. The next run finds every requirement owned and enters the LOOP;
-    record any yes before it does.
+ownership`, agreed requirements have no milestone yet:
+    STOP — tell the owner in one plain line to run /harness:plan first.
 
 LOOP:
     find the first milestone that is not DONE

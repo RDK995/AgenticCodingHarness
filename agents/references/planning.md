@@ -105,7 +105,7 @@ milestone's id.
 Generation never writes the line itself. Only an explicit yes from the owner is
 recorded, as the first line of that milestone's `### Validation`: `Full suite:
 runs here (end of batch) — owner chose on <date>`, `<date>` being the day of the
-answer. Whoever receives the yes writes it: the implement skill, or the owner
+answer. Whoever receives the yes writes it: the plan skill (`/harness:plan`), or the owner
 editing the file. No answer, or anything other than an explicit yes, means no full
 run: nothing is written and the batch stays page-level. Restarting the loop
 without answering is no answer.

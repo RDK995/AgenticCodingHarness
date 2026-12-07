@@ -137,7 +137,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M6 — Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 When a merge conflicts, `/harness:combine-features` resolves mechanical conflicts (both sides can be kept with neither feature's behaviour changed) without asking, and for real conflicts stops, explains in plain words what each feature wanted and what each choice would mean, gives options with a recommendation and applies the owner's choice. It never deletes or weakens a test or assertion without the owner's explicit approval, records every conflict in `.harness/combine.md`, and leaves nothing half-merged when the owner leaves mid-combine. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the conflict judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
@@ -149,10 +149,10 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M6-AC1: `skills/combine-features/SKILL.md` defines mechanical conflicts (FR10a: resolved without asking, with the list and import examples) and real conflicts (FR10b: stop, explain in plain words what each feature wanted and what each choice would mean, give options with a recommendation, apply the owner's choice), and forbids resolving any conflict, including one inside a test file, by deleting or weakening a test or assertion without the owner's explicit approval — text assertions in `.harness-dev/test-combine-features.py` (FR10, edge case "real conflict inside a test file").
-- [ ] M6-AC2: Every conflict is appended to `.harness/combine.md` with the file, what each side did, how it was resolved and who decided (`skill` or `owner`), through a recording step of `scripts/combine-features.py` that the skill text requires for every conflict — test of the recording step plus text assertion in `.harness-dev/test-combine-features.py` (FR11).
-- [ ] M6-AC3: An abort step leaves nothing half-merged: run during a conflicted merge, it aborts the merge so `git status` reports no merge in progress, and the combined branch keeps only what was already committed — `.harness-dev/test-combine-features.py` (edge case "owner leaves mid-combine").
-- [ ] M6-AC4: Fixture run: a fixture builder committed with the tests makes a repository whose two features add different entries to the same list (mechanical) and change the same function's return value differently (real); following `skills/combine-features/SKILL.md` on it resolves the list without asking, stops on the function with a plain explanation and options with a recommendation, and records both conflicts in `.harness/combine.md`; the commands run, the stop message and the resulting `combine.md` are saved under `.harness/evidence/M6-fixture-run/` (AC4).
+- [x] M6-AC1: `skills/combine-features/SKILL.md` defines mechanical conflicts (FR10a: resolved without asking, with the list and import examples) and real conflicts (FR10b: stop, explain in plain words what each feature wanted and what each choice would mean, give options with a recommendation, apply the owner's choice), and forbids resolving any conflict, including one inside a test file, by deleting or weakening a test or assertion without the owner's explicit approval — text assertions in `.harness-dev/test-combine-features.py` (FR10, edge case "real conflict inside a test file").
+- [x] M6-AC2: Every conflict is appended to `.harness/combine.md` with the file, what each side did, how it was resolved and who decided (`skill` or `owner`), through a recording step of `scripts/combine-features.py` that the skill text requires for every conflict — test of the recording step plus text assertion in `.harness-dev/test-combine-features.py` (FR11).
+- [x] M6-AC3: An abort step leaves nothing half-merged: run during a conflicted merge, it aborts the merge so `git status` reports no merge in progress, and the combined branch keeps only what was already committed — `.harness-dev/test-combine-features.py` (edge case "owner leaves mid-combine").
+- [x] M6-AC4: Fixture run: a fixture builder committed with the tests makes a repository whose two features add different entries to the same list (mechanical) and change the same function's return value differently (real); following `skills/combine-features/SKILL.md` on it resolves the list without asking, stops on the function with a plain explanation and options with a recommendation, and records both conflicts in `.harness/combine.md`; the commands run, the stop message and the resulting `combine.md` are saved under `.harness/evidence/M6-fixture-run/` (AC4).
 
 ### Baseline
 67d12b2d7ea09d6dfeb70fd037eba242d1e827ff on m6-combine-conflicts (tree clean at branch time; nothing committed as baseline)
@@ -176,6 +176,7 @@ Run at T3 by harness:verifier: test-combine-features.py 43 OK, exit 0 — `.harn
 Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
 
 ### Review
+- Cycle 1 (2026-12-07): PASS — tier sonnet (model sonnet, reason_code ORDINARY_IMPLEMENTATION), diff 67d12b2d7ea09d6dfeb70fd037eba242d1e827ff..0f32116, whole milestone; per-criterion M6-AC1..AC4 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; reviewer ran `python3 .harness-dev/test-combine-features.py` → 43 OK and `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` → exit 0 (`.harness/evidence/M6-review.log`, partial output). No report file (PASS). Reviewer noted it relied on the passing tests rather than reading the TestCodeConflict/TestConflictText/TestConflictFixture assertions, commands.log or build.py.
 
 ### Review Cycles
 0

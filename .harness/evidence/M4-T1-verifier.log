@@ -1,0 +1,28 @@
+commit: c378483cf9d97867bf0c559029adcfe32d665928
+command: python3 .harness-dev/test-combine-features.py
+Mon Dec  7 17:48:39 GMT 2026
+test_creates_branch_and_merges_in_order (__main__.TestAC1.test_creates_branch_and_merges_in_order) ... ok
+test_state_filed_and_clean (__main__.TestAC2.test_state_filed_and_clean) ... ok
+test_feature_without_commits_is_a_recorded_no_op (__main__.TestAC5.test_feature_without_commits_is_a_recorded_no_op) ... ok
+test_code_conflict_is_refused (__main__.TestCodeConflict.test_code_conflict_is_refused) ... ok
+test_archive_already_exists (__main__.TestRefusals.test_archive_already_exists) ... ok
+test_combined_branch_exists (__main__.TestRefusals.test_combined_branch_exists) ... ok
+test_fewer_than_two_names (__main__.TestRefusals.test_fewer_than_two_names) ... ok
+test_unknown_feature (__main__.TestRefusals.test_unknown_feature) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 14.248s
+
+OK
+exit: 0
+
+=== exact packet command (no -v), run by verifier ===
+commit: c378483cf9d97867bf0c559029adcfe32d665928
+command: python3 .harness-dev/test-combine-features.py
+Mon Dec  7 17:49:27 GMT 2026
+........
+----------------------------------------------------------------------
+Ran 8 tests in 14.103s
+
+OK
+exit: 0

@@ -156,7 +156,7 @@ Cycle 1 — Mid (sonnet; highest routed task T1 sonnet), scope `git diff 4583088
 
 ## M5 — /harness:combine-features lists features and refuses unsafe combines, and only the owner runs it
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 With no feature names the skill lists every feature worktree with its name, path, branch, milestones DONE out of total and whether a loop runs there, changing nothing. Before creating anything it refuses unsafe combines (too few names, missing feature, running loop, dirty feature worktree, dirty main checkout) in one plain sentence each, and asks before combining a feature with unfinished milestones. The skill says it is owner-only, and the loop's instructions and the orchestrator say they never run it. `agents/orchestrator.md` is at its 720-line cap (`.harness-dev/test-orchestrator-inventory.py`), so its rule must extend an existing line (the `/harness:design` rule) rather than add lines. Operational-complexity signals: none (script and skill extended, two instruction files get one rule each, tests).
@@ -177,9 +177,20 @@ N/A (no architecture.md)
 a89051716dc8fb9e57ed8e417e56b87cc4204c19 on m5-combine-prechecks
 
 ### Evidence
+Tasks (each verified by a fresh harness:verifier; logs under `.harness/evidence/`):
+- T1 — `scripts/combine-features.py` listing, FR8 pre-checks, `--yes` / exit 3 for unfinished milestones + tests — Mid attempt 3 PASS (routed Mid: ORDINARY_IMPLEMENTATION) — a2f1932 — test-combine-features.py 28 OK exit 0 (M5-T1-verifier.log)
+- T2 — owner-only text: combine-features skill (no-names listing, exit-3 ask, owner-run sentence), implement-loop SKILL.md, `RESULT_INSTRUCTION`, orchestrator line 86 + `TestOwnerOnlyText` — Cheap attempt 1 FAIL (packet's orchestrator wording broke `test-design-skill.py::test_orchestrator_never_runs_design`) → Cheap attempt 2 PASS — c91bf72 — 32/3/105/15 OK exit 0, 16 related dev test files OK (M5-T2-verifier.log)
+
+Per criterion:
+- M5-AC1: TestListing.test_lists_every_feature_and_changes_nothing (name, path, feature/<name>, 1/2 and 0/0, loop running / no loop, full snapshot unchanged, pid file kept), test_stale_pid_file_is_left_alone, test_no_features in .harness-dev/test-combine-features.py; loop check via implement-loop.py read_pid/is_driver (a2f1932); verifier 28 OK exit 0 (.harness/evidence/M5-T1-verifier.log)
+- M5-AC2: TestRefusals: test_fewer_than_two_names(+_says_so), test_unknown_feature_names_it, test_branch_without_worktree, test_loop_running, test_dirty_feature_worktree, test_modified_tracked_file_in_feature_worktree, test_dirty_main_checkout; test_loop_state_only_does_not_refuse — each: exit 1, one stderr line, no combine/ branch, snapshot unchanged (a2f1932); .harness/evidence/M5-T1-verifier.log
+- M5-AC3: TestUnfinished.test_not_done_milestones_need_the_owner_yes (exit 3, lists M2 (IN_PROGRESS), M3 (TODO), nothing created), test_yes_continues, test_all_done_needs_no_yes (a2f1932); TestOwnerOnlyText.test_skill_is_owner_run_and_asks_before_unfinished (Exit 3 step, --yes, explicit yes) (c91bf72); .harness/evidence/M5-T1-verifier.log, M5-T2-verifier.log
+- M5-AC4: TestOwnerOnlyText: skill frontmatter + owner-run sentence, implement-loop SKILL.md, RESULT_INSTRUCTION, orchestrator line 86 'Never invoke `/harness:combine-features` either.' with <=720 lines (c91bf72); test-orchestrator-inventory.py 3 OK, test-design-skill.py 15 OK, test-implement-loop.py 105 OK; .harness/evidence/M5-T2-verifier.log
 
 ### Validation
 Planned: `python3 .harness-dev/test-combine-features.py`, `python3 .harness-dev/test-orchestrator-inventory.py`, `python3 .harness-dev/test-implement-loop.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+Run at T2 by harness:verifier: test-combine-features.py 32 OK, test-orchestrator-inventory.py 3 OK, test-implement-loop.py 105 OK, test-design-skill.py 15 OK, exit 0 — `.harness/evidence/M5-T2-verifier.log`.
+Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
 
 ### Review
 
@@ -187,9 +198,13 @@ Planned: `python3 .harness-dev/test-combine-features.py`, `python3 .harness-dev/
 0
 
 ### Decisions
+- `combine-features.py` exits 3 (distinct from refusal exit 1) when a named feature has milestones not DONE, and continues only with `--yes`, which the skill passes only on the owner's explicit yes; with exactly one name it now refuses with exit 1 (was 2), per M5-AC2's single refusal shape (orchestrator, 2026-12-07).
 
 ### Follow-ups
 - The loop's deny-list blocks `git merge` in step sessions, but not `python3 scripts/combine-features.py`, which merges; FR6 is enforced by instruction only. A script-side refusal inside a loop session would be a further guard. Outside this batch's requirements.
+- Dirty-worktree pre-check parses `git status --porcelain` without unquoting quoted paths; a quoted path under `.harness/loop/` (spaces/special chars) would refuse conservatively. No test covers it.
+- T2 removed the 'Use when the user asks to combine features' trigger phrase from the combine-features skill description so it reads as owner-invoked only; revert if natural-language invocation by the owner should match.
+- Red-first run for T1/T2 is reported by the workers only (each task landed as one commit).
 
 ## M6 — Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each
 

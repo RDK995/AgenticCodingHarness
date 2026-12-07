@@ -51,13 +51,13 @@ Projects that never use features keep working exactly as they do today.
   repository with: its name, its worktree path, its branch, its milestones DONE out
   of total, and whether a loop is running there. It changes nothing.
 - [FR8] Pre-checks, before anything is created:
-  - (a) It refuses when fewer than two features are named, or when a named feature
+  * (a) It refuses when fewer than two features are named, or when a named feature
     has no worktree or branch.
-  - (b) It refuses when a named feature's loop is running.
-  - (c) It refuses when a named feature's worktree has uncommitted changes outside
+  * (b) It refuses when a named feature's loop is running.
+  * (c) It refuses when a named feature's worktree has uncommitted changes outside
     the loop's ignored state.
-  - (d) It refuses when the main checkout has uncommitted changes.
-  - (e) When a named feature has milestones not DONE, it lists them and continues
+  * (d) It refuses when the main checkout has uncommitted changes.
+  * (e) When a named feature has milestones not DONE, it lists them and continues
     only on the owner's explicit yes.
 
   Each refusal names the feature and the reason in one plain sentence.
@@ -65,37 +65,37 @@ Projects that never use features keep working exactly as they do today.
   current main commit, in the main checkout. It then merges the features into it one
   at a time, in the order the owner gave.
 - [FR10] Conflict resolution:
-  - (a) **Mechanical conflicts** are resolved by the skill without asking. Both sides
+  * (a) **Mechanical conflicts** are resolved by the skill without asking. Both sides
     can be kept with neither feature's intended behaviour changed: for example, both
     added entries to the same list or imports to the same file, or one side's
     changes are untouched by the other's.
-  - (b) **Real conflicts** are where the two sides produce different behaviour or
+  * (b) **Real conflicts** are where the two sides produce different behaviour or
     output that either feature's requirements, acceptance criteria or tests rely on.
     For these the skill stops and explains, in plain words, what each feature wanted
     and what each choice would mean. It gives options with a recommendation, and
     applies the owner's choice.
-  - (c) The skill never resolves a conflict by deleting or weakening a test or an
+  * (c) The skill never resolves a conflict by deleting or weakening a test or an
     assertion without the owner's explicit approval.
 - [FR11] Every conflict is recorded in the combined branch's record
   (`.harness/combine.md`): the file, what each side did, how it was resolved, and
   who decided (skill or owner).
 - [FR12] Harness state on the combined branch:
-  - (a) Each feature's `requirements.md`, `milestones.md` and `state.json`, and its
+  * (a) Each feature's `requirements.md`, `milestones.md` and `state.json`, and its
     `evidence/`, `tasks/` and `reviews/`, are filed under
     `.harness/archive/features/<name>/` rather than merged line by line.
-  - (b) The guard-test list (`.harness/guard-tests.md`) and the page-to-test map
+  * (b) The guard-test list (`.harness/guard-tests.md`) and the page-to-test map
     (`.harness/page-tests.md`) are combined as the union of main's and every
     feature's entries, without duplicates.
-  - (c) The combined branch's active `.harness/requirements.md` states the combine:
+  * (c) The combined branch's active `.harness/requirements.md` states the combine:
     which features, in what order, and one requirement that every feature's
     acceptance-criteria tests pass together. That is what a fix milestone (FR14)
     is planned against.
 - [FR13] Testing after all merges, all on the combined branch:
-  - (a) It runs every test file each feature added or changed, found from its diff
+  * (a) It runs every test file each feature added or changed, found from its diff
     against the commit it started from.
-  - (b) It runs the guard tests in the combined guard-test list.
-  - (c) It runs the project's build and type checks, where the project has them.
-  - (d) It asks the owner whether to also run the whole browser suite, using
+  * (b) It runs the guard tests in the combined guard-test list.
+  * (c) It runs the project's build and type checks, where the project has them.
+  * (d) It asks the owner whether to also run the whole browser suite, using
     `scripts/full-suite.py`, and runs it only on a yes.
 
   It records each command, its exit status, and a pointer to its output under

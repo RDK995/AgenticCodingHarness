@@ -1,0 +1,21 @@
+# Guard tests
+
+Tests that pin an exact list, shape or registry — every registered route, the
+exact public methods of a module, a full-object match on a shared type. A task
+that changes an area one of these covers runs it before hand-back.
+
+The harness keeps this file at `.harness/guard-tests.md` in the project: it seeds it by
+scanning the project's tests, and adds a test when a review finds the milestone broke
+it. It is a plain file — the owner may edit, add or remove entries at any time.
+
+One entry per test:
+
+- `<test file or test id>` — covers: <area, files or directories> — reason: <why it is a guard, or the review finding that added it>
+
+## Tests
+
+- `.harness-dev/test-implement-loop.py::test_builder_returns_locked_down_command` — covers: `scripts/implement-loop.py` `DENY_RULES` and the step-session environment — reason: asserts the exact deny-rule list and the exact environment dict.
+- `.harness-dev/test-implement-loop.py::test_check_session_is_built_like_a_step_session` and the `REQUIRED_DENY` list — covers: `scripts/implement-loop.py` session command line, `RESULT_INSTRUCTION` and deny rules — reason: asserts the appended system prompt equals `RESULT_INSTRUCTION` and every required deny rule is present.
+- `.harness-dev/test-implement-loop.py` notification label assertions (`test_check_subcommand_reports_without_starting`, `test_loop_announces_each_milestone_start_and_finish_once_in_order` and the `[{project.name}] ` label checks after them) — covers: `scripts/implement-loop.py` `prepare_message` and every notification text — reason: pins the exact `[<project>] ` label and message prefixes.
+- `.harness-dev/test-orchestrator-inventory.py` — covers: `agents/orchestrator.md` — reason: caps the file at 720 lines (currently at the cap) and checks its inventory.
+- `.harness-dev/test-state.py` — covers: `scripts/check-state.py`, `scripts/migrate-state.py`, `.harness/state.json` shape — reason: full-object matches on migrated state (`as_built`, criteria statuses, requirement map).

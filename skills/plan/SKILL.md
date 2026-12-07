@@ -43,7 +43,10 @@ IF present: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
     Tell the user to run /harness:implement. STOP.
 
     IF it reports `requirements missing milestone ownership`, agreed
-    requirements have no milestone yet: they are a new batch. Invoke
+    requirements have no milestone yet: they are a new batch. First run
+    "Deciding on a feature split" below for those requirements only; on the
+    owner's yes, continue with "after the owner's yes to a feature split" below
+    instead of the rest of this branch; on no or no split, go on here. Invoke
     harness:orchestrator to generate milestones for those requirements only
     (`references/planning.md` "Adding a batch"), then handle its return exactly
     as for a missing plan below, from BLOCKED through the planning-boundary STOP.
@@ -51,6 +54,10 @@ IF present: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
     Any other check-state error: STOP and report it.
 
 IF missing:
+    first run "Deciding on a feature split" below; on the owner's yes, continue
+    with "after the owner's yes to a feature split" below instead of the rest
+    of this branch; on no or no split, go on here.
+
     invoke harness:orchestrator to do reconnaissance and generate milestones
 
     IF it returns BLOCKED: STOP and report to the human. Generation does not
@@ -78,6 +85,32 @@ IF missing:
     record any yes before the owner runs it.
 ```
 
+## Deciding on a feature split
+
+Run this before any plan is written. For a new batch, use only that batch's
+requirements (the ones no milestone owns yet), never the ones already planned.
+
+1. Decide whether the requirements form two or more groups that can each be
+   built and tested without another group's unmerged work.
+2. Plan as one piece, without asking, when they do not; when the split would
+   have only one feature (one feature is no split); and when an acceptance
+   criterion spans two groups, which are kept together in one feature. If
+   keeping them together leaves one feature, it is no split.
+3. Otherwise show the owner the suggested split before anything is created. For
+   each feature give its name (lowercase letters, digits and hyphens), the
+   requirement and acceptance-criterion ids it takes (every id in exactly one
+   feature), and one line on why it stands alone. Say that Goal, Constraints,
+   Non-Goals and Decisions are copied to every feature. Create nothing — no
+   branch, no worktree, no file, no commit — before the answer.
+4. Act on the answer:
+   - **yes**: continue with "after the owner's yes to a feature split" below.
+   - **no**: plan everything as one piece in the current checkout, exactly as
+     without a split (the planning in the Algorithm above).
+   - **adjust** (move ids between features, rename one, merge two): apply it,
+     check the rules above again, and show the new split again for another
+     answer.
+   - no answer, or anything else: create nothing and STOP.
+
 ## After the owner's yes to a feature split
 
 Only on the owner's explicit yes to a shown split. Nothing here runs before it.
@@ -87,7 +120,9 @@ Only on the owner's explicit yes to a shown split. Nothing here runs before it.
    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start-features.py <split file> --root
    <project root>`. It checks every name, branch and worktree path first. If it
    exits non-zero, STOP and give the owner its one-line reason: nothing was
-   created.
+   created. The script also files the main checkout's full requirements under
+   `.harness/archive/` with a note of which feature took each id, and commits
+   only that move; this skill changes nothing else in the main checkout.
 2. For each `feature/<name> <worktree path>` line it prints, plan that feature
    inside its worktree exactly as FR1 planning above, with the worktree as the
    project root: invoke harness:orchestrator there to generate that feature's

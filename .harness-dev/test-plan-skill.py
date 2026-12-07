@@ -187,6 +187,100 @@ class FeatureSplitYes(unittest.TestCase):
         self.assertIn("nothing was created", self.section)
 
 
+class FeatureSplitDecision(unittest.TestCase):
+    """M3-AC1, M3-AC2."""
+
+    @classmethod
+    def setUpClass(cls):
+        text = read("skills/plan/SKILL.md")
+        start = text.find("## Deciding on a feature split")
+        end = text.find("## After the owner's yes to a feature split")
+        cls.found = start != -1 and end != -1 and start < end
+        cls.section = text[start:end] if cls.found else ""
+        algo = text.find("## Algorithm")
+        cls.algorithm = text[algo:start] if cls.found and algo != -1 else ""
+
+    def test_section_sits_between_algorithm_and_yes_section(self):
+        self.assertTrue(self.found, "missing '## Deciding on a feature split' before the yes section")
+        self.assertTrue(self.algorithm)
+
+    def test_rules_present_in_order(self):
+        rules = [
+            "two or more groups",
+            "built and tested without another group's unmerged work",
+            "without asking",
+            "only one feature",
+            "no split",
+            "an acceptance criterion spans",
+            "kept together in one feature",
+            "before anything is created",
+            "lowercase letters, digits and hyphens",
+            "exactly one feature",
+            "one line on why",
+            "Goal, Constraints, Non-Goals and Decisions",
+            "copied to every feature",
+        ]
+        position = -1
+        for rule in rules:
+            with self.subTest(rule=rule):
+                index = self.section.find(rule)
+                self.assertNotEqual(index, -1, f"missing {rule!r}")
+                self.assertGreater(index, position, f"{rule!r} is out of order")
+                position = index
+
+    def test_creates_nothing_before_the_answer(self):
+        for phrase in ["no branch, no worktree, no file, no commit", "before the answer"]:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.section)
+
+    def test_new_batch_splits_only_its_own_requirements(self):
+        self.assertIn("new batch", self.section)
+        self.assertRegex(self.section, r"only that batch's")
+
+    def test_answers_yes_no_adjust(self):
+        for phrase in [
+            "**yes**",
+            "after the owner's yes to a feature split",
+            "**no**",
+            "as one piece in the current checkout",
+            "**adjust**",
+            "move ids",
+            "rename",
+            "merge two",
+            "show the new split again",
+            "another answer",
+            "no answer",
+            "create nothing and STOP",
+        ]:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.section)
+
+    def test_algorithm_decides_before_each_orchestrator_invocation(self):
+        text = self.algorithm
+        invocations = [
+            m.start() for m in re.finditer(r"[Ii]nvoke harness:orchestrator", text)
+        ]
+        self.assertEqual(len(invocations), 2, "expected the new-batch and missing-plan invocations")
+        decisions = [m.start() for m in re.finditer("Deciding on a feature split", text)]
+        self.assertGreaterEqual(len(decisions), 2)
+        for invocation in invocations:
+            with self.subTest(invocation=invocation):
+                self.assertTrue(
+                    any(d < invocation for d in decisions),
+                    "no decision step before this orchestrator invocation",
+                )
+        # one decision step in each branch: before the first and between the two
+        self.assertLess(decisions[0], invocations[0])
+        self.assertTrue(any(invocations[0] < d < invocations[1] for d in decisions))
+        self.assertIn("after the owner's yes to a feature split", text)
+
+    def test_yes_section_files_requirements_archive(self):
+        text = read("skills/plan/SKILL.md")
+        yes = text[text.find("## After the owner's yes to a feature split"):]
+        self.assertIn(".harness/archive/", yes)
+        self.assertIn("commits only that move", yes)
+
+
 class PlanningReferenceOwnerRun(unittest.TestCase):
     """Part of M1-AC2: the planning reference names /harness:plan as the stop."""
 

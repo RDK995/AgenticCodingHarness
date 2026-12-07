@@ -1,0 +1,43 @@
+$ python3 .harness-dev/fixtures/combine-tests/build.py /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.Toh8ZcQcdE/pass 
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.Toh8ZcQcdE/pass/proj
+[exit 0]
+
+$ cd /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.Toh8ZcQcdE/pass/proj && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+combine/a+b
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --test
+ready: combine/a+b
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+ERROR: cannot read valid JSON from .harness/state.json: [Errno 2] No such file or directory: '.harness/state.json'
+[exit 1]
+
+$ git log --oneline -5
+9bade1e combine: tests pass on combine/a+b
+96fbfd9 combine: record a+b
+4a3524d combine: merge feature/b
+211a4ce combine: merge feature/a
+895dea2 b work
+[exit 0]
+
+$ git status --porcelain
+[exit 0]
+
+$ git show --stat HEAD
+commit 9bade1ed65aab14013e403541cf60d5496a5ed33
+Author: T <t@example.com>
+Date:   Mon Dec 7 19:24:59 2026 +0000
+
+    combine: tests pass on combine/a+b
+
+ .harness/combine.md                                           |  6 ++++++
+ .harness/evidence/combine-tests/01-tests-test-discount-py.log |  5 +++++
+ .harness/evidence/combine-tests/02-tests-test-tax-py.log      |  5 +++++
+ .harness/evidence/combine-tests/03-tests-test-prices-py.log   |  5 +++++
+ .harness/evidence/combine-tests/04-build-check.log            |  0
+ .harness/evidence/combine-tests/results.md                    | 11 +++++++++++
+ 6 files changed, 32 insertions(+)
+[exit 0]
+

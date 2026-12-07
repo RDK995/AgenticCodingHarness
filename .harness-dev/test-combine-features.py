@@ -146,8 +146,30 @@ class Fixture:
         return (git(self.proj, "rev-parse", "HEAD"), git(self.proj, "branch", "--show-current"),
                 git(self.proj, "status", "--porcelain"))
 
+    def full_snapshot(self):
+        """Everything a listing or refusal must leave alone: branches, worktrees, HEADs, status."""
+        trees = [self.proj] + sorted(p for p in self.features_dir.iterdir() if p.is_dir())
+        return (git(self.proj, "branch", "--list", "--format=%(refname) %(objectname)"),
+                git(self.proj, "worktree", "list", "--porcelain"),
+                [(str(t), git(t, "rev-parse", "HEAD"), git(t, "status", "--porcelain", "-uall"))
+                 for t in trees])
+
+    def set_milestones(self, name, statuses):
+        wt = self.features_dir / name
+        state = {"feature": name, "milestones": {m: {"status": s} for m, s in statuses.items()}}
+        write(wt / ".harness" / "state.json", json.dumps(state) + "\n")
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", f"{name} milestones")
+
+    def fake_loop(self, test, name):
+        """Make a loop look like it is running in feature `name`'s worktree."""
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)",
+                                  "implement-loop", "_driver"])
+        test.addCleanup(lambda: (child.kill(), child.wait()))
+        write(self.features_dir / name / ".harness" / "loop" / "driver.pid", f"{child.pid}\n")
+
     def combine_branches(self):
-        return git(self.proj, "branch", "--list", "combine/*").split()
+        return git(self.proj, "branch", "--list", "--format=%(refname:short)", "combine/*").split()
 
     def close(self):
         self.tmp.cleanup()
@@ -228,7 +250,7 @@ class TestRefusals(unittest.TestCase):
         self.assertEqual(fx.snapshot(), before)
 
     def test_fewer_than_two_names(self):
-        self.refused(make(self), ["a"], 2)
+        self.refused(make(self), ["a"], 1)
 
     def test_unknown_feature(self):
         self.refused(make(self), ["a", "nope"], 1)
@@ -249,6 +271,136 @@ class TestRefusals(unittest.TestCase):
         git(fx.proj, "add", "-A")
         git(fx.proj, "commit", "-q", "-m", "old archive")
         self.refused(fx, ["a", "b"], 1)
+
+    def refused_naming(self, fx, names, feature):
+        before = fx.full_snapshot()
+        r = fx.run(*names)
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+        if feature:
+            self.assertIn(f"feature {feature} ", r.stderr)
+        self.assertEqual(fx.combine_branches(), [])
+        self.assertEqual(fx.full_snapshot(), before)
+        return r
+
+    def test_fewer_than_two_names_says_so(self):
+        fx = make(self)
+        r = fx.run("a")
+        self.assertIn("at least two", r.stderr)
+        r = fx.run()
+        self.assertEqual(r.returncode, 0)
+
+    def test_unknown_feature_names_it(self):
+        r = self.refused_naming(make(self), ["a", "nope"], "nope")
+        self.assertIn("feature/nope", r.stderr)
+
+    def test_branch_without_worktree(self):
+        fx = make(self)
+        git(fx.proj, "worktree", "remove", "--force", str(fx.features_dir / "b"))
+        r = self.refused_naming(fx, ["a", "b"], "b")
+        self.assertIn("no worktree", r.stderr)
+
+    def test_loop_running(self):
+        fx = make(self)
+        fx.fake_loop(self, "b")
+        r = self.refused_naming(fx, ["a", "b"], "b")
+        self.assertIn("loop running", r.stderr)
+
+    def test_dirty_feature_worktree(self):
+        fx = make(self)
+        write(fx.features_dir / "a" / "stray.txt", "stray\n")
+        r = self.refused_naming(fx, ["a", "b"], "a")
+        self.assertIn("uncommitted", r.stderr)
+
+    def test_modified_tracked_file_in_feature_worktree(self):
+        fx = make(self)
+        write(fx.features_dir / "b" / "code_b.py", "edited\n")
+        self.refused_naming(fx, ["a", "b"], "b")
+
+    def test_loop_state_only_does_not_refuse(self):
+        fx = make(self)
+        write(fx.features_dir / "a" / ".harness" / "loop" / "notes.txt", "x\n")
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(fx.combine_branches(), ["combine/a+b"])
+
+    def test_dirty_main_checkout(self):
+        fx = make(self)
+        write(fx.proj / "scratch.txt", "x\n")
+        r = self.refused_naming(fx, ["a", "b"], None)
+        self.assertIn("main checkout", r.stderr)
+
+
+class TestUnfinished(unittest.TestCase):
+    def test_not_done_milestones_need_the_owner_yes(self):
+        fx = make(self)
+        fx.set_milestones("a", {"M1": "DONE", "M2": "IN_PROGRESS", "M3": "TODO"})
+        before = fx.full_snapshot()
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("feature a has milestones not DONE: M2 (IN_PROGRESS), M3 (TODO).", r.stderr)
+        self.assertNotIn("M1", r.stderr)
+        self.assertIn("--yes", r.stderr)
+        self.assertEqual(fx.combine_branches(), [])
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_yes_continues(self):
+        fx = make(self)
+        fx.set_milestones("a", {"M1": "DONE", "M2": "TODO"})
+        r = fx.run("a", "b", "--yes")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(fx.combine_branches(), ["combine/a+b"])
+
+    def test_all_done_needs_no_yes(self):
+        fx = make(self)
+        fx.set_milestones("a", {"M1": "DONE"})
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class TestListing(unittest.TestCase):
+    def test_lists_every_feature_and_changes_nothing(self):
+        fx = make(self)
+        fx.set_milestones("a", {"M1": "DONE", "M2": "TODO"})
+        fx.fake_loop(self, "b")
+        pid_file = fx.features_dir / "b" / ".harness" / "loop" / "driver.pid"
+        before = fx.full_snapshot()
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = r.stdout.strip().splitlines()
+        self.assertEqual(len(lines), 2, r.stdout)
+        a, b = lines
+        for line, name, count, loop in ((a, "a", "1/2", "no loop"), (b, "b", "0/0", "loop running")):
+            self.assertIn(name, line.split())
+            self.assertIn(str(fx.features_dir.resolve() / name), line)
+            self.assertIn(f"feature/{name}", line)
+            self.assertIn(f"{count} milestones DONE", line)
+            self.assertTrue(line.endswith(loop), line)
+        self.assertNotIn("no loop", b)
+        self.assertTrue(pid_file.exists())
+        self.assertEqual(fx.full_snapshot(), before)
+        self.assertEqual(fx.combine_branches(), [])
+
+    def test_stale_pid_file_is_left_alone(self):
+        fx = make(self)
+        pid_file = fx.features_dir / "a" / ".harness" / "loop" / "driver.pid"
+        write(pid_file, "999999\n")
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(pid_file.exists())
+
+    def test_no_features(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        proj = Path(tmp.name) / "proj"
+        proj.mkdir()
+        git(proj, "init", "-q", "-b", "main")
+        r = subprocess.run([sys.executable, str(SCRIPT), "--root", str(proj)],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(len(r.stdout.strip().splitlines()), 1)
+        self.assertIn("no feature", r.stdout)
 
 
 def load_script():

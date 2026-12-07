@@ -11,11 +11,23 @@ already contained in the combined branch is a no-op, and is recorded as one.
 Once every feature is in, `.harness/combine.md` records the base, the order, each
 merge and the conflicts, and is committed on top.
 
-Refusals are one stderr line, exit 1, and create nothing: a named feature branch
-is missing, the combined branch already exists, or a feature's archive folder
-already exists. Fewer than two names exits 2. A conflict in code is not handled
-yet: the merge is aborted, the files are named, and the combine stops with exit 1
-(earlier merges stay committed).
+With no names it only lists every feature worktree (a worktree on a branch
+`feature/<name>`), one line each: name, worktree path, branch, milestones DONE out
+of total (from the worktree's `.harness/state.json`) and `loop running` or `no
+loop`. It changes nothing.
+
+Before anything is created, with names, these pre-checks run in order; each
+refusal is one stderr line `refused: ...` naming the feature and the reason, exit
+1, and creates nothing: fewer than two names; a named feature with no
+`feature/<name>` branch or no worktree on it; a named feature with a loop running;
+a named feature's worktree with uncommitted changes outside `.harness/loop/`; the
+main checkout with uncommitted changes; the combined branch already exists; a
+feature's archive folder already exists. When a named feature has milestones not
+DONE they are listed on stderr and the script exits 3 (needs the owner's yes)
+without creating anything; `--yes` continues. Exit codes: 0 done or listed, 1
+refusal, 3 needs the owner's yes. A conflict in code is not handled yet: the merge
+is aborted, the files are named, and the combine stops with exit 1 (earlier merges
+stay committed).
 
 The guard-test and page-test lists are combined as the union of the combined
 branch's entries and every feature's entries, in merge order, without duplicate
@@ -28,6 +40,8 @@ acceptance-criteria tests pass together.
 from __future__ import annotations
 
 import argparse
+import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -39,6 +53,10 @@ OURS_ONLY = LIST_FILES + [".harness/combine.md"]
 
 
 class Refused(Exception):
+    pass
+
+
+class NeedsYes(Exception):
     pass
 
 
@@ -119,15 +137,92 @@ def show_text(root, rev, path):
     return git_bytes(root, "show", f"{rev}:{path}").decode()
 
 
-def check(root, names):
+def feature_worktrees(root):
+    """Return [(name, path)] for every worktree on a `feature/<name>` branch, in `git worktree list` order."""
+    found, path = [], None
+    for line in git(root, "worktree", "list", "--porcelain").stdout.splitlines():
+        if line.startswith("worktree "):
+            path = Path(line[len("worktree "):])
+        elif line.startswith("branch refs/heads/feature/"):
+            found.append((line[len("branch refs/heads/feature/"):], path))
+    return found
+
+
+def load_loop():
+    spec = importlib.util.spec_from_file_location(
+        "implement_loop", Path(__file__).resolve().parent / "implement-loop.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def loop_running(loop, worktree):
+    """Read-only: unlike the loop's own running_driver, never deletes a stale pid file."""
+    pid = loop.read_pid(worktree)
+    return pid is not None and loop.is_driver(pid)
+
+
+def milestones(worktree):
+    """Return {id: status} from the worktree's .harness/state.json; empty when absent or unreadable."""
+    try:
+        found = json.loads((worktree / ".harness" / "state.json").read_text()).get("milestones")
+        return {k: v.get("status") for k, v in found.items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def list_features(root):
+    loop = load_loop()
+    rows = feature_worktrees(root)
+    if not rows:
+        print("no feature worktrees")
+    for name, path in rows:
+        found = milestones(path)
+        done = sum(1 for status in found.values() if status == "DONE")
+        state = "loop running" if loop_running(loop, path) else "no loop"
+        print(f"{name}  {path}  feature/{name}  {done}/{len(found)} milestones DONE  {state}")
+
+
+def dirty_outside_loop(worktree):
+    out = git(worktree, "status", "--porcelain", "-uall").stdout.splitlines()
+    return any(not line[3:].split(" -> ")[-1].startswith(".harness/loop/") for line in out)
+
+
+def unfinished(worktree):
+    return [(m, s) for m, s in milestones(worktree).items() if s != "DONE"]
+
+
+def check(root, names, yes=False):
+    if len(names) < 2:
+        raise Refused("at least two features are needed to combine")
+    worktrees = dict(feature_worktrees(root))
     for name in names:
         if not branch_exists(root, f"feature/{name}"):
-            raise Refused(f"branch feature/{name} does not exist")
+            raise Refused(f"feature {name} has no branch feature/{name}.")
+        if name not in worktrees:
+            raise Refused(f"feature {name} has no worktree.")
+    loop = load_loop()
+    for name in names:
+        if loop_running(loop, worktrees[name]):
+            raise Refused(f"feature {name} has a loop running; stop it before combining.")
+    for name in names:
+        if dirty_outside_loop(worktrees[name]):
+            raise Refused(f"feature {name} has uncommitted changes in its worktree.")
+    if git(root, "status", "--porcelain").stdout.strip():
+        raise Refused("the main checkout has uncommitted changes.")
     if branch_exists(root, "combine/" + "+".join(names)):
         raise Refused(f"branch combine/{'+'.join(names)} already exists")
     for name in names:
         if tree_files(root, "HEAD", f".harness/archive/features/{name}"):
             raise Refused(f".harness/archive/features/{name}/ already exists")
+    pending = [(name, unfinished(worktrees[name])) for name in names]
+    pending = [(name, items) for name, items in pending if items]
+    if pending and not yes:
+        for name, items in pending:
+            listed = ", ".join(f"{m} ({s})" for m, s in items)
+            print(f"feature {name} has milestones not DONE: {listed}.", file=sys.stderr)
+        print("rerun with --yes only if the owner says yes.", file=sys.stderr)
+        raise NeedsYes()
 
 
 def restore_ours(root, paths):
@@ -209,15 +304,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("names", nargs="*", help="feature names, in merge order")
     ap.add_argument("--root", default=".", help="main checkout (default: current directory)")
+    ap.add_argument("--yes", action="store_true",
+                    help="the owner said yes to combining features with milestones not DONE")
     args = ap.parse_args()
-    if len(args.names) < 2:
-        print("refused: name at least two features to combine", file=sys.stderr)
-        return 2
     root = Path(args.root).resolve()
+    if not args.names:
+        list_features(root)
+        return 0
     names = args.names
     branch = "combine/" + "+".join(names)
     try:
-        check(root, names)
+        check(root, names, args.yes)
         base = git(root, "rev-parse", "HEAD").stdout.strip()
         git(root, "checkout", "-q", "-b", branch)
         results = [(name, merge_feature(root, name)) for name in names]
@@ -225,6 +322,8 @@ def main():
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
+    except NeedsYes:
+        return 3
     print(branch)
     return 0
 

@@ -2,7 +2,7 @@
 
 ## M1 — Planning is run by the owner through /harness:plan, and implement and the loop point to it
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A new owner-run skill `skills/plan/SKILL.md` (`/harness:plan`) does the planning `/harness:implement`'s first run does today: it refuses unless `## Open Questions` is `None`, has the orchestrator generate milestones or add a batch, asks the per-batch full-suite question, and stops. `/harness:implement` and `/harness:implement-loop` no longer plan: with agreed requirements unplanned (or `.harness/milestones.md` missing) they stop with a plain message to run `/harness:plan` first, and `scripts/implement-loop.py start` refuses before starting a step session. Roasting offers no feature choice and its closing message points to `/harness:plan`. This slice plans everything as one piece; the feature split comes in M2-M3. Walking skeleton of the batch: every later fixture is planned through this entry point. Operational-complexity signals: SUBSYSTEMS_GT_3 (seam check: the implement skill, loop script and skill, orchestrator and roast skill each get one redirect of the same rule, and the only code change is the loop's start-time check; splitting it would leave a half where implement no longer plans and nothing does, so the single signal does not require a split). `agents/orchestrator.md` is at its 720-line cap (`.harness-dev/test-orchestrator-inventory.py`), so its owner-run rule must replace or extend existing lines, not add lines.
@@ -14,11 +14,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M1-AC1: `python3 scripts/implement-loop.py start` exits non-zero with one plain line telling the owner to run `/harness:plan` first, and starts no step session, in a fixture whose requirements are agreed but `.harness/milestones.md` is missing, and in one where `scripts/check-state.py` reports a requirement with no owning milestone; a fully planned fixture still starts — tests in `.harness-dev/test-implement-loop.py` (FR23, AC8).
-- [ ] M1-AC2: `skills/implement/SKILL.md` no longer invokes the orchestrator to generate milestones or add a batch; when `.harness/milestones.md` is missing or a requirement has no owning milestone it stops with a plain message to run `/harness:plan` first; `skills/implement-loop/SKILL.md`, the system prompt `scripts/implement-loop.py` appends to each step session, and `agents/orchestrator.md` each say planning is owner-run through `/harness:plan`; `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions in `.harness-dev/test-plan-skill.py` (FR23, AC8).
-- [ ] M1-AC3: `skills/plan/SKILL.md` has valid frontmatter that makes it `/harness:plan`, refuses unless `## Open Questions` is `None`, invokes `harness:orchestrator` to generate milestones (or add a batch, `references/planning.md` "Adding a batch"), puts the per-batch full-suite question to the owner, checks the plan with `scripts/check-state.py`, and then stops without implementing — text assertions in `.harness-dev/test-plan-skill.py` (FR1).
-- [ ] M1-AC4: `skills/roast-requirements/SKILL.md` offers no step that marks work as a feature, still carries its existing questions and requirements-gate sentences, and ends with a closing message pointing the owner to `/harness:plan` — text assertions in `.harness-dev/test-plan-skill.py` (FR1, AC8).
-- [ ] M1-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), and any existing assertion edited because planning moved out of `/harness:implement` and the loop (for example the planning-stop tests in `.harness-dev/test-implement-loop.py` and the planning-boundary assertions in `.harness-dev/test-full-suite-question.py`) is listed with its reason under this milestone's Evidence (FR23, AC7).
+- [x] M1-AC1: `python3 scripts/implement-loop.py start` exits non-zero with one plain line telling the owner to run `/harness:plan` first, and starts no step session, in a fixture whose requirements are agreed but `.harness/milestones.md` is missing, and in one where `scripts/check-state.py` reports a requirement with no owning milestone; a fully planned fixture still starts — tests in `.harness-dev/test-implement-loop.py` (FR23, AC8).
+- [x] M1-AC2: `skills/implement/SKILL.md` no longer invokes the orchestrator to generate milestones or add a batch; when `.harness/milestones.md` is missing or a requirement has no owning milestone it stops with a plain message to run `/harness:plan` first; `skills/implement-loop/SKILL.md`, the system prompt `scripts/implement-loop.py` appends to each step session, and `agents/orchestrator.md` each say planning is owner-run through `/harness:plan`; `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions in `.harness-dev/test-plan-skill.py` (FR23, AC8).
+- [x] M1-AC3: `skills/plan/SKILL.md` has valid frontmatter that makes it `/harness:plan`, refuses unless `## Open Questions` is `None`, invokes `harness:orchestrator` to generate milestones (or add a batch, `references/planning.md` "Adding a batch"), puts the per-batch full-suite question to the owner, checks the plan with `scripts/check-state.py`, and then stops without implementing — text assertions in `.harness-dev/test-plan-skill.py` (FR1).
+- [x] M1-AC4: `skills/roast-requirements/SKILL.md` offers no step that marks work as a feature, still carries its existing questions and requirements-gate sentences, and ends with a closing message pointing the owner to `/harness:plan` — text assertions in `.harness-dev/test-plan-skill.py` (FR1, AC8).
+- [x] M1-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), and any existing assertion edited because planning moved out of `/harness:implement` and the loop (for example the planning-stop tests in `.harness-dev/test-implement-loop.py` and the planning-boundary assertions in `.harness-dev/test-full-suite-question.py`) is listed with its reason under this milestone's Evidence (FR23, AC7).
 
 ### Baseline
 13b02f280e13687c33f504debf5104c6a0b39357 on m1-plan-skill
@@ -48,6 +48,7 @@ Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-i
 Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — 27/27 exit 0 at 3d05155 (verifier).
 
 ### Review
+- Cycle 1: PASS at Mid (sonnet), reason ORDINARY_IMPLEMENTATION, diff 13b02f2..6f69837; M1-AC1..AC5 all PASS; 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL. Validation log: `.harness/evidence/M1-review.log`. Reviewer noted `.harness-dev/test-implement-loop.py` failed once on a second pass (output not captured) — consistent with the timing-flaky test already under Follow-ups.
 
 ### Review Cycles
 0

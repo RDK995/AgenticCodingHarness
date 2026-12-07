@@ -354,7 +354,7 @@ N/A (no architecture.md)
 
 ## M10 — The README documents planning, features and combining, and projects without features work as before
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `README.md` documents `/harness:plan` and its split suggestion, features, running loops in parallel and `/harness:combine-features`, and its workflow skill list names `/harness:combine-features` as owner-only. A project with no feature worktrees behaves as today apart from planning moving to `/harness:plan`: the combine listing reports no features and changes nothing, a plan answered *no* or with no independent groups creates no branch or worktree, and the existing `.harness-dev` suite passes unchanged in meaning. Operational-complexity signals: none (README and tests).
@@ -374,9 +374,19 @@ N/A (no architecture.md)
 b435eab642e5e8d01cf7318d23ce24566cee1be4 on m10-readme-and-no-feature-behaviour
 
 ### Evidence
+- Tasks (packets `.harness/tasks/M10-T<n>.md`):
+  - T1 README sections + Workflow list + ReadmeDocumentsFeatures — Cheap, attempt 1, PASS (8d83512; M10-T1-verifier.log, test-plan-skill.py 35 OK)
+  - T2 TestNoFeatureProject + plan SKILL no-split sentence — Cheap, attempt 1, PASS (ac4aa8f; M10-T2-verifier.log, test-combine-features.py 98 OK, test-plan-skill.py 35 OK)
+- Criteria:
+  - M10-AC1: ReadmeDocumentsFeatures (10 tests) — the four headings sit between `## Workflow` and `## What it does to your repository`; `/harness:plan` (step 5) before `/harness:implement` (step 6); `/harness:combine-features` step 9 marked owner-only; stale "planning them if" removed. Fails (11) against the pre-edit README. Existing README tests pass unedited.
+  - M10-AC2: TestNoFeatureProject — `combine-features.py --root <repo>` with no names: exit 0, one "no feature" line, branches, HEAD, status, worktree list, every file and the parent directory unchanged; plan SKILL sentence "On **no**, or when there is no split, planning happens in the current checkout and creates no branch or worktree."; everyday skills and agents contain no `feature/` or `.features/`. Scripts used in every project are exercised in no-feature fixtures by the existing suite.
+  - M10-AC3: reviewer runs the whole dev suite. `git diff 13b02f2 HEAD -- .harness-dev/test-*.py` (13b02f2 = this plan's planning commit): only test-full-suite-question.py and test-implement-loop.py existing files lose lines, all from M1 (3f39eca, dca9d9a) and M3 (29255cb), each listed with its reason in `.harness/archive/M1.md` Evidence and `.harness/archive/M3.md` Review. M9 and M10 only add.
 
 ### Validation
 Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-combine-features.py`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+- `python3 .harness-dev/test-plan-skill.py` — PASS, 35 OK (M10-T2-verifier.log)
+- `python3 .harness-dev/test-combine-features.py` — PASS, 98 OK (M10-T2-verifier.log)
+- Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 

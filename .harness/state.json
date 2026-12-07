@@ -1126,7 +1126,7 @@
           "attempts": [
             "Mid attempt 3 PASS (77 OK; verifier reproduced, M8-T1-verifier.log)"
           ],
-          "commit": null,
+          "commit": "adfaab7",
           "status": "ACCEPTED"
         },
         {
@@ -1138,9 +1138,11 @@
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "extends merge/record flow incl. --continue path"
           },
-          "attempts": [],
+          "attempts": [
+            "Mid attempt 3 PASS (89 OK; verifier reproduced, M8-T2-verifier.log)"
+          ],
           "commit": null,
-          "status": "PENDING"
+          "status": "ACCEPTED"
         },
         {
           "id": "T3",

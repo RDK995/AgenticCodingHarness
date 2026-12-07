@@ -36,7 +36,21 @@ NAME [...]` is the owner's "start fresh": with the main checkout on its main bra
 integer from 2 for which no such branch exists, from the main checkout's current
 HEAD and merges into it exactly like a first combine. It renames, deletes and moves
 nothing, and it refuses when `combine/<names>` does not exist. No merge is ever run
-unless a `combine/` branch is checked out. The feature names of a combined branch
+unless a `combine/` branch is checked out.
+
+`--update NAME NAME [...]` is the owner's "update it": it needs `combine/<names>` to
+exist (else refuses, exit 1) and targets the highest-numbered such branch
+(`combine/<names>-<n>`, else `combine/<names>`). The pre-checks are those of a first
+combine except the exists stop and the archive-folder check (the archive folders are
+already on the combined branch). It checks that branch out in the main checkout and
+merges each named feature's newer commits, in the given order, exactly as a first
+combine does (a feature with nothing newer is a no-op), with the same conflict steps
+below. `.harness/combine.md` keeps its `Base:` line and its conflicts, shows each
+feature's current merged tip under `## Merges`, and gains one `### Update <n>` entry
+under `## Updates` per completed update: each feature `merged <tip>` or `no newer
+commits`. An update is a record written on a branch whose `.harness/combine.md`
+already has a `Base:` line, so `--continue` finishes an update too. It prints the
+branch name; `--test` then tests it. `--update` and `--fresh` are mutually exclusive. The feature names of a combined branch
 are its `combine/` stem, with a trailing `-<n>` stripped when `combine/<stem>`
 exists, so `--continue`, `--abort`, `--record-conflict` and `--test` work on
 `combine/<names>-<n>` too.
@@ -201,6 +215,20 @@ def combine_names(root, branch):
     return stem.split("+")
 
 
+def latest_branch(root, stem):
+    """The existing `stem` or `stem-<n>` branch with the largest n (plain `stem` counts as 1), or None."""
+    best, found = 0, None
+    for line in git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads/combine/").stdout.split():
+        if line == stem:
+            n = 1
+        else:
+            m = re.fullmatch(re.escape(stem) + r"-(\d+)", line)
+            n = int(m.group(1)) if m else 0
+        if n > best:
+            best, found = n, line
+    return found
+
+
 def tree_files(root, rev, path):
     out = git_bytes(root, "ls-tree", "-r", "-z", "--name-only", rev, "--", path)
     return [p.decode() for p in out.split(b"\0") if p]
@@ -267,7 +295,7 @@ def unfinished(worktree):
     return [(m, s) for m, s in milestones(worktree).items() if s != "DONE"]
 
 
-def check(root, names, yes=False, fresh=False):
+def check(root, names, yes=False, fresh=False, update=False):
     if len(names) < 2:
         raise Refused("at least two features are needed to combine")
     worktrees = dict(feature_worktrees(root))
@@ -286,7 +314,10 @@ def check(root, names, yes=False, fresh=False):
     if git(root, "status", "--porcelain").stdout.strip():
         raise Refused("the main checkout has uncommitted changes.")
     stem = "combine/" + "+".join(names)
-    if fresh:
+    if update:
+        if not branch_exists(root, stem):
+            raise Refused(f"--update needs {stem} to exist; run without --update for a first combine.")
+    elif fresh:
         if not branch_exists(root, stem):
             raise Refused(f"--fresh needs {stem} to exist; run without --fresh for a first combine.")
         current = git(root, "branch", "--show-current").stdout.strip()
@@ -296,7 +327,7 @@ def check(root, names, yes=False, fresh=False):
     elif branch_exists(root, stem):
         raise Exists(f"exists: {stem} already exists; rerun with --update to update it "
                      f"or --fresh to start fresh on {next_free(root, stem)}.")
-    for name in names:
+    for name in ([] if update else names):
         if tree_files(root, "HEAD", f".harness/archive/features/{name}"):
             raise Refused(f".harness/archive/features/{name}/ already exists")
     pending = [(name, unfinished(worktrees[name])) for name in names]
@@ -416,9 +447,47 @@ def combine_history(root, names):
     return base, {name: merged.get(name, False) for name in names}
 
 
-def record(root, branch, base, names, results):
+def update_entries(text):
+    """The `### Update <n>` blocks under `## Updates` (verbatim lines), or []."""
+    lines = text.splitlines()
+    if "## Updates" not in lines:
+        return []
+    out = []
+    for line in lines[lines.index("## Updates") + 1:]:
+        if line.startswith("## "):
+            break
+        out.append(line)
+    while out and not out[0].strip():
+        out.pop(0)
+    while out and not out[-1].strip():
+        out.pop()
+    return out
+
+
+def merged_since_record(root, names):
+    """Names of the features merged on the combined branch after its latest record commit."""
+    found = set()
+    for line in git(root, "log", "--first-parent", "--format=%s").stdout.splitlines():
+        if line.startswith("combine: record "):
+            break
+        found.update(n for n in names if line == f"combine: merge feature/{n}")
+    return found
+
+
+def record(root, branch, base, names, results, updated=None):
     path = root / ".harness" / "combine.md"
-    kept = conflict_entries(path.read_text()) if path.exists() else []
+    text = path.read_text() if path.exists() else ""
+    kept = conflict_entries(text)
+    updates = update_entries(text)
+    if updated is not None:
+        number = sum(1 for l in updates if l.startswith("### Update ")) + 1
+        updates += ([""] if updates else []) + [f"### Update {number}", ""]
+        for name in names:
+            if name in updated:
+                tip = git(root, "rev-parse", f"feature/{name}").stdout.strip()
+                updates.append(f"- `feature/{name}` \u2014 merged {tip}")
+            else:
+                updates.append(f"- `feature/{name}` \u2014 no newer commits")
     lines = [f"# Combine: {'+'.join(names)}", "", f"Branch: `{branch}`",
              f"Base: {base} (main checkout HEAD when the combine started)",
              f"Order: {', '.join(names)}", "", "## Merges", ""]
@@ -430,6 +499,8 @@ def record(root, branch, base, names, results):
             lines.append(f"- `feature/{name}` — no-op: no commits beyond its starting point "
                          "(already contained in the combined branch)")
     lines += ["", "## Conflicts", ""] + (kept or ["- None."]) + [""]
+    if updates:
+        lines += ["## Updates", ""] + updates + [""]
     (root / ".harness").mkdir(exist_ok=True)
     path.write_text("\n".join(lines))
     (root / ".harness" / "requirements.md").write_text(combined_requirements(names, branch))
@@ -437,11 +508,21 @@ def record(root, branch, base, names, results):
     git(root, "commit", "-q", "-m", f"combine: record {'+'.join(names)}")
 
 
+def recorded_base(root):
+    """The base sha in the working tree's .harness/combine.md, or None without a `Base:` line."""
+    path = root / ".harness" / "combine.md"
+    m = re.search(r"(?m)^Base:\s*([0-9a-f]{7,64})\b", path.read_text()) if path.exists() else None
+    return m.group(1) if m else None
+
+
 def merge_all(root, branch, names, base=None):
+    # a combine.md that already has a Base: line means this run updates a finished combined branch
+    prior = None if base else recorded_base(root)
     for name in names:
         merge_feature(root, name)
     found, merged = combine_history(root, names)
-    record(root, branch, base or found, names, [(n, merged[n]) for n in names])
+    record(root, branch, base or prior or found, names, [(n, merged[n]) for n in names],
+           merged_since_record(root, names) if prior else None)
 
 
 def combine_branch(root):
@@ -842,6 +923,8 @@ def main():
     ap.add_argument("--test", action="store_true", help="test the finished combined branch")
     ap.add_argument("--fresh", action="store_true",
                     help="with names: combine/<names> exists and the owner chose to start fresh on combine/<names>-<n>")
+    ap.add_argument("--update", action="store_true",
+                    help="with names: combine/<names> exists and the owner chose to update it with the features' newer commits")
     ap.add_argument("--full-suite", action="store_true",
                     help="with --test: the owner said yes to the whole browser suite")
     for field in ("file", "ours", "theirs", "resolution", "decided-by"):
@@ -851,6 +934,10 @@ def main():
         ap.error("--record-conflict, --continue, --abort, --test and feature names are mutually exclusive")
     if args.fresh and not args.names:
         ap.error("--fresh is only valid with feature names")
+    if args.update and not args.names:
+        ap.error("--update is only valid with feature names")
+    if args.update and args.fresh:
+        ap.error("--update and --fresh are mutually exclusive")
     if args.full_suite and not args.test:
         ap.error("--full-suite is only valid with --test")
     root = Path(args.root).resolve()
@@ -872,12 +959,17 @@ def main():
         if args.resume:
             branch = continue_combine(root)
         else:
-            check(root, names, args.yes, args.fresh)
-            if args.fresh:
-                branch = next_free(root, branch)
-            base = git(root, "rev-parse", "HEAD").stdout.strip()
-            git(root, "checkout", "-q", "-b", branch)
-            merge_all(root, branch, names, base)
+            check(root, names, args.yes, args.fresh, args.update)
+            if args.update:
+                branch = latest_branch(root, branch)
+                git(root, "checkout", "-q", branch)
+                merge_all(root, branch, names)
+            else:
+                if args.fresh:
+                    branch = next_free(root, branch)
+                base = git(root, "rev-parse", "HEAD").stdout.strip()
+                git(root, "checkout", "-q", "-b", branch)
+                merge_all(root, branch, names, base)
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1

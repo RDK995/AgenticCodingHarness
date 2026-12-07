@@ -1218,6 +1218,197 @@ class TestFresh(unittest.TestCase):
                          ["refs/heads/combine/a+b", "refs/heads/combine/a+b-2"])
 
 
+class TestUpdate(unittest.TestCase):
+    """M8-AC2 (script half): --update merges each feature's newer commits into the existing branch."""
+
+    RECORD = ["--record-conflict", "--file", "app.py", "--ours", "o", "--theirs", "t",
+              "--resolution", "both", "--decided-by", "skill"]
+
+    def combined(self, **kw):
+        fx = make(self, **kw)
+        r = fx.run("a", "b")
+        if kw.get("conflict"):
+            self.assertEqual(r.returncode, 4, r.stderr)
+            write(fx.proj / "app.py", "changed by a and b\nline two\n")
+            git(fx.proj, "add", "app.py")
+            self.assertEqual(fx.run(*self.RECORD).returncode, 0)
+            r = fx.run("--continue")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return fx
+
+    def commit_to(self, fx, name, path="code_new.py", text="new work\n"):
+        wt = fx.features_dir / name
+        write(wt / path, text)
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", f"{name} newer")
+        return git(wt, "rev-parse", "HEAD").strip()
+
+    def refs(self, fx):
+        return git(fx.proj, "for-each-ref", "--format=%(objectname) %(refname)",
+                   "refs/heads/main", "refs/heads/feature/")
+
+    def is_ancestor(self, fx, ref, of):
+        return subprocess.run(["git", "merge-base", "--is-ancestor", ref, of], cwd=fx.proj).returncode == 0
+
+    def base_line(self, text):
+        return [l for l in text.splitlines() if l.startswith("Base: ")]
+
+    def check_update(self, from_main):
+        fx = self.combined()
+        before = git(fx.proj, "show", "combine/a+b:.harness/combine.md")
+        tip = self.commit_to(fx, "a")
+        if from_main:
+            git(fx.proj, "checkout", "-q", "main")
+        refs = self.refs(fx)
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "combine/a+b\n")
+        self.assertEqual(git(fx.proj, "show", "combine/a+b:code_new.py"), "new work\n")
+        self.assertTrue(self.is_ancestor(fx, tip, "combine/a+b"))
+        text = git(fx.proj, "show", "combine/a+b:.harness/combine.md")
+        self.assertEqual(text.count("## Updates"), 1)
+        updates = text.split("## Updates")[1]
+        self.assertIn(f"- `feature/a` \u2014 merged {tip}", updates.splitlines())
+        self.assertIn("- `feature/b` \u2014 no newer commits", updates.splitlines())
+        self.assertNotIn("## Updates", before)
+        self.assertEqual(self.base_line(text), self.base_line(before))
+        self.assertIn(f"- `feature/a` \u2014 merged {tip}", text.split("## Merges")[1].splitlines())
+        self.assertEqual(self.refs(fx), refs)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertEqual(fx.combine_branches(), ["combine/a+b"])
+
+    def test_new_commit_arrives_and_is_recorded_from_the_combined_branch(self):
+        self.check_update(False)
+
+    def test_new_commit_arrives_and_is_recorded_from_main(self):
+        self.check_update(True)
+
+    def test_second_update_appends_and_keeps_conflicts(self):
+        fx = self.combined(conflict=True)
+        self.commit_to(fx, "a", "x1.py")
+        self.assertEqual(fx.run("a", "b", "--update").returncode, 0)
+        tip = self.commit_to(fx, "b", "x2.py")
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = (fx.proj / ".harness" / "combine.md").read_text()
+        self.assertEqual(text.count("## Updates"), 1)
+        self.assertEqual(text.count("### Update 1"), 1)
+        self.assertEqual(text.count("### Update 2"), 1)
+        self.assertIn(f"- `feature/b` \u2014 merged {tip}", text.split("### Update 2")[1].splitlines())
+        self.assertIn("- `feature/a` \u2014 no newer commits", text.split("### Update 2")[1].splitlines())
+        self.assertIn("- `app.py` (merging `feature/b`)", text)
+
+    def test_first_combine_and_fresh_write_no_updates_section(self):
+        fx = self.combined()
+        self.assertNotIn("## Updates", (fx.proj / ".harness" / "combine.md").read_text())
+        git(fx.proj, "checkout", "-q", "main")
+        self.assertEqual(fx.run("--fresh", "a", "b").returncode, 0)
+        self.assertNotIn("## Updates", (fx.proj / ".harness" / "combine.md").read_text())
+
+    def test_without_existing_branch_refuses(self):
+        fx = make(self)
+        before = fx.full_snapshot()
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+        self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
+        self.assertEqual(fx.combine_branches(), [])
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_update_and_fresh_together_is_an_error(self):
+        fx = self.combined()
+        self.assertNotEqual(fx.run("a", "b", "--update", "--fresh").returncode, 0)
+        self.assertNotEqual(fx.run("--update").returncode, 0)
+        self.assertNotEqual(fx.run("--update", "--abort").returncode, 0)
+
+    def test_targets_the_highest_numbered_branch(self):
+        fx = self.combined()
+        git(fx.proj, "checkout", "-q", "main")
+        self.assertEqual(fx.run("--fresh", "a", "b").returncode, 0)
+        git(fx.proj, "checkout", "-q", "main")
+        old = git(fx.proj, "rev-parse", "combine/a+b")
+        self.commit_to(fx, "a")
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, "combine/a+b-2\n")
+        self.assertEqual(git(fx.proj, "rev-parse", "combine/a+b"), old)
+        self.assertEqual(git(fx.proj, "branch", "--show-current").strip(), "combine/a+b-2")
+        self.assertEqual(git(fx.proj, "show", "combine/a+b-2:code_new.py"), "new work\n")
+        self.assertIn("## Updates", git(fx.proj, "show", "combine/a+b-2:.harness/combine.md"))
+
+    def test_unfinished_milestones_still_need_yes(self):
+        fx = self.combined()
+        fx.set_milestones("a", {"M1": "IN_PROGRESS"})
+        before = fx.full_snapshot()
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertEqual(fx.full_snapshot(), before)
+        self.assertEqual(fx.run("a", "b", "--update", "--yes").returncode, 0)
+
+    def test_dirty_main_checkout_refuses(self):
+        fx = self.combined()
+        write(fx.proj / "stray.txt", "x\n")
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+
+    def test_conflict_stops_then_record_and_continue_finish_the_update(self):
+        fx = self.combined(conflict=True)
+        self.commit_to(fx, "b", "app.py", "changed by b again\nline two\n")
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 4, r.stderr)
+        self.assertIn("conflict: app.py", r.stderr.splitlines())
+        self.assertTrue((fx.proj / ".git" / "MERGE_HEAD").exists())
+        write(fx.proj / "app.py", "changed by a and b again\nline two\n")
+        git(fx.proj, "add", "app.py")
+        self.assertEqual(fx.run(*self.RECORD).returncode, 0)
+        c = fx.run("--continue")
+        self.assertEqual(c.returncode, 0, c.stderr)
+        self.assertEqual(c.stdout, "combine/a+b\n")
+        text = git(fx.proj, "show", "combine/a+b:.harness/combine.md")
+        updates = text.split("## Updates")[1]
+        tip = git(fx.proj, "rev-parse", "feature/b").strip()
+        self.assertIn(f"- `feature/b` \u2014 merged {tip}", updates.splitlines())
+        self.assertIn("- `feature/a` \u2014 no newer commits", updates.splitlines())
+        self.assertEqual(text.count("- `app.py` (merging `feature/b`)"), 2)
+        self.assertEqual(len(self.base_line(text)), 1)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertEqual(git(fx.proj, "show", "combine/a+b:app.py"), "changed by a and b again\nline two\n")
+
+    def test_conflict_abort_leaves_branch_as_it_was(self):
+        fx = self.combined(conflict=True)
+        old = git(fx.proj, "rev-parse", "combine/a+b")
+        self.commit_to(fx, "b", "app.py", "changed by b again\nline two\n")
+        self.assertEqual(fx.run("a", "b", "--update").returncode, 4)
+        self.assertEqual(fx.run("--abort").returncode, 0)
+        self.assertFalse((fx.proj / ".git" / "MERGE_HEAD").exists())
+        self.assertEqual(git(fx.proj, "rev-parse", "combine/a+b"), old)
+
+    def test_test_step_runs_on_the_updated_branch(self):
+        fx = make_combined(self)
+        self.assertEqual(fx.run("--test").returncode, 0)
+        wt = fx.proj.parent / "wt-a"
+        git(fx.proj, "worktree", "add", "-q", str(wt), "feature/a")
+        write(wt / "tests" / "test_a2.py", RAN.format(what="tests/test_a2.py") + "\n")
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "a newer")
+        # the fixture branches have no worktrees of their own; give b one too
+        wtb = fx.proj.parent / "wt-b"
+        git(fx.proj, "worktree", "add", "-q", str(wtb), "feature/b")
+        r = fx.run("a", "b", "--update")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout, "combine/a+b\n")
+        fx.ran_log.unlink(missing_ok=True)
+        t = fx.run("--test")
+        self.assertEqual(t.returncode, 0, t.stdout + t.stderr)
+        self.assertIn("ready: combine/a+b", t.stdout)
+        self.assertIn("tests/test_a2.py", fx.ran())
+        text = (fx.proj / ".harness" / "combine.md").read_text()
+        self.assertEqual(text.count("## Tests"), 1)
+        self.assertEqual(text.count("## Updates"), 1)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+
 class TestNoForbiddenCommands(unittest.TestCase):
     """M8-AC3 (script half): the script cannot push, delete, move or merge into main."""
 

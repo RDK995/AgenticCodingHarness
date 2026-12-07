@@ -354,7 +354,7 @@ N/A (no architecture.md)
 
 ## M10 — The README documents planning, features and combining, and projects without features work as before
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `README.md` documents `/harness:plan` and its split suggestion, features, running loops in parallel and `/harness:combine-features`, and its workflow skill list names `/harness:combine-features` as owner-only. A project with no feature worktrees behaves as today apart from planning moving to `/harness:plan`: the combine listing reports no features and changes nothing, a plan answered *no* or with no independent groups creates no branch or worktree, and the existing `.harness-dev` suite passes unchanged in meaning. Operational-complexity signals: none (README and tests).
@@ -371,6 +371,7 @@ N/A (no architecture.md)
 - [ ] M10-AC3: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), and `git diff` from this plan's planning commit over the existing `.harness-dev/test-*.py` files only adds tests or edits an assertion whose change is listed with its reason under the Evidence of the milestone that made it (FR18, AC7).
 
 ### Baseline
+b435eab642e5e8d01cf7318d23ce24566cee1be4 on m10-readme-and-no-feature-behaviour
 
 ### Evidence
 

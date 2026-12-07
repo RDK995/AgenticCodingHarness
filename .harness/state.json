@@ -1324,12 +1324,12 @@
     },
     "M10": {
       "outcome": "The README documents planning, features and combining, and projects without features work as before",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "b435eab642e5e8d01cf7318d23ce24566cee1be4",
+        "branch": "m10-readme-and-no-feature-behaviour"
       },
       "as_built": {
         "artifact": null,
@@ -1356,7 +1356,34 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README sections for /harness:plan, features, parallel loops, /harness:combine-features; workflow list; ReadmeDocumentsFeatures assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "README prose plus text assertions stated in the packet"
+          },
+          "attempts": [],
+          "commit": null,
+          "status": "PENDING"
+        },
+        {
+          "id": "T2",
+          "title": "No-feature combine listing changes nothing; plan skill no-split sentence; text assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "test from assertions the packet states plus one skill sentence"
+          },
+          "attempts": [],
+          "commit": null,
+          "status": "PENDING"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

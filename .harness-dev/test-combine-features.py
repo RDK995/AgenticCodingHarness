@@ -595,6 +595,51 @@ class TestCodeConflict(unittest.TestCase):
         self.assertEqual(again.returncode, 0)
 
 
+class TestConflictText(unittest.TestCase):
+    """FR10, FR11, M6-AC1/AC2/AC3: the skill text settles conflicts, records them and aborts cleanly."""
+
+    def body(self):
+        text = (ROOT / "skills/combine-features/SKILL.md").read_text()
+        front, sep, body = text[len("---\n"):].partition("\n---\n")
+        self.assertTrue(sep, "frontmatter has no closing ---")
+        return body
+
+    def test_skill_defines_mechanical_and_real_conflicts(self):
+        body = self.body()
+        self.assertNotIn("does not settle conflicts yet", body)
+        self.assertIn("Exit 4:", body)
+        self.assertIn("mechanical conflict", body)
+        self.assertIn("without asking", body)
+        self.assertIn("same list", body)
+        self.assertIn("imports to the same file", body)
+        self.assertIn("real conflict", body)
+        self.assertIn("in plain words", body)
+        self.assertIn("what each feature wanted", body)
+        self.assertIn("what each choice would mean", body)
+        self.assertIn("options with a recommendation", body)
+        self.assertIn("the owner's choice", body)
+
+    def test_skill_forbids_deleting_tests_in_conflicts(self):
+        body = self.body()
+        self.assertIn("including one inside a test file", body)
+        self.assertIn("deleting or weakening a test or an assertion", body)
+        self.assertIn("explicit approval", body)
+        self.assertIn("Never edit, delete or weaken a test to make a combine go through.", body)
+
+    def test_skill_requires_recording_every_conflict(self):
+        body = self.body()
+        self.assertIn("--record-conflict", body)
+        self.assertIn("every conflict", body)
+        self.assertIn("--decided-by skill", body)
+        self.assertIn("--decided-by owner", body)
+        self.assertIn("--continue", body)
+
+    def test_skill_explains_abort_leaves_nothing_half_merged(self):
+        body = self.body()
+        self.assertIn("--abort", body)
+        self.assertIn("nothing is half-merged", body)
+
+
 class TestOwnerOnlyText(unittest.TestCase):
     """FR6, FR8(e), M5-AC3/AC4: the skill, loop and orchestrator text keep the combine owner-only."""
 

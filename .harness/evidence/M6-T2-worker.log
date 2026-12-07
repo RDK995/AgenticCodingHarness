@@ -1,0 +1,16 @@
+commit: d32734ad4da478799affa3dd680ede930131b5b4
+cmd: python3 .harness-dev/test-combine-features.py TestConflictText TestOwnerOnlyText
+test_skill_defines_mechanical_and_real_conflicts (__main__.TestConflictText.test_skill_defines_mechanical_and_real_conflicts) ... ok
+test_skill_explains_abort_leaves_nothing_half_merged (__main__.TestConflictText.test_skill_explains_abort_leaves_nothing_half_merged) ... ok
+test_skill_forbids_deleting_tests_in_conflicts (__main__.TestConflictText.test_skill_forbids_deleting_tests_in_conflicts) ... ok
+test_skill_requires_recording_every_conflict (__main__.TestConflictText.test_skill_requires_recording_every_conflict) ... ok
+test_implement_loop_skill_says_loop_never_combines (__main__.TestOwnerOnlyText.test_implement_loop_skill_says_loop_never_combines) ... ok
+test_orchestrator_never_invokes_combine (__main__.TestOwnerOnlyText.test_orchestrator_never_invokes_combine) ... ok
+test_result_instruction_says_never_combine (__main__.TestOwnerOnlyText.test_result_instruction_says_never_combine) ... ok
+test_skill_is_owner_run_and_asks_before_unfinished (__main__.TestOwnerOnlyText.test_skill_is_owner_run_and_asks_before_unfinished) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.018s
+
+OK
+exit: 0

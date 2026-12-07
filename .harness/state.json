@@ -743,7 +743,7 @@
     },
     "M6": {
       "outcome": "Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -762,32 +762,128 @@
           "id": "M6-AC1",
           "status": "PENDING",
           "text": "`skills/combine-features/SKILL.md` defines mechanical conflicts (FR10a: resolved without asking, with the list and import examples) and real conflicts (FR10b: stop, explain in plain words what each feature wanted and what each choice would mean, give options with a recommendation, apply the owner's choice), and forbids resolving any conflict, including one inside a test file, by deleting or weakening a test or assertion without the owner's explicit approval \u2014 text assertions in `.harness-dev/test-combine-features.py` (FR10, edge case \"real conflict inside a test file\").",
-          "evidence": []
+          "evidence": [
+            "skills/combine-features/SKILL.md step 5 (Exit 4): mechanical (FR10a definition, same list / imports to the same file / untouched examples, resolved without asking, --decided-by skill), real (FR10b: stop, in plain words what each feature wanted / what each choice would mean, options with a recommendation, apply the owner's choice, --decided-by owner; unsure -> real), never settle a conflict 'including one inside a test file' by deleting or weakening a test or an assertion without explicit approval (fdaf1c7); TestConflictText.test_skill_defines_mechanical_and_real_conflicts, test_skill_forbids_deleting_tests_in_conflicts; verifier 8 OK exit 0, whole file 41 OK (.harness/evidence/M6-T2-verifier.log)"
+          ]
         },
         {
           "id": "M6-AC2",
           "status": "PENDING",
           "text": "Every conflict is appended to `.harness/combine.md` with the file, what each side did, how it was resolved and who decided (`skill` or `owner`), through a recording step of `scripts/combine-features.py` that the skill text requires for every conflict \u2014 test of the recording step plus text assertion in `.harness-dev/test-combine-features.py` (FR11).",
-          "evidence": []
+          "evidence": [
+            "scripts/combine-features.py --record-conflict --file --ours --theirs --resolution --decided-by skill|owner appends one entry under ## Conflicts in .harness/combine.md and stages it; record() keeps entries (d32734a); TestCodeConflict.test_record_conflict_appends_entries, test_record_conflict_refusals, test_continue_finishes_the_combine (entry kept on the branch), test_continue_refuses_while_unresolved_or_unrecorded; skill text 'Record every conflict' with --record-conflict: TestConflictText.test_skill_requires_recording_every_conflict (fdaf1c7); .harness/evidence/M6-T1-verifier.log (37 OK), M6-T2-verifier.log"
+          ]
         },
         {
           "id": "M6-AC3",
           "status": "PENDING",
           "text": "An abort step leaves nothing half-merged: run during a conflicted merge, it aborts the merge so `git status` reports no merge in progress, and the combined branch keeps only what was already committed \u2014 `.harness-dev/test-combine-features.py` (edge case \"owner leaves mid-combine\").",
-          "evidence": []
+          "evidence": [
+            "scripts/combine-features.py --abort: git merge --abort on the combine/ branch, HEAD unchanged, branch kept (d32734a); TestCodeConflict.test_abort_leaves_nothing_half_merged (no MERGE_HEAD, empty status, HEAD unchanged, feature/a kept, feature/b not, main unchanged, second abort exit 0); skill text: TestConflictText.test_skill_explains_abort_leaves_nothing_half_merged; .harness/evidence/M6-T1-verifier.log, M6-T2-verifier.log"
+          ]
         },
         {
           "id": "M6-AC4",
           "status": "PENDING",
           "text": "Fixture run: a fixture builder committed with the tests makes a repository whose two features add different entries to the same list (mechanical) and change the same function's return value differently (real); following `skills/combine-features/SKILL.md` on it resolves the list without asking, stops on the function with a plain explanation and options with a recommendation, and records both conflicts in `.harness/combine.md`; the commands run, the stop message and the resulting `combine.md` are saved under `.harness/evidence/M6-fixture-run/` (AC4).",
-          "evidence": []
+          "evidence": [
+            "Builder .harness-dev/fixtures/combine-conflicts/build.py + TestConflictFixture (exit 4 on exactly shop/methods.py and shop/fees.py) (b1d2bbe, M6-T3-verifier.log); fixture run .harness/evidence/M6-fixture-run/ (README.md, commands.log, stop-message.md, combine.md) (423f411): methods.py resolved without asking (--decided-by skill), stop on fees.py with plain explanation, three options and recommendation before any fees.py edit, stand-in owner reply applied (--decided-by owner), --continue exit 0, both conflicts in combine.md; verifier reproduced the script outcome and its combine.md matched after SHA/date normalisation (.harness/evidence/M6-T4-verifier.log)"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-features.py stops on conflicts (exit 4); --record-conflict, --continue, --abort + tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "stop/record/continue/abort steps in a tested git-driving script"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "d32734a",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "combine-features skill conflict step (mechanical/real/test rule/record/continue/abort) + TestConflictText",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text with stated required phrases and text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "fdaf1c7",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "combine-conflicts fixture builder + TestConflictFixture",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "fixture builder with fully stated layout and one test"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "b1d2bbe",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T4",
+          "title": "recorded fixture run of the skill under .harness/evidence/M6-fixture-run/",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "conflict judgement following the skill is the thing under test; expected outcome stated"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "423f411",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "run by harness:verifier at T3 (working tree on c109009): 43 OK, exit 0",
+          "artifact": ".harness/evidence/M6-T3-verifier.log"
+        },
+        {
+          "command": "recorded fixture run .harness/evidence/M6-fixture-run/",
+          "status": "PASS",
+          "note": "run at T4, script outcome reproduced by harness:verifier",
+          "artifact": ".harness/evidence/M6-T4-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "`--continue` on a combine/ branch with no merge in progress and nothing left to merge (e.g. run twice after completion) reaches `git commit` with nothing to commit and raises an uncaught CalledProcessError (traceback) \u2014 verifier T1, read from code; not specified by M6.",
+        "Not covered by tests: a second conflict stop during `--continue`, a combine of three or more features, the mutual-exclusion errors of --record-conflict/--continue/--abort.",
+        "`--continue` remembers conflicted paths in `.git/COMBINE_CONFLICTS` (deleted on commit and abort); a worker design choice not in the packet.",
+        "Fixture run evidence: the first build.py call and the file edits that resolved shop/methods.py and shop/fees.py are not logged as commands (their results are shown by cat); disclosed in README.",
+        "The M6 fixture's guard/page lists are placeholders, so the run does not show the union clause of requirements AC4 (that clause is M4's, shown in M4's evidence).",
+        "Red-first runs for T1-T3 are reported by the workers only (each task landed as one commit).",
+        "A T3 worker sample build was left in the system temp folder (/var/folders/.../T/tmp.AU8l53Wz2c/fx); outside the repository."
+      ]
     },
     "M7": {
       "outcome": "A combined branch is tested and either reported ready or given one fix milestone",

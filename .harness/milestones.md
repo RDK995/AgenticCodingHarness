@@ -25,79 +25,7 @@ Status: DONE
 ### Outcome
 `/harness:plan` decides whether the agreed requirements fall into two or more groups that can each be built and tested without another's unmerged work. If not (including a one-feature split, or a criterion spanning two groups that keeps them together) it plans as one piece without asking. If so it shows each suggested feature's name, ids and one-line reason and creates nothing until the owner answers: yes makes the features (M2), no plans everything in place as today, adjust shows the new split again, no answer creates nothing. After a yes the main checkout's full requirements are moved to `.harness/archive/` with an id-to-feature note, and only that move is committed there. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the split judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
 
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M3-AC1: `skills/plan/SKILL.md` tells the planner to decide whether the requirements form two or more independently buildable and testable groups; to plan as one piece without asking when they do not, when the split has only one feature, or by keeping together groups an acceptance criterion spans; and otherwise to show, before anything is created, each feature's name (lowercase letters, digits and hyphens), its requirement and criterion ids (each id in exactly one feature) and one line on why it stands alone, with Goal, Constraints, Non-Goals and Decisions copied to every feature; for a new batch it splits only that batch's requirements — text assertions in `.harness-dev/test-plan-skill.py` (FR20, edge cases).
-- [x] M3-AC2: `skills/plan/SKILL.md` accepts **yes**, **no** or **adjust**: *adjust* (move ids, rename, merge two) shows the new split again for another answer; *no* plans everything as one piece in the current checkout exactly as M1; no answer creates nothing — text assertions in `.harness-dev/test-plan-skill.py` (FR21).
-- [x] M3-AC3: After the feature copies are made, `python3 scripts/start-features.py` (its archive step) moves the main checkout's `.harness/requirements.md` to `.harness/archive/` with a note mapping each requirement and criterion id to the feature that took it, and commits only that move: the commit's `git show --name-status` lists only those paths and `git status --porcelain` is empty afterwards — `.harness-dev/test-start-features.py` (FR22, AC1).
-- [x] M3-AC4: Fixture run: a fixture builder committed with the tests makes a repository whose agreed requirements form two independent groups, and one whose requirements depend on each other. Following `skills/plan/SKILL.md` on the first shows the split and creates no branch or worktree before the answer; after yes both `feature/<name>` branches start at main's commit, both worktrees exist at the FR2 paths, each holds only its own ids and a plan that passes `scripts/check-state.py`, all committed, and the main checkout's requirements are archived with the id note and nothing else there changes; answering no instead produces a single plan in place; the dependent fixture produces no split suggestion. The commands run, the split shown and the resulting `git log`/`git worktree list` are saved under `.harness/evidence/M3-fixture-run/` (AC1).
-
-### Baseline
-aa17e3fb79cae670c5a5e57cf3f24f818fc3b358 on m3-plan-feature-split
-
-### Evidence
-Tasks (each re-verified by a fresh harness:verifier; logs under `.harness/evidence/`):
-- T1 — `scripts/start-features.py` archive step + `TestM3AC3` — Mid attempt 3 FAIL (untracked `requirements.md` pathspec crash; packet defect, corrected) → Top attempt 4 PASS — 3fcaa74 — test-start-features.py 12 OK exit 0 (M3-T1-verifier.log)
-- T2 — `/harness:plan` "Deciding on a feature split" + `FeatureSplitDecision` — Mid attempt 3 PASS — 1f64720 — test-plan-skill.py 25 OK exit 0 (M3-T2-verifier.log)
-- T3 — `.harness-dev/fixtures/plan-split/build.py` + recorded run — Top attempt 4 PASS, routed Top: NO_TEST_ORACLE — d42d5bb — verifier re-ran builder, start-features and check-state on a fresh build (M3-T3-verifier.log)
-
-Per criterion:
-- M3-AC1: test-plan-skill.py FeatureSplitDecision (test_rules_present_in_order, test_creates_nothing_before_the_answer, test_new_batch_splits_only_its_own_requirements, test_algorithm_decides_before_each_orchestrator_invocation, test_section_sits_between_algorithm_and_yes_section); verifier: 25 tests OK exit 0 — M3-T2-verifier.log (1f64720)
-- M3-AC2: test-plan-skill.py FeatureSplitDecision.test_answers_yes_no_adjust; verifier: 25 tests OK exit 0 — M3-T2-verifier.log (1f64720)
-- M3-AC3: test-start-features.py TestM3AC3 (test_requirements_archived_with_note, test_existing_archive_directory_not_overwritten, test_untracked_requirements_archived); verifier: 12 tests OK exit 0, ad hoc staged-file check shows only the archive move committed — M3-T1-verifier.log (3fcaa74)
-- M3-AC4: .harness-dev/fixtures/plan-split/build.py + recorded run in .harness/evidence/M3-fixture-run/ (README.md maps each clause); verifier re-ran builder, start-features and check-state on a fresh build: merge-bases == pre-split commit, worktrees at <parent>/independent.features/<name>, own ids only, check-state exit 0, main HEAD = R100 requirements.md + A feature-split.md, status empty — M3-T3-verifier.log (d42d5bb). Plan files written by the task worker in place of a harness:orchestrator invocation (stated in README).
-
-### Validation
-Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-start-features.py`, the recorded fixture run under `.harness/evidence/M3-fixture-run/`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
-Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — not run in this phase (task-level runs only).
-
-### Review
-Cycle 1 — Top (opus), report `.harness/reviews/M3-cycle1.md`, log `.harness/evidence/M3-review.log` — CHANGES REQUIRED: AC1-AC4 PASS; F1 BLOCKER (dev suite fails: `test-full-suite-question.py` anchor), F2 IMPORTANT (new-batch split cannot succeed; owner decision).
-Pre-correction: f717fc931544f7d77a633dcf7a952d124ace69bc
-Corrections: F1 → M3-C1, Cheap (haiku) attempt 1 PASS, verifier `.harness/evidence/M3-C1-verifier.log` (packet test exit 0; whole dev suite 28 files OK, loop exit 0). Edited assertion: `PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning` anchor `"IF missing: invoke"` → `"invoke harness:orchestrator to do reconnaissance"` — reason: M3-T2 put the feature-split step at the head of the IF-missing branch; the three phrase assertions are unchanged. F2 → escalated to the owner (below), resolved 7 Dec 2026 with option (b) (see Decisions), then routed: M3-C2 `scripts/start-features.py` new-batch split + `TestNewBatchSplit` (5 tests) — Mid (sonnet) attempt 3 PASS, verifier `.harness/evidence/M3-C2-verifier.log` (17 tests OK exit 0; scratch subset run: main's rewritten requirements parse to FR1, FR2 with no errors; empty/missing/no-key state.json output identical to before) — c2b16af; M3-C3 `skills/plan/SKILL.md` new-batch wording + 2 assertions in `test_yes_section_files_requirements_archive` — Cheap (haiku) attempt 1 PASS, verifier `.harness/evidence/M3-C3-verifier.log` (test-plan-skill.py 25 OK, test-full-suite-question.py 9 OK) — fd84bcf. Verifier FAIL notes judged: C2 criterion 4 (docstring) and C3 criterion 1 (step-3 prose) have no test; both checked against the diff by the orchestrator and accepted as prose-only criteria the packets did not ask to test.
-Whole dev suite after corrections: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — 28 files, loop exit 0 (`.harness/evidence/M3-C3-dev-suite.log`).
-Files changed by corrections (`git diff --name-only f717fc9 HEAD`, excluding `.harness/`): `.harness-dev/test-full-suite-question.py` — F1; `scripts/start-features.py`, `.harness-dev/test-start-features.py`, `skills/plan/SKILL.md`, `.harness-dev/test-plan-skill.py` — F2 (each named by the owner's option-(b) decision). No changed file outside the findings.
-Failed last cycle: `.harness-dev/test-full-suite-question.py` (PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning)
-
-Escalation (F2):
-
-Problem:
-`/harness:plan` offers the owner a feature split when a new batch is added to a project that already has a plan, but that split can never be carried out. `scripts/start-features.py` `check()` refuses a split that does not give every id in `.harness/requirements.md` to a feature (reviewer reproduced: `refused: requirement FR2 is given to no feature`, exit 1), and `archive_requirements()` (FR22) moves main's whole `requirements.md` away, which would leave the existing plan's milestones with no requirements.
-
-Requirement/milestone affected:
-M3-AC1 ("for a new batch it splits only that batch's requirements"); requirements Edge Case "A new batch is added to an existing plan" vs FR22 ("the main checkout's full `.harness/requirements.md` is moved"). The requirements pull in opposite directions for this case and no recorded decision settles it.
-
-Attempts made:
-1. Reviewer (cycle 1, opus) reproduced the refusal on the plan-split fixture with a subset split; fails safe (nothing created).
-2. Checked whether a rewording within the orchestrator's limits could settle it: no — option (a) drops a behaviour the requirements name (intent changes), option (b) changes FR22's archive scope. Both are product decisions.
-3. F1 corrected and verified in this cycle so only F2 remains.
-
-Remaining issue:
-F2 (IMPORTANT) open. All other criteria PASS per the cycle-1 review.
-
-Recommended decision:
-(a) For now, when a batch is added to a project that already has a plan, `/harness:plan` plans it as one piece without suggesting a split; reword M3-AC1's new-batch clause and the requirements edge case to say so; record the full new-batch split as a later requirement. Smaller, keeps FR22 as written. Alternative (b): `start-features.py` accepts a split covering only the unplanned ids and main archives only that batch's share — more work, needs FR22 reworded and a script-level test.
-
-Cycle 2 — Mid (sonnet; corrections C1 haiku, C2 sonnet, C3 haiku), scope `git diff f717fc9 794f872`, log `.harness/evidence/M3-review.log` — PASS: M3-AC1..AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL; F1 and F2 confirmed resolved; dev suite re-run exit 0.
-
-### Review Cycles
-2
-
-### Decisions
-- Owner decision, 7 Dec 2026, resolving escalation F2: option (b). Done in M3-C2/M3-C3; M3 back at REVIEW. `scripts/start-features.py` must accept a split covering only the ids no existing milestone owns (owned ids are neither required nor allowed), and its archive step must move only that batch's requirements out of main's `.harness/requirements.md` (with the id-to-feature note), leaving the existing plan's requirements in place and committing only that change. FR22 and the new-batch edge case in `.harness/requirements.md` were reworded to match. Remaining work: implement this in the script, add script-level tests for a subset split in `.harness-dev/test-start-features.py`, align `skills/plan/SKILL.md`'s new-batch wording, then return M3 to REVIEW. Status reset BLOCKED → IN_PROGRESS by the owner's decision.
-- New-batch ownership (M3-C2 implementation decision): an existing plan is `.harness/state.json` with a non-empty `requirements` map (missing file, missing key or empty map = full split as before; unreadable JSON or a non-object map is refused). Owned requirement ids are that map's keys; a criterion is owned when it cites any owned FR id (single `FRn` or a range `FRa-FRb` / `FRa–FRb`), or cites no FR id at all (kept in main, the non-destructive choice). Main's requirements are rewritten to the owned ids; the archive holds the batch's share.
-- Main checkout's requirements are filed at `.harness/archive/feature-split/` (`-2`, `-3` if taken) as `requirements.md` plus `feature-split.md` (`- FR1 → <name>` per id); the commit pathspec names `.harness/requirements.md` only when it was tracked (M3 implementation decision).
-- The fixture run's per-feature and in-place plans were written by the T3 worker in place of a `harness:orchestrator` invocation (a worker cannot spawn agents); the run proves the skill's steps and scripts, not the orchestrator's milestone judgement.
-
-### Follow-ups
-- Settled (owner decision 7 Dec 2026, option b; M3-C2/C3): the new-batch split is accepted by start-features.py and only that batch's requirements leave main. Remaining nit: a criterion that cites no FR id is always kept in main on an existing plan, so a new batch whose criteria cite no FR id cannot give them to a feature (the split is refused naming the id, failing safe); the owned-id refusal tests do not assert the milestone name in the message.
-- skills/plan/SKILL.md 'After the owner's yes' step 2 says 'exactly as FR1 planning above' (a requirement id, not a section) and does not say whether the split decision re-runs inside a feature worktree.
-- On the no/no-split path the Algorithm writes milestones.md/state.json in the main checkout without a commit step (unchanged M1 behaviour), while the yes path commits each feature's plan.
+Detail: `.harness/archive/M3.md`
 
 ## M4 — Two features combine onto a new combined branch with their harness state filed per feature
 
@@ -209,7 +137,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M6 — Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 When a merge conflicts, `/harness:combine-features` resolves mechanical conflicts (both sides can be kept with neither feature's behaviour changed) without asking, and for real conflicts stops, explains in plain words what each feature wanted and what each choice would mean, gives options with a recommendation and applies the owner's choice. It never deletes or weakens a test or assertion without the owner's explicit approval, records every conflict in `.harness/combine.md`, and leaves nothing half-merged when the owner leaves mid-combine. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the conflict judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
@@ -230,9 +158,22 @@ N/A (no architecture.md)
 67d12b2d7ea09d6dfeb70fd037eba242d1e827ff on m6-combine-conflicts (tree clean at branch time; nothing committed as baseline)
 
 ### Evidence
+Tasks (each verified by a fresh harness:verifier; logs under `.harness/evidence/`):
+- T1 — `scripts/combine-features.py` stops on conflicts (exit 4, merge in progress); `--record-conflict`, `--continue`, `--abort` + tests — Mid attempt 3 PASS (routed Mid: ORDINARY_IMPLEMENTATION) — d32734a — test-combine-features.py 37 OK exit 0 (M6-T1-verifier.log)
+- T2 — skill step 5 (Exit 4): mechanical/real definitions, test rule, record every conflict, continue, abort + `TestConflictText` — Cheap attempt 1 PASS — fdaf1c7 — 8 OK, whole file 41 OK (M6-T2-verifier.log)
+- T3 — fixture builder `.harness-dev/fixtures/combine-conflicts/build.py` + `TestConflictFixture` — Cheap attempt 1 PASS — b1d2bbe — 2 OK, whole file 43 OK (M6-T3-verifier.log)
+- T4 — recorded fixture run under `.harness/evidence/M6-fixture-run/` — Mid attempt 3 PASS (routed Mid: ORDINARY_IMPLEMENTATION) — 423f411 — verifier reproduced the script outcome; combine.md matched (M6-T4-verifier.log)
+
+Per criterion:
+- M6-AC1: skills/combine-features/SKILL.md step 5 (Exit 4): mechanical (FR10a definition, same list / imports to the same file / untouched examples, resolved without asking, --decided-by skill), real (FR10b: stop, in plain words what each feature wanted / what each choice would mean, options with a recommendation, apply the owner's choice, --decided-by owner; unsure -> real), never settle a conflict 'including one inside a test file' by deleting or weakening a test or an assertion without explicit approval (fdaf1c7); TestConflictText.test_skill_defines_mechanical_and_real_conflicts, test_skill_forbids_deleting_tests_in_conflicts; verifier 8 OK exit 0, whole file 41 OK (.harness/evidence/M6-T2-verifier.log)
+- M6-AC2: scripts/combine-features.py --record-conflict --file --ours --theirs --resolution --decided-by skill|owner appends one entry under ## Conflicts in .harness/combine.md and stages it; record() keeps entries (d32734a); TestCodeConflict.test_record_conflict_appends_entries, test_record_conflict_refusals, test_continue_finishes_the_combine (entry kept on the branch), test_continue_refuses_while_unresolved_or_unrecorded; skill text 'Record every conflict' with --record-conflict: TestConflictText.test_skill_requires_recording_every_conflict (fdaf1c7); .harness/evidence/M6-T1-verifier.log (37 OK), M6-T2-verifier.log
+- M6-AC3: scripts/combine-features.py --abort: git merge --abort on the combine/ branch, HEAD unchanged, branch kept (d32734a); TestCodeConflict.test_abort_leaves_nothing_half_merged (no MERGE_HEAD, empty status, HEAD unchanged, feature/a kept, feature/b not, main unchanged, second abort exit 0); skill text: TestConflictText.test_skill_explains_abort_leaves_nothing_half_merged; .harness/evidence/M6-T1-verifier.log, M6-T2-verifier.log
+- M6-AC4: Builder .harness-dev/fixtures/combine-conflicts/build.py + TestConflictFixture (exit 4 on exactly shop/methods.py and shop/fees.py) (b1d2bbe, M6-T3-verifier.log); fixture run .harness/evidence/M6-fixture-run/ (README.md, commands.log, stop-message.md, combine.md) (423f411): methods.py resolved without asking (--decided-by skill), stop on fees.py with plain explanation, three options and recommendation before any fees.py edit, stand-in owner reply applied (--decided-by owner), --continue exit 0, both conflicts in combine.md; verifier reproduced the script outcome and its combine.md matched after SHA/date normalisation (.harness/evidence/M6-T4-verifier.log)
 
 ### Validation
 Planned: `python3 .harness-dev/test-combine-features.py`, the recorded fixture run under `.harness/evidence/M6-fixture-run/`, then `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
+Run at T3 by harness:verifier: test-combine-features.py 43 OK, exit 0 — `.harness/evidence/M6-T3-verifier.log`. Fixture run recorded at T4 and reproduced by harness:verifier — `.harness/evidence/M6-T4-verifier.log`.
+Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`.
 
 ### Review
 
@@ -240,8 +181,17 @@ Planned: `python3 .harness-dev/test-combine-features.py`, the recorded fixture r
 0
 
 ### Decisions
+- On a code conflict `combine-features.py` no longer aborts: it leaves the merge in progress and exits 4 (new code, distinct from refusal 1 and needs-yes 3); `TestCodeConflict.test_code_conflict_is_refused` was replaced by `test_stops_on_conflict_with_merge_in_progress` as a specified behaviour change, not a weakening (orchestrator, 2026-12-07).
+- The skill treats a conflict it is unsure about as real (asks the owner) (orchestrator, 2026-12-07).
 
 ### Follow-ups
+- `--continue` on a combine/ branch with no merge in progress and nothing left to merge (e.g. run twice after completion) reaches `git commit` with nothing to commit and raises an uncaught CalledProcessError (traceback) — verifier T1, read from code; not specified by M6.
+- Not covered by tests: a second conflict stop during `--continue`, a combine of three or more features, the mutual-exclusion errors of --record-conflict/--continue/--abort.
+- `--continue` remembers conflicted paths in `.git/COMBINE_CONFLICTS` (deleted on commit and abort); a worker design choice not in the packet.
+- Fixture run evidence: the first build.py call and the file edits that resolved shop/methods.py and shop/fees.py are not logged as commands (their results are shown by cat); disclosed in README.
+- The M6 fixture's guard/page lists are placeholders, so the run does not show the union clause of requirements AC4 (that clause is M4's, shown in M4's evidence).
+- Red-first runs for T1-T3 are reported by the workers only (each task landed as one commit).
+- A T3 worker sample build was left in the system temp folder (/var/folders/.../T/tmp.AU8l53Wz2c/fx); outside the repository.
 
 ## M7 — A combined branch is tested and either reported ready or given one fix milestone
 

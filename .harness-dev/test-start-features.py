@@ -50,13 +50,44 @@ SPLIT = {"features": [
     {"name": "beta", "requirements": ["FR3"], "criteria": ["AC2"], "why": "b"},
 ]}
 
+NEW_BATCH_REQUIREMENTS = """# Requirements
+
+## Goal
+Build the next thing.
+
+## Functional Requirements
+- [FR1] First requirement.
+- [FR2] Second requirement.
+- [FR3] Third requirement.
+- [FR4] Fourth requirement.
+
+## Acceptance Criteria
+- AC1 (FR1–FR2): old batch works
+- AC2 (FR3): alpha works
+- AC3 (FR4): beta works
+
+## Constraints
+- Keep it small.
+
+## Non-Goals
+- Nothing fancy.
+
+## Decisions / Clarifications
+- D1: decided.
+"""
+
+NEW_BATCH_SPLIT = {"features": [
+    {"name": "alpha", "requirements": ["FR3"], "criteria": ["AC2"], "why": "a"},
+    {"name": "beta", "requirements": ["FR4"], "criteria": ["AC3"], "why": "b"},
+]}
+
 
 def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout
 
 
 class Fixture:
-    def __init__(self, earlier_batch=False):
+    def __init__(self, earlier_batch=False, new_batch=False):
         self.tmp = tempfile.TemporaryDirectory()
         self.parent = Path(self.tmp.name)
         self.proj = self.parent / "proj"
@@ -66,7 +97,10 @@ class Fixture:
         git(self.proj, "config", "user.email", "t@example.com")
         h = self.proj / ".harness"
         h.mkdir()
-        (h / "requirements.md").write_text(REQUIREMENTS)
+        (h / "requirements.md").write_text(NEW_BATCH_REQUIREMENTS if new_batch else REQUIREMENTS)
+        if new_batch:
+            (h / "milestones.md").write_text("M1 milestones\n")
+            (h / "state.json").write_text('{"requirements": {"FR1": "M1", "FR2": "M1"}}\n')
         (h / "guard-tests.md").write_text("guards\n")
         if earlier_batch:
             (h / "milestones.md").write_text("old milestones\n")
@@ -315,6 +349,87 @@ class TestM3AC3(unittest.TestCase):
         self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
         for name in ("alpha", "beta"):
             self.assertEqual(git(fx.proj, "merge-base", f"feature/{name}", "main").strip(), fx.base)
+
+
+class TestNewBatchSplit(unittest.TestCase):
+    def refused(self, fx, data, ident):
+        before = fx.snapshot()
+        r = fx.run(data)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.stdout, "")
+        lines = r.stderr.strip().splitlines()
+        self.assertEqual(len(lines), 1, r.stderr)
+        self.assertIn(ident, lines[0])
+        self.assertEqual(fx.branches(), [])
+        self.assertFalse(fx.features_dir.exists())
+        self.assertEqual(fx.snapshot(), before)
+
+    def with_extra(self, key, ident):
+        data = json.loads(json.dumps(NEW_BATCH_SPLIT))
+        data["features"][0][key].append(ident)
+        return data
+
+    def test_subset_split_succeeds(self):
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        state = (fx.proj / ".harness" / "state.json").read_bytes()
+        miles = (fx.proj / ".harness" / "milestones.md").read_bytes()
+        r = fx.run(NEW_BATCH_SPLIT)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for name, frs, ac in (("alpha", {"FR3"}, "AC2"), ("beta", {"FR4"}, "AC3")):
+            text = show(fx, f"feature/{name}", ".harness/requirements.md")
+            self.assertEqual(functional_requirement_ids(text)[0], frs)
+            self.assertIn(f"- {ac} ", text)
+        dest = ".harness/archive/feature-split"
+        out = git(fx.proj, "show", "--name-status", "--format=", "HEAD")
+        self.assertEqual(sorted(out.splitlines()), sorted([
+            "M\t.harness/requirements.md",
+            f"A\t{dest}/requirements.md",
+            f"A\t{dest}/feature-split.md"]))
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD~1").strip(), fx.base)
+        main = (fx.proj / ".harness" / "requirements.md").read_text()
+        self.assertEqual(functional_requirement_ids(main)[0], {"FR1", "FR2"})
+        self.assertIn("- AC1 ", main)
+        for gone in ("- AC2 ", "- AC3 "):
+            self.assertNotIn(gone, main)
+        for part in ("Build the next thing.", "Keep it small.", "Nothing fancy.", "D1: decided."):
+            self.assertIn(part, main)
+        arch = (fx.proj / dest / "requirements.md").read_text()
+        self.assertEqual(functional_requirement_ids(arch)[0], {"FR3", "FR4"})
+        self.assertIn("- AC2 ", arch)
+        self.assertIn("- AC3 ", arch)
+        self.assertNotIn("- AC1 ", arch)
+        self.assertNotIn("FR1", arch)
+        self.assertEqual((fx.proj / dest / "feature-split.md").read_text(),
+                         "# Feature split\n\n- FR3 \u2192 alpha\n- FR4 \u2192 beta\n"
+                         "- AC2 \u2192 alpha\n- AC3 \u2192 beta\n")
+        self.assertEqual((fx.proj / ".harness" / "state.json").read_bytes(), state)
+        self.assertEqual((fx.proj / ".harness" / "milestones.md").read_bytes(), miles)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+    def test_owned_requirement_refused(self):
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        self.refused(fx, self.with_extra("requirements", "FR1"), "FR1")
+
+    def test_owned_criterion_refused(self):
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        self.refused(fx, self.with_extra("criteria", "AC1"), "AC1")
+
+    def test_unplanned_id_still_required(self):
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        data = json.loads(json.dumps(NEW_BATCH_SPLIT))
+        data["features"][1]["requirements"] = []
+        self.refused(fx, data, "FR4")
+
+    def test_unreadable_state_refused(self):
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        (fx.proj / ".harness" / "state.json").write_text("{not json")
+        git(fx.proj, "commit", "-q", "-am", "break state")
+        self.refused(fx, NEW_BATCH_SPLIT, "state.json")
 
 
 if __name__ == "__main__":

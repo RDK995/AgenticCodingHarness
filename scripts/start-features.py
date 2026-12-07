@@ -8,9 +8,12 @@ everything first, and either refuses the whole split with one stderr line
 checkout's HEAD and a worktree at `<root parent>/<root name>.features/<name>`,
 archives inherited earlier-batch state, writes that feature's share of
 `.harness/requirements.md` and commits both on the feature branch. Once every
-feature exists, the main checkout's full requirements are filed under
+feature exists, the split's requirements are filed under
 `.harness/archive/feature-split/` with a note mapping each id to its feature,
-and only that move is committed there.
+and only that change is committed in the main checkout. Normally that is the
+whole requirements file; when `.harness/state.json` shows an existing plan, the
+split covers only the new batch (ids no milestone owns) and the owned ids stay
+in `.harness/requirements.md`.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ from requirements_ids import functional_requirement_ids  # noqa: E402
 
 BATCH_STATE = ["milestones.md", "state.json", "tasks", "evidence", "reviews"]
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
+CITE_RE = re.compile(r"FR(\d+)(?:\s*[-\u2013]\s*FR(\d+))?", re.I)
 
 
 class Refused(Exception):
@@ -120,6 +124,34 @@ def nearest_existing(path):
     return path
 
 
+def owned_ids(root, text):
+    """Return ({FR id: milestone}, {criterion ids}) already owned by the existing plan."""
+    path = root / ".harness" / "state.json"
+    if not path.exists():
+        return {}, set()
+    try:
+        reqs = json.loads(path.read_text()).get("requirements", {})
+        if not isinstance(reqs, dict):
+            raise TypeError("requirements is not an object")
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        raise Refused(f"cannot read the existing plan {path} ({exc.__class__.__name__})")
+    fr_ids, _ = functional_requirement_ids(text)
+    owned_frs = {i: str(m) for i, m in reqs.items() if i in fr_ids}
+    if not owned_frs:
+        return {}, set()
+    owned_nums = {int(i[2:]) for i in owned_frs}
+    owned_acs = set()
+    for ident, body in ((i, t) for _, i, t in parse_items(ac_section(text))[1]):
+        cited = [(int(a), int(b or a)) for a, b in CITE_RE.findall(body)]
+        if not cited or any(lo <= n <= hi for lo, hi in cited for n in owned_nums):
+            owned_acs.add(ident)
+    return owned_frs, owned_acs
+
+
+def ac_section(text):
+    return next((b for h, b in split_sections(text) if h and h.startswith("## Acceptance Criteria")), "")
+
+
 def check(root, features, text):
     names = [f["name"] for f in features]
     for name in names:
@@ -140,18 +172,23 @@ def check(root, features, text):
         if not (anc.is_dir() and os.access(anc, os.W_OK | os.X_OK)):
             raise Refused(f"cannot create worktree under {anc}: not writable")
     fr_ids, _ = functional_requirement_ids(text)
-    ac_body = next((b for h, b in split_sections(text) if h and h.startswith("## Acceptance Criteria")), "")
-    ac_ids = {i for _, i, _ in parse_items(ac_body)[1]}
-    for kind, known, key in (("requirement", fr_ids, "requirements"), ("criterion", ac_ids, "criteria")):
+    ac_ids = {i for _, i, _ in parse_items(ac_section(text))[1]}
+    owned_frs, owned_acs = owned_ids(root, text)
+    for kind, known, key, owned in (("requirement", fr_ids, "requirements", set(owned_frs)),
+                                    ("criterion", ac_ids, "criteria", owned_acs)):
         owners = {}
         for f in features:
             for i in f[key]:
+                if i in owned:
+                    where = f"milestone {owned_frs[i]} of the existing plan" if kind == "requirement" \
+                        else "the existing plan"
+                    raise Refused(f"{kind} {i} already belongs to {where}")
                 if i not in known:
                     raise Refused(f"{kind} {i} given to feature {f['name']} is not in the requirements")
                 if i in owners:
                     raise Refused(f"{kind} {i} is given to two features ({owners[i]} and {f['name']})")
                 owners[i] = f["name"]
-        for i in sorted(known - set(owners)):
+        for i in sorted(known - owned - set(owners)):
             raise Refused(f"{kind} {i} is given to no feature")
     return features_dir
 
@@ -186,12 +223,17 @@ def archive_requirements(root, features, text):
     (archive / dest).mkdir(parents=True)
     src = ".harness/requirements.md"
     tracked = bool(git(root, "ls-files", "--", src).stdout.strip())
-    if tracked:
+    owner = {i: f["name"] for f in features for i in f["requirements"] + f["criteria"]}
+    owned_frs, owned_acs = owned_ids(root, text)
+    if owned_frs:
+        (archive / dest / "requirements.md").write_text(feature_document(text, set(owner), set(owner)))
+        (root / src).write_text(feature_document(text, set(owned_frs), owned_acs))
+    elif tracked:
         git(root, "mv", src, f"{rel}/requirements.md")
     else:
         (root / src).rename(archive / dest / "requirements.md")
-    owner = {i: f["name"] for f in features for i in f["requirements"] + f["criteria"]}
-    ids = section_ids(text, "## Functional Requirements") + section_ids(text, "## Acceptance Criteria")
+    ids = [i for i in section_ids(text, "## Functional Requirements") + section_ids(text, "## Acceptance Criteria")
+           if i in owner]
     note = "# Feature split\n\n" + "".join(f"- {i} → {owner[i]}\n" for i in ids)
     (archive / dest / "feature-split.md").write_text(note)
     paths = [f"{rel}/requirements.md", f"{rel}/feature-split.md"]

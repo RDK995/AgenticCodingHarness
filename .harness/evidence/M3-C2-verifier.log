@@ -1,0 +1,65 @@
+commit: 94e87aba7fd40c994112eaf1843d77bd3a62e185
+command: python3 .harness-dev/test-start-features.py
+Mon Dec  7 17:34:45 GMT 2026
+test_branches_worktrees_and_requirements (__main__.TestAC1.test_branches_worktrees_and_requirements) ... ok
+test_earlier_batch_state_archived (__main__.TestAC2.test_earlier_batch_state_archived) ... ok
+test_bad_name (__main__.TestAC3.test_bad_name) ... ok
+test_branch_exists (__main__.TestAC3.test_branch_exists) ... ok
+test_id_to_no_feature (__main__.TestAC3.test_id_to_no_feature) ... ok
+test_id_to_two_features (__main__.TestAC3.test_id_to_two_features) ... ok
+test_parent_not_writable (__main__.TestAC3.test_parent_not_writable) ... ok
+test_single_feature_is_no_split (__main__.TestAC3.test_single_feature_is_no_split) ... ok
+test_worktree_path_exists (__main__.TestAC3.test_worktree_path_exists) ... ok
+test_existing_archive_directory_not_overwritten (__main__.TestM3AC3.test_existing_archive_directory_not_overwritten) ... ok
+test_requirements_archived_with_note (__main__.TestM3AC3.test_requirements_archived_with_note) ... ok
+test_untracked_requirements_archived (__main__.TestM3AC3.test_untracked_requirements_archived) ... ok
+test_owned_criterion_refused (__main__.TestNewBatchSplit.test_owned_criterion_refused) ... ok
+test_owned_requirement_refused (__main__.TestNewBatchSplit.test_owned_requirement_refused) ... ok
+test_subset_split_succeeds (__main__.TestNewBatchSplit.test_subset_split_succeeds) ... ok
+test_unplanned_id_still_required (__main__.TestNewBatchSplit.test_unplanned_id_still_required) ... ok
+test_unreadable_state_refused (__main__.TestNewBatchSplit.test_unreadable_state_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 8.837s
+
+OK
+exit status: 0
+run exit: 0 stderr: 
+main FR ids: ['FR1', 'FR2'] errors: []
+main requirements.md:
+# Requirements
+
+## Goal
+Build the next thing.
+
+## Functional Requirements
+
+- [FR1] First requirement.
+- [FR2] Second requirement.
+
+## Acceptance Criteria
+
+- AC1 (FR1–FR2): old batch works
+
+## Constraints
+- Keep it small.
+
+## Non-Goals
+- Nothing fancy.
+
+## Decisions / Clarifications
+- D1: decided.
+
+archive FR ids/errors: ({'FR4', 'FR3'}, [])
+missing {'exit': 0, 'stderr': '', 'note': '# Feature split\n\n- FR1 → alpha\n- FR2 → alpha\n- FR3 → beta\n- AC1 → alpha\n- AC2 → beta\n', 'archived': True, 'main_exists': False, 'status': ''}
+empty map {'exit': 0, 'stderr': '', 'note': '# Feature split\n\n- FR1 → alpha\n- FR2 → alpha\n- FR3 → beta\n- AC1 → alpha\n- AC2 → beta\n', 'archived': True, 'main_exists': False, 'status': ''}
+no key {'exit': 0, 'stderr': '', 'note': '# Feature split\n\n- FR1 → alpha\n- FR2 → alpha\n- FR3 → beta\n- AC1 → alpha\n- AC2 → beta\n', 'archived': True, 'main_exists': False, 'status': ''}
+zero-byte file {'exit': 1, 'stderr': 'refused: cannot read the existing plan /private/tmp/tmpu1waf8ir/proj/.harness/state.json (JSONDecodeError)'}
+invalid json {'exit': 1, 'stderr': 'refused: cannot read the existing plan /private/tmp/tmphqi_i8x1/proj/.harness/state.json (JSONDecodeError)'}
+--- related: python3 .harness-dev/test-plan-skill.py
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.003s
+
+OK
+exit status: 0

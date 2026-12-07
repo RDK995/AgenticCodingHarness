@@ -365,8 +365,32 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
-      "findings": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Top",
+          "model": "opus",
+          "reason_code": "SUBSTANTIVE",
+          "diff_range": "aa17e3fb79cae670c5a5e57cf3f24f818fc3b358..f717fc9",
+          "verdict": "CHANGES REQUIRED (AC1-AC4 PASS; 1 BLOCKER F1, 1 IMPORTANT F2)",
+          "artifact": ".harness/reviews/M3-cycle1.md",
+          "pre_correction": "f717fc931544f7d77a633dcf7a952d124ace69bc"
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "BLOCKER",
+          "status": "OPEN",
+          "summary": "test-full-suite-question.py anchor 'IF missing: invoke' broken by M3-T2 SKILL.md edit; dev suite exits 1"
+        },
+        {
+          "id": "F2",
+          "severity": "IMPORTANT",
+          "status": "OPEN",
+          "summary": "new-batch split path cannot succeed: start-features.py refuses partial splits and FR22 archives main's whole requirements.md; needs owner decision"
+        }
+      ],
       "validation": [
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",

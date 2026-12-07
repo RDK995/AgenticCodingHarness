@@ -1,0 +1,59 @@
+== test-plan-skill
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.004s
+
+OK
+exit 0
+== test-start-features
+............
+----------------------------------------------------------------------
+Ran 12 tests in 5.945s
+
+OK
+== check-state
+OK: 10 milestone(s), state schema v1
+exit 0
+== full dev suite
+.harness-dev/test-agent-guards.py rc=0 OK
+.harness-dev/test-commit-discipline.py rc=0 OK
+.harness-dev/test-compact-returns.py rc=0 OK
+.harness-dev/test-criterion-rewording.py rc=0 OK
+.harness-dev/test-design-skill.py rc=0 OK
+.harness-dev/test-dispatch-collect.py rc=0 OK
+.harness-dev/test-full-suite-question.py rc=1 FAILED (errors=1)
+..E......
+======================================================================
+ERROR: test_stops_before_implementing_after_planning (__main__.PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-full-suite-question.py", line 126, in test_stops_before_implementing_after_planning
+    planning = text[text.index("IF missing: invoke"):]
+                    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+ValueError: substring not found
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.007s
+
+FAILED (errors=1)
+.harness-dev/test-full-suite-skill.py rc=0 OK
+.harness-dev/test-full-suite.py rc=0 OK
+.harness-dev/test-guard-after-handback.py rc=0 OK
+.harness-dev/test-guard-bash.py rc=0 OK
+.harness-dev/test-guard-tests.py rc=0 OK
+.harness-dev/test-implement-loop-skill.py rc=0 OK
+.harness-dev/test-implement-loop.py rc=0 OK
+.harness-dev/test-interrupted-review.py rc=0 OK
+.harness-dev/test-long-commands.py rc=0 OK
+.harness-dev/test-measure-context.py rc=0 OK
+.harness-dev/test-milestone-complexity.py rc=0 OK
+.harness-dev/test-model-routing.py rc=0 OK
+.harness-dev/test-no-project-review.py rc=0 OK
+.harness-dev/test-orchestrator-inventory.py rc=0 OK
+.harness-dev/test-page-tests.py rc=0 OK
+.harness-dev/test-plan-skill.py rc=0 OK
+.harness-dev/test-rereview-tests.py rc=0 OK
+.harness-dev/test-rewording-record.py rc=0 OK
+.harness-dev/test-start-features.py rc=0 OK
+.harness-dev/test-state.py rc=0 OK
+.harness-dev/test-validation-ownership.py rc=0 OK

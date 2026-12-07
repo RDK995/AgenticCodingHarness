@@ -101,6 +101,8 @@ Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-s
 Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — not run in this phase (task-level runs only).
 
 ### Review
+Cycle 1 — Top (opus), report `.harness/reviews/M3-cycle1.md`, log `.harness/evidence/M3-review.log` — CHANGES REQUIRED: AC1-AC4 PASS; F1 BLOCKER (dev suite fails: `test-full-suite-question.py` anchor), F2 IMPORTANT (new-batch split cannot succeed; owner decision).
+Pre-correction: f717fc931544f7d77a633dcf7a952d124ace69bc
 
 ### Review Cycles
 0

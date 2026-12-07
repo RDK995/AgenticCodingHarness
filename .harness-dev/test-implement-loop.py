@@ -50,7 +50,7 @@ RECORDING_CLAUDE = (
 ALLOWED_ENV = {
     "PATH", "HOME", "USER", "GIT_TERMINAL_PROMPT",
     "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR",
-    "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS",
+    "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS", "BASH_MAX_TIMEOUT_MS",
 }
 REQUIRED_DENY = [
     "Bash(git push:*)",
@@ -270,8 +270,8 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(argv[start:start + len(deny)], deny)
         return deny
 
-    def run_recording_step(self, extra_env=None):
-        self.start(self.fake_claude(RECORDING_CLAUDE), extra_env=extra_env)
+    def run_recording_step(self, extra_env=None, start_args=()):
+        self.start(self.fake_claude(RECORDING_CLAUDE), *start_args, extra_env=extra_env)
         finished = wait_for(
             lambda: (self.loop / "outcome.json").exists() and not (self.loop / "driver.pid").exists()
         )
@@ -535,7 +535,7 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(command[0], "/bin/claude")
         deny = self.assert_locked_down(command[1:])
         self.assertEqual(deny, list(module.DENY_RULES))
-        self.assertEqual(env, {"PATH": "/usr/bin", "GIT_TERMINAL_PROMPT": "0", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0"})
+        self.assertEqual(env, {"PATH": "/usr/bin", "GIT_TERMINAL_PROMPT": "0", "CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS": "0", "BASH_MAX_TIMEOUT_MS": "1800000"})
 
     def test_deny_rules_leave_path_resets_and_ordinary_commits_allowed(self):
         module = load_script()
@@ -991,6 +991,22 @@ class ImplementLoopTests(unittest.TestCase):
         missing = snap(None, current=None)
         self.assertEqual(judge(missing, missing, 0, False), "failed step: no state progress")
 
+    def test_batch_added_to_existing_plan_is_a_human_stop(self):
+        judge = load_script().judge_step
+
+        def snap(statuses, owned):
+            return {"statuses": statuses, "current": "M1", "notes": "old", "owned": owned}
+
+        before = snap({"M1": "DONE", "M2": "TODO"}, ["FR1", "FR2"])
+        added = snap({"M1": "DONE", "M2": "TODO", "M3": "TODO"}, ["FR1", "FR2", "FR3"])
+        self.assertEqual(judge(before, added, 0, False),
+                         "stopped for the human: milestones planned; review the plan")
+        # A split moves ownership between milestones without owning anything new.
+        split = snap({"M1": "DONE", "M2a": "TODO", "M2b": "TODO"}, ["FR1", "FR2"])
+        self.assertEqual(judge(before, split, 0, False), "progress")
+        # Snapshots without ownership (older state) never trigger it.
+        self.assertEqual(judge({**before, "owned": None}, {**split, "owned": None}, 0, False), "progress")
+
 
     def check_time_limit(self, body, sigkill):
         _, _, pid, step = self.start_running(body, "--step-timeout", "1", "--grace", "1")
@@ -1063,6 +1079,43 @@ class ImplementLoopTests(unittest.TestCase):
                 result = self.run_loop("start", "--claude", str(claude), f"--step-timeout={value}")
                 self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
                 self.assertIn("--step-timeout", result.stderr)
+                self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+                self.assertFalse((self.loop / "driver.pid").exists())
+                self.assertFalse((self.loop / "config.json").exists())
+
+    def test_bash_max_timeout_defaults_to_thirty_minutes_and_is_listed_in_help(self):
+        argv, env = self.run_recording_step()
+        self.assertEqual(env["BASH_MAX_TIMEOUT_MS"], "1800000")
+        config = json.loads((self.loop / "config.json").read_text())
+        self.assertEqual(config["bash_max_timeout_ms"], 1800000)
+        result = self.run_loop("start", "--help")
+        self.assertIn("--bash-max-timeout-ms", result.stdout)
+
+    def test_bash_max_timeout_option_sets_step_env_and_config(self):
+        argv, env = self.run_recording_step(start_args=("--bash-max-timeout-ms", "2400000"))
+        self.assertEqual(env["BASH_MAX_TIMEOUT_MS"], "2400000")
+        config = json.loads((self.loop / "config.json").read_text())
+        self.assertEqual(config["bash_max_timeout_ms"], 2400000)
+
+    def test_parent_bash_max_timeout_does_not_override_configured_value(self):
+        argv, env = self.run_recording_step(
+            extra_env={"BASH_MAX_TIMEOUT_MS": "1000"}, start_args=("--bash-max-timeout-ms", "2400000")
+        )
+        self.assertEqual(env["BASH_MAX_TIMEOUT_MS"], "2400000")
+
+    def test_config_without_bash_max_timeout_key_runs_with_default(self):
+        self.loop.mkdir(parents=True)
+        (self.loop / "config.json").write_text(json.dumps({"claude": "/bin/claude", "grace": 20.0, "step_timeout": 10800}))
+        self.assertEqual(load_script().Driver(self.project).bash_max_timeout_ms, 1800000)
+
+    def test_bash_max_timeout_must_be_a_positive_integer(self):
+        claude = self.fake_claude(QUICK_CLAUDE)
+        for value in ("0", "-5", "1.5", "1e6", "abc", "2400000ms", ""):
+            with self.subTest(value=value):
+                result = self.run_loop("start", "--claude", str(claude), f"--bash-max-timeout-ms={value}")
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("cannot start:", result.stderr)
+                self.assertIn("--bash-max-timeout-ms", result.stderr)
                 self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
                 self.assertFalse((self.loop / "driver.pid").exists())
                 self.assertFalse((self.loop / "config.json").exists())
@@ -1587,6 +1640,33 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertIn("M1 DONE — Alpha thing — 2 tasks: 1 Cheap, 1 Mid, 0 Top; reviewed by Top.", notes[1])
         self.assertIn("implement loop stopped: finished", notes[2])
 
+    # --- M7-T2: the DONE notification carries one `reworded:` line per rewording ---
+    REWORD_1 = ('Reworded M1-AC1: "alpha one" → "alpha one, within five limits" '
+                '— reason: the original could not be met as written; owner may revert.')
+    REWORD_2 = ('Reworded M1-AC2: "alpha two" → "alpha two, per file" '
+                '— reason: it named a file that does not exist; owner may revert.')
+
+    def test_done_notification_carries_one_reworded_line_per_rewording(self):
+        notes_text = (
+            "# Milestones\n\n## M1 — Alpha thing\n\n### Outcome\n\nAlpha works.\n\n"
+            "### Acceptance Criteria\n\n- [ ] alpha one\n- [ ] alpha two\n\n"
+            f"### Decisions\n\n- {self.REWORD_1}\n- Kept the cap at 720 lines.\n- {self.REWORD_2}\n\n"
+            "## M2 — Beta thing\n\n### Outcome\n\nBeta works.\n\n"
+            "### Acceptance Criteria\n\n- [ ] beta one\n\n### Decisions\n\nNone.\n"
+        )
+        (self.project / ".harness" / "milestones.md").write_text(notes_text)
+        notes = self.run_announced(self.two_milestone_plan(), notes=False)
+        label = f"[{self.project.name}] "
+        m1_done = next(n for n in notes if "M1 DONE — Alpha thing" in n)
+        m2_done = next(n for n in notes if "M2 DONE — Beta thing" in n)
+        lines = m1_done.splitlines()
+        self.assertEqual([l for l in lines if l.startswith("reworded: ")],
+                         ["reworded: " + self.REWORD_1[len("Reworded "):],
+                          "reworded: " + self.REWORD_2[len("Reworded "):]], m1_done)
+        self.assertIn("M1 DONE — Alpha thing — 2 tasks: 1 Cheap, 1 Mid, 0 Top; reviewed by Top.", lines[0])
+        self.assertNotIn("reworded:", m2_done)
+        self.assertFalse(any("Kept the cap" in n for n in notes), notes)
+
     def test_failed_announcements_do_not_stop_the_loop(self):
         self.write_state({"M1": "TODO"})
         self.start_ntfy(self.scripted_claude([{"state": self.announce_state({"M1": "DONE"})}]))
@@ -1817,6 +1897,16 @@ class ImplementLoopTests(unittest.TestCase):
             module.milestone_finish_report(self.project, "M3"),
             "M3 DONE — M3 — 0 tasks: 0 Cheap, 0 Mid, 0 Top; no review recorded.",
         )
+
+    def test_milestone_finish_report_without_a_decisions_heading_has_no_reworded_line(self):
+        module = load_script()
+        self.write_harness(
+            milestones="## M3 — Accounts can be listed\n\n### Outcome\n\nList them.\n",
+            state={"milestones": {"M3": {"status": "DONE", "tasks": [], "reviews": [{"tier": "Top"}]}}},
+        )
+        report = module.milestone_finish_report(self.project, "M3")
+        self.assertNotIn("reworded:", report)
+        self.assertEqual(len(report.splitlines()), 1, report)
 
     def test_milestone_summaries_return_strings_when_state_is_missing_or_invalid(self):
         module = load_script()

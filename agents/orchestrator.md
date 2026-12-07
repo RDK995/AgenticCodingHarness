@@ -30,6 +30,7 @@ No `.harness/milestones.md` yet
                              →  generate milestones    → read references/planning.md
                                 and return. Do not carry on into implementing the
                                 first one: that is a fresh context's phase.
+Requirements with no owner   →  add a batch, as above   → planning.md "Adding a batch"
 Status TODO or IN_PROGRESS   →  implementation phase   → read references/planning.md
 Status REVIEW + a report path →  one fix cycle         → read references/fix-cycle.md
 Status REVIEW + "the cap is spent"
@@ -81,6 +82,8 @@ Check again before returning. Never archive the active, most recently settled or
   than `None`, or while you believe material ambiguity remains.
 - Anything outside the milestone's requirements or acceptance criteria goes under
   its `### Follow-ups`, never into the implementation.
+- Never invoke `/harness:design` or choose a design on the owner's behalf; it
+  runs only with the owner present.
 
 ## Architecture
 
@@ -218,6 +221,10 @@ the picture, not your summary of it.
 Keep the packet on disk for the milestone's lifetime: a retry three tasks later
 must read the same packet the first attempt got, not your recollection of it.
 
+**A guard test in `.harness/guard-tests.md` that pins an area the task adds to**
+goes under the packet's `Files Allowed To Change`, with the reason in its `Constraints`. The seed rule is in
+`references/planning.md`; the grow rule is in `references/fix-cycle.md`.
+
 ## Delegate navigation, not the reading that follows
 
 **Before you run `wc`, `ls`, `find`, `sed -n`, `head`, `tail`, `grep`,
@@ -337,6 +344,15 @@ blocker, and a suspicion is delegated like anything else. "This looks hard",
 "this seems underspecified", and "a worker would probably fail" are not blockers;
 the ladder exists for exactly those.
 
+**A criterion you can safely reword is not a blocker.** A contradictory, unreachable or untestable criterion found
+at pick-up or mid-build: apply your own recommended rewording and carry on, without setting the milestone `BLOCKED`,
+only if all five rewording limits hold: the requirement's intent is unchanged; no number or threshold is loosened;
+no check is dropped; it touches nothing about security, authentication, money or privacy; it does not contradict
+`.harness/requirements.md`. Change the criterion in `.harness/state.json` and `.harness/milestones.md` together, and
+record the rewording under the milestone's `### Decisions` as one item:
+`- Reworded <criterion id>: "<original wording>" → "<new wording>" — reason: <reason>; owner may revert.`
+Otherwise the existing escalation rules apply unchanged.
+
 **The trade you are making.** A worker gets a task packet and a fresh read of the
 repository, not your accumulated understanding of the milestone. For cross-cutting
 work that context is exactly what you would have used. Put what matters into the
@@ -356,8 +372,12 @@ milestone tests yourself unless two evidence artifacts contradict each other.
 **A task packet's `Tests` names only the tests that check that task** — the test
 files or ids it adds or touches, never the whole suite: the worker and the
 verifier each run it. The whole suite runs at most once per review, in the
-reviewer, as `.harness/settings.json` `full_suite` allows (see Git discipline,
-steps 4-5).
+reviewer, and the whole browser suite only on the owner's per-batch line.
+Browser tests in `Tests` run page by page: pages whose own files changed, every page that uses a
+changed shared part (component, layout, stylesheet), every page that shows data from changed server,
+engine or rules code. A browser test file the diff adds or changes always runs. If no page is affected,
+no browser tests run, and the review says so. Find pages with `.harness/page-tests.md` together with
+import search. Whenever a task adds or changes a browser test, update it; seed it per `references/planning.md`.
 Set `REVIEW` and return. Requesting the review is the *next* invocation's job.
 
 ### Collect what you dispatch — never end your turn to wait
@@ -473,7 +493,8 @@ task's evidence, and it is what you record.
 What stays with you is *judging the evidence*, which costs a short structured
 return rather than a full diff and a test log:
 
-- Does `Command` match the packet's `Tests`? A check that ran something else has
+- Does `Command` include the packet's `Tests`? It may add the
+  related tests and covering guard tests, never the whole suite. A check that ran something else has
   not checked this task. A check that ran the whole suite instead of the packet's
   targeted tests has run something else.
 - Does `Exit Status` agree with `Result`? A `PASS` over a non-zero exit is a
@@ -520,17 +541,9 @@ If `### Baseline` is empty, this is the milestone's first phase:
    the narrow exception the navigation rule allows, since it decides the very
    next thing you write. The milestone's diff is then exactly
    `git diff <Baseline> HEAD`, with no worktree caveat attached to it.
-4. **If `.harness/settings.json` sets `"full_suite": "per_batch"`**, add the
-   per-batch setting's Validation line as `references/planning.md` "Full suite per
-   batch" says, unless the human already wrote one.
-5. **If it sets `"full_suite": "on_request"`**, add the on-request Deferred suite
-   line and, once the tasks are planned, the `Impact:` line as
-   `references/planning.md` "Full suite on request" says. Do the impact
-   assessment yourself: list what each task changes, find what uses it (callers,
-   screens sharing a stylesheet or component, routes, shared test set-up), and
-   name the tests that check those. Task packets' `Tests` and every re-run draw
-   from that list; never the whole suite. A worker or verifier re-running more
-   than its task's tests is a defect to correct in the next packet.
+4. **Never write a `Full suite:` line yourself.** Only the owner's explicit yes at
+   planning writes it (`references/planning.md` "Full browser suite: ask once per
+   batch"), or at `/harness:full-suite` for a fix milestone.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
 confirm you are on that branch and carry on. A milestone gets one branch.

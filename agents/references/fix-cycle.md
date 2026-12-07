@@ -51,6 +51,10 @@ Review found something → record Pre-correction: git rev-parse HEAD
                        → return at REVIEW for the scoped re-review
 ```
 
+When a blocking finding (BLOCKER or IMPORTANT) is an existing test outside the
+task's files that the milestone broke, also add that test to
+`.harness/guard-tests.md`, with the finding as its reason.
+
 A cycle is one review plus the corrections for it. The review already happened;
 you route, validate and record. Findings are **routed like any other task** — a
 correction is delegated by tier exactly as the Routing rule in
@@ -90,6 +94,20 @@ scoped by it (see "What a second review sees" in
 trustworthy as this list. If a correction touched a file no finding named, say so
 explicitly — that is the fact that widens the next review back to the whole
 milestone, and it is invisible unless you record it.
+
+**Record what failed last cycle.** Also under `### Review`, for the cycle you
+just ran, write `Failed last cycle: <test ids or files>` listing every test that
+failed in the review's validation results, or `Failed last cycle: none`. The next
+review runs the second-cycle test set in `${CLAUDE_PLUGIN_ROOT}/agents/reviewer.md`:
+the build and type checks; the unit tests related to the files the correction
+diff changes; every test that failed in the previous cycle; and browser tests by
+the page rule applied to the correction diff. The whole unit suite runs only when
+the correction touches shared test set-up, fixtures or test config.
+
+A rewording needed during a fix cycle (a contradictory, unreachable or
+untestable criterion) applies the same five rewording limits in
+`${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md` ("Blocking a milestone before
+any task is routed"); otherwise the existing escalation rules apply unchanged.
 
 End the invocation in one of three states, and say which in your return:
 

@@ -25,3 +25,6 @@ after it returns, so do not wait for the loop to finish and do not poll it.
 
 Do not run `/harness:implement` yourself. The driver runs it for each milestone.
 Do not do any milestone work in this session.
+
+The loop never runs the design skill (`/harness:design`) and never chooses a
+design on the owner's behalf; a design is picked only with the owner present.

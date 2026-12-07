@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Tests for skills/design/SKILL.md (text rules for the design-options skill)."""
+
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL = ROOT / "skills" / "design" / "SKILL.md"
+ROAST = ROOT / "skills" / "roast-requirements" / "SKILL.md"
+LOOP = ROOT / "skills" / "implement-loop" / "SKILL.md"
+ORCH = ROOT / "agents" / "orchestrator.md"
+README = ROOT / "README.md"
+
+
+def skill_text():
+    return SKILL.read_text()
+
+
+class SkillText(unittest.TestCase):
+    def test_frontmatter_and_entry_point(self):
+        text = skill_text()
+        self.assertTrue(text.startswith("---\nname: design\n"))
+        self.assertRegex(text, r"(?m)^description: .+")
+        description = next(l for l in text.splitlines() if l.startswith("description: "))
+        self.assertIn("three options", description)
+        self.assertIn("current theme", description)
+        self.assertIn("/harness:design", text)
+
+    def test_input_theme_and_three_options(self):
+        text = skill_text()
+        self.assertIn("argument", text)
+        self.assertIn("If none was given, ask the owner for it", text)
+        self.assertIn(".harness/design/README.md", text)
+        self.assertIn("## Theme", text)
+        self.assertIn("exactly three options", text)
+        self.assertIn("A, B and C", text)
+        self.assertIn("materially different", text)
+        self.assertIn("named and described in one line", text)
+        self.assertIn("Use realistic sample content, and mark it as sample on the drawing", text)
+        self.assertIn("honours the theme's shared rules", text)
+        self.assertIn("main width", text)
+        self.assertIn("390 px", text)
+        self.assertIn("one drawing per option", text)
+
+    def test_no_recorded_theme(self):
+        text = skill_text()
+        self.assertIn("derive the theme from the project's existing styles", text)
+        self.assertIn("creating the file if it is missing", text)
+        self.assertIn("ask the owner to confirm it before drawing any option", text)
+        self.assertIn("before drawing any option", text)
+        self.assertIn("no UI", text)
+        self.assertIn("three distinct overall themes", text)
+        self.assertIn("write the chosen one to `## Theme`", text)
+
+    def test_presentation(self):
+        text = skill_text()
+        self.assertIn("side by side", text)
+        self.assertIn("private claude.ai design canvas", text)
+        self.assertIn("always save the source files under `.harness/design/<short-name>/`, whether or not the canvas worked", text)
+        self.assertIn("single local HTML page", text)
+        self.assertIn("showing the three options side by side", text)
+        self.assertIn("give the owner its path", text)
+        self.assertIn("do not stop for this alone", text)
+
+    def test_revise_loop(self):
+        text = skill_text()
+        self.assertIn("pick one option", text)
+        self.assertIn("change one", text)
+        self.assertIn("mix parts of two or more", text)
+        self.assertIn("three new options", text)
+        self.assertIn("no limit", text)
+        self.assertIn("until the owner picks", text)
+
+    def test_stack_agnostic_and_scope(self):
+        text = skill_text()
+        self.assertIn("are examples only", text)
+        self.assertIn("Do not assume a stack", text)
+
+    def test_reference_image(self):
+        text = skill_text()
+        self.assertIn("save a reference image of the chosen option at its designed width to `.harness/design/<requirement id>-<short-name>.png`", text)
+        self.assertIn("ask the owner to save a screenshot of the chosen option at the stated width to the stated path", text)
+        self.assertIn("do not record the pick as complete until the file exists", text)
+
+    def test_readme_entry(self):
+        text = skill_text()
+        self.assertIn("Add an entry to `.harness/design/README.md`, or update the existing entry for the same screen (never duplicate it)", text)
+        self.assertIn("status CHOSEN", text)
+        self.assertIn("the owner and the date", text)
+        self.assertIn("the canvas link (or the local page path when there was no canvas)", text)
+        self.assertIn("the chosen file", text)
+        self.assertIn('the other options marked "kept for reference only"', text)
+        self.assertIn("which earlier pick it replaces, if it supersedes one for the same screen (the earlier one stays for reference)", text)
+
+    def test_requirement_text(self):
+        text = skill_text()
+        self.assertIn("Prepare requirement text in this form:", text)
+        # Each part is asserted as its whole bullet line (marker and terminator
+        # included), so it can only match step 11 and removing it fails.
+        for line in (
+            "    - which option the owner picked;\n",
+            "    - the date of the pick;\n",
+            "    - the canvas link and artboard;\n",
+            "    - the local copy;\n",
+            "    - the reference image and its width;\n",
+            "    - which earlier pick it replaces, if any;\n",
+            "    - an acceptance criterion that compares a screenshot of the built screen at that width with the reference image, with every visible difference fixed or approved by the owner.\n",
+        ):
+            self.assertIn(line, text)
+
+    def test_into_requirements_through_roasting(self):
+        text = skill_text()
+        self.assertIn("Never write `.harness/requirements.md` yourself", text)
+        self.assertIn("the pick reaches the requirements only through roast-requirements", text)
+        self.assertIn("started from roast-requirements: hand the record back to that roast, which writes it", text)
+        self.assertIn("started by the owner directly: pass the record through the roast-requirements process (`/harness:roast-requirements`), so the owner agrees the requirement wording and the requirements gate applies as usual", text)
+
+
+class RoastOffersDesign(unittest.TestCase):
+    def test_offers_design_skill(self):
+        text = " ".join(ROAST.read_text().split())
+        self.assertIn(
+            "If a requirement changes how a screen looks and no agreed design covers it, offer the owner the design skill (`/harness:design`) before writing that requirement.",
+            text,
+        )
+        self.assertIn("If the owner declines, continue roasting unchanged.", text)
+        self.assertIn(
+            "When `/harness:design` hands back its record, write its requirement text and design-match acceptance criterion into the requirements as given, after the owner agrees the wording.",
+            text,
+        )
+        raw = ROAST.read_text()
+        self.assertLess(
+            raw.index("### When a requirement changes how a screen looks"),
+            raw.index("## Step 6 — Write the file"),
+        )
+
+
+class LoopNeverRunsDesign(unittest.TestCase):
+    def test_skill_is_interactive_only(self):
+        text = " ".join(SKILL.read_text().split())
+        self.assertIn("This skill runs only with the owner present to choose.", text)
+        self.assertIn(
+            "The unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf.",
+            text,
+        )
+
+    def test_loop_skill_never_runs_design(self):
+        text = " ".join(LOOP.read_text().split())
+        self.assertIn(
+            "The loop never runs the design skill (`/harness:design`) and never chooses a design on the owner's behalf",
+            text,
+        )
+
+    def test_orchestrator_never_runs_design(self):
+        text = " ".join(ORCH.read_text().split())
+        self.assertIn(
+            "Never invoke `/harness:design` or choose a design on the owner's behalf; it runs only with the owner present.",
+            text,
+        )
+
+    def test_readme_lists_design(self):
+        text = " ".join(README.read_text().split())
+        self.assertIn("`/harness:design`", text)
+        self.assertIn("the unattended loop never runs it", text)
+        raw = README.read_text()
+        self.assertGreater(raw.index("`/harness:design`"), raw.index("## Workflow"))
+        self.assertLess(raw.index("`/harness:design`"), raw.index("## What it does to your repository"))
+
+
+if __name__ == "__main__":
+    unittest.main()

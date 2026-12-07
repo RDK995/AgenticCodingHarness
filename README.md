@@ -24,6 +24,9 @@ No database, MCP server, or other external runtime is required.
 1. Run requirement roasting: `/harness:roast-requirements <your rough requirement>`
 2. Agree the requirements (answer whatever questions come back; the skill
    won't write `Open Questions: None` until you have)
+   If a requirement changes how a screen looks, roasting offers
+   `/harness:design`: three options in the project's theme, revised until you
+   pick one. It runs only with you present; the unattended loop never runs it.
 3. For a **new** project, agree an architecture: `/harness:architect` — it
    proposes components, boundaries and technology choices from the requirements,
    draws them as a diagram, and writes `.harness/architecture.md` once you agree.
@@ -117,6 +120,34 @@ that the full system would automate, and the order the rest returns in.
 packet is not re-sent to every worker, verifier and retry that needs it; nothing
 reads them to learn project status. See `examples/` for what each looks
 like once filled in.
+
+## Running the full browser suite
+
+`scripts/full-suite.py` runs your project's full browser suite. It uses only the
+Python standard library and no AI. The suite command comes from
+`full_suite_command` in `.harness/settings.json`, or from `--command` if you pass
+it.
+
+Each run writes a report and a log to `.harness/full-suite/<timestamp>.md` (the
+log sits beside it with a `.log` extension). The report gives the result and,
+where it can tell, the names of the failing tests.
+
+Call it from a pipeline, for example as a GitHub Actions step:
+
+```yaml
+- name: Full browser suite
+  run: python3 <path-to-harness>/scripts/full-suite.py --root .
+```
+
+Or from a plain shell:
+
+```sh
+python3 <path-to-harness>/scripts/full-suite.py --root /path/to/project
+```
+
+A failing suite exits non-zero, so it fails the pipeline. Exit status 0 means the
+suite passed, 1 means the suite failed, and 2 means no suite command is
+configured.
 
 ## Philosophy
 

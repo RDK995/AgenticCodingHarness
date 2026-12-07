@@ -60,6 +60,15 @@ Present the interpreted requirements back to the human in full. Require explicit
 agreement before treating requirements as complete. If the human pushes back or
 introduces new information, return to Step 2.
 
+### When a requirement changes how a screen looks
+
+If a requirement changes how a screen looks and no agreed design covers it,
+offer the owner the design skill (`/harness:design`) before writing that
+requirement. If the owner accepts, run it for that screen; it hands back the
+design record (reference image, `.harness/design/README.md` entry, and
+requirement text), which you write as below. If the owner declines, continue
+roasting unchanged.
+
 ### When the human chooses a visual design
 
 Record in the requirement where the design lives, and save a **reference image**
@@ -69,6 +78,10 @@ source if it is a file). The image is what the build, the review and the design
 -match criterion compare against. Agents later in the pipeline may not be able
 to open an external link, and a written description of a design is not a
 substitute for it.
+
+When `/harness:design` hands back its record, write its requirement text and
+design-match acceptance criterion into the requirements as given, after the
+owner agrees the wording. The requirements gate below applies unchanged.
 
 ## Step 6 — Write the file
 

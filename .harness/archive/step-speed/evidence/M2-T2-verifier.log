@@ -1,0 +1,13 @@
+commit: 2467fb90da926e2ead0e9988a69952f4de0ce79c
+command: python3 .harness-dev/test-guard-tests.py
+test_entry_carries_reason_field (__main__.GuardTestsTemplate.test_entry_carries_reason_field) ... ok
+test_names_pin_kinds (__main__.GuardTestsTemplate.test_names_pin_kinds) ... ok
+test_names_project_file_and_owner_may_edit (__main__.GuardTestsTemplate.test_names_project_file_and_owner_may_edit) ... ok
+test_template_exists (__main__.GuardTestsTemplate.test_template_exists) ... ok
+test_runs_packet_tests_related_tests_and_guard_tests (__main__.RelatedAndGuardTestsInWorkerAndVerifier.test_runs_packet_tests_related_tests_and_guard_tests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit status: 0

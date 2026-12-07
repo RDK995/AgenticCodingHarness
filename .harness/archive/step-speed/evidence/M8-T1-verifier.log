@@ -1,0 +1,9 @@
+commit: fd44e661924341456ceaae83917dbcbbd045c78b
+command: python3 .harness-dev/test-full-suite.py
+started: 2026-12-06T12:47:05Z
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.348s
+
+OK
+exit status: 0

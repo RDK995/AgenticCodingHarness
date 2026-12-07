@@ -424,6 +424,84 @@ class TestListing(unittest.TestCase):
         self.assertIn("no feature", r.stdout)
 
 
+class TestNoFeatureProject(unittest.TestCase):
+    """M10-AC2: a project with no feature worktrees behaves as it does today (FR18)."""
+
+    def build_repo(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        proj = Path(tmp.name) / "proj"
+        proj.mkdir()
+        git(proj, "init", "-q", "-b", "main")
+        git(proj, "config", "user.name", "T")
+        git(proj, "config", "user.email", "t@example.com")
+        write(proj / "app.py", "print('hi')\n")
+        write(proj / ".harness" / "requirements.md", REQUIREMENTS)
+        git(proj, "add", "-A")
+        git(proj, "commit", "-q", "-m", "base")
+        return proj
+
+    @staticmethod
+    def tree(proj):
+        """Every path under the repo except .git/, with file bytes; directories recorded by name."""
+        out = []
+        for p in sorted(proj.rglob("*")):
+            rel = p.relative_to(proj)
+            if rel.parts[0] == ".git":
+                continue
+            out.append((str(rel), p.read_bytes() if p.is_file() else None))
+        return out
+
+    def state(self, proj):
+        return (git(proj, "branch", "--list"),
+                git(proj, "rev-parse", "HEAD"),
+                git(proj, "status", "--porcelain"),
+                git(proj, "worktree", "list", "--porcelain"),
+                self.tree(proj),
+                sorted(os.listdir(proj.parent)))
+
+    def test_listing_without_features_changes_nothing(self):
+        proj = self.build_repo()
+        before = self.state(proj)
+        r = subprocess.run([sys.executable, str(SCRIPT), "--root", str(proj)],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = r.stdout.splitlines()
+        self.assertEqual(len(lines), 1, r.stdout)
+        self.assertIn("no feature", lines[0])
+        self.assertEqual(self.state(proj), before)
+
+    def test_plan_skill_no_split_creates_nothing(self):
+        text = " ".join((ROOT / "skills/plan/SKILL.md").read_text().split())
+        start = text.find("## Deciding on a feature split")
+        end = text.find("## After the owner's yes to a feature split")
+        self.assertNotEqual(start, -1)
+        self.assertGreater(end, start)
+        section = text[start:end]
+        self.assertIn("as one piece in the current checkout", section)
+        self.assertIn("On **no**, or when there is no split, planning happens in the "
+                      "current checkout and creates no branch or worktree.", section)
+
+    def test_everyday_skills_and_agents_do_not_require_features(self):
+        files = [
+            "skills/implement/SKILL.md",
+            "skills/implement-loop/SKILL.md",
+            "skills/full-suite/SKILL.md",
+            "agents/orchestrator.md",
+            "agents/worker.md",
+            "agents/verifier.md",
+            "agents/reviewer.md",
+        ]
+        for rel in files:
+            with self.subTest(file=rel):
+                path = ROOT / rel
+                if not path.exists():
+                    self.skipTest(f"{rel} does not exist in this checkout")
+                text = path.read_text()
+                self.assertNotIn("feature/", text)
+                self.assertNotIn(".features/", text)
+
+
 def load_script():
     spec = importlib.util.spec_from_file_location("combine_features", SCRIPT)
     module = importlib.util.module_from_spec(spec)

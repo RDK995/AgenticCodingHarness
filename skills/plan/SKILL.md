@@ -107,7 +107,9 @@ requirements (the ones no milestone owns yet), never the ones already planned.
 4. Act on the answer:
    - **yes**: continue with "after the owner's yes to a feature split" below.
    - **no**: plan everything as one piece in the current checkout, exactly as
-     without a split (the planning in the Algorithm above).
+     without a split (the planning in the Algorithm above). On **no**, or when
+     there is no split, planning happens in the current checkout and creates no
+     branch or worktree.
    - **adjust** (move ids between features, rename one, merge two): apply it,
      check the rules above again, and show the new split again for another
      answer.

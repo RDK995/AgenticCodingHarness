@@ -156,7 +156,7 @@ Cycle 1 — Mid (sonnet; highest routed task T1 sonnet), scope `git diff 4583088
 
 ## M5 — /harness:combine-features lists features and refuses unsafe combines, and only the owner runs it
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 With no feature names the skill lists every feature worktree with its name, path, branch, milestones DONE out of total and whether a loop runs there, changing nothing. Before creating anything it refuses unsafe combines (too few names, missing feature, running loop, dirty feature worktree, dirty main checkout) in one plain sentence each, and asks before combining a feature with unfinished milestones. The skill says it is owner-only, and the loop's instructions and the orchestrator say they never run it. `agents/orchestrator.md` is at its 720-line cap (`.harness-dev/test-orchestrator-inventory.py`), so its rule must extend an existing line (the `/harness:design` rule) rather than add lines. Operational-complexity signals: none (script and skill extended, two instruction files get one rule each, tests).
@@ -174,6 +174,7 @@ N/A (no architecture.md)
 - [ ] M5-AC4: `skills/combine-features/SKILL.md` has valid frontmatter that makes it `/harness:combine-features` and states it runs only when the owner invokes it; the loop's instructions (`skills/implement-loop/SKILL.md` and the system prompt `scripts/implement-loop.py` appends to each step session) and `agents/orchestrator.md` each state the skill is never run by them; `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions in `.harness-dev/test-combine-features.py` (FR6, AC3).
 
 ### Baseline
+a89051716dc8fb9e57ed8e417e56b87cc4204c19 on m5-combine-prechecks
 
 ### Evidence
 

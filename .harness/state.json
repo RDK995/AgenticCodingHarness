@@ -628,12 +628,12 @@
     },
     "M5": {
       "outcome": "/harness:combine-features lists features and refuses unsafe combines, and only the owner runs it",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "a89051716dc8fb9e57ed8e417e56b87cc4204c19",
+        "branch": "m5-combine-prechecks"
       },
       "as_built": {
         "artifact": null,

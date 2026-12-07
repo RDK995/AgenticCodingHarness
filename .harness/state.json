@@ -269,8 +269,8 @@
     },
     "M3": {
       "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",
-      "status": "IN_PROGRESS",
-      "review_cycles": 1,
+      "status": "REVIEW",
+      "review_cycles": 2,
       "review_override": null,
       "baseline": {
         "commit": "aa17e3fb79cae670c5a5e57cf3f24f818fc3b358",
@@ -376,7 +376,11 @@
           "artifact": ".harness/reviews/M3-cycle1.md",
           "pre_correction": "f717fc931544f7d77a633dcf7a952d124ace69bc",
           "correction_files": [
-            ".harness-dev/test-full-suite-question.py"
+            ".harness-dev/test-full-suite-question.py",
+            "scripts/start-features.py",
+            ".harness-dev/test-start-features.py",
+            "skills/plan/SKILL.md",
+            ".harness-dev/test-plan-skill.py"
           ],
           "files_not_named_by_a_finding": [],
           "failed_last_cycle": [
@@ -402,8 +406,33 @@
         {
           "id": "F2",
           "severity": "IMPORTANT",
-          "status": "ESCALATED",
-          "summary": "new-batch split path cannot succeed: start-features.py refuses partial splits and FR22 archives main's whole requirements.md; needs owner decision"
+          "status": "FIXED",
+          "summary": "new-batch split path cannot succeed: start-features.py refuses partial splits and FR22 archives main's whole requirements.md; needs owner decision",
+          "resolution": "owner decision 7 Dec 2026: option (b)",
+          "fix": {
+            "tasks": [
+              {
+                "task": "M3-C2",
+                "tier": "Mid",
+                "model": "sonnet",
+                "reason_code": "ORDINARY_IMPLEMENTATION",
+                "detail": "git-writing script rewrites part of main's requirements; specified and settled by one test file",
+                "attempts": "attempt 3 PASS",
+                "commit": "c2b16af",
+                "artifact": ".harness/evidence/M3-C2-verifier.log"
+              },
+              {
+                "task": "M3-C3",
+                "tier": "Cheap",
+                "model": "haiku",
+                "reason_code": "BOUNDED_LOW_RISK",
+                "detail": "skill wording plus two stated assertions",
+                "attempts": "attempt 1 PASS",
+                "commit": "fd84bcf",
+                "artifact": ".harness/evidence/M3-C3-verifier.log"
+              }
+            ]
+          }
         }
       ],
       "validation": [
@@ -412,17 +441,24 @@
           "status": "PASS",
           "note": "run by harness:verifier after M3-C1: 28 files OK, loop exit 0",
           "artifact": ".harness/evidence/M3-C1-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PASS",
+          "note": "run by orchestrator after M3-C3 at invoker's request: 28 files, loop exit 0",
+          "artifact": ".harness/evidence/M3-C3-dev-suite.log"
         }
       ],
       "follow_ups": [
-        "start-features.py requires every id in requirements.md to be in the split, and FR22 archives main's whole requirements.md; a new-batch split (skill text: split only that batch's requirements) on a project with an existing plan would be refused or would strand the existing plan's requirements. Needs a requirements decision.",
+        "Settled (owner decision 7 Dec 2026, option b; M3-C2/C3): the new-batch split is accepted by start-features.py and only that batch's requirements leave main. Remaining nit: a criterion that cites no FR id is always kept in main on an existing plan, so a new batch whose criteria cite no FR id cannot give them to a feature (the split is refused naming the id, failing safe); the owned-id refusal tests do not assert the milestone name in the message.",
         "skills/plan/SKILL.md 'After the owner's yes' step 2 says 'exactly as FR1 planning above' (a requirement id, not a section) and does not say whether the split decision re-runs inside a feature worktree.",
         "On the no/no-split path the Algorithm writes milestones.md/state.json in the main checkout without a commit step (unchanged M1 behaviour), while the yes path commits each feature's plan."
       ],
       "escalation": {
         "problem": "New-batch feature split offered by /harness:plan can never be carried out",
         "finding": "F2",
-        "recommended": "option (a): no split suggestion for a new batch on an existing plan; reword M3-AC1 new-batch clause and the requirements edge case"
+        "recommended": "option (a): no split suggestion for a new batch on an existing plan; reword M3-AC1 new-batch clause and the requirements edge case",
+        "resolved": "owner chose option (b) on 7 Dec 2026; implemented in M3-C2/M3-C3"
       }
     },
     "M4": {

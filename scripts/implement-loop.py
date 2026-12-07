@@ -64,7 +64,9 @@ RESULT_INSTRUCTION = (
     "a decision needed, an exhausted continuation, retry or review-cycle cap, a planning stop, "
     "or anything else). "
     "Planning is owner-run through /harness:plan: never generate milestones or add a "
-    "batch in this session."
+    "batch in this session. "
+    "Combining features is owner-run: never run /harness:combine-features or "
+    "scripts/combine-features.py in this session."
 )
 # The claude CLI's own account error lines. A session's output counts as an account
 # stop only when the session exited non-zero and its last non-empty line starts with

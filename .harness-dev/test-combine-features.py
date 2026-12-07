@@ -486,5 +486,39 @@ class TestCodeConflict(unittest.TestCase):
         self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
 
 
+class TestOwnerOnlyText(unittest.TestCase):
+    """FR6, FR8(e), M5-AC3/AC4: the skill, loop and orchestrator text keep the combine owner-only."""
+
+    def test_skill_is_owner_run_and_asks_before_unfinished(self):
+        text = (ROOT / "skills/combine-features/SKILL.md").read_text()
+        self.assertTrue(text.startswith("---\n"))
+        front, sep, body = text[len("---\n"):].partition("\n---\n")
+        self.assertTrue(sep, "frontmatter has no closing ---")
+        self.assertIn("name: combine-features", front)
+        description = [l for l in front.splitlines() if l.startswith("description:")]
+        self.assertTrue(description and description[0][len("description:"):].strip())
+        self.assertIn("Run this only when the owner invokes `/harness:combine-features` themselves.", body)
+        self.assertIn("The implement loop and the orchestrator never run it.", body)
+        self.assertIn("--yes", body)
+        self.assertIn("explicit yes", body)
+        self.assertIn("Exit 3:", body)
+        self.assertIn("with no arguments", body)
+
+    def test_implement_loop_skill_says_loop_never_combines(self):
+        text = (ROOT / "skills/implement-loop/SKILL.md").read_text()
+        self.assertIn("never runs `/harness:combine-features`", text)
+
+    def test_result_instruction_says_never_combine(self):
+        spec = importlib.util.spec_from_file_location("implement_loop", ROOT / "scripts" / "implement-loop.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertIn("never run /harness:combine-features", module.RESULT_INSTRUCTION)
+
+    def test_orchestrator_never_invokes_combine(self):
+        text = (ROOT / "agents/orchestrator.md").read_text()
+        self.assertIn("Never invoke `/harness:combine-features` either.", " ".join(text.split()))
+        self.assertLessEqual(len(text.splitlines()), 720)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M6",
+  "current_milestone": "M7",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -898,18 +898,20 @@
     },
     "M7": {
       "outcome": "A combined branch is tested and either reported ready or given one fix milestone",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "5121834a1e05388bd24fc84606378d2e7c944117",
+        "branch": "m7-combine-tests"
       },
       "as_built": {
         "artifact": null,
         "result": "N/A"
       },
-      "complexity_signals": [],
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
       "criteria": [
         {
           "id": "M7-AC1",

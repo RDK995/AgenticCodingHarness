@@ -196,7 +196,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M7 — A combined branch is tested and either reported ready or given one fix milestone
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 After all merges, `/harness:combine-features` runs on the combined branch every test file each feature added or changed, the combined guard tests, and the project's build and type checks where it has them, recording each command, exit status and output pointer under `.harness/evidence/`; it runs the whole browser suite through `scripts/full-suite.py` only on the owner's yes. On a failure it adds exactly one fix milestone, the way `/harness:full-suite` does, naming each failing test and its feature (or main), and stops; when everything passes it reports the branch ready and commits the record and evidence. Operational-complexity signals: none (script and skill extended, tests, one fixture run).
@@ -214,6 +214,7 @@ N/A (no architecture.md)
 - [ ] M7-AC4: In a fixture where every check passes, the branch is reported ready for the owner's testing and `.harness/combine.md` and the evidence are committed on the combined branch, leaving `git status --porcelain` empty — test in `.harness-dev/test-combine-features.py` plus fixture-run evidence (FR15, AC5).
 
 ### Baseline
+5121834a1e05388bd24fc84606378d2e7c944117 on m7-combine-tests
 
 ### Evidence
 
@@ -226,6 +227,7 @@ Planned: `python3 .harness-dev/test-combine-features.py`, the recorded fixture r
 0
 
 ### Decisions
+- Size/shape check at pick-up: 4 criteria; real entry points (script CLI `--test`, skill run on fixtures); one operational signal IMPLEMENTATION_PLUS_LIVE_PROOF (implementation + recorded fixture runs) — seam check: one outcome (test step with pass/fail ends), not split.
 
 ### Follow-ups
 

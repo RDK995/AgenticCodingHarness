@@ -714,5 +714,361 @@ class TestConflictFixture(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
 
 
+FIX_OUTCOME = "The combined features' tests pass together"
+CHECK_STATE = ROOT / "scripts" / "check-state.py"
+
+MIN_STATE = {
+    "schema_version": 1, "current_milestone": None, "requirements": {"FR1": "M1"},
+    "milestones": {"M1": {
+        "outcome": "Earlier work", "status": "DONE", "review_cycles": 0, "review_override": None,
+        "baseline": {"commit": "", "branch": ""}, "as_built": {"artifact": None, "result": "N/A"},
+        "criteria": [{"id": "M1-AC1", "status": "PASS", "text": "works", "evidence": []}],
+        "tasks": [], "reviews": [], "findings": [], "validation": [], "follow_ups": []}},
+}
+
+MIN_MILESTONES = """# Milestones
+
+## M1 — Earlier work
+
+Status: DONE
+
+### Outcome
+Earlier work
+
+### Acceptance Criteria
+- [x] M1-AC1: works
+
+### Follow-ups
+"""
+
+RAN = "import os; open(os.environ['RAN_LOG'], 'a').write({what!r} + '\\n')"
+
+
+class CombinedFixture:
+    """A finished combine of features a and b: each adds a test file and a code file.
+
+    `fail` names the features whose test file fails; `prior` puts a valid state.json and
+    milestones.md (one DONE milestone) on main before the features start.
+    """
+
+    def __init__(self, settings=None, fail=(), prior=False):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.proj = Path(self.tmp.name) / "proj"
+        self.proj.mkdir()
+        self.ran_log = Path(self.tmp.name) / "ran.log"
+        p = self.proj
+        git(p, "init", "-q", "-b", "main")
+        git(p, "config", "user.name", "T")
+        git(p, "config", "user.email", "t@example.com")
+        self.settings = settings or {}
+        write(p / ".harness" / "settings.json", json.dumps(self.settings))
+        write(p / ".harness" / "guard-tests.md", "# Guard tests\n\n## Tests\n\n"
+              "- `tests/test_guard.py::test_x` — covers: main — reason: main\n"
+              "- `tests/test_gone.py` — covers: nothing — reason: file absent\n")
+        write(p / "tests" / "test_guard.py", RAN.format(what="tests/test_guard.py") + "\n")
+        if prior:
+            write(p / ".harness" / "state.json", json.dumps(MIN_STATE, indent=2) + "\n")
+            write(p / ".harness" / "milestones.md", MIN_MILESTONES)
+        git(p, "add", "-A")
+        git(p, "commit", "-q", "-m", "base")
+        self.base = git(p, "rev-parse", "HEAD").strip()
+        for name in ("a", "b"):
+            git(p, "checkout", "-q", "-b", f"feature/{name}", self.base)
+            body = "raise SystemExit(1)\n" if name in fail else ""
+            write(p / "tests" / f"test_{name}.py",
+                  RAN.format(what=f"tests/test_{name}.py") + f"\nprint('test {name}')\n" + body)
+            write(p / f"code_{name}.py", f"code of {name}\n")
+            git(p, "add", "-A")
+            git(p, "commit", "-q", "-m", f"{name} work")
+            git(p, "checkout", "-q", "main")
+        git(p, "checkout", "-q", "-b", "combine/a+b")
+        for name in ("a", "b"):
+            git(p, "merge", "-q", "--no-ff", "-m", f"combine: merge feature/{name}", f"feature/{name}")
+        write(p / ".harness" / "combine.md", f"# Combine: a+b\n\nBranch: `combine/a+b`\n"
+              f"Base: {self.base} (main checkout HEAD when the combine started)\nOrder: a, b\n\n"
+              "## Conflicts\n\n- None.\n")
+        write(p / ".harness" / "requirements.md", "# Requirements\n\n## Functional Requirements\n\n"
+              "- [FR1] Every combined feature's tests pass together.\n")
+        git(p, "add", "-A")
+        git(p, "commit", "-q", "-m", "combine: record a+b")
+
+    def run(self, *args):
+        env = dict(os.environ, RAN_LOG=str(self.ran_log))
+        return subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.proj), *args],
+                              capture_output=True, text=True, env=env)
+
+    def ran(self):
+        return self.ran_log.read_text().split() if self.ran_log.exists() else []
+
+    def results(self):
+        return (self.proj / ".harness" / "evidence" / "combine-tests" / "results.md").read_text()
+
+    def check_state(self):
+        h = self.proj / ".harness"
+        return subprocess.run([sys.executable, str(CHECK_STATE), str(h / "state.json"),
+                               "--milestones", str(h / "milestones.md"),
+                               "--requirements", str(h / "requirements.md")],
+                              capture_output=True, text=True)
+
+    def state(self):
+        return json.loads((self.proj / ".harness" / "state.json").read_text())
+
+    def close(self):
+        self.tmp.cleanup()
+
+
+def make_combined(test, **kw):
+    fx = CombinedFixture(**kw)
+    test.addCleanup(fx.close)
+    return fx
+
+
+class TestTestStepRuns(unittest.TestCase):
+    """M7-AC1 (script half): every check runs once and is recorded."""
+
+    def test_feature_tests_guard_and_build_run_and_are_recorded(self):
+        fx = make_combined(self, settings={
+            "build_command": RAN_CMD("build")})
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(fx.ran()), ["build", "tests/test_a.py", "tests/test_b.py", "tests/test_guard.py"])
+        results = fx.results()
+        for what in ("tests/test_a.py", "tests/test_b.py", "tests/test_guard.py", "build"):
+            self.assertEqual(sum(1 for l in results.splitlines() if what in l and l.startswith("- ")) >= 1, True, what)
+        self.assertNotIn("code_a.py", results)
+        self.assertNotIn("test_gone", results)
+        self.assertIn("type check: not configured", results)
+        self.assertIn("feature a", results)
+        self.assertIn("feature b", results)
+        self.assertIn("origin: main", results)
+        logs = [l.split("log: ")[1].strip("`") for l in results.splitlines() if "log: " in l]
+        self.assertEqual(len(logs), 4)
+        for log in logs:
+            self.assertTrue((fx.proj / log).is_file(), log)
+        self.assertTrue(all("exit 0" in l for l in results.splitlines() if "log: " in l))
+        self.assertIn("test a", (fx.proj / logs[0]).read_text())
+
+    def test_typecheck_runs_when_configured(self):
+        fx = make_combined(self, settings={"typecheck_command": RAN_CMD("types")})
+        self.assertEqual(fx.run("--test").returncode, 0)
+        self.assertIn("types", fx.ran())
+        self.assertNotIn("build", fx.ran())
+        self.assertIn("build check: not configured", fx.results())
+
+
+def RAN_CMD(what):
+    return f"python3 -c \"import os; open(os.environ['RAN_LOG'], 'a').write('{what}\\n')\""
+
+
+class TestTestStepFullSuite(unittest.TestCase):
+    """M7-AC2 (script half): the whole browser suite only on the owner's yes."""
+
+    def setUp(self):
+        self.fx = make_combined(self, settings={"full_suite_command": RAN_CMD("suite")})
+
+    def test_without_flag_never_runs_full_suite(self):
+        r = self.fx.run("--test")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("suite", self.fx.ran())
+        self.assertFalse((self.fx.proj / ".harness" / "full-suite").exists())
+        self.assertIn("not run (no owner yes)", (self.fx.proj / ".harness" / "combine.md").read_text())
+
+    def test_flag_runs_and_records_full_suite(self):
+        r = self.fx.run("--test", "--full-suite")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("suite", self.fx.ran())
+        self.assertIn("full browser suite", self.fx.results())
+        self.assertTrue(list((self.fx.proj / ".harness" / "full-suite").glob("*.md")))
+        self.assertIn("run (owner said yes)", (self.fx.proj / ".harness" / "combine.md").read_text())
+        self.assertEqual(git(self.fx.proj, "status", "--porcelain"), "")
+        self.assertIn(".harness/full-suite/", git(self.fx.proj, "show", "--stat", "--format=", "HEAD"))
+
+    def test_flag_without_test_is_an_error(self):
+        r = self.fx.run("--full-suite")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse((self.fx.proj / ".harness" / "full-suite").exists())
+
+
+class TestTestStepFailure(unittest.TestCase):
+    """M7-AC3 (script half): one fix milestone, both files, valid, committed."""
+
+    def fix_ids(self, fx):
+        return [k for k, v in fx.state()["milestones"].items() if v["outcome"] == FIX_OUTCOME]
+
+    def test_failure_adds_one_fix_milestone(self):
+        fx = make_combined(self, fail=("b",))
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        lines = r.stdout.splitlines()
+        self.assertEqual(lines[0], "fix milestone: M1")
+        self.assertEqual(lines[1:], ["failing: `tests/test_b.py` passes (from feature `b`)"])
+        self.assertEqual(self.fix_ids(fx), ["M1"])
+        state = fx.state()
+        self.assertEqual(state["current_milestone"], "M1")
+        self.assertEqual(state["requirements"], {"FR1": "M1"})
+        crit = state["milestones"]["M1"]["criteria"]
+        self.assertEqual(crit, [{"id": "M1-AC1", "status": "PENDING",
+                                 "text": "`tests/test_b.py` passes (from feature `b`)", "evidence": []}])
+        md = (fx.proj / ".harness" / "milestones.md").read_text()
+        self.assertEqual(md.count("— The combined features' tests pass together"), 1)
+        self.assertIn("- [ ] M1-AC1: `tests/test_b.py` passes (from feature `b`)", md)
+        self.assertIn("failures are listed in `.harness/evidence/combine-tests/results.md`.", md)
+        c = fx.check_state()
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertEqual(git(fx.proj, "log", "-1", "--format=%s").strip(),
+                         "combine: tests fail on combine/a+b; fix milestone M1")
+        text = (fx.proj / ".harness" / "combine.md").read_text()
+        self.assertIn("## Tests", text)
+        self.assertIn("FAIL", text.split("## Tests")[1])
+        self.assertIn("M1", text.split("## Tests")[1])
+
+    def test_rerun_updates_the_same_todo_milestone(self):
+        fx = make_combined(self, fail=("b",))
+        self.assertEqual(fx.run("--test").returncode, 5)
+        write(fx.proj / "tests" / "test_a.py", "raise SystemExit(1)\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "break a too")
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertEqual(self.fix_ids(fx), ["M1"])
+        self.assertEqual([c["text"] for c in fx.state()["milestones"]["M1"]["criteria"]],
+                         ["`tests/test_a.py` passes (from feature `a`)", "`tests/test_b.py` passes (from feature `b`)"])
+        md = (fx.proj / ".harness" / "milestones.md").read_text()
+        self.assertEqual(md.count("— The combined features' tests pass together"), 1)
+        self.assertEqual(md.count("M1-AC"), 2)
+        self.assertEqual(fx.check_state().returncode, 0)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+    def test_rerun_refused_while_fix_milestone_open(self):
+        fx = make_combined(self, fail=("b",))
+        self.assertEqual(fx.run("--test").returncode, 5)
+        for status in ("IN_PROGRESS", "REVIEW", "BLOCKED"):
+            state = fx.state()
+            state["milestones"]["M1"]["status"] = status
+            write(fx.proj / ".harness" / "state.json", json.dumps(state, indent=2) + "\n")
+            git(fx.proj, "add", "-A")
+            git(fx.proj, "commit", "-q", "-m", status)
+            before = git(fx.proj, "rev-parse", "HEAD")
+            r = fx.run("--test")
+            self.assertEqual(r.returncode, 1, status)
+            self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+            self.assertEqual(git(fx.proj, "rev-parse", "HEAD"), before)
+
+    def test_placement_with_existing_done_milestone(self):
+        fx = make_combined(self, fail=("a",), prior=True)
+        c = fx.check_state()
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.splitlines()[0], "fix milestone: M2")
+        state = fx.state()
+        self.assertEqual(list(state["milestones"]), ["M1", "M2"])
+        self.assertEqual(state["milestones"]["M1"]["status"], "DONE")
+        self.assertEqual(state["current_milestone"], "M2")
+        self.assertEqual(state["requirements"], {"FR1": "M2"})
+        md = (fx.proj / ".harness" / "milestones.md").read_text()
+        self.assertLess(md.index("## M1 "), md.index("## M2 "))
+        self.assertIn("M2-AC1: `tests/test_a.py` passes (from feature `a`)", md)
+        c = fx.check_state()
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+    def test_build_failure_and_both_features_and_main(self):
+        fx = make_combined(self, settings={"build_command": "exit 3"}, fail=("a", "b"))
+        write(fx.proj / "tests" / "test_guard.py", "raise SystemExit(1)\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "guard breaks")
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        failing = [l for l in r.stdout.splitlines() if l.startswith("failing: ")]
+        self.assertEqual(failing, [
+            "failing: `tests/test_a.py` passes (from feature `a`)",
+            "failing: `tests/test_b.py` passes (from feature `b`)",
+            "failing: `tests/test_guard.py` passes (from main)",
+            "failing: `exit 3` passes (build check)"])
+        self.assertEqual(fx.check_state().returncode, 0)
+
+
+class TestTestStepPass(unittest.TestCase):
+    """M7-AC4 (script half): ready, recorded, committed, clean."""
+
+    def test_all_pass_is_ready_and_committed(self):
+        fx = make_combined(self)
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.strip(), "ready: combine/a+b")
+        text = (fx.proj / ".harness" / "combine.md").read_text()
+        self.assertEqual(text.count("## Tests"), 1)
+        self.assertIn("PASS", text.split("## Tests")[1])
+        self.assertIn(".harness/evidence/combine-tests/results.md", text)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertEqual(git(fx.proj, "log", "-1", "--format=%s").strip(), "combine: tests pass on combine/a+b")
+        show = git(fx.proj, "show", "--stat", "--format=", "HEAD")
+        self.assertIn(".harness/combine.md", show)
+        self.assertIn(".harness/evidence/combine-tests/results.md", show)
+        self.assertFalse((fx.proj / ".harness" / "milestones.md").exists())
+
+    def test_rerun_replaces_tests_section(self):
+        fx = make_combined(self)
+        self.assertEqual(fx.run("--test").returncode, 0)
+        self.assertEqual(fx.run("--test").returncode, 0)
+        self.assertEqual((fx.proj / ".harness" / "combine.md").read_text().count("## Tests"), 1)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+
+class TestTestStepRefusals(unittest.TestCase):
+    def refused(self, fx, args=("--test",)):
+        before = (git(fx.proj, "rev-parse", "HEAD"), git(fx.proj, "status", "--porcelain"))
+        r = fx.run(*args)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual(r.stdout, "")
+        self.assertEqual(len(r.stderr.strip().splitlines()), 1, r.stderr)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+        self.assertEqual((git(fx.proj, "rev-parse", "HEAD"), git(fx.proj, "status", "--porcelain")), before)
+        self.assertFalse((fx.proj / ".harness" / "evidence").exists())
+        self.assertEqual(fx.ran(), [])
+
+    def test_not_a_combine_branch(self):
+        fx = make_combined(self)
+        git(fx.proj, "checkout", "-q", "main")
+        self.refused(fx)
+
+    def test_dirty_tree(self):
+        fx = make_combined(self)
+        write(fx.proj / "stray.txt", "x\n")
+        self.refused(fx)
+
+    def test_merge_in_progress(self):
+        fx = make_combined(self)
+        git(fx.proj, "checkout", "-q", "-b", "side", "main")
+        write(fx.proj / "code_a.py", "side\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "side")
+        git(fx.proj, "checkout", "-q", "combine/a+b")
+        git(fx.proj, "merge", "--no-commit", "--no-ff", "side", check=False)
+        self.assertTrue(git(fx.proj, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False).strip())
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 1)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+        self.assertEqual(fx.ran(), [])
+
+    def test_no_base_line(self):
+        fx = make_combined(self)
+        (fx.proj / ".harness" / "combine.md").unlink()
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "drop record")
+        self.refused(fx)
+        write(fx.proj / ".harness" / "combine.md", "# Combine\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "no base")
+        self.refused(fx)
+
+    def test_names_with_test_are_exclusive(self):
+        fx = make_combined(self)
+        r = fx.run("--test", "a", "b")
+        self.assertNotEqual(r.returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,9 @@
 
 ## Goal
 
-Let one project build several features at the same time. Each feature has its own
+Make planning its own owner-run skill, `/harness:plan`, which suggests splitting
+agreed requirements into independent features and creates feature copies only after
+the owner's yes. Then let one project build several features at the same time. Each feature has its own
 agreed requirements, its own milestone plan, its own git worktree and branch, and its
 own implement loop, so two features take about as long as the slower one rather than
 both added together. A new owner-run skill, `/harness:combine-features`, then brings
@@ -14,23 +16,48 @@ Projects that never use features keep working exactly as they do today.
 
 ## Functional Requirements
 
-### Starting a feature
+### Planning and starting features: `/harness:plan`
 
-- [FR1] `skills/roast-requirements/SKILL.md` lets the owner mark the work being
-  roasted as a **feature** with a short name. The name must be lowercase letters,
-  digits and hyphens. Roasting itself, its questions and its requirements gate are
-  unchanged.
-- [FR2] Once a feature's requirements pass the gate, the harness creates a git
-  worktree for it on a new branch `feature/<name>`. The branch starts at the current
-  commit of the project's main branch. The worktree sits outside the repository, at
-  `<project parent>/<project dir name>.features/<name>`. The agreed requirements are
-  written to that worktree's `.harness/requirements.md` and committed on
-  `feature/<name>`. Any earlier batch's state inherited from main in that worktree
-  is archived first, under `.harness/archive/`, as the harness does today. The main
-  checkout's working tree and `.harness/` state are not modified.
-- [FR3] Starting a feature is refused, with a plain one-line reason, when the
-  `feature/<name>` branch already exists or the worktree path already exists.
-  Nothing is created in that case.
+- [FR1] New owner-run skill `skills/plan/SKILL.md`, invoked as `/harness:plan`. It
+  refuses unless the requirements gate has passed (`## Open Questions` is `None`).
+  It does the planning that `/harness:implement`'s first run does today: the
+  orchestrator generates milestones (or adds a batch, `references/planning.md`
+  "Adding a batch") and the per-batch full-suite question is asked. Then it stops.
+  `skills/roast-requirements/SKILL.md` no longer offers to mark work as a feature;
+  roasting, its questions and its gate are otherwise unchanged, and its closing
+  message points to `/harness:plan`.
+- [FR20] Before writing any plan, `/harness:plan` decides whether the agreed
+  requirements fall into two or more groups that can each be built and tested
+  without another group's unmerged work. If not, it plans everything as one piece
+  without asking. If so, it shows the owner the suggested split before anything is
+  created: for each feature, a name (lowercase letters, digits and hyphens), the
+  requirement and acceptance-criterion ids it takes, and one line on why it stands
+  alone. Every requirement and criterion goes to exactly one feature. Goal,
+  constraints, non-goals and decisions are copied to every feature.
+- [FR21] The owner answers **yes**, **no** or **adjust**. *Adjust* (move ids between
+  features, rename one, merge two) shows the new split again for another answer.
+  *No* plans everything as one piece in the current checkout, exactly as today. No
+  answer creates nothing.
+- [FR2] On yes, for each feature the skill: creates the branch `feature/<name>` at
+  the main branch's current commit; creates its worktree outside the repository at
+  `<project parent>/<project dir name>.features/<name>`; archives any earlier batch's
+  state the worktree inherited from main under `.harness/archive/`, as the harness
+  does today; writes that feature's share of the requirements to the worktree's
+  `.harness/requirements.md`, keeping the original ids; plans the feature's
+  milestones inside the worktree (FR1 planning, including that feature's full-suite
+  question); and commits all of this on `feature/<name>`.
+- [FR3] Every feature's name, branch and worktree path is checked before anything is
+  created. If any `feature/<name>` branch or worktree path already exists, or a
+  worktree's parent directory is not writable, the whole split is refused with a
+  plain one-line reason and nothing is created.
+- [FR22] After the feature copies are made, the main checkout's full
+  `.harness/requirements.md` is moved to `.harness/archive/` with a note mapping
+  each requirement and criterion id to the feature that took it. Only that move is
+  committed in the main checkout; nothing else there changes.
+- [FR23] `/harness:implement` and `/harness:implement-loop` no longer plan. When
+  agreed requirements have no owning milestone (or `.harness/milestones.md` is
+  missing), they stop with a plain message to run `/harness:plan` first. The loop's
+  prompt and the orchestrator instructions say planning is owner-run.
 - [FR4] Inside a feature worktree, `/harness:implement`, `/harness:implement-loop`,
   `/harness:full-suite` and the agents behave exactly as in a normal project.
   Planning, milestone branches, review, the per-batch full-suite question and the
@@ -118,20 +145,27 @@ Projects that never use features keep working exactly as they do today.
 
 ### Unchanged behaviour and documentation
 
-- [FR18] A project with no feature worktrees behaves exactly as today. No existing
-  skill, agent or script requires features to exist.
-- [FR19] `README.md` documents features, starting a feature from roasting, running
+- [FR18] A project with no feature worktrees behaves exactly as today, except that
+  planning is now `/harness:plan` rather than `/harness:implement`'s first run (FR1,
+  FR23). No existing skill, agent or script requires features to exist.
+- [FR19] `README.md` documents `/harness:plan` and its split suggestion, features,
+  running
   loops in parallel, and `/harness:combine-features`. The skill list names
   `/harness:combine-features` as owner-only.
 
 ## Acceptance Criteria
 
-- AC1 (FR1–FR3): roasting a feature named `demo` in a git fixture creates the
-  `feature/demo` branch at main's commit and a worktree at the FR2 path. The
-  worktree holds the agreed `.harness/requirements.md`, committed. The main
-  checkout's `git status` and `.harness/` are unchanged. A second start with the
-  same name is refused and creates nothing. These are shown by a script-level test
-  where the step is a script, and by skill-text assertions for the instructions.
+- AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
+  independent groups, `/harness:plan` shows the split and creates nothing before a
+  yes. After yes, both `feature/<name>` branches start at main's commit, both
+  worktrees exist at the FR2 paths, each holds only its own ids in
+  `.harness/requirements.md` and a plan that passes `scripts/check-state.py`, all
+  committed. The main checkout's requirements are archived with the id-to-feature
+  note, and nothing else in the main checkout changes. Answering no produces a single
+  plan in place. A clashing name refuses the whole split and creates nothing.
+  Requirements that depend on each other produce no suggestion. These are shown by a
+  script-level test where a step is a script, and by skill-text assertions for the
+  instructions.
 - AC2 (FR4, FR5): two loops started in two feature worktrees of one fixture
   repository both run at once: `status` reports both running and neither refuses.
   Each loop's notifications carry `<project> / <feature>`. A second loop in the
@@ -156,6 +190,9 @@ Projects that never use features keep working exactly as they do today.
   `gh pr`, or deletes a branch or worktree. An existing combined branch triggers
   the update-or-fresh question, and *start fresh* creates `-2`. This is shown by
   skill-text assertions plus the fixture run.
+- AC8 (FR1, FR23): `/harness:implement` and the loop stop with the `/harness:plan`
+  pointer when agreed requirements are unplanned, and roasting's text no longer
+  offers a feature choice. Shown by tests and skill-text assertions.
 - AC7 (FR18, FR19): the existing `.harness-dev/test-*.py` suite passes unchanged in
   meaning, and the README sections exist.
 
@@ -178,7 +215,8 @@ Projects that never use features keep working exactly as they do today.
 - A feature that depends on another feature's unmerged work.
 - Predicting or warning up front that two features are likely to conflict.
 - Running `/harness:combine-features` unattended or from the loop.
-- Splitting one roast into several features automatically.
+- Splitting requirements into features without the owner's yes.
+- Planning from the implement loop or the orchestrator unprompted.
 
 ## Edge Cases
 
@@ -194,8 +232,14 @@ Projects that never use features keep working exactly as they do today.
   keeps both entries.
 - **A real conflict sits inside a test file.** FR10(b) and FR10(c) apply. No
   assertion is dropped without approval.
-- **A worktree path's parent directory is not writable.** Starting the feature is
-  refused with the reason, and nothing is created.
+- **A worktree path's parent directory is not writable.** The whole split is
+  refused with the reason, and nothing is created (FR3).
+- **A suggested split has only one feature.** That is no split; it plans as one
+  piece.
+- **An acceptance criterion spans two groups.** Those groups are kept together in
+  one feature.
+- **A new batch is added to an existing plan.** `/harness:plan` applies the same
+  split rules to the new batch's requirements only.
 
 ## Decisions / Clarifications
 
@@ -209,10 +253,24 @@ Owner decisions, 7 Dec 2026:
   checks). The whole browser suite runs only if the owner says yes.
 - The result goes to a new combined branch. Main is untouched until the owner
   merges.
-- Each feature is roasted on its own, and a second can be roasted while the first's
-  loop runs.
+- ~~Each feature is roasted on its own~~ — superseded by the planning amendment
+  below: work is roasted once and `/harness:plan` suggests the split. New work can
+  still be roasted and planned while an earlier feature's loop runs.
 - A failing combined test run becomes one fix milestone on the combined branch.
 - Skill name: `/harness:combine-features`.
+
+Owner decisions, 7 Dec 2026 (planning amendment):
+
+- Planning becomes its own owner-run skill, `/harness:plan`; `/harness:implement`
+  and the loop no longer plan and point to it instead.
+- It suggests splitting work into features, and no feature copy is made without the
+  owner's yes. The owner can answer yes, no or adjust.
+- On yes, it makes each feature's copy and plans that feature's milestones inside it.
+- The main copy's full requirements are filed in the archive with a note of which
+  feature took which ids.
+- Roasting no longer marks work as a feature.
+- Milestones M1–M8 in `.harness/milestones.md` were planned against the earlier
+  requirements (all TODO) and must be re-planned against this version.
 
 Claude's decisions, presented to the owner with the requirements, 7 Dec 2026:
 

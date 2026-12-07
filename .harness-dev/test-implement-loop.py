@@ -2020,5 +2020,144 @@ class FeatureWorktreeLabelTests(unittest.TestCase):
         )
 
 
+class ParallelFeatureLoopTests(unittest.TestCase):
+    """M9: loops in two feature worktrees of one repository run at the same time."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name).resolve()
+        self.tools = base / "tools"
+        self.tools.mkdir()
+        self.alert = self.tools / "alert.json"  # never the owner's alert config
+        self.main = base / "FootballGame"
+        self.main.mkdir()
+        harness = self.main / ".harness"
+        harness.mkdir()
+        (harness / "state.json").write_text(json.dumps(STATE, indent=2))
+        (harness / "requirements.md").write_text("## Open Questions\n\nNone\n")
+        (harness / "milestones.md").write_text("# milestones\n")  # planned
+        (self.main / "README.md").write_text("fixture\n")
+        self.git(self.main, "init", "-q")
+        self.git(self.main, "add", "-A")
+        self.git(self.main, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
+        # Worktrees are created from the commit, so each one gets its own planned .harness/.
+        self.features = {}
+        for name in ("auction-v2", "trade-rules"):
+            path = base / "FootballGame.features" / name
+            self.git(self.main, "worktree", "add", "-q", "-b", f"feature/{name}", str(path))
+            self.features[name] = path
+        self.pids = []
+        self.groups = []
+        self.addCleanup(self.kill_started)
+
+    def kill_started(self):
+        for pgid in self.groups:
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+        for pid in self.pids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+    def git(self, cwd, *args):
+        return subprocess.run(
+            ["git", *args], cwd=cwd, text=True, capture_output=True, check=True
+        ).stdout
+
+    def fake_claude(self, name):
+        path = self.tools / f"claude-{name}"
+        path.write_text(SLEEPING_CLAUDE.format(args=self.tools / f"args-{name}.txt"))
+        path.chmod(0o755)
+        return path
+
+    def run_loop(self, project, command, *extra):
+        env = os.environ.copy()
+        env.pop("HARNESS_LOOP_CLAUDE", None)
+        env["HARNESS_LOOP_ALERT_CONFIG"] = str(self.alert)
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), command, "--project", str(project), *extra],
+            text=True,
+            capture_output=True,
+            env=env,
+            timeout=60,
+            check=False,
+        )
+
+    def start(self, project, name):
+        return self.run_loop(
+            project, "start", "--claude", str(self.fake_claude(name)),
+            "--notify-file", str(self.tools / f"notifications-{name}.txt"),
+        )
+
+    def driver_pid(self, project):
+        pid_file = project / ".harness" / "loop" / "driver.pid"
+        self.assertTrue(wait_for(pid_file.exists), f"no driver.pid in {project}")
+        pid = int(pid_file.read_text().strip())
+        if pid not in self.pids:
+            self.pids.append(pid)
+        return pid
+
+    def track_step(self, project):
+        path = project / ".harness" / "loop" / "current-step.json"
+
+        def read():
+            try:
+                return json.loads(path.read_text())
+            except (OSError, json.JSONDecodeError):
+                return None
+
+        step = wait_for(read)
+        self.assertIsNotNone(step, f"current-step.json never appeared in {project}")
+        if step["pid"] not in self.groups:
+            self.groups.append(step["pid"])
+        return step
+
+    def test_two_feature_worktrees_run_loops_at_the_same_time(self):
+        a = self.features["auction-v2"]
+        b = self.features["trade-rules"]
+
+        started_a = self.start(a, "a")
+        self.assertEqual(started_a.returncode, 0, started_a.stdout + started_a.stderr)
+        started_b = self.start(b, "b")
+        self.assertEqual(started_b.returncode, 0, started_b.stdout + started_b.stderr)
+
+        pid_a = self.driver_pid(a)
+        pid_b = self.driver_pid(b)
+        self.assertNotEqual(pid_a, pid_b, "each worktree must have its own driver")
+        self.assertTrue(alive(pid_a), "driver in auction-v2 is not running")
+        self.assertTrue(alive(pid_b), "driver in trade-rules is not running")
+        self.track_step(a)
+        self.track_step(b)
+        self.assertTrue(wait_for((self.tools / "args-a.txt").exists), "step in auction-v2 never ran")
+        self.assertTrue(wait_for((self.tools / "args-b.txt").exists), "step in trade-rules never ran")
+
+        for project, pid in ((a, pid_a), (b, pid_b)):
+            status = self.run_loop(project, "status")
+            self.assertEqual(status.returncode, 0, status.stderr)
+            self.assertIn("running", status.stdout)
+            self.assertNotIn("not running", status.stdout)
+            self.assertRegex(status.stdout, rf"\b{pid}\b")
+
+        refused = self.start(a, "a")
+        self.assertNotEqual(refused.returncode, 0, refused.stdout + refused.stderr)
+        self.assertIn(
+            f"a driver is already running (pid {pid_a})", refused.stdout + refused.stderr
+        )
+        self.assertTrue(alive(pid_a), "refused start disturbed the driver in auction-v2")
+        self.assertTrue(alive(pid_b), "refused start in auction-v2 disturbed the driver in trade-rules")
+
+        for project in (a, b):
+            stop = self.run_loop(project, "stop")
+            self.assertEqual(stop.returncode, 0, stop.stdout + stop.stderr)
+        self.assertTrue(wait_for(lambda: not alive(pid_a), 10), "driver in auction-v2 still alive after stop")
+        self.assertTrue(wait_for(lambda: not alive(pid_b), 10), "driver in trade-rules still alive after stop")
+        self.assertFalse((a / ".harness" / "loop" / "driver.pid").exists())
+        self.assertFalse((b / ".harness" / "loop" / "driver.pid").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,286 @@
+=== VERIFIER M3-T3 run 2026-12-07T16:19:45Z ===
+commit: 105f60f038ec96f502eabcc865927b6c57beb534
+cwd: /Users/ryankenny/Tools/harness-in-dev
+V=/tmp/m3-verify.i2sqIT
+$ python3 .harness-dev/fixtures/plan-split/build.py /tmp/m3-verify.i2sqIT/b1
+/private/tmp/m3-verify.i2sqIT/b1/independent
+/private/tmp/m3-verify.i2sqIT/b1/dependent
+[exit 0]
+$ python3 .harness-dev/fixtures/plan-split/build.py /tmp/m3-verify.i2sqIT/b1   (refusal case)
+refused: /private/tmp/m3-verify.i2sqIT/b1/independent already exists
+[exit 1]
+$ git -C /tmp/m3-verify.i2sqIT/b1/independent log --oneline --all; status; branch
+-- independent
+ff87154 fixture: agreed requirements
+main
+Fixture
+-- dependent
+a35f92e fixture: agreed requirements
+main
+Fixture
+$ cat independent/.harness/requirements.md
+# Requirements
+
+## Goal
+
+Add two small, unrelated helpers to `app.py`.
+
+## Functional Requirements
+
+### Temperature conversion
+- [FR1] Provide `c_to_f(celsius)` returning the temperature in Fahrenheit.
+- [FR2] Provide `f_to_c(fahrenheit)` returning the temperature in Celsius.
+
+### Slugs
+- [FR3] Provide `slugify(title)` returning the title lower-cased, with runs of
+  non-alphanumeric characters replaced by a single hyphen and no leading or
+  trailing hyphen.
+
+## Acceptance Criteria
+
+- AC1 (FR1-FR2): `c_to_f(100)` returns `212.0` and `f_to_c(32)` returns `0.0`,
+  shown by a unit test.
+- AC2 (FR3): `slugify("Hello, World!")` returns `"hello-world"`, shown by a unit
+  test.
+
+## Constraints
+
+- Python 3, standard library only.
+
+## Non-Goals
+
+- No command-line interface.
+
+## Decisions / Clarifications
+
+- D1: functions live in `app.py`; tests use `unittest`.
+
+## Open Questions
+
+None
+$ cat dependent/.harness/requirements.md
+# Requirements
+
+## Goal
+
+Add a tiny CSV totaller to `app.py`.
+
+## Functional Requirements
+
+- [FR1] Provide `parse_rows(text)` returning a list of `(name, amount)` tuples
+  from `name,amount` lines, `amount` as an int.
+- [FR2] Provide `total(text)` that calls `parse_rows(text)` and returns the sum
+  of the amounts it produced.
+
+## Acceptance Criteria
+
+- AC1 (FR1-FR2): `total("a,2\nb,3")` returns `5`, and `parse_rows("a,2")`
+  returns `[("a", 2)]`, shown by a unit test.
+
+## Constraints
+
+- Python 3, standard library only.
+
+## Non-Goals
+
+- No command-line interface.
+
+## Decisions / Clarifications
+
+- D1: functions live in `app.py`; tests use `unittest`.
+
+## Open Questions
+
+None
+V=/tmp/m3-verify.i2sqIT
+V2=/tmp/m3-verify.ge2xBq
+$ python3 /Users/ryankenny/Tools/harness-in-dev/.harness-dev/fixtures/plan-split/build.py /tmp/m3-verify.ge2xBq/yes
+/private/tmp/m3-verify.ge2xBq/yes/independent
+/private/tmp/m3-verify.ge2xBq/yes/dependent
+[exit 0]
+$ PRE-ANSWER: git -C /tmp/m3-verify.ge2xBq/yes/independent branch --list 'feature/*'; git worktree list; ls /tmp/m3-verify.ge2xBq/yes/independent.features
+[branches exit 0]
+/private/tmp/m3-verify.ge2xBq/yes/independent 1930239 [main]
+ls: /tmp/m3-verify.ge2xBq/yes/independent.features: No such file or directory
+[ls exit 1]
+PRE=19302399e322e1d2d3b2cd35b107b0311a85edef
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/start-features.py /tmp/m3-verify.ge2xBq/split.json --root /tmp/m3-verify.ge2xBq/yes/independent
+feature/temperature /private/tmp/m3-verify.ge2xBq/yes/independent.features/temperature
+feature/slugs /private/tmp/m3-verify.ge2xBq/yes/independent.features/slugs
+[exit 0]
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent worktree list
+/private/tmp/m3-verify.ge2xBq/yes/independent                      dea095f [main]
+/private/tmp/m3-verify.ge2xBq/yes/independent.features/slugs       fe4cd89 [feature/slugs]
+/private/tmp/m3-verify.ge2xBq/yes/independent.features/temperature 30fb3fe [feature/temperature]
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent branch --list 'feature/*'
++ feature/slugs
++ feature/temperature
+=== worktree /tmp/m3-verify.ge2xBq/yes/independent.features/temperature requirement ids:
+[FR1] [FR2] 
+16:- AC1 (FR1-FR2): `c_to_f(100)` returns `212.0` and `f_to_c(32)` returns `0.0`,
+$ python3 /tmp/m3-verify-tools/mkplan.py /tmp/m3-verify.ge2xBq/yes/independent.features/temperature M1 "Temperature conversions" FR1,FR2 AC1
+wrote plan M1 ['FR1', 'FR2'] ['AC1']
+[exit 0]
+$ cd /tmp/m3-verify.ge2xBq/yes/independent.features/temperature && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent.features/temperature add .harness && git -C /tmp/m3-verify.ge2xBq/yes/independent.features/temperature commit -m "plan temperature: milestones"
+[exit 0]
+0977814 plan temperature: milestones
+30fb3fe start temperature: requirements for this feature
+1930239 fixture: agreed requirements
+[status done]
+=== worktree /tmp/m3-verify.ge2xBq/yes/independent.features/slugs requirement ids:
+[FR3] 
+17:- AC2 (FR3): `slugify("Hello, World!")` returns `"hello-world"`, shown by a unit
+$ python3 /tmp/m3-verify-tools/mkplan.py /tmp/m3-verify.ge2xBq/yes/independent.features/slugs M1 "Slug helper" FR3 AC2
+wrote plan M1 ['FR3'] ['AC2']
+[exit 0]
+$ cd /tmp/m3-verify.ge2xBq/yes/independent.features/slugs && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent.features/slugs add .harness && git -C /tmp/m3-verify.ge2xBq/yes/independent.features/slugs commit -m "plan slugs: milestones"
+[exit 0]
+004b515 plan slugs: milestones
+fe4cd89 start slugs: requirements for this feature
+1930239 fixture: agreed requirements
+[status done]
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent log --oneline --all --graph
+* 004b515 plan slugs: milestones
+* fe4cd89 start slugs: requirements for this feature
+| * 0977814 plan temperature: milestones
+| * 30fb3fe start temperature: requirements for this feature
+|/  
+| * dea095f split: requirements filed to features temperature, slugs
+|/  
+* 1930239 fixture: agreed requirements
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent log --oneline feature/temperature; ... feature/slugs
+0977814 plan temperature: milestones
+30fb3fe start temperature: requirements for this feature
+1930239 fixture: agreed requirements
+---
+004b515 plan slugs: milestones
+fe4cd89 start slugs: requirements for this feature
+1930239 fixture: agreed requirements
+$ merge-base checks
+merge-base feature/temperature main=19302399e322e1d2d3b2cd35b107b0311a85edef pre=19302399e322e1d2d3b2cd35b107b0311a85edef
+SAME feature/temperature
+feature/temperature tip=0977814bcef85cf410049e019d1b564eafb92a51
+merge-base feature/slugs main=19302399e322e1d2d3b2cd35b107b0311a85edef pre=19302399e322e1d2d3b2cd35b107b0311a85edef
+SAME feature/slugs
+feature/slugs tip=004b515d85ade41fca78f397b69f185b9f01db6c
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent worktree list
+/private/tmp/m3-verify.ge2xBq/yes/independent                      dea095f [main]
+/private/tmp/m3-verify.ge2xBq/yes/independent.features/slugs       004b515 [feature/slugs]
+/private/tmp/m3-verify.ge2xBq/yes/independent.features/temperature 0977814 [feature/temperature]
+$ worktree requirement ids
+-- temperature: [FR1] [FR2]  | - AC1 
+-- slugs: [FR3]  | - AC2 
+$ worktree check-state re-run
+OK: 1 milestone(s), state schema v1
+[temperature exit 0]
+OK: 1 milestone(s), state schema v1
+[slugs exit 0]
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent show --name-status HEAD
+commit dea095f87ed6fae7c7110e4d66da8adce56745a5
+Author: Fixture <fixture@example.com>
+Date:   Mon Dec 7 16:20:06 2026 +0000
+
+    split: requirements filed to features temperature, slugs
+
+A	.harness/archive/feature-split/feature-split.md
+R100	.harness/requirements.md	.harness/archive/feature-split/requirements.md
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent status --porcelain
+[]
+$ archived feature-split.md
+# Feature split
+
+- FR1 → temperature
+- FR2 → temperature
+- FR3 → slugs
+- AC1 → temperature
+- AC2 → slugs
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent diff --stat 19302399e322e1d2d3b2cd35b107b0311a85edef HEAD
+ .harness/archive/feature-split/feature-split.md      | 7 +++++++
+ .harness/{ => archive/feature-split}/requirements.md | 0
+ 2 files changed, 7 insertions(+)
+$ git -C /tmp/m3-verify.ge2xBq/yes/independent diff --name-status 19302399e322e1d2d3b2cd35b107b0311a85edef HEAD
+A	.harness/archive/feature-split/feature-split.md
+R100	.harness/requirements.md	.harness/archive/feature-split/requirements.md
+$ ls main .harness
+archive
+feature-split
+$ diff pre-split requirements vs archived copy
+IDENTICAL to pre-split requirements
+V3=/tmp/m3-verify.kjBlxW
+$ build.py /tmp/m3-verify.kjBlxW/no
+/private/tmp/m3-verify.kjBlxW/no/independent
+/private/tmp/m3-verify.kjBlxW/no/dependent
+[exit 0]
+$ NO PATH answer: plan both groups in place (stand-in planning), check-state
+wrote plan M1 ['FR1', 'FR2', 'FR3'] ['AC1', 'AC2']
+[exit 0]
+OK: 1 milestone(s), state schema v1
+[check-state exit 0]
+$ git -C /tmp/m3-verify.kjBlxW/no/independent branch --list 'feature/*'
+[exit 0] (empty = none)
+$ git -C /tmp/m3-verify.kjBlxW/no/independent worktree list
+/private/tmp/m3-verify.kjBlxW/no/independent e416a02 [main]
+$ ls -d /tmp/m3-verify.kjBlxW/no/independent.features
+ls: /tmp/m3-verify.kjBlxW/no/independent.features: No such file or directory
+[exit 1]
+$ git -C /tmp/m3-verify.kjBlxW/no/independent status --porcelain
+?? .harness/milestones.md
+?? .harness/state.json
+$ ls .harness
+milestones.md
+requirements.md
+state.json
+$ DEPENDENT: follow Deciding section; plan in place; check-state
+wrote plan M1 ['FR1', 'FR2'] ['AC1']
+[exit 0]
+OK: 1 milestone(s), state schema v1
+[check-state exit 0]
+$ git -C /tmp/m3-verify.kjBlxW/no/dependent branch --list 'feature/*'; worktree list
+/private/tmp/m3-verify.kjBlxW/no/dependent e0778f2 [main]
+$ dependent requirements FR2 and AC1 text
+11:- [FR2] Provide `total(text)` that calls `parse_rows(text)` and returns the sum
+16:- AC1 (FR1-FR2): `total("a,2\nb,3")` returns `5`, and `parse_rows("a,2")`
+=== remaining checks 2026-12-07T16:20:41Z ===
+$ grep -rn 'Full suite:' .harness/evidence/M3-fixture-run/ (expect none written as a line)
+[grep exit 1 (1 = no such line)]
+$ grep -c 'Full suite' commands.log
+1
+$ find .harness-dev/fixtures -type f
+.harness-dev/fixtures/plan-split/build.py
+$ git status --porcelain --ignored (repo files touched)
+?? .harness-dev/fixtures/
+?? .harness/evidence/M3-T3-verifier.log
+?? .harness/evidence/M3-fixture-run/
+!! .harness-dev/__pycache__/
+!! .harness/loop/
+!! scripts/__pycache__/
+$ git diff --name-only HEAD (tracked changes)
+[tracked diff count: 0]
+$ git worktree list (repo itself)
+/Users/ryankenny/Tools/AgenticCodingHarness                                                                              602b75a (detached HEAD)
+/private/tmp/claude-501/-Users-ryankenny-Tools-AgenticCodingHarness/a818a8d4-968b-4636-b32b-4ff3fe064069/scratchpad/pr26 efa396a [fix/orchestrator-blocking-collect] prunable
+/Users/ryankenny/Tools/harness-in-dev                                                                                    105f60f [m3-plan-feature-split]
+$ git branch --list 'feature/*' (repo itself)
+  feature/mechanical-orchestration
+[none above = ok]
+$ check-state on the yes-path, no test files changed: git diff HEAD -- '*test*'
+       0
+$ rm -rf /tmp/m3-verify.{ge2xBq,i2sqIT,kjBlxW} /tmp/m3-verify-tools  (verifier's own temp dirs only)
+[cleanup exit 0]
+=== VERIFIER SUMMARY: builder exit 0 + refusal exit 1; yes path start-features exit 0; check-state exit 0 x2 (worktrees) + exit 0 (no, dependent); merge-base SAME x2; main HEAD name-status R100+A only; status clean; diff --stat archive only. Repo tracked changes: 0; untracked allowed: .harness-dev/fixtures/plan-split/build.py, .harness/evidence/M3-fixture-run/, this log. ===
+$ sed -n '41,48p' .harness/requirements.md
+- [FR2] On yes, for each feature the skill: creates the branch `feature/<name>` at
+  the main branch's current commit; creates its worktree outside the repository at
+  `<project parent>/<project dir name>.features/<name>`; archives any earlier batch's
+  state the worktree inherited from main under `.harness/archive/`, as the harness
+  does today; writes that feature's share of the requirements to the worktree's
+  `.harness/requirements.md`, keeping the original ids; plans the feature's
+  milestones inside the worktree (FR1 planning, including that feature's full-suite
+  question); and commits all of this on `feature/<name>`.
+[exit 0]

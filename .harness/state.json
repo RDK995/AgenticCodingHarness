@@ -1211,12 +1211,12 @@
     },
     "M9": {
       "outcome": "Loops in two feature worktrees run at once and each notification names its feature",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "11da6ecc9cc545044bc7a21ea2bf5a20c0268fc2",
+        "branch": "m9-feature-loops-concurrent"
       },
       "as_built": {
         "artifact": null,

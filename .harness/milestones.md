@@ -307,7 +307,7 @@ N/A (no architecture.md)
 
 ## M9 — Loops in two feature worktrees run at once and each notification names its feature
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `scripts/implement-loop.py` runs one loop per feature worktree at the same time, keeps refusing a second loop in the same worktree, and labels every notification from a feature worktree `[<project> / <feature>]` while a project without features keeps `[<project>]`. The deny-list is unchanged. Operational-complexity signals: CONCURRENCY_LIFECYCLE (seam check: the start lock is already an flock on each worktree's own `.harness/` and the driver state lives in that worktree's `.harness/loop/`, so no lock or lifecycle ownership is expected to change; the milestone proves concurrency with tests and changes only the label; a single signal does not require a split).
@@ -325,6 +325,7 @@ N/A (no architecture.md)
 - [ ] M9-AC4: In a project with no feature worktrees the label stays `[<project>]`: the existing label tests in `.harness-dev/test-implement-loop.py` pass unedited, and `test_builder_returns_locked_down_command` passes unedited, so `DENY_RULES` is unchanged — `python3 .harness-dev/test-implement-loop.py` (Constraints: deny-list unchanged).
 
 ### Baseline
+11da6ecc9cc545044bc7a21ea2bf5a20c0268fc2 on m9-feature-loops-concurrent
 
 ### Evidence
 

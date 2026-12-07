@@ -269,8 +269,8 @@
     },
     "M3": {
       "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",
-      "status": "REVIEW",
-      "review_cycles": 0,
+      "status": "BLOCKED",
+      "review_cycles": 1,
       "review_override": null,
       "baseline": {
         "commit": "aa17e3fb79cae670c5a5e57cf3f24f818fc3b358",
@@ -374,35 +374,56 @@
           "diff_range": "aa17e3fb79cae670c5a5e57cf3f24f818fc3b358..f717fc9",
           "verdict": "CHANGES REQUIRED (AC1-AC4 PASS; 1 BLOCKER F1, 1 IMPORTANT F2)",
           "artifact": ".harness/reviews/M3-cycle1.md",
-          "pre_correction": "f717fc931544f7d77a633dcf7a952d124ace69bc"
+          "pre_correction": "f717fc931544f7d77a633dcf7a952d124ace69bc",
+          "correction_files": [
+            ".harness-dev/test-full-suite-question.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": [
+            ".harness-dev/test-full-suite-question.py::PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning"
+          ]
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "BLOCKER",
-          "status": "OPEN",
-          "summary": "test-full-suite-question.py anchor 'IF missing: invoke' broken by M3-T2 SKILL.md edit; dev suite exits 1"
+          "status": "FIXED",
+          "summary": "test-full-suite-question.py anchor 'IF missing: invoke' broken by M3-T2 SKILL.md edit; dev suite exits 1",
+          "fix": {
+            "task": "M3-C1",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "artifact": ".harness/evidence/M3-C1-verifier.log"
+          }
         },
         {
           "id": "F2",
           "severity": "IMPORTANT",
-          "status": "OPEN",
+          "status": "ESCALATED",
           "summary": "new-batch split path cannot succeed: start-features.py refuses partial splits and FR22 archives main's whole requirements.md; needs owner decision"
         }
       ],
       "validation": [
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
-          "status": "NOT_RUN",
-          "note": "milestone command for the reviewer; task-level runs only in this phase"
+          "status": "PASS",
+          "note": "run by harness:verifier after M3-C1: 28 files OK, loop exit 0",
+          "artifact": ".harness/evidence/M3-C1-verifier.log"
         }
       ],
       "follow_ups": [
         "start-features.py requires every id in requirements.md to be in the split, and FR22 archives main's whole requirements.md; a new-batch split (skill text: split only that batch's requirements) on a project with an existing plan would be refused or would strand the existing plan's requirements. Needs a requirements decision.",
         "skills/plan/SKILL.md 'After the owner's yes' step 2 says 'exactly as FR1 planning above' (a requirement id, not a section) and does not say whether the split decision re-runs inside a feature worktree.",
         "On the no/no-split path the Algorithm writes milestones.md/state.json in the main checkout without a commit step (unchanged M1 behaviour), while the yes path commits each feature's plan."
-      ]
+      ],
+      "escalation": {
+        "problem": "New-batch feature split offered by /harness:plan can never be carried out",
+        "finding": "F2",
+        "recommended": "option (a): no split suggestion for a new batch on an existing plan; reword M3-AC1 new-batch clause and the requirements edge case"
+      }
     },
     "M4": {
       "outcome": "Two features combine onto a new combined branch with their harness state filed per feature",

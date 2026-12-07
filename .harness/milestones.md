@@ -64,7 +64,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M3 — /harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements
 
-Status: REVIEW
+Status: BLOCKED
 
 ### Outcome
 `/harness:plan` decides whether the agreed requirements fall into two or more groups that can each be built and tested without another's unmerged work. If not (including a one-feature split, or a criterion spanning two groups that keeps them together) it plans as one piece without asking. If so it shows each suggested feature's name, ids and one-line reason and creates nothing until the owner answers: yes makes the features (M2), no plans everything in place as today, adjust shows the new split again, no answer creates nothing. After a yes the main checkout's full requirements are moved to `.harness/archive/` with an id-to-feature note, and only that move is committed there. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the split judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
@@ -103,9 +103,31 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 ### Review
 Cycle 1 — Top (opus), report `.harness/reviews/M3-cycle1.md`, log `.harness/evidence/M3-review.log` — CHANGES REQUIRED: AC1-AC4 PASS; F1 BLOCKER (dev suite fails: `test-full-suite-question.py` anchor), F2 IMPORTANT (new-batch split cannot succeed; owner decision).
 Pre-correction: f717fc931544f7d77a633dcf7a952d124ace69bc
+Corrections: F1 → M3-C1, Cheap (haiku) attempt 1 PASS, verifier `.harness/evidence/M3-C1-verifier.log` (packet test exit 0; whole dev suite 28 files OK, loop exit 0). Edited assertion: `PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning` anchor `"IF missing: invoke"` → `"invoke harness:orchestrator to do reconnaissance"` — reason: M3-T2 put the feature-split step at the head of the IF-missing branch; the three phrase assertions are unchanged. F2 → not routed; escalated to the owner (below).
+Files changed by corrections (`git diff --name-only f717fc9 HEAD`, excluding `.harness/`): `.harness-dev/test-full-suite-question.py` — named by F1. No changed file outside the findings.
+Failed last cycle: `.harness-dev/test-full-suite-question.py` (PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning)
+
+Escalation (F2):
+
+Problem:
+`/harness:plan` offers the owner a feature split when a new batch is added to a project that already has a plan, but that split can never be carried out. `scripts/start-features.py` `check()` refuses a split that does not give every id in `.harness/requirements.md` to a feature (reviewer reproduced: `refused: requirement FR2 is given to no feature`, exit 1), and `archive_requirements()` (FR22) moves main's whole `requirements.md` away, which would leave the existing plan's milestones with no requirements.
+
+Requirement/milestone affected:
+M3-AC1 ("for a new batch it splits only that batch's requirements"); requirements Edge Case "A new batch is added to an existing plan" vs FR22 ("the main checkout's full `.harness/requirements.md` is moved"). The requirements pull in opposite directions for this case and no recorded decision settles it.
+
+Attempts made:
+1. Reviewer (cycle 1, opus) reproduced the refusal on the plan-split fixture with a subset split; fails safe (nothing created).
+2. Checked whether a rewording within the orchestrator's limits could settle it: no — option (a) drops a behaviour the requirements name (intent changes), option (b) changes FR22's archive scope. Both are product decisions.
+3. F1 corrected and verified in this cycle so only F2 remains.
+
+Remaining issue:
+F2 (IMPORTANT) open. All other criteria PASS per the cycle-1 review.
+
+Recommended decision:
+(a) For now, when a batch is added to a project that already has a plan, `/harness:plan` plans it as one piece without suggesting a split; reword M3-AC1's new-batch clause and the requirements edge case to say so; record the full new-batch split as a later requirement. Smaller, keeps FR22 as written. Alternative (b): `start-features.py` accepts a split covering only the unplanned ids and main archives only that batch's share — more work, needs FR22 reworded and a script-level test.
 
 ### Review Cycles
-0
+1
 
 ### Decisions
 - Main checkout's requirements are filed at `.harness/archive/feature-split/` (`-2`, `-3` if taken) as `requirements.md` plus `feature-split.md` (`- FR1 → <name>` per id); the commit pathspec names `.harness/requirements.md` only when it was tracked (M3 implementation decision).

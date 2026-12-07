@@ -1,0 +1,9 @@
+test_break_form_fails_only_the_discount_test_on_the_combined_branch (__main__.TestCombineTestsFixture.test_break_form_fails_only_the_discount_test_on_the_combined_branch) ... ok
+test_normal_form_combines_and_every_test_passes (__main__.TestCombineTestsFixture.test_normal_form_combines_and_every_test_passes) ... ok
+test_second_build_into_same_destination_refuses (__main__.TestCombineTestsFixture.test_second_build_into_same_destination_refuses) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 7.311s
+
+OK
+exit=0

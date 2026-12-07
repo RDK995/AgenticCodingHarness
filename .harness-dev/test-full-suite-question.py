@@ -123,7 +123,7 @@ class PlanStopsAtPlanningBoundary(unittest.TestCase):
 
     def test_stops_before_implementing_after_planning(self):
         text = read("skills/plan/SKILL.md")
-        planning = text[text.index("IF missing: invoke"):]
+        planning = text[text.index("invoke harness:orchestrator to do reconnaissance"):]
         self.assertIn("STOP at the planning boundary", planning)
         self.assertIn("do not implement", planning)
         self.assertIn("record any yes before the owner runs it", planning)

@@ -279,6 +279,8 @@ class FeatureSplitDecision(unittest.TestCase):
         yes = text[text.find("## After the owner's yes to a feature split"):]
         self.assertIn(".harness/archive/", yes)
         self.assertIn("commits only that move", yes)
+        self.assertIn("only that batch's requirements", yes)
+        self.assertIn("existing plan", yes)
 
 
 class PlanningReferenceOwnerRun(unittest.TestCase):

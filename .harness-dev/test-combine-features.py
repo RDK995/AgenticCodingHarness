@@ -313,6 +313,12 @@ class TestAC4(unittest.TestCase):
         ids, errors = functional_requirement_ids(text)
         self.assertEqual(ids, {"FR1"})
         self.assertEqual(errors, [])
+        self.assertIn("merged in this order: a, b.", text)
+        self.assertIn(
+            "- [FR1] Every combined feature's acceptance-criteria tests pass together on `combine/a+b`: a, b.",
+            text.splitlines(),
+        )
+        self.assertIn("filed under `.harness/archive/features/<name>/`.", text)
         for name in ("a", "b"):
             own = git(fx.proj, "show", f"combine/a+b:.harness/archive/features/{name}/requirements.md")
             self.assertNotEqual(text, own)

@@ -93,7 +93,7 @@ def combined_requirements(names, branch):
         "## Goal", "",
         f"Combine the features {joined} on `{branch}`, merged in this order: {joined}. "
         "Each feature's own requirements, milestones and evidence are filed under "
-        ".harness/archive/features/<name>/.", "",
+        "`.harness/archive/features/<name>/`.", "",
         "## Functional Requirements", "",
         f"- [FR1] Every combined feature's acceptance-criteria tests pass together on `{branch}`: {joined}.", "",
         "## Acceptance Criteria", "",

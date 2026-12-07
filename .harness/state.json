@@ -478,12 +478,12 @@
     },
     "M4": {
       "outcome": "Two features combine onto a new combined branch with their harness state filed per feature",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "4583088bee666b465be87bd1872f3b7e513ffd38",
+        "branch": "m4-combine-features"
       },
       "as_built": {
         "artifact": null,

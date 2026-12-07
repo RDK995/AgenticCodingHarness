@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Black-box tests for scripts/combine-features.py (combine feature branches)."""
 
+import importlib.util
 import json
 import os
+from collections import Counter
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +15,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "combine-features.py"
 START = ROOT / "scripts" / "start-features.py"
+sys.path.insert(0, str(ROOT / "scripts"))
+from requirements_ids import functional_requirement_ids  # noqa: E402
 
 REQUIREMENTS = """# Requirements
 
@@ -35,11 +39,13 @@ Build the thing.
 - Keep it small.
 """
 
-GUARD_TESTS = """# Guard tests
+MAIN_GUARD = "- `tests/test_main.py` — covers: main — reason: main"
+
+GUARD_TESTS = f"""# Guard tests
 
 ## Tests
 
-- None yet.
+{MAIN_GUARD}
 """
 
 PAGE_TESTS = """# Page tests
@@ -48,6 +54,17 @@ PAGE_TESTS = """# Page tests
 
 - None yet.
 """
+
+# Entries each feature adds to the two list files. `shared` is identical in both
+# features; `test_a.py` is named by both with different covers text.
+FEATURE_LISTS = {
+    "a": {"guard": ["- `tests/test_a.py` — covers: a only — reason: a",
+                    "- `tests/test_shared.py` — covers: shared — reason: X"],
+          "page": ["- `/status` — covers: a view"]},
+    "b": {"guard": ["- `tests/test_shared.py` — covers: shared — reason: X",
+                    "- `tests/test_a.py` — covers: b view — reason: b"],
+          "page": ["- `/status` — covers: b view"]},
+}
 
 SPLIT = {"features": [
     {"name": "a", "requirements": ["FR1"], "criteria": ["AC1"], "why": "a"},
@@ -111,6 +128,9 @@ class Fixture:
         write(h / "evidence" / "x.log", f"evidence of {name}\n")
         write(h / "tasks" / "x.md", f"task of {name}\n")
         write(h / "reviews" / "x.md", f"review of {name}\n")
+        lists = FEATURE_LISTS[name]
+        write(h / "guard-tests.md", "# Guard tests\n\n## Tests\n\n" + "\n".join(lists["guard"]) + "\n")
+        write(h / "page-tests.md", "# Page tests\n\n## Pages\n\n" + "\n".join(lists["page"]) + "\n")
         git(wt, "add", "-A")
         git(wt, "commit", "-q", "-m", f"{name} work")
 
@@ -229,6 +249,73 @@ class TestRefusals(unittest.TestCase):
         git(fx.proj, "add", "-A")
         git(fx.proj, "commit", "-q", "-m", "old archive")
         self.refused(fx, ["a", "b"], 1)
+
+
+def load_script():
+    spec = importlib.util.spec_from_file_location("combine_features", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestAC3(unittest.TestCase):
+    def test_lists_hold_union_without_duplicates(self):
+        fx = make(self)
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        guard = git(fx.proj, "show", "combine/a+b:.harness/guard-tests.md")
+        entries = [l for l in guard.splitlines() if l.startswith("- ")]
+        self.assertEqual(entries.count(MAIN_GUARD), 1)
+        self.assertEqual(entries.count("- `tests/test_a.py` — covers: a only — reason: a"), 1)
+        self.assertEqual(entries.count("- `tests/test_a.py` — covers: b view — reason: b"), 1)
+        self.assertEqual(entries.count("- `tests/test_shared.py` — covers: shared — reason: X"), 1)
+        self.assertFalse(any(l.startswith("- None yet") for l in guard.splitlines()))
+        for line, count in Counter(l for l in guard.splitlines() if l.strip()).items():
+            self.assertEqual(count, 1, line)
+
+        page = git(fx.proj, "show", "combine/a+b:.harness/page-tests.md")
+        self.assertIn("- `/status` — covers: a view", page.splitlines())
+        self.assertIn("- `/status` — covers: b view", page.splitlines())
+        self.assertFalse(any(l.startswith("- None yet") for l in page.splitlines()))
+
+
+class TestMergeList(unittest.TestCase):
+    def setUp(self):
+        self.merge_list = load_script().merge_list
+
+    def test_both_absent_is_absent(self):
+        self.assertIsNone(self.merge_list(None, None))
+
+    def test_one_present_is_returned_unchanged(self):
+        self.assertEqual(self.merge_list(None, "x\n"), "x\n")
+        self.assertEqual(self.merge_list("y\n", None), "y\n")
+
+    def test_placeholder_is_replaced_by_entries(self):
+        ours = "# T\n\n## Tests\n\n- None yet.\n"
+        theirs = "# T\n\n## Tests\n\n- `t` — covers: x\n"
+        result = self.merge_list(ours, theirs)
+        self.assertEqual(result, "# T\n\n## Tests\n\n- `t` — covers: x\n")
+        self.assertNotIn("None yet", result)
+
+    def test_two_placeholders_give_one_placeholder(self):
+        ours = "# T\n\n## Tests\n\n- None yet.\n"
+        self.assertEqual(self.merge_list(ours, ours), ours)
+
+
+class TestAC4(unittest.TestCase):
+    def test_combined_requirements_name_features_and_order(self):
+        fx = make(self)
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        text = git(fx.proj, "show", "combine/a+b:.harness/requirements.md")
+        self.assertIn("combine/a+b", text)
+        self.assertIn("a, b", text)
+        ids, errors = functional_requirement_ids(text)
+        self.assertEqual(ids, {"FR1"})
+        self.assertEqual(errors, [])
+        for name in ("a", "b"):
+            own = git(fx.proj, "show", f"combine/a+b:.harness/archive/features/{name}/requirements.md")
+            self.assertNotEqual(text, own)
 
 
 class TestCodeConflict(unittest.TestCase):

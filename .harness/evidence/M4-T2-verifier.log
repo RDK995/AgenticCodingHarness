@@ -1,0 +1,66 @@
+commit: f86d9f5d8e2ccd2d15687f7e25116d69dd668d05 (working tree uncommitted on top)
+command: python3 .harness-dev/test-combine-features.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 19.803s
+
+OK
+exit status: 0
+
+=== supplementary Red check (not the packet command) ===
+scripts from f86d9f5 (pre-change); new test file from working tree
+red check: committed f86d9f5 scripts + new test file in /tmp/m4t2-red.yV9gdd
+..FE...FF.....
+======================================================================
+ERROR: test_combined_requirements_name_features_and_order (__main__.TestAC4.test_combined_requirements_name_features_and_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m4t2-red.yV9gdd/.harness-dev/test-combine-features.py", line 310, in test_combined_requirements_name_features_and_order
+    text = git(fx.proj, "show", "combine/a+b:.harness/requirements.md")
+  File "/private/tmp/m4t2-red.yV9gdd/.harness-dev/test-combine-features.py", line 78, in git
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=check).stdout
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['git', 'show', 'combine/a+b:.harness/requirements.md']' returned non-zero exit status 128.
+
+======================================================================
+FAIL: test_lists_hold_union_without_duplicates (__main__.TestAC3.test_lists_hold_union_without_duplicates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m4t2-red.yV9gdd/.harness-dev/test-combine-features.py", line 269, in test_lists_hold_union_without_duplicates
+    self.assertEqual(entries.count("- `tests/test_a.py` — covers: a only — reason: a"), 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_one_present_is_returned_unchanged (__main__.TestMergeList.test_one_present_is_returned_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m4t2-red.yV9gdd/.harness-dev/test-combine-features.py", line 290, in test_one_present_is_returned_unchanged
+    self.assertEqual(self.merge_list(None, "x\n"), "x\n")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != 'x\n'
+
+======================================================================
+FAIL: test_placeholder_is_replaced_by_entries (__main__.TestMergeList.test_placeholder_is_replaced_by_entries)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m4t2-red.yV9gdd/.harness-dev/test-combine-features.py", line 297, in test_placeholder_is_replaced_by_entries
+    self.assertEqual(result, "# T\n\n## Tests\n\n- `t` — covers: x\n")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '# T\n\n## Tests\n\n- None yet.\n' != '# T\n\n## Tests\n\n- `t` — covers: x\n'
+  # T
+  
+  ## Tests
+  
+- - None yet.
++ - `t` — covers: x
+
+
+----------------------------------------------------------------------
+Ran 14 tests in 19.635s
+
+FAILED (failures=3, errors=1)
+exit status: 1

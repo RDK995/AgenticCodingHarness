@@ -17,9 +17,12 @@ already exists. Fewer than two names exits 2. A conflict in code is not handled
 yet: the merge is aborted, the files are named, and the combine stops with exit 1
 (earlier merges stay committed).
 
-The guard-test and page-test lists keep the combined branch's own copy for now;
-the union of the features' lists and the combined requirements file are added by
-the next step.
+The guard-test and page-test lists are combined as the union of the combined
+branch's entries and every feature's entries, in merge order, without duplicate
+lines (a placeholder `- None yet` is not an entry). The record commit also
+writes the combined branch's `.harness/requirements.md`, which names the
+features and their merge order and requires that every feature's
+acceptance-criteria tests pass together.
 """
 
 from __future__ import annotations
@@ -47,9 +50,58 @@ def git_bytes(cwd, *args):
     return subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, check=True).stdout
 
 
+PLACEHOLDER = "- None yet"
+NONE_YET = "- None yet."
+
+
 def merge_list(ours: str | None, theirs: str | None) -> str | None:
-    """Return the combined content of one list file (None means the file is absent)."""
-    return ours
+    """Return the combined content of one list file (None means the file is absent).
+
+    The list section is the lines after the last `## ` heading. The result keeps
+    ours up to and including that heading, then a blank line, then ours' entries
+    followed by theirs' entries not already present (compared with trailing
+    whitespace stripped). Placeholders are not entries; with no entries the
+    section is `- None yet.`. Non-entry lines in the section are dropped.
+    """
+    if ours is None or theirs is None:
+        return ours if theirs is None else theirs
+
+    def split(text):
+        lines = text.splitlines()
+        headings = [i for i, line in enumerate(lines) if line.startswith("## ")]
+        cut = headings[-1] + 1 if headings else 0
+        entries = [line.rstrip() for line in lines[cut:]
+                   if line.startswith("- ") and not line.startswith(PLACEHOLDER)]
+        return lines[:cut], entries
+
+    head, entries = split(ours)
+    seen = set()
+    merged = []
+    for entry in entries + split(theirs)[1]:
+        if entry not in seen:
+            seen.add(entry)
+            merged.append(entry)
+    section = merged or [NONE_YET]
+    prefix = head + [""] if head else []
+    return "\n".join(prefix + section) + "\n"
+
+
+def combined_requirements(names, branch):
+    joined = ", ".join(names)
+    return "\n".join([
+        "# Requirements", "",
+        "## Goal", "",
+        f"Combine the features {joined} on `{branch}`, merged in this order: {joined}. "
+        "Each feature's own requirements, milestones and evidence are filed under "
+        ".harness/archive/features/<name>/.", "",
+        "## Functional Requirements", "",
+        f"- [FR1] Every combined feature's acceptance-criteria tests pass together on `{branch}`: {joined}.", "",
+        "## Acceptance Criteria", "",
+        f"- AC1 (FR1): on `{branch}`, every test file each feature added or changed passes, "
+        "together with the guard tests.", "",
+        "## Open Questions", "",
+        "None", "",
+    ])
 
 
 def branch_exists(root, branch):
@@ -148,7 +200,8 @@ def record(root, branch, base, names, results):
     lines += ["", "## Conflicts", "", "- None.", ""]
     (root / ".harness").mkdir(exist_ok=True)
     (root / ".harness" / "combine.md").write_text("\n".join(lines))
-    git(root, "add", "--", ".harness/combine.md")
+    (root / ".harness" / "requirements.md").write_text(combined_requirements(names, branch))
+    git(root, "add", "--", ".harness/combine.md", ".harness/requirements.md")
     git(root, "commit", "-q", "-m", f"combine: record {'+'.join(names)}")
 
 

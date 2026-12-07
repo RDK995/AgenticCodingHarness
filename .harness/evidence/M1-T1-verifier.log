@@ -1,9 +1,17 @@
-# verifier log M1-T1
-commit: 13b02f280e13687c33f504debf5104c6a0b39357
-command: python3 .harness-dev/test-implement-loop.py
+== verifier run: HEAD=3d05155 date=Mon Dec  7 15:49:36 GMT 2026
+== command: python3 .harness-dev/test-implement-loop.py
 .........................................................................................................
 ----------------------------------------------------------------------
-Ran 105 tests in 84.005s
+Ran 105 tests in 86.083s
 
 OK
-exit status: 0
+== exit status: 0
+test_builder_returns_locked_down_command (__main__.ImplementLoopTests.test_builder_returns_locked_down_command) ... ok
+test_check_session_is_built_like_a_step_session (__main__.ImplementLoopTests.test_check_session_is_built_like_a_step_session) ... ok
+test_check_subcommand_reports_without_starting (__main__.ImplementLoopTests.test_check_subcommand_reports_without_starting) ... ok
+test_loop_announces_each_milestone_start_and_finish_once_in_order (__main__.ImplementLoopTests.test_loop_announces_each_milestone_start_and_finish_once_in_order) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.448s
+
+OK

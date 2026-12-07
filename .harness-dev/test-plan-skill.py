@@ -84,6 +84,27 @@ class ImplementNoLongerPlans(unittest.TestCase):
         self.assertIn("/harness:plan", self.text)
         self.assertIn("run /harness:plan first", self.text)
 
+    def test_missing_milestones_stops_and_points_to_plan(self):
+        start_marker = "Read .harness/milestones.md"
+        end_marker = "IF present:"
+        start = self.text.find(start_marker)
+        end = self.text.find(end_marker)
+        self.assertNotEqual(start, -1, "missing 'Read .harness/milestones.md'")
+        self.assertNotEqual(end, -1, "missing 'IF present:'")
+        self.assertLess(start, end)
+        branch = self.text[start:end]
+        self.assertIn("IF missing:", branch)
+        self.assertIn("STOP", branch)
+        self.assertIn("run /harness:plan first", branch)
+
+    def test_unowned_requirement_stops_and_points_to_plan(self):
+        start = self.text.find("IF present:")
+        self.assertNotEqual(start, -1, "missing 'IF present:'")
+        branch = self.text[start:start + 600]
+        self.assertIn("requirements missing milestone ownership", branch)
+        self.assertIn("STOP", branch)
+        self.assertIn("run /harness:plan first", branch)
+
 
 class LoopAndOrchestratorOwnerRun(unittest.TestCase):
     """M1-AC2 (part): planning is owner-run through /harness:plan."""

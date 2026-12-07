@@ -1,96 +1,61 @@
-=== verifier log M1-T3 ===
-commit: 3f39ecad32e664ab33b0ddc66ab66e006c647d41
-date: Mon Dec  7 15:48:32 GMT 2026
---- PACKET TESTS (as one chain) ---
-+ python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-design-skill.py && python3 .harness-dev/test-full-suite-question.py
+commit: 3d051559bc56e1ff969af5cdaf9c84cafa25cb1c
+command: python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-design-skill.py && python3 .harness-dev/test-full-suite-question.py
 .............
 ----------------------------------------------------------------------
 Ran 13 tests in 0.002s
 
 OK
-exit[test-plan-skill]=0
+exit: 0
 ...
 ----------------------------------------------------------------------
 Ran 3 tests in 0.000s
 
 OK
-exit[test-orchestrator-inventory]=0
+exit: 0
 ...............
 ----------------------------------------------------------------------
 Ran 15 tests in 0.003s
 
 OK
-exit[test-design-skill]=0
+exit: 0
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.008s
+Ran 9 tests in 0.005s
 
 OK
-exit[test-full-suite-question]=0
---- RELATED TESTS (files referencing changed files) ---
-...
+exit: 0
+
+=== supplementary: loop system prompt assertion (guard test covering scripts/implement-loop.py) ===
+commit: 3d051559bc56e1ff969af5cdaf9c84cafa25cb1c
+command: python3 .harness-dev/test-implement-loop.py
+...................E.....................................................................................
+======================================================================
+ERROR: test_check_session_over_the_limit_is_killed_and_refused (__main__.ImplementLoopTests.test_check_session_over_the_limit_is_killed_and_refused)
 ----------------------------------------------------------------------
-Ran 3 tests in 0.001s
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-implement-loop.py", line 1255, in test_check_session_over_the_limit_is_killed_and_refused
+    child = int(marker.read_text().strip())
+                ~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpnijduys2/tools/child.pid'
 
-OK
-exit[test-agent-guards]=0
-......
 ----------------------------------------------------------------------
-Ran 6 tests in 0.001s
+Ran 105 tests in 84.530s
 
-OK
-exit[test-commit-discipline]=0
-.......
+FAILED (errors=1)
+exit: 1
+
+=== supplementary: re-run of the single test that errored above ===
+commit: 3d051559bc56e1ff969af5cdaf9c84cafa25cb1c
+command: python3 .harness-dev/test-implement-loop.py ImplementLoopTests.test_check_session_over_the_limit_is_killed_and_refused
+.
 ----------------------------------------------------------------------
-Ran 7 tests in 0.002s
+Ran 1 test in 0.639s
 
 OK
-exit[test-criterion-rewording]=0
-........
-----------------------------------------------------------------------
-Ran 8 tests in 0.000s
-
-OK
-exit[test-dispatch-collect]=0
-.........
-----------------------------------------------------------------------
-Ran 9 tests in 0.001s
-
-OK
-exit[test-guard-tests]=0
-....
-----------------------------------------------------------------------
-Ran 4 tests in 0.006s
-
-OK
-exit[test-model-routing]=0
-.....
-----------------------------------------------------------------------
-Ran 5 tests in 0.001s
-
-OK
-exit[test-milestone-complexity]=0
-....
-----------------------------------------------------------------------
-Ran 4 tests in 0.001s
-
-OK
-exit[test-no-project-review]=0
-.....
-----------------------------------------------------------------------
-Ran 5 tests in 0.000s
-
-OK
-exit[test-validation-ownership]=0
-..........
-----------------------------------------------------------------------
-Ran 10 tests in 0.002s
-
-OK
-exit[test-page-tests]=0
-....
-----------------------------------------------------------------------
-Ran 4 tests in 0.055s
-
-OK
-exit[test-rewording-record]=0
+exit: 0

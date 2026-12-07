@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M5",
+  "current_milestone": "M6",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -743,12 +743,12 @@
     },
     "M6": {
       "outcome": "Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "67d12b2d7ea09d6dfeb70fd037eba242d1e827ff",
+        "branch": "m6-combine-conflicts"
       },
       "as_built": {
         "artifact": null,

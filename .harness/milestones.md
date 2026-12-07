@@ -209,7 +209,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M6 — Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 When a merge conflicts, `/harness:combine-features` resolves mechanical conflicts (both sides can be kept with neither feature's behaviour changed) without asking, and for real conflicts stops, explains in plain words what each feature wanted and what each choice would mean, gives options with a recommendation and applies the owner's choice. It never deletes or weakens a test or assertion without the owner's explicit approval, records every conflict in `.harness/combine.md`, and leaves nothing half-merged when the owner leaves mid-combine. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the conflict judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
@@ -227,6 +227,7 @@ N/A (no architecture.md)
 - [ ] M6-AC4: Fixture run: a fixture builder committed with the tests makes a repository whose two features add different entries to the same list (mechanical) and change the same function's return value differently (real); following `skills/combine-features/SKILL.md` on it resolves the list without asking, stops on the function with a plain explanation and options with a recommendation, and records both conflicts in `.harness/combine.md`; the commands run, the stop message and the resulting `combine.md` are saved under `.harness/evidence/M6-fixture-run/` (AC4).
 
 ### Baseline
+67d12b2d7ea09d6dfeb70fd037eba242d1e827ff on m6-combine-conflicts (tree clean at branch time; nothing committed as baseline)
 
 ### Evidence
 

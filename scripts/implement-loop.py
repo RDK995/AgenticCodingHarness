@@ -345,9 +345,37 @@ def not_sent_reason(error: Exception) -> str:
     return str(error) if isinstance(error, (NotSent, OSError)) else type(error).__name__
 
 
+_LABELS: dict[Path, str] = {}
+
+
+def project_label(project: Path) -> str:
+    """`project` for a plain project, `project / feature` inside a feature worktree.
+
+    A feature worktree is a linked worktree whose parent directory is the main checkout's
+    `<name>.features`. Any failure to tell falls back to the directory name.
+    """
+    if project not in _LABELS:
+        label = project.name
+        try:
+            out = subprocess.run(
+                ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                cwd=project, text=True, capture_output=True, timeout=5, check=False,
+            )
+            common = Path(out.stdout.strip())
+            if out.returncode == 0 and common.name == ".git":
+                main = common.parent
+                resolved = project.resolve()
+                if main.resolve() != resolved and resolved.parent == main.resolve().parent / f"{main.name}.features":
+                    label = f"{main.name} / {project.name}"
+        except Exception:
+            pass
+        _LABELS[project] = label
+    return _LABELS[project]
+
+
 def prepare_message(project: Path, message: str) -> str:
     """Label a message with its project and cut it to the ntfy limit, marking any cut."""
-    labelled = f"[{project.name}] {message}"
+    labelled = f"[{project_label(project)}] {message}"
     if len(labelled.encode("utf-8")) <= NTFY_LIMIT:
         return labelled
     budget = NTFY_LIMIT - len(TRUNCATED_MARK.encode("utf-8"))

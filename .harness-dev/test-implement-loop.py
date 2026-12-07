@@ -1965,5 +1965,60 @@ class ImplementLoopTests(unittest.TestCase):
                 self.assertEqual(finish, "M1 UNKNOWN — First thing — 0 tasks: 0 Cheap, 0 Mid, 0 Top; no review recorded.")
 
 
+class FeatureWorktreeLabelTests(unittest.TestCase):
+    """M9: a notification from a feature worktree is labelled [<project> / <feature>]."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name).resolve()
+        self.base = base
+        self.main = base / "FootballGame"
+        self.main.mkdir()
+        (self.main / "README.md").write_text("fixture\n")
+        self.git(self.main, "init", "-q")
+        self.git(self.main, "add", "-A")
+        self.git(self.main, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
+        self.feature = base / "FootballGame.features" / "auction-v2"
+        self.git(self.main, "worktree", "add", "-q", "-b", "feature/auction-v2", str(self.feature))
+
+    def git(self, cwd, *args):
+        return subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True, check=True).stdout
+
+    def test_feature_worktree_label_names_project_and_feature(self):
+        module = load_script()
+        self.assertEqual(module.prepare_message(self.feature, "hi"), "[FootballGame / auction-v2] hi")
+
+    def test_label_holds_while_a_milestone_branch_is_checked_out(self):
+        module = load_script()
+        self.git(self.feature, "checkout", "-q", "-b", "m1-x")
+        self.assertEqual(module.prepare_message(self.feature, "hi"), "[FootballGame / auction-v2] hi")
+
+    def test_main_checkout_keeps_the_project_label(self):
+        module = load_script()
+        self.assertEqual(module.prepare_message(self.main, "hi"), "[FootballGame] hi")
+
+    def test_worktree_outside_the_features_directory_keeps_its_own_name(self):
+        module = load_script()
+        other = self.base / "elsewhere" / "scratch"
+        self.git(self.main, "worktree", "add", "-q", "-b", "scratch", str(other))
+        self.assertEqual(module.prepare_message(other, "hi"), "[scratch] hi")
+
+    def test_refused_start_in_a_feature_worktree_names_the_feature(self):
+        (self.feature / ".harness").mkdir()
+        notify = self.base / "notes.txt"
+        env = os.environ.copy()
+        env.pop("HARNESS_LOOP_CLAUDE", None)
+        env["HARNESS_LOOP_ALERT_CONFIG"] = str(self.base / "alert.json")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "start", "--project", str(self.feature), "--notify-file", str(notify)],
+            text=True, capture_output=True, env=env, timeout=60, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(
+            "[FootballGame / auction-v2] loop did not start: requirements are missing", notify.read_text()
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

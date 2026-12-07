@@ -254,7 +254,7 @@ N/A (no architecture.md)
 
 ## M8 — Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 When the combined branch for the same features already exists, `/harness:combine-features` asks whether to update it (merging each feature's newer commits under the same conflict, record and test rules) or start fresh on `combine/<...>-<n>`, the next free number, renaming and deleting nothing. No step of the skill or its script merges into main, pushes, opens a pull request, or deletes or moves a feature branch, feature worktree or combined branch. Operational-complexity signals: none (script and skill extended, tests).
@@ -289,6 +289,7 @@ N/A (no architecture.md)
 - Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
+- Cycle 1 (2026-12-07): PASS — tier sonnet (model sonnet, reason_code ORDINARY_IMPLEMENTATION), diff 5757b85..d7e1229, whole milestone; per-criterion M8-AC1..AC3 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; reviewer ran `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` → exit 0, 30 files OK (`.harness/evidence/M8-review.log`). No report file (PASS). Reviewer read the script and skill diff, not the test-file diff; test evidence from the run and recorded test names.
 
 ### Review Cycles
 0

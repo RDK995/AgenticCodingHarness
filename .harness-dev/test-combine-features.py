@@ -695,6 +695,61 @@ class TestOwnerOnlyText(unittest.TestCase):
         self.assertLessEqual(len(text.splitlines()), 720)
 
 
+class TestRerunText(unittest.TestCase):
+    """FR16, FR17, M8-AC1/AC3: exit 6 asks the owner to update or start fresh; the skill never merges, pushes, opens a pull request or deletes/moves branches and worktrees."""
+
+    FORBIDDEN = ["git merge", "git push", "gh pr", "git branch -d", "git branch -D", "git branch -m",
+                 "git worktree remove", "git worktree move", "git checkout", "git switch"]
+
+    def body(self):
+        text = (ROOT / "skills/combine-features/SKILL.md").read_text()
+        front, sep, body = text[len("---\n"):].partition("\n---\n")
+        self.assertTrue(sep, "frontmatter has no closing ---")
+        return body
+
+    def rerun_step(self):
+        body = self.body()
+        self.assertIn("\n9. ", body, "no step 9 for exit 6")
+        start = body.index("\n9. ")
+        end = body.find("\n10. ", start)
+        return body[start:] if end == -1 else body[start:end]
+
+    def test_exit_6_step_reruns_with_update_or_fresh(self):
+        self.assertIn("Exit 6", self.body())
+        step = self.rerun_step()
+        self.assertIn("Exit 6", step)
+        self.assertIn("--update", step)
+        self.assertIn("--fresh", step)
+
+    def test_step_asks_owner_to_update_or_start_fresh(self):
+        step = self.rerun_step().lower()
+        self.assertIn("ask", step)
+        self.assertIn("update", step)
+        self.assertIn("start fresh", step)
+        self.assertIn("explicit choice", step)
+
+    def test_start_fresh_renames_and_deletes_nothing(self):
+        step = self.rerun_step()
+        self.assertIn("nothing is renamed or deleted", step)
+        self.assertIn("stop and change nothing", step)
+
+    def test_fresh_refused_on_combined_branch_asks_owner_to_switch_back(self):
+        step = self.rerun_step()
+        self.assertIn("main branch", step)
+        self.assertIn("yourself", step)
+
+    def test_never_list_is_one_sentence(self):
+        sentences = [" ".join(s.split()) for s in self.body().replace("\n", " ").split(". ")]
+        self.assertTrue(any(("Never" in s or "never" in s) and "push" in s
+                            and "pull request" in s and "main" in s for s in sentences),
+                        "no never-list sentence naming main, push and pull request")
+
+    def test_forbidden_commands_absent_from_body(self):
+        body = self.body()
+        for cmd in self.FORBIDDEN:
+            self.assertNotIn(cmd, body, cmd)
+
+
 class TestCombineTestText(unittest.TestCase):
     """M7-AC2/AC3/AC4: the skill asks about the full suite before testing, stops on a failure and reports a pass."""
 

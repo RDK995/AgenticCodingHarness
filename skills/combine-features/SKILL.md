@@ -6,14 +6,14 @@ description: Combine two or more finished features into one combined branch for 
 Run this only when the owner invokes `/harness:combine-features` themselves. The implement loop and the orchestrator never run it.
 
 Combine the named features into one branch with `scripts/combine-features.py`.
-Run it from the main checkout. Merge nothing into main yourself.
+Run it from the main checkout. Merge nothing into main yourself. Never merge into main, push, open a pull request, or delete, rename or move a feature branch, a feature worktree or a combined branch; merging the combined branch is the owner's decision.
 
 ## Steps
 
 1. Take the feature names from the owner's arguments, in the order given. That order is the merge order.
    - No names: run the script with no arguments (step 2). It lists every feature worktree and changes nothing. Show the owner that list (name, path, branch, milestones DONE, loop) and stop.
    - One name: run the script anyway. It refuses, and step 4 covers that.
-2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/combine-features.py" <name> <name> ...` from the main checkout (the project directory, not a feature worktree). With no names, run it with no arguments.
+2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/combine-features.py" <name> <name> ...` from the main checkout (the project directory, not a feature worktree). With no names, run it with no arguments. Exit 6 is handled in step 9.
 3. Exit 0: report the combined branch name from stdout. Say that each feature's harness state is filed under `.harness/archive/features/<name>/`, that the guard-test and page-test lists are unioned, and that `.harness/requirements.md` and `.harness/combine.md` on the combined branch record the combine. Then go to step 8.
 4. Exit 1: show the `refused:` line to the owner in plain words and stop.
 5. Exit 4: a feature's merge stopped on conflicts. Stderr has one `conflict: <path>` line per file. Settle every file before continuing. Earlier merges stay on the combined branch.
@@ -32,3 +32,8 @@ Run it from the main checkout. Merge nothing into main yourself.
    - Exit 0: report the combined branch as ready for the owner's testing. Say that `.harness/combine.md` and the evidence in `.harness/evidence/combine-tests/` are committed on the combined branch. Say that main is not changed and that merging is the owner's decision.
    - Exit 5: one fix milestone was added to the combined branch. Tell the owner which one (the first line of stdout, `fix milestone: <id>`). List each failing test in plain words, with the feature (or main) it came from. Then stop, and tell the owner that `/harness:implement` or `/harness:implement-loop` can be run on the combined branch to fix it. Do not fix failing tests yourself.
    - Exit 1: show the `refused:` line to the owner in plain words and stop.
+9. Exit 6: a combined branch for these features already exists. The script changes nothing and prints one `exists:` line on stderr.
+   - Tell the owner in plain words that a combined branch for these features already exists. Ask whether to update it (bring in each feature's newer work) or start fresh (a new branch with the next number, leaving the existing one untouched). Either way, nothing is renamed or deleted.
+   - Rerun the same command with `--update` or `--fresh`, only on the owner's explicit choice. On no answer, stop and change nothing.
+   - Handle the rerun's exit code as for a first combine: exit 0 goes to step 3 and then step 8; exits 1, 3 and 4 follow steps 4, 6 and 5.
+   - `--fresh` refuses with exit 1 when the main checkout is on a combined branch. Tell the owner they need to switch their main checkout back to the main branch first. Do not switch it yourself; stop.

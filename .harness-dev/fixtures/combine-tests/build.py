@@ -15,6 +15,9 @@ Normal form: every test passes on the combined branch.
 `tests/test_prices.py` to match. Each feature still passes its own tests, but on the
 combined branch `tests/test_discount.py` gets 999 instead of 9 and fails alone.
 
+`main` also ignores `__pycache__/` (a `.gitignore` in the base commit), so the
+build check's bytecode does not leave the combined branch dirty.
+
 Prints the project path on success. Refuses (exit 1, nothing created) if the
 destination already exists.
 """
@@ -146,6 +149,8 @@ if __name__ == "__main__":
 
 INIT = ""
 
+GITIGNORE = "__pycache__/\n"
+
 
 def write(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -178,6 +183,7 @@ def main(argv):
     write(proj / ".harness" / "guard-tests.md", GUARD_TESTS)
     write(proj / ".harness" / "page-tests.md", PAGE_TESTS)
     write(proj / ".harness" / "settings.json", SETTINGS)
+    write(proj / ".gitignore", GITIGNORE)
     write(proj / "shop" / "__init__.py", INIT)
     write(proj / "shop" / "prices.py", PRICES_BASE)
     write(proj / "tests" / "test_prices.py", PRICES_TEST.format(expected=10))

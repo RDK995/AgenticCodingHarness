@@ -57,6 +57,14 @@ class TestCombineTestsFixture(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
 
+        # Bytecode is allowed here: the build check writes it, and the project must ignore it.
+        t = subprocess.run([sys.executable, str(SCRIPT), "--root", str(proj), "--test"],
+                           capture_output=True, text=True)
+        self.assertEqual(t.returncode, 5 if broken else 0, t.stdout + t.stderr)
+        porcelain = subprocess.run(["git", "status", "--porcelain"], cwd=proj,
+                                   capture_output=True, text=True, check=True).stdout
+        self.assertEqual(porcelain, "", f"combined branch is not clean after --test:\n{porcelain}")
+
         results = self.run_tests_in(proj)
         self.assertEqual(set(results), {"test_prices.py", "test_discount.py", "test_tax.py"})
         if broken:

@@ -61,7 +61,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M2 — An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 Given a split the owner has approved, a new script `scripts/start-features.py` (a script so the git and file steps are testable at script level, as AC1 asks) checks every feature's name, branch and worktree path first and refuses the whole split with one plain line if any clashes or a parent is not writable. Otherwise, for each feature, it creates `feature/<name>` at the main branch's commit and a worktree at `<project parent>/<project dir name>.features/<name>`, archives any earlier batch state the worktree inherited, writes that feature's share of the requirements (original ids kept; Goal, Constraints, Non-Goals and Decisions copied) and commits it. `/harness:plan` then plans each feature's milestones inside its worktree and commits them there. Operational-complexity signals: none (one new script, one skill extended, one new test file).
@@ -73,10 +73,10 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M2-AC1: `python3 scripts/start-features.py <split file>` in a git fixture with a two-feature split creates, for each feature, branch `feature/<name>` at the main branch's commit and a worktree at `<fixture parent>/<fixture dir name>.features/<name>`, whose committed `.harness/requirements.md` holds only that feature's requirement and acceptance-criterion ids, unrenumbered, plus the copied Goal, Constraints, Non-Goals and Decisions, and parses with `scripts/requirements_ids.py` without errors — `.harness-dev/test-start-features.py` (FR2, AC1).
-- [ ] M2-AC2: When main carries an earlier batch's state (`.harness/milestones.md`, `.harness/state.json`, `tasks/`, `evidence/`, `reviews/`), each new worktree moves it into a new directory under `.harness/archive/` (no existing archive directory overwritten) and commits that on `feature/<name>`, so the worktree's active `.harness/` holds only the new requirements and lists — `.harness-dev/test-start-features.py` (FR2).
-- [ ] M2-AC3: The script exits non-zero with one plain line naming the reason, and creates no branch, no worktree directory and no commit for any feature, when: a `feature/<name>` branch already exists; a worktree path already exists; a name is not only lowercase letters, digits and hyphens; a worktree path's parent directory is not writable; the split gives some requirement or criterion id to no feature or to two — one test per case in `.harness-dev/test-start-features.py` (FR3, FR20 name and exactly-one rules, AC1, edge case "parent not writable").
-- [ ] M2-AC4: `skills/plan/SKILL.md`, after the owner's yes, runs `scripts/start-features.py` and then plans each feature inside its worktree as FR1 planning (the orchestrator generates that feature's milestones and that feature's full-suite question is asked), checks each plan with `scripts/check-state.py` and commits it on `feature/<name>` — text assertions in `.harness-dev/test-plan-skill.py` (FR2).
+- [x] M2-AC1: `python3 scripts/start-features.py <split file>` in a git fixture with a two-feature split creates, for each feature, branch `feature/<name>` at the main branch's commit and a worktree at `<fixture parent>/<fixture dir name>.features/<name>`, whose committed `.harness/requirements.md` holds only that feature's requirement and acceptance-criterion ids, unrenumbered, plus the copied Goal, Constraints, Non-Goals and Decisions, and parses with `scripts/requirements_ids.py` without errors — `.harness-dev/test-start-features.py` (FR2, AC1).
+- [x] M2-AC2: When main carries an earlier batch's state (`.harness/milestones.md`, `.harness/state.json`, `tasks/`, `evidence/`, `reviews/`), each new worktree moves it into a new directory under `.harness/archive/` (no existing archive directory overwritten) and commits that on `feature/<name>`, so the worktree's active `.harness/` holds only the new requirements and lists — `.harness-dev/test-start-features.py` (FR2).
+- [x] M2-AC3: The script exits non-zero with one plain line naming the reason, and creates no branch, no worktree directory and no commit for any feature, when: a `feature/<name>` branch already exists; a worktree path already exists; a name is not only lowercase letters, digits and hyphens; a worktree path's parent directory is not writable; the split gives some requirement or criterion id to no feature or to two — one test per case in `.harness-dev/test-start-features.py` (FR3, FR20 name and exactly-one rules, AC1, edge case "parent not writable").
+- [x] M2-AC4: `skills/plan/SKILL.md`, after the owner's yes, runs `scripts/start-features.py` and then plans each feature inside its worktree as FR1 planning (the orchestrator generates that feature's milestones and that feature's full-suite question is asked), checks each plan with `scripts/check-state.py` and commits it on `feature/<name>` — text assertions in `.harness-dev/test-plan-skill.py` (FR2).
 
 ### Baseline
 84526bfa558ce78a503ca20364a723709a72faf2 on m2-start-features
@@ -97,6 +97,7 @@ Planned: `python3 .harness-dev/test-start-features.py`, `python3 .harness-dev/te
 Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — not run in this phase (task-level runs only).
 
 ### Review
+- Cycle 1: PASS at Mid (sonnet), reason ORDINARY_IMPLEMENTATION, diff 84526bf..75a4d9d; M2-AC1..AC4 all PASS; 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL. Validation log: `.harness/evidence/M2-review.log`.
 
 ### Review Cycles
 0

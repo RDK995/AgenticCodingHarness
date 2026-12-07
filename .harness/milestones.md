@@ -196,7 +196,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M7 — A combined branch is tested and either reported ready or given one fix milestone
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 After all merges, `/harness:combine-features` runs on the combined branch every test file each feature added or changed, the combined guard tests, and the project's build and type checks where it has them, recording each command, exit status and output pointer under `.harness/evidence/`; it runs the whole browser suite through `scripts/full-suite.py` only on the owner's yes. On a failure it adds exactly one fix milestone, the way `/harness:full-suite` does, naming each failing test and its feature (or main), and stops; when everything passes it reports the branch ready and commits the record and evidence. Operational-complexity signals: none (script and skill extended, tests, one fixture run).
@@ -208,10 +208,10 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M7-AC1: After all merges the test step runs, on the combined branch, every test file each feature added or changed (found from `git diff` between the feature's starting commit and `feature/<name>`), every guard test in the combined `.harness/guard-tests.md`, and the project's build and type-check commands where it has them, and records each command, its exit status and a pointer to its output file under `.harness/evidence/` — `.harness-dev/test-combine-features.py` (FR13a-c).
-- [ ] M7-AC2: The whole browser suite runs through `scripts/full-suite.py` only after the owner's explicit yes: the skill text asks the question, and the script's test step never invokes `scripts/full-suite.py` unless told the owner said yes — text assertion plus test in `.harness-dev/test-combine-features.py` (FR13d, AC5).
-- [ ] M7-AC3: In a fixture whose combined result breaks one feature's test, exactly one fix milestone is added to the combined branch's `.harness/milestones.md` and `.harness/state.json`, built as `skills/full-suite/SKILL.md` builds its fix milestone and listing each failing test with the feature (or main) it came from; `scripts/check-state.py` passes on the result; and the skill stops telling the owner that `/harness:implement` or the loop can be run on the combined branch — test in `.harness-dev/test-combine-features.py` plus fixture-run evidence under `.harness/evidence/M7-fixture-run/` (FR14, AC5).
-- [ ] M7-AC4: In a fixture where every check passes, the branch is reported ready for the owner's testing and `.harness/combine.md` and the evidence are committed on the combined branch, leaving `git status --porcelain` empty — test in `.harness-dev/test-combine-features.py` plus fixture-run evidence (FR15, AC5).
+- [x] M7-AC1: After all merges the test step runs, on the combined branch, every test file each feature added or changed (found from `git diff` between the feature's starting commit and `feature/<name>`), every guard test in the combined `.harness/guard-tests.md`, and the project's build and type-check commands where it has them, and records each command, its exit status and a pointer to its output file under `.harness/evidence/` — `.harness-dev/test-combine-features.py` (FR13a-c).
+- [x] M7-AC2: The whole browser suite runs through `scripts/full-suite.py` only after the owner's explicit yes: the skill text asks the question, and the script's test step never invokes `scripts/full-suite.py` unless told the owner said yes — text assertion plus test in `.harness-dev/test-combine-features.py` (FR13d, AC5).
+- [x] M7-AC3: In a fixture whose combined result breaks one feature's test, exactly one fix milestone is added to the combined branch's `.harness/milestones.md` and `.harness/state.json`, built as `skills/full-suite/SKILL.md` builds its fix milestone and listing each failing test with the feature (or main) it came from; `scripts/check-state.py` passes on the result; and the skill stops telling the owner that `/harness:implement` or the loop can be run on the combined branch — test in `.harness-dev/test-combine-features.py` plus fixture-run evidence under `.harness/evidence/M7-fixture-run/` (FR14, AC5).
+- [x] M7-AC4: In a fixture where every check passes, the branch is reported ready for the owner's testing and `.harness/combine.md` and the evidence are committed on the combined branch, leaving `git status --porcelain` empty — test in `.harness-dev/test-combine-features.py` plus fixture-run evidence (FR15, AC5).
 
 ### Baseline
 5121834a1e05388bd24fc84606378d2e7c944117 on m7-combine-tests
@@ -236,6 +236,7 @@ N/A (no architecture.md)
 - Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
+- Cycle 1 (2026-12-07): PASS — tier sonnet (model sonnet, reason_code ORDINARY_IMPLEMENTATION), diff 5121834..63a3300, whole milestone; per-criterion M7-AC1..AC4 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; reviewer ran `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` → exit 0 (`.harness/evidence/M7-review.log`). No report file (PASS). Reviewer did not re-run the recorded fixture runs, relying on the suite's fixture tests for the same pass/fail paths. Reviewer note (not a finding): M7-AC3's wording "the skill stops telling the owner" reads as a typo for "stops, telling"; the implementation follows FR14.
 
 ### Review Cycles
 0

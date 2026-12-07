@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M10",
+  "current_milestone": null,
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -1324,7 +1324,7 @@
     },
     "M10": {
       "outcome": "The README documents planning, features and combining, and projects without features work as before",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1339,26 +1339,29 @@
       "criteria": [
         {
           "id": "M10-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`README.md` has sections documenting `/harness:plan` and its split suggestion, features, running loops in parallel, and `/harness:combine-features`, and its workflow skill list names `/harness:plan` as the planning step and `/harness:combine-features` as owner-only — text assertions in `.harness-dev/test-plan-skill.py` (FR19, AC7).",
           "evidence": [
-            "test-plan-skill.py ReadmeDocumentsFeatures (10 tests): four headings `## Planning: /harness:plan`, `## Features`, `## Running loops in parallel`, `## Combining features: /harness:combine-features` between `## Workflow` and `## What it does to your repository`; Workflow step 5 `/harness:plan` before step 6 `/harness:implement`; step 9 `/harness:combine-features` owner-only; stale 'planning them if' gone (8d83512; .harness/evidence/M10-T1-verifier.log, 35 OK; failures=11 against pre-edit README). Existing README tests in test-design-skill.py, test-full-suite.py, test-no-project-review.py pass unedited."
+            "test-plan-skill.py ReadmeDocumentsFeatures (10 tests): four headings `## Planning: /harness:plan`, `## Features`, `## Running loops in parallel`, `## Combining features: /harness:combine-features` between `## Workflow` and `## What it does to your repository`; Workflow step 5 `/harness:plan` before step 6 `/harness:implement`; step 9 `/harness:combine-features` owner-only; stale 'planning them if' gone (8d83512; .harness/evidence/M10-T1-verifier.log, 35 OK; failures=11 against pre-edit README). Existing README tests in test-design-skill.py, test-full-suite.py, test-no-project-review.py pass unedited.",
+            "ReadmeDocumentsFeatures in .harness-dev/test-plan-skill.py (8d83512); reviewer: four README sections present, tests pass (.harness/evidence/M10-review.log)."
           ]
         },
         {
           "id": "M10-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "In a repository with no feature worktrees, `python3 scripts/combine-features.py` with no names says there are no features and changes no branch or file, and no skill, agent or script requires a feature to exist (`skills/plan/SKILL.md` plans in the current checkout without creating any branch or worktree on *no* or when there is no split) — test plus text assertion in `.harness-dev/test-combine-features.py` (FR18).",
           "evidence": [
-            "test-combine-features.py TestNoFeatureProject: test_listing_without_features_changes_nothing runs `python3 scripts/combine-features.py --root <repo>` in a committed repo with no features: exit 0, one 'no feature' line, branches/HEAD/status/worktree list/every file/parent directory listing unchanged; test_plan_skill_no_split_creates_nothing asserts the new plan SKILL sentence 'On **no**, or when there is no split, planning happens in the current checkout and creates no branch or worktree.'; test_everyday_skills_and_agents_do_not_require_features: implement, implement-loop, full-suite skills and orchestrator/worker/verifier/reviewer agents contain no `feature/` or `.features/` (ac4aa8f; .harness/evidence/M10-T2-verifier.log, 98 OK). Scripts that run in every project (implement-loop.py, check-state.py, full-suite.py) are exercised in plain no-feature fixtures by the existing suite; the plain label `[<project>]` is pinned by M9-AC4."
+            "test-combine-features.py TestNoFeatureProject: test_listing_without_features_changes_nothing runs `python3 scripts/combine-features.py --root <repo>` in a committed repo with no features: exit 0, one 'no feature' line, branches/HEAD/status/worktree list/every file/parent directory listing unchanged; test_plan_skill_no_split_creates_nothing asserts the new plan SKILL sentence 'On **no**, or when there is no split, planning happens in the current checkout and creates no branch or worktree.'; test_everyday_skills_and_agents_do_not_require_features: implement, implement-loop, full-suite skills and orchestrator/worker/verifier/reviewer agents contain no `feature/` or `.features/` (ac4aa8f; .harness/evidence/M10-T2-verifier.log, 98 OK). Scripts that run in every project (implement-loop.py, check-state.py, full-suite.py) are exercised in plain no-feature fixtures by the existing suite; the plain label `[<project>]` is pinned by M9-AC4.",
+            "TestNoFeatureProject in .harness-dev/test-combine-features.py + plan SKILL no-split sentence (ac4aa8f); reviewer PASS (.harness/evidence/M10-review.log)."
           ]
         },
         {
           "id": "M10-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), and `git diff` from this plan's planning commit over the existing `.harness-dev/test-*.py` files only adds tests or edits an assertion whose change is listed with its reason under the Evidence of the milestone that made it (FR18, AC7).",
           "evidence": [
-            "For the reviewer to run: `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`. `git diff 13b02f2 HEAD -- .harness-dev/test-*.py` (13b02f2 = 'Plan the parallel-features batch against the amended requirements: M1-M10'): existing files modified are test-full-suite-question.py and test-implement-loop.py; every removed line comes from M1 (3f39eca, dca9d9a) and M3 (29255cb) commits, each listed with its reason under `.harness/archive/M1.md` Evidence (lines 37-42) and `.harness/archive/M3.md` Review (line 42). M9 and M10 commits only add test lines."
+            "For the reviewer to run: `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`. `git diff 13b02f2 HEAD -- .harness-dev/test-*.py` (13b02f2 = 'Plan the parallel-features batch against the amended requirements: M1-M10'): existing files modified are test-full-suite-question.py and test-implement-loop.py; every removed line comes from M1 (3f39eca, dca9d9a) and M3 (29255cb) commits, each listed with its reason under `.harness/archive/M1.md` Evidence (lines 37-42) and `.harness/archive/M3.md` Review (line 42). M9 and M10 commits only add test lines.",
+            "Reviewer ran `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` -> exit 0; `git diff 13b02f2 HEAD -- .harness-dev/test-*.py` removals all listed in .harness/archive/M1.md / M3.md; M10 only adds."
           ]
         }
       ],
@@ -1394,7 +1397,18 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "b435eab..9e2f602",
+          "verdict": "PASS (M10-AC1..AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M10-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {

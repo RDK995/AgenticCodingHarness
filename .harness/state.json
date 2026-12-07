@@ -269,7 +269,7 @@
     },
     "M3": {
       "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "review_cycles": 1,
       "review_override": null,
       "baseline": {

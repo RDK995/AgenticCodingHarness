@@ -64,7 +64,7 @@ Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3
 
 ## M3 — /harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements
 
-Status: BLOCKED
+Status: IN_PROGRESS
 
 ### Outcome
 `/harness:plan` decides whether the agreed requirements fall into two or more groups that can each be built and tested without another's unmerged work. If not (including a one-feature split, or a criterion spanning two groups that keeps them together) it plans as one piece without asking. If so it shows each suggested feature's name, ids and one-line reason and creates nothing until the owner answers: yes makes the features (M2), no plans everything in place as today, adjust shows the new split again, no answer creates nothing. After a yes the main checkout's full requirements are moved to `.harness/archive/` with an id-to-feature note, and only that move is committed there. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the proof is a recorded fixture run of the skill on a local fixture repository, not a remote or production environment, and the split judgement cannot be shown any other way; no concurrency or lifecycle change, so the single signal does not require a split).
@@ -130,6 +130,7 @@ Recommended decision:
 1
 
 ### Decisions
+- Owner decision, 7 Dec 2026, resolving escalation F2: option (b). `scripts/start-features.py` must accept a split covering only the ids no existing milestone owns (owned ids are neither required nor allowed), and its archive step must move only that batch's requirements out of main's `.harness/requirements.md` (with the id-to-feature note), leaving the existing plan's requirements in place and committing only that change. FR22 and the new-batch edge case in `.harness/requirements.md` were reworded to match. Remaining work: implement this in the script, add script-level tests for a subset split in `.harness-dev/test-start-features.py`, align `skills/plan/SKILL.md`'s new-batch wording, then return M3 to REVIEW. Status reset BLOCKED → IN_PROGRESS by the owner's decision.
 - Main checkout's requirements are filed at `.harness/archive/feature-split/` (`-2`, `-3` if taken) as `requirements.md` plus `feature-split.md` (`- FR1 → <name>` per id); the commit pathspec names `.harness/requirements.md` only when it was tracked (M3 implementation decision).
 - The fixture run's per-feature and in-place plans were written by the T3 worker in place of a `harness:orchestrator` invocation (a worker cannot spawn agents); the run proves the skill's steps and scripts, not the orchestrator's milestone judgement.
 

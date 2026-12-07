@@ -50,10 +50,13 @@ Projects that never use features keep working exactly as they do today.
   created. If any `feature/<name>` branch or worktree path already exists, or a
   worktree's parent directory is not writable, the whole split is refused with a
   plain one-line reason and nothing is created.
-- [FR22] After the feature copies are made, the main checkout's full
-  `.harness/requirements.md` is moved to `.harness/archive/` with a note mapping
-  each requirement and criterion id to the feature that took it. Only that move is
-  committed in the main checkout; nothing else there changes.
+- [FR22] After the feature copies are made, the split's requirements are moved
+  out of the main checkout's `.harness/requirements.md` into `.harness/archive/`
+  with a note mapping each requirement and criterion id to the feature that took
+  it. When nothing else in main is planned this is the whole file; when the split
+  covers only a new batch added to an existing plan, only that batch's ids are
+  moved and the requirements the existing plan's milestones own stay in place.
+  Only that change is committed in the main checkout; nothing else there changes.
 - [FR23] `/harness:implement` and `/harness:implement-loop` no longer plan. When
   agreed requirements have no owning milestone (or `.harness/milestones.md` is
   missing), they stop with a plain message to run `/harness:plan` first. The loop's
@@ -239,7 +242,9 @@ Projects that never use features keep working exactly as they do today.
 - **An acceptance criterion spans two groups.** Those groups are kept together in
   one feature.
 - **A new batch is added to an existing plan.** `/harness:plan` applies the same
-  split rules to the new batch's requirements only.
+  split rules to the new batch's requirements only, and `scripts/start-features.py`
+  accepts a split that covers only the unplanned ids (ids already owned by a
+  milestone are neither required in nor allowed in the split).
 
 ## Decisions / Clarifications
 
@@ -271,6 +276,14 @@ Owner decisions, 7 Dec 2026 (planning amendment):
 - Roasting no longer marks work as a feature.
 - Milestones M1–M8 in `.harness/milestones.md` were planned against the earlier
   requirements (all TODO) and must be re-planned against this version.
+
+Owner decision, 7 Dec 2026 (M3 escalation F2):
+
+- A feature split of a new batch added to an existing plan is supported now, not
+  deferred: `start-features.py` accepts a split covering only the unplanned ids, and
+  main archives only that batch's share (FR22 and the new-batch edge case reworded
+  accordingly; a script-level test proves it). Option (a), planning new batches as
+  one piece, was declined.
 
 Claude's decisions, presented to the owner with the requirements, 7 Dec 2026:
 

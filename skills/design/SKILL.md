@@ -1,9 +1,9 @@
 ---
 name: design
-description: Entry point for design options. Draws three options (A, B, C) for a screen or change in the project's current theme, starting from the real screen when it already exists, and revises them with the owner until one is picked. Invoked as /harness:design.
+description: Entry point for design options. Draws three options (A, B, C) for a screen or change in the project's current theme, starting from the real screen when it already exists, and revises them with the owner, from typed feedback, until one is picked. Invoked as /harness:design.
 ---
 
-Design three options for one screen or change, show them side by side, and revise
+Design three options for one screen or change, show them side by side as clickable prototypes on one page, and revise
 them with the owner until the owner picks one. Write no code for the screen itself.
 
 ## Steps
@@ -30,34 +30,37 @@ them with the owner until the owner picks one. Write no code for the screen itse
    - Make each option clickable, not a still picture: its buttons, links, tabs, menus and inputs respond when the owner clicks or types, showing what happens next (the next screen, the opened panel, the changed state). Fake the data with the sample content; build no real back end.
    - Show the states that matter to how it works (for example empty, loading, error, selected), reachable by clicking.
    - Under each option, list in one or two lines what can be clicked and what it does, so the owner knows what to try.
-6. Present the options side by side:
-   - Publish them side by side on a private claude.ai design canvas (the Design artifact type).
-   - Also always save the source files under `.harness/design/<short-name>/`, whether or not the canvas worked. Pick a short name from the screen or change.
-   - If the canvas cannot be published (the tool is missing, or publishing fails), write a single local HTML page in that same folder showing the three options side by side, and give the owner its path. Then continue; do not stop for this alone.
-   - Tell the owner the canvas link (when there is one) and the folder.
-7. Ask the owner to choose. The owner may see only the question itself, not your earlier messages, so the question must carry the link:
-   - Put the canvas link (or, with no canvas, the local page's full path) in the text of the question itself, every time you ask, including after each revision. Never rely on a link given in an earlier message.
-   - Open the canvas for the owner before asking, where the tools allow it.
+6. Present the options side by side on one page:
+   - Build a single HTML page that shows Current (when there is one) and A, B and C next to each other, each as a live, working prototype at its designed width. The owner clicks inside each one on the page itself. Never use screenshots or still images of the options on this page.
+   - On a narrow screen (a phone), the options stack or scroll sideways; each stays at its designed width and stays clickable.
+   - Above each option, show its letter, name and one-line description; below it, what can be clicked (step 5).
+   - Publish that page as one private claude.ai artifact (a plain HTML page, not the Design canvas, whose artboards are not clickable), and open it for the owner where the tools allow it. Re-publish the same artifact after each revision, so the link stays the same.
+   - Always save the page and its source files under `.harness/design/<short-name>/`, whether or not publishing worked. Pick a short name from the screen or change.
+   - If the page cannot be published (the tool is missing, or publishing fails), give the owner the local page's full path instead. Then continue; do not stop for this alone.
+7. Hand over and wait for the owner's typed reply. Do not use a pop-up question or multiple-choice prompt (such as AskUserQuestion) for this step:
+   - End your turn with a short plain message: the artifact link (or the local page's full path) on its own line, one line per option saying what it is, and an invitation to reply in their own words. Include the link in every such message, including after each revision.
+   - Do not list file names, image paths or folder paths other than that one link in the message.
+   - Treat the owner's next message as the answer. If it is unclear which of the moves below it means, ask one short plain-text question back; still no pop-up.
    The owner may:
    - pick one option;
    - change one option: apply the changes to it;
    - mix parts of two or more options: combine them as asked;
    - ask for three new options: start again from step 5 with a fresh set.
-8. After any change or mix, revise and re-present as in step 6 (same folder, updated files and canvas), then ask again. There is no limit on rounds: if the owner keeps rejecting, keep offering new options, until the owner picks one.
-9. When the owner picks, report which option was picked and where it lives: its canvas link (if any) and its local files under `.harness/design/<short-name>/`.
+8. After any change or mix, revise and re-present as in step 6 (same folder, updated files, same artifact link), then hand over and wait again as in step 7. There is no limit on rounds: if the owner keeps rejecting, keep offering new options, until the owner picks one.
+9. When the owner picks, report which option was picked and where it lives: its artifact link (if any) and its local files under `.harness/design/<short-name>/`.
 10. Record the pick. Once the owner picks, save a reference image of the chosen option at its designed width to `.harness/design/<requirement id>-<short-name>.png`.
    - Capturing it with a headless browser is an example only. If no tool is available to capture it, ask the owner to save a screenshot of the chosen option at the stated width to the stated path, and do not record the pick as complete until the file exists.
 11. Add an entry to `.harness/design/README.md`, or update the existing entry for the same screen (never duplicate it). The entry states:
     - status CHOSEN;
     - the owner and the date;
-    - the canvas link (or the local page path when there was no canvas);
+    - the artifact link (or the local page path when there was none);
     - the chosen file;
     - the other options marked "kept for reference only";
     - which earlier pick it replaces, if it supersedes one for the same screen (the earlier one stays for reference).
 12. Prepare requirement text in this form:
     - which option the owner picked;
     - the date of the pick;
-    - the canvas link and artboard;
+    - the artifact link and which option on it;
     - the local copy;
     - the reference image and its width;
     - which earlier pick it replaces, if any;

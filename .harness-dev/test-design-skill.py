@@ -53,6 +53,21 @@ class SkillText(unittest.TestCase):
         self.assertIn("three distinct overall themes", text)
         self.assertIn("write the chosen one to `## Theme`", text)
 
+    def test_existing_screen_is_the_starting_point(self):
+        text = " ".join(skill_text().split())
+        self.assertIn("Check whether the screen already exists in the project.", text)
+        self.assertIn("capture it as it is now, at the main width, to `.harness/design/<short-name>/current.png`", text)
+        self.assertIn("ask the owner for a screenshot of it, and draw nothing until you have one", text)
+        self.assertIn("Start every option from a faithful copy of the existing screen", text)
+        self.assertIn("its real layout, components, styles and content, at the same fidelity as the live screen", text)
+        self.assertIn("Change only what the enhancement asks for; everything else stays as it is.", text)
+        self.assertIn("Never redraw an existing screen as a wireframe or low-fidelity sketch.", text)
+        self.assertIn("Show the current screen, labelled Current, next to the three options", text)
+        self.assertIn("says what it changes from the current screen", text)
+        # The existing-screen check comes before the options are drawn.
+        raw = skill_text()
+        self.assertLess(raw.index("Check whether the screen already exists"), raw.index("Design exactly three options"))
+
     def test_presentation(self):
         text = skill_text()
         self.assertIn("side by side", text)
@@ -97,7 +112,7 @@ class SkillText(unittest.TestCase):
         text = skill_text()
         self.assertIn("Prepare requirement text in this form:", text)
         # Each part is asserted as its whole bullet line (marker and terminator
-        # included), so it can only match step 11 and removing it fails.
+        # included), so it can only match step 12 and removing it fails.
         for line in (
             "    - which option the owner picked;\n",
             "    - the date of the pick;\n",

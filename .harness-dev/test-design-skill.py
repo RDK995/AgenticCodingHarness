@@ -78,6 +78,12 @@ class SkillText(unittest.TestCase):
         self.assertIn("give the owner its path", text)
         self.assertIn("do not stop for this alone", text)
 
+    def test_choose_question_carries_the_link(self):
+        text = " ".join(skill_text().split())
+        self.assertIn("Put the canvas link (or, with no canvas, the local page's full path) in the text of the question itself, every time you ask, including after each revision.", text)
+        self.assertIn("Never rely on a link given in an earlier message.", text)
+        self.assertIn("Open the canvas for the owner before asking", text)
+
     def test_revise_loop(self):
         text = skill_text()
         self.assertIn("pick one option", text)

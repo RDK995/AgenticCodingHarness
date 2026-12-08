@@ -1,0 +1,81 @@
+== M6-T4 verifier reproduction. harness commit: 124660799a74006fe7441d10f2562c8bef216a6c. tmp dir: /tmp/m6-verify.aGGWYZ
+$ python3 /Users/ryankenny/Tools/harness-in-dev/.harness-dev/fixtures/combine-conflicts/build.py /tmp/m6-verify.aGGWYZ/fx
+/tmp/m6-verify.aGGWYZ/fx/proj
+[exit 0]
+$ cd /tmp/m6-verify.aGGWYZ/fx/proj && git branch --show-current && git status --porcelain
+main
+[exit 0]
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+conflict: shop/fees.py
+conflict: shop/methods.py
+settle each file, record it with --record-conflict, then run --continue; or run --abort.
+[exit 4]
+$ git status --porcelain
+A  .harness/archive/features/b/requirements.md
+A  .harness/archive/features/b/state.json
+UU shop/fees.py
+UU shop/methods.py
+A  tests/test_b.py
+[exit 0]
+$ cat > shop/methods.py  (final content from commands.log)
+[exit 0]
+$ cat > shop/fees.py  (final content from commands.log)
+[exit 0]
+$ git add shop/methods.py shop/fees.py
+[exit 0]
+$ combine-features.py --record-conflict --file shop/methods.py (same args as commands.log)
+[exit 0]
+$ combine-features.py --record-conflict --file shop/fees.py (same args as commands.log)
+[exit 0]
+$ combine-features.py --continue
+combine/a+b
+[exit 0]
+$ git log --oneline --first-parent combine/a+b; git status --porcelain
+8b3df4e combine: record a+b
+111a1fb combine: merge feature/b
+58a158b combine: merge feature/a
+47bfdff split: requirements filed to features a, b
+65ad376 base
+[exit 0]
+$ cat .harness/combine.md  (normalised: SHAs and dates masked)
+# Combine: a+b
+
+Branch: `combine/a+b`
+Base: SHA (main checkout HEAD when the combine started)
+Order: a, b
+
+## Merges
+
+- `feature/a` — merged SHA
+- `feature/b` — merged SHA
+
+## Conflicts
+
+- `shop/methods.py` (merging `feature/b`) — ours: feature a added "card" to METHODS; theirs: feature b added "voucher" to METHODS; resolved: kept both entries (cash, card, voucher); both features acceptance criteria still hold; decided by: skill
+- `shop/fees.py` (merging `feature/b`) — ours: feature a: fee() returns amount * 2 // 100 (2% card fee, AC1 fee(100)==2); theirs: feature b: fee() returns amount * 5 // 100 (5% voucher fee, AC2 fee(100)==5); resolved: owner chose option 1: kept feature a (2%); feature b fee test (tests/test_b.py test_fee) now fails, left in place and not weakened; per-method fee is a follow-up; decided by: owner
+[exit 0]
+$ diff mine.md (verifier) vs worker combine.md, both normalised
+[exit 0]
+$ raw diff of combine.md ignoring only SHA tokens, dates shown if present
+[exit 0]
+$ ls .harness/archive/features/*; cat .harness/guard-tests.md .harness/page-tests.md
+.harness/archive/features/a:
+requirements.md
+state.json
+
+.harness/archive/features/b:
+requirements.md
+state.json
+# Guard tests
+
+## Tests
+
+- None yet.
+# Page tests
+
+## Pages
+
+- None yet.
+[exit 0]
+$ cd /; rm -rf /tmp/m6-verify.aGGWYZ
+[exit 0]

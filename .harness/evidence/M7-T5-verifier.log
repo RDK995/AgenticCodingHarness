@@ -1,0 +1,12 @@
+commit: 66993395f430e255df564dea14dd26e84bc33904
+date: Mon Dec  7 19:23:04 GMT 2026
+command: python3 .harness-dev/test-combine-tests-fixture.py
+PYTHONDONTWRITEBYTECODE in parent env: <unset>
+...
+----------------------------------------------------------------------
+Ran 3 tests in 8.580s
+
+OK
+exit: 0
+--- bytecode probe (verifier) ---
+combine-features.py --root <proj> --test exit 0; shop/__pycache__ present; git status --porcelain empty; git check-ignore: .gitignore:1:__pycache__/ shop/__pycache__

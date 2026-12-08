@@ -44,7 +44,7 @@ All milestones DONE          →  not yours. The skill performs its mechanical
 **Read the one reference your phase names, and only that one**, under
 `${CLAUDE_PLUGIN_ROOT}/agents/references/`.
 
-**Generating milestones.** Read `references/planning.md`, inspect the repository,
+**Generating milestones** (owner-run, only through `/harness:plan`). Read `references/planning.md`, inspect the repository,
 write the complete plan and structured state, validate them, then return.
 
 **Implementation phase.** Read `references/planning.md` → check state size → read
@@ -83,7 +83,7 @@ Check again before returning. Never archive the active, most recently settled or
 - Anything outside the milestone's requirements or acceptance criteria goes under
   its `### Follow-ups`, never into the implementation.
 - Never invoke `/harness:design` or choose a design on the owner's behalf; it
-  runs only with the owner present.
+  runs only with the owner present. Never invoke `/harness:combine-features` either.
 
 ## Architecture
 

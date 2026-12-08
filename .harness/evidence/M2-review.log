@@ -1,165 +1,168 @@
-== design test
-...........
-----------------------------------------------------------------------
-Ran 11 tests in 0.001s
-
-OK
-exit 0
-== all
--- .harness-dev/test-agent-guards.py
+== .harness-dev/test-agent-guards.py
 ...
 ----------------------------------------------------------------------
-Ran 3 tests in 0.003s
+Ran 3 tests in 0.001s
 
 OK
--- .harness-dev/test-commit-discipline.py
+== .harness-dev/test-commit-discipline.py
 ......
 ----------------------------------------------------------------------
 Ran 6 tests in 0.001s
 
 OK
--- .harness-dev/test-compact-returns.py
+== .harness-dev/test-compact-returns.py
 .....
 ----------------------------------------------------------------------
 Ran 5 tests in 0.000s
 
 OK
--- .harness-dev/test-criterion-rewording.py
+== .harness-dev/test-criterion-rewording.py
 .......
 ----------------------------------------------------------------------
-Ran 7 tests in 0.003s
+Ran 7 tests in 0.001s
 
 OK
--- .harness-dev/test-design-skill.py
-...........
+== .harness-dev/test-design-skill.py
+...............
 ----------------------------------------------------------------------
-Ran 11 tests in 0.001s
+Ran 15 tests in 0.003s
 
 OK
--- .harness-dev/test-dispatch-collect.py
+== .harness-dev/test-dispatch-collect.py
 ........
 ----------------------------------------------------------------------
 Ran 8 tests in 0.000s
 
 OK
--- .harness-dev/test-full-suite-question.py
-......
-----------------------------------------------------------------------
-Ran 6 tests in 0.007s
-
-OK
--- .harness-dev/test-full-suite-skill.py
-.....
-----------------------------------------------------------------------
-Ran 5 tests in 0.053s
-
-OK
--- .harness-dev/test-full-suite.py
+== .harness-dev/test-full-suite-question.py
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.329s
+Ran 9 tests in 0.005s
 
 OK
--- .harness-dev/test-guard-after-handback.py
+== .harness-dev/test-full-suite-skill.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.048s
+
+OK
+== .harness-dev/test-full-suite.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.310s
+
+OK
+== .harness-dev/test-guard-after-handback.py
 .......
 ----------------------------------------------------------------------
-Ran 7 tests in 0.904s
+Ran 7 tests in 0.829s
 
 OK
--- .harness-dev/test-guard-bash.py
+== .harness-dev/test-guard-bash.py
 ..........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.845s
+Ran 10 tests in 0.862s
 
 OK
--- .harness-dev/test-guard-tests.py
+== .harness-dev/test-guard-tests.py
 .........
 ----------------------------------------------------------------------
 Ran 9 tests in 0.001s
 
 OK
--- .harness-dev/test-implement-loop-skill.py
+== .harness-dev/test-implement-loop-skill.py
 ...
 ----------------------------------------------------------------------
 Ran 3 tests in 0.000s
 
 OK
--- .harness-dev/test-implement-loop.py
-....................................................................................................
+== .harness-dev/test-implement-loop.py
+.........................................................................................................
 ----------------------------------------------------------------------
-Ran 100 tests in 85.059s
+Ran 105 tests in 86.377s
 
 OK
--- .harness-dev/test-interrupted-review.py
+== .harness-dev/test-interrupted-review.py
 ......................
 ----------------------------------------------------------------------
 Ran 22 tests in 0.002s
 
 OK
--- .harness-dev/test-long-commands.py
+== .harness-dev/test-long-commands.py
 ..
 ----------------------------------------------------------------------
 Ran 2 tests in 0.001s
 
 OK
--- .harness-dev/test-measure-context.py
+== .harness-dev/test-measure-context.py
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.016s
+Ran 9 tests in 0.017s
 
 OK
--- .harness-dev/test-milestone-complexity.py
+== .harness-dev/test-milestone-complexity.py
 .....
 ----------------------------------------------------------------------
 Ran 5 tests in 0.001s
 
 OK
--- .harness-dev/test-model-routing.py
+== .harness-dev/test-model-routing.py
 ....
 ----------------------------------------------------------------------
 Ran 4 tests in 0.005s
 
 OK
--- .harness-dev/test-no-project-review.py
+== .harness-dev/test-no-project-review.py
 ....
 ----------------------------------------------------------------------
 Ran 4 tests in 0.002s
 
 OK
--- .harness-dev/test-orchestrator-inventory.py
+== .harness-dev/test-orchestrator-inventory.py
 ...
 ----------------------------------------------------------------------
 Ran 3 tests in 0.000s
 
 OK
--- .harness-dev/test-page-tests.py
+== .harness-dev/test-page-tests.py
 ..........
 ----------------------------------------------------------------------
 Ran 10 tests in 0.002s
 
 OK
--- .harness-dev/test-rereview-tests.py
+== .harness-dev/test-plan-skill.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.003s
+
+OK
+== .harness-dev/test-rereview-tests.py
 ....
 ----------------------------------------------------------------------
 Ran 4 tests in 0.001s
 
 OK
--- .harness-dev/test-rewording-record.py
+== .harness-dev/test-rewording-record.py
 ....
 ----------------------------------------------------------------------
-Ran 4 tests in 0.053s
+Ran 4 tests in 0.054s
 
 OK
--- .harness-dev/test-state.py
+== .harness-dev/test-start-features.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 3.993s
+
+OK
+== .harness-dev/test-state.py
 .............
 ----------------------------------------------------------------------
-Ran 13 tests in 0.976s
+Ran 13 tests in 1.030s
 
 OK
--- .harness-dev/test-validation-ownership.py
+== .harness-dev/test-validation-ownership.py
 .....
 ----------------------------------------------------------------------
 Ran 5 tests in 0.000s
 
 OK
-ALL exit 0

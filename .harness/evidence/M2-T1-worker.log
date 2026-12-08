@@ -1,31 +1,5 @@
-commit: caab0472a961d0f015f5eddee098bc5bf09eb16f (uncommitted changes in working tree)
-$ python3 .harness-dev/test-design-skill.py
-..........
+.........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.001s
+Ran 9 tests in 3.519s
 
 OK
-exit=0
-
-# in-memory line-removal check (no files modified)
-FAILS '9. Record the pick. Once the owner picks, save a reference image of th' -> test_reference_image
-FAILS '   - Capturing it with a headless browser is an example only. If no to' -> test_reference_image
-FAILS '10. Add an entry to `.harness/design/README.md`, or update the existin' -> test_readme_entry
-FAILS '    - status CHOSEN;' -> test_readme_entry
-FAILS '    - the owner and the date;' -> test_readme_entry
-FAILS '    - the canvas link (or the local page path when there was no canvas' -> test_readme_entry
-FAILS '    - the chosen file;' -> test_readme_entry
-FAILS '    - the other options marked "kept for reference only";' -> test_readme_entry
-FAILS '    - which earlier pick it replaces, if it supersedes one for the sam' -> test_readme_entry
-FAILS '11. Prepare requirement text in this form:' -> test_requirement_text
-FAILS '    - which option the owner picked;' -> test_requirement_text
-FAILS '    - the date of the pick;' -> test_requirement_text
-FAILS '    - the canvas link and artboard;' -> test_requirement_text
-FAILS '    - the local copy;' -> test_requirement_text
-FAILS '    - the reference image and its width;' -> test_requirement_text
-FAILS '    - which earlier pick it replaces, if any;' -> test_requirement_text
-FAILS '    - an acceptance criterion that compares a screenshot of the built ' -> test_requirement_text
-FAILS '12. Hand the requirement text over. Never write `.harness/requirements' -> test_into_requirements_through_roasting
-FAILS '    - started from roast-requirements: hand the record back to that ro' -> test_into_requirements_through_roasting
-FAILS '    - started by the owner directly: pass the record through the roast' -> test_into_requirements_through_roasting
-ALL LINES CAUGHT

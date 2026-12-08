@@ -1,0 +1,15 @@
+commit: 680a3a549dc5e6f59875efc08854c550a31b6876
+Mon Dec  7 17:54:38 GMT 2026
+== CMD 1: python3 .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.009s
+
+OK
+EXIT 1: 0
+== CMD 2: python3 -c frontmatter regex
+EXIT 2: 0
+== EXTRA: milestone ids / forbidden terms / line count
+14:3. Exit 0: report the combined branch name from stdout. Say that each feature's harness state is filed under `.harness/archive/features/<name>/`, that the guard-test and page-test lists are unioned, and that `.harness/requirements.md` and `.harness/combine.md` on the combined branch record the combine. Say that main is not changed and that merging the combined branch is the owner's decision.
+15:4. Exit 1: show the `refused:` line to the owner in plain words and stop.
+      17

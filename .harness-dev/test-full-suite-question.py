@@ -62,7 +62,7 @@ class PlanningAsksOwnerOncePerBatch(unittest.TestCase):
             "full_suite_command",
             "scripts/full-suite.py",
         ],
-        "skills/implement/SKILL.md": [
+        "skills/plan/SKILL.md": [
             "per-batch full-browser-suite question",
             "Full suite: runs here (end of batch) — owner chose on <date>",
             "explicit yes",
@@ -118,22 +118,22 @@ class RetiredSuiteSettingsGone(unittest.TestCase):
                     self.assertIn(phrase, text)
 
 
-class ImplementStopsAtPlanningBoundary(unittest.TestCase):
+class PlanStopsAtPlanningBoundary(unittest.TestCase):
     """The owner's answer must be able to reach the batch's first review."""
 
-    def test_stops_before_loop_after_planning(self):
-        text = read("skills/implement/SKILL.md")
-        planning = text[text.index("IF missing:"):text.index("LOOP:")]
+    def test_stops_before_implementing_after_planning(self):
+        text = read("skills/plan/SKILL.md")
+        planning = text[text.index("invoke harness:orchestrator to do reconnaissance"):]
         self.assertIn("STOP at the planning boundary", planning)
-        self.assertIn("do not enter the LOOP in this run", planning)
-        self.assertIn("record any yes before it does", planning)
+        self.assertIn("do not implement", planning)
+        self.assertIn("record any yes before the owner runs it", planning)
 
 
 class AddingABatchAsksAndStops(unittest.TestCase):
     """A batch added to an existing plan gets the same question and stop."""
 
     def test_skill_routes_unowned_requirements_to_a_batch(self):
-        text = read("skills/implement/SKILL.md")
+        text = read("skills/plan/SKILL.md")
         self.assertIn("requirements missing milestone ownership", text)
         self.assertIn("for a missing plan below, from BLOCKED through the planning-boundary STOP", text)
 

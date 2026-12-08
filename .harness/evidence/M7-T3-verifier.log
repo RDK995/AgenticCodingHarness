@@ -1,0 +1,26 @@
+commit: c208dd685bde77a7cb44789d91943bfea6207bfb
+date: Mon Dec  7 19:17:40 GMT 2026
+== CMD 1: packet Tests ==
+$ python3 .harness-dev/test-combine-features.py TestCombineTestText TestConflictText TestOwnerOnlyText
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.019s
+
+OK
+exit=0
+== CMD 2: whole changed test file ==
+$ python3 .harness-dev/test-combine-features.py
+...............................................................
+----------------------------------------------------------------------
+Ran 63 tests in 139.787s
+
+OK
+exit=0
+== CMD 3: red check (HEAD SKILL.md from c208dd6 with the new test file, in a temp copy from git archive) ==
+$ python3 .harness-dev/test-combine-features.py TestCombineTestText TestConflictText TestOwnerOnlyText
+FAIL: test_failure_adds_fix_milestone_and_stops (__main__.TestCombineTestText.test_failure_adds_fix_milestone_and_stops)  AssertionError: 'Exit 5' not found
+FAIL: test_full_suite_is_asked_before_the_test_run (__main__.TestCombineTestText.test_full_suite_is_asked_before_the_test_run)  AssertionError: '--test' not found
+FAIL: test_pass_reports_ready_for_owner_testing (__main__.TestCombineTestText.test_pass_reports_ready_for_owner_testing)  AssertionError: "ready for the owner's testing" not found
+Ran 11 tests in 0.029s
+FAILED (failures=3)
+red exit=1

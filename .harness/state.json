@@ -4,75 +4,84 @@
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
-    "FR3": "M1",
-    "FR4": "M1",
-    "FR5": "M1",
-    "FR6": "M1",
-    "FR7": "M1",
-    "FR8": "M1",
-    "FR9": "M1",
-    "FR10": "M2",
-    "FR11": "M2",
-    "FR12": "M3"
+    "FR3": "M2",
+    "FR4": "M9",
+    "FR5": "M9",
+    "FR6": "M5",
+    "FR7": "M5",
+    "FR8": "M5",
+    "FR9": "M4",
+    "FR10": "M6",
+    "FR11": "M6",
+    "FR12": "M4",
+    "FR13": "M7",
+    "FR14": "M7",
+    "FR15": "M7",
+    "FR16": "M8",
+    "FR17": "M8",
+    "FR18": "M10",
+    "FR19": "M10",
+    "FR20": "M3",
+    "FR21": "M3",
+    "FR22": "M3",
+    "FR23": "M1"
   },
   "milestones": {
     "M1": {
-      "outcome": "/harness:design draws three options in the project's theme and revises them until the owner picks",
+      "outcome": "Planning is run by the owner through /harness:plan, and implement and the loop point to it",
       "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "880e031f8712a7756bfa37a65d6cf4c06f9b8a61",
-        "branch": "design-options-skill"
+        "commit": "13b02f280e13687c33f504debf5104c6a0b39357",
+        "branch": "m1-plan-skill"
       },
       "as_built": {
         "artifact": null,
         "result": "N/A"
       },
+      "complexity_signals": [
+        "SUBSYSTEMS_GT_3"
+      ],
       "criteria": [
         {
           "id": "M1-AC1",
           "status": "PASS",
-          "text": "`skills/design/SKILL.md` exists with valid skill frontmatter whose description makes it the entry point for design options for a screen or change in the current theme; it takes the screen or change as its argument or asks for it, reads the theme from `.harness/design/README.md` `## Theme`, designs exactly three named options A, B, C (each a materially different approach described in one line, realistic sample content marked as sample, the theme's shared rules honoured), and draws one drawing per option at the theme's main width or 390 px when none is recorded — text assertions in a new `.harness-dev/test-design-skill.py` (FR1, FR3, FR6, FR7, AC1).",
+          "text": "`python3 scripts/implement-loop.py start` exits non-zero with one plain line telling the owner to run `/harness:plan` first, and starts no step session, in a fixture whose requirements are agreed but `.harness/milestones.md` is missing, and in one where `scripts/check-state.py` reports a requirement with no owning milestone; a fully planned fixture still starts — tests in `.harness-dev/test-implement-loop.py` (FR23, AC8).",
           "evidence": [
-            ".harness/evidence/M1-T1-verifier.log, .harness/evidence/M1-T3-verifier.log: `python3 .harness-dev/test-design-skill.py` exit 0, 6 tests OK — test_frontmatter_and_entry_point, test_input_theme_and_three_options (skills/design/SKILL.md steps 1, 2, 4)",
-            ".harness/evidence/M1-review.log"
+            "scripts/implement-loop.py not_planned() inside check_documents (dca9d9a); tests test_agreed_requirements_without_milestones_refuse_start, test_requirement_without_owning_milestone_refuses_start, test_fully_planned_requirements_start in .harness-dev/test-implement-loop.py; verifier: 105 tests OK exit 0 (.harness/evidence/M1-T1-verifier.log). Note: the ownership case is driven through state.json requirement ownership (the same condition check-state.py reports), not by invoking check-state.py."
           ]
         },
         {
           "id": "M1-AC2",
           "status": "PASS",
-          "text": "The skill text states that with no recorded theme and existing UI it derives the theme from the project's styles, writes it to `.harness/design/README.md` `## Theme` (creating the file if missing) and asks the owner to confirm before drawing any option; and that with no UI the three options are three distinct overall themes, the chosen one written to `## Theme` — text assertions (FR4, FR5, AC1, edge case \"README missing\").",
+          "text": "`skills/implement/SKILL.md` no longer invokes the orchestrator to generate milestones or add a batch; when `.harness/milestones.md` is missing or a requirement has no owning milestone it stops with a plain message to run `/harness:plan` first; `skills/implement-loop/SKILL.md`, the system prompt `scripts/implement-loop.py` appends to each step session, and `agents/orchestrator.md` each say planning is owner-run through `/harness:plan`; `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions in `.harness-dev/test-plan-skill.py` (FR23, AC8).",
           "evidence": [
-            ".harness/evidence/M1-T3-verifier.log: test_no_recorded_theme passes (skills/design/SKILL.md step 3)",
-            ".harness/evidence/M1-review.log"
+            "skills/implement/SKILL.md planning removed, two /harness:plan stops (3f39eca); loop SKILL.md + orchestrator.md owner-run wording (3d05155); RESULT_INSTRUCTION owner-run (dca9d9a). Assertions: test-plan-skill.py ImplementNoLongerPlans (4 tests incl. M1-T4 per-branch), LoopAndOrchestratorOwnerRun; test-implement-loop.py test_result_instruction_says_planning_is_owner_run; test-orchestrator-inventory.py 3 OK (orchestrator.md 720 lines)."
           ]
         },
         {
           "id": "M1-AC3",
           "status": "PASS",
-          "text": "The skill text requires the options to be published side by side on a private claude.ai design canvas, their source files always saved under `.harness/design/<short-name>/`, and, when the canvas cannot be published, a single local HTML page showing the three options side by side in that folder whose path is given to the owner, without the step stopping for this alone — text assertions (FR8, AC3, edge case \"canvas unavailable\").",
+          "text": "`skills/plan/SKILL.md` has valid frontmatter that makes it `/harness:plan`, refuses unless `## Open Questions` is `None`, invokes `harness:orchestrator` to generate milestones (or add a batch, `references/planning.md` \"Adding a batch\"), puts the per-batch full-suite question to the owner, checks the plan with `scripts/check-state.py`, and then stops without implementing — text assertions in `.harness-dev/test-plan-skill.py` (FR1).",
           "evidence": [
-            ".harness/evidence/M1-T3-verifier.log: test_presentation passes; mutation check fails it when the always-save or fallback-page sentence is removed (skills/design/SKILL.md step 5)",
-            ".harness/evidence/M1-review.log"
+            "skills/plan/SKILL.md (3f39eca); test-plan-skill.py PlanSkill (frontmatter, IF Open Questions != None, harness:orchestrator / generate milestones / Adding a batch, full-suite question, scripts/check-state.py, STOP) — 15 tests OK (.harness/evidence/M1-T4-verifier.log)."
           ]
         },
         {
           "id": "M1-AC4",
           "status": "PASS",
-          "text": "The skill text lets the owner pick one option, change one, mix parts of two or more, or ask for three new options, and revises and re-presents with no limit until the owner picks — text assertions (FR9, AC1, edge case \"rejects all options\").",
+          "text": "`skills/roast-requirements/SKILL.md` offers no step that marks work as a feature, still carries its existing questions and requirements-gate sentences, and ends with a closing message pointing the owner to `/harness:plan` — text assertions in `.harness-dev/test-plan-skill.py` (FR1, AC8).",
           "evidence": [
-            ".harness/evidence/M1-T1-verifier.log: test_revise_loop passes (skills/design/SKILL.md steps 6-7)",
-            ".harness/evidence/M1-review.log"
+            "skills/roast-requirements/SKILL.md ## Closing message added, nothing removed (3d05155); test-plan-skill.py RoastClosingMessage (3 tests) OK. The roast skill had no feature-marking step before this milestone, so that assertion is a guard."
           ]
         },
         {
           "id": "M1-AC5",
           "status": "PASS",
-          "text": "The plugin lists the new skill as `/harness:design` (plugin listing evidence recorded), and every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC6, AC7).",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), and any existing assertion edited because planning moved out of `/harness:implement` and the loop (for example the planning-stop tests in `.harness-dev/test-implement-loop.py` and the planning-boundary assertions in `.harness-dev/test-full-suite-question.py`) is listed with its reason under this milestone's Evidence (FR23, AC7).",
           "evidence": [
-            ".harness/evidence/M1-AC5-plugin-listing.log line 4 `SKILL:harness:design`, `PLUGIN_ERRORS: none`, exit 0; re-run independently in .harness/evidence/M1-T2-verifier.log; `claude plugin validate .` exit 0 (.harness/evidence/M1-AC5-plugin-validate.log). Full test loop is the reviewer's milestone validation.",
-            ".harness/evidence/M1-review.log"
+            "All 27 .harness-dev/test-*.py exit 0 (M1-T2 verifier run at 3d05155, .harness/evidence/M1-T2-verifier.log); one flaky error seen once in test_check_session_over_the_limit_is_killed_and_refused (child.pid timing), passes on re-run. Edited existing assertions listed under milestones.md M1 Evidence."
           ]
         }
       ],
@@ -80,115 +89,128 @@
         {
           "id": "M1-T1",
           "scope": "implementation",
+          "packet": ".harness/tasks/M1-T1.md",
           "routing": {
             "tier": "Mid",
             "model": "sonnet",
             "reason_code": "ORDINARY_IMPLEMENTATION",
-            "detail": "New plugin skill prose defining owner-facing behaviour plus its text-assertion test"
+            "detail": "New start-time refusal in scripts/implement-loop.py plus edits to existing loop fixtures that assumed an unplanned start"
           },
-          "result": "Mid (sonnet) attempt 3, PASS",
-          "commit": "7201a2a"
+          "commit": "dca9d9a",
+          "result": "Mid (sonnet) attempt 3, PASS — verifier re-run at 3d05155: test-implement-loop.py 105 OK exit 0",
+          "artifact": ".harness/evidence/M1-T1-verifier.log"
         },
         {
           "id": "M1-T2",
-          "scope": "evidence",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M1-T2.md",
           "routing": {
-            "tier": "Cheap",
-            "model": "haiku",
-            "reason_code": "BOUNDED_LOW_RISK",
-            "detail": "Run the plugin listing and validate commands and save their output as evidence"
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "New /harness:plan skill moving the planning procedure out of the implement skill, with new text tests and retargeted existing assertions"
           },
-          "result": "Cheap (haiku) attempt 1, PASS",
-          "commit": "deebc1b"
+          "commit": "3f39eca",
+          "result": "Mid (sonnet) attempt 3, PASS — verifier re-run: test-plan-skill.py + test-full-suite-question.py OK exit 0",
+          "artifact": ".harness/evidence/M1-T2-verifier.log"
         },
         {
           "id": "M1-T3",
-          "scope": "test",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M1-T3.md",
           "routing": {
             "tier": "Cheap",
             "model": "haiku",
             "reason_code": "BOUNDED_LOW_RISK",
-            "detail": "Tighten keyword assertions to exact rule phrases stated in the packet"
+            "detail": "Three wording changes with stated text assertions; orchestrator line cap checked by an existing test"
           },
-          "result": "Cheap (haiku) attempt 1, PASS",
-          "commit": "0a8a39a"
+          "commit": "3d05155",
+          "result": "Cheap (haiku) attempt 1, PASS — verifier re-run: plan-skill 13, orchestrator-inventory 3, design-skill 15, full-suite-question 9, all OK exit 0",
+          "artifact": ".harness/evidence/M1-T3-verifier.log"
+        },
+        {
+          "id": "M1-T4",
+          "scope": "implementation",
+          "packet": ".harness/tasks/M1-T4.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Test-only: separate assertions for the two implement-skill /harness:plan stops"
+          },
+          "commit": "6277781",
+          "result": "Cheap (haiku) attempt 1, PASS — verifier: test-plan-skill.py 15 OK exit 0",
+          "artifact": ".harness/evidence/M1-T4-verifier.log"
         }
       ],
       "reviews": [
         {
           "cycle": 1,
-          "verdict": "PASS",
           "tier": "Mid",
           "model": "sonnet",
-          "reason_code": "HIGHEST_DIFF_TIER_MID",
-          "diff_range": "880e031f8712a7756bfa37a65d6cf4c06f9b8a61..3738c70",
-          "report": null,
-          "findings": {
-            "BLOCKER": 0,
-            "IMPORTANT": 0,
-            "OPTIONAL": 0
-          },
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "13b02f280e13687c33f504debf5104c6a0b39357..6f69837",
+          "verdict": "PASS (M1-AC1..AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
           "artifact": ".harness/evidence/M1-review.log"
         }
       ],
       "findings": [],
       "validation": [
-        "python3 .harness-dev/test-design-skill.py",
-        "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "result": "27/27 files OK exit 0 (verifier, 3d05155); reviewer to rerun once",
+          "artifact": ".harness/evidence/M1-T2-verifier.log"
+        }
       ],
       "follow_ups": [
-        "`claude plugin validate .` reports LICENSE_MISSING (directory-submission problem) and frontmatter warnings for agents/references/*.md; pre-existing, outside M1."
-      ],
-      "complexity_signals": []
+        "test_check_session_over_the_limit_is_killed_and_refused in .harness-dev/test-implement-loop.py errored once (FileNotFoundError tools/child.pid) and passed on re-run — timing-flaky."
+      ]
     },
     "M2": {
-      "outcome": "The owner's pick is recorded and reaches the requirements through roasting, which offers the design skill",
+      "outcome": "An approved feature split creates each feature's branch, worktree, requirements and plan, or refuses the whole split",
       "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "caab0472a961d0f015f5eddee098bc5bf09eb16f",
-        "branch": "design-options-skill"
+        "commit": "84526bfa558ce78a503ca20364a723709a72faf2",
+        "branch": "m2-start-features"
       },
       "as_built": {
         "artifact": null,
         "result": "N/A"
       },
+      "complexity_signals": [],
       "criteria": [
         {
           "id": "M2-AC1",
           "status": "PASS",
-          "text": "The skill text requires, once the owner picks, (a) a reference image of the chosen option at its designed width at `.harness/design/<requirement id>-<short-name>.png`, asking the owner to save a screenshot at the stated width to the stated path when no headless browser is available and not recording the pick complete until the file exists; (b) an added or updated `.harness/design/README.md` entry with status CHOSEN, the owner and date, the canvas link or local page path, the chosen file, the other options marked \"kept for reference only\", and which earlier pick it replaces if any; (c) requirement text in the FR224 form — the pick, the date, the canvas link and artboard, the local copy, the reference image and width, and an acceptance criterion comparing a screenshot at that width with the reference image with every visible difference fixed or approved by the owner — text assertions in `.harness-dev/test-design-skill.py` (FR10, AC4, edge cases \"no headless browser\", \"supersedes an earlier pick\").",
+          "text": "`python3 scripts/start-features.py <split file>` in a git fixture with a two-feature split creates, for each feature, branch `feature/<name>` at the main branch's commit and a worktree at `<fixture parent>/<fixture dir name>.features/<name>`, whose committed `.harness/requirements.md` holds only that feature's requirement and acceptance-criterion ids, unrenumbered, plus the copied Goal, Constraints, Non-Goals and Decisions, and parses with `scripts/requirements_ids.py` without errors — `.harness-dev/test-start-features.py` (FR2, AC1).",
           "evidence": [
-            ".harness/evidence/M2-T1-verifier.log: test_reference_image, test_readme_entry, test_requirement_text pass; per-line removal of skills/design/SKILL.md steps 9-11 fails a test (commit 36e8862)",
-            ".harness/evidence/M2-review.log"
+            "test-start-features.py TestAC1.test_branches_worktrees_and_requirements (merge-base == main commit; functional_requirement_ids no errors and exact ids; only own AC ids; Goal/Constraints/Non-Goals/Decisions text) — M2-T1-verifier.log"
           ]
         },
         {
           "id": "M2-AC2",
           "status": "PASS",
-          "text": "The skill text states that when started from roast-requirements it hands the FR10 record back to that roast, which writes it, and when started by the owner directly it passes the record through the roast-requirements process so the owner agrees the wording and the requirements gate applies — text assertions (FR11, AC4).",
+          "text": "When main carries an earlier batch's state (`.harness/milestones.md`, `.harness/state.json`, `tasks/`, `evidence/`, `reviews/`), each new worktree moves it into a new directory under `.harness/archive/` (no existing archive directory overwritten) and commits that on `feature/<name>`, so the worktree's active `.harness/` holds only the new requirements and lists — `.harness-dev/test-start-features.py` (FR2).",
           "evidence": [
-            ".harness/evidence/M2-T1-verifier.log: test_into_requirements_through_roasting passes; skills/design/SKILL.md step 12 (commit 36e8862)",
-            ".harness/evidence/M2-review.log"
+            "test-start-features.py TestAC2.test_earlier_batch_state_archived (state under archive/before-alpha-2 and before-beta on branch; pre-existing before-alpha unchanged; active .harness cleared) — M2-T1-verifier.log"
           ]
         },
         {
           "id": "M2-AC3",
           "status": "PASS",
-          "text": "`skills/roast-requirements/SKILL.md` offers the owner the design skill when a requirement changes how a screen looks and no agreed design covers it, before writing that requirement, and continues roasting unchanged if the owner declines — text assertions (FR2, AC2).",
+          "text": "The script exits non-zero with one plain line naming the reason, and creates no branch, no worktree directory and no commit for any feature, when: a `feature/<name>` branch already exists; a worktree path already exists; a name is not only lowercase letters, digits and hyphens; a worktree path's parent directory is not writable; the split gives some requirement or criterion id to no feature or to two — one test per case in `.harness-dev/test-start-features.py` (FR3, FR20 name and exactly-one rules, AC1, edge case \"parent not writable\").",
           "evidence": [
-            ".harness/evidence/M2-T2-verifier.log: RoastOffersDesign.test_offers_design_skill passes; skills/roast-requirements/SKILL.md \"### When a requirement changes how a screen looks\" (commit 7001e3e)",
-            ".harness/evidence/M2-review.log"
+            "test-start-features.py TestAC3: test_branch_exists, test_worktree_path_exists, test_bad_name, test_parent_not_writable, test_id_to_no_feature, test_id_to_two_features (shared refused() asserts non-zero exit, one stderr line, no branch, no worktree dir, main HEAD and status unchanged) — M2-T1-verifier.log"
           ]
         },
         {
           "id": "M2-AC4",
           "status": "PASS",
-          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC7).",
+          "text": "`skills/plan/SKILL.md`, after the owner's yes, runs `scripts/start-features.py` and then plans each feature inside its worktree as FR1 planning (the orchestrator generates that feature's milestones and that feature's full-suite question is asked), checks each plan with `scripts/check-state.py` and commits it on `feature/<name>` — text assertions in `.harness-dev/test-plan-skill.py` (FR2).",
           "evidence": [
-            "Milestone validation for the reviewer: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (not run by the orchestrator)",
-            ".harness/evidence/M2-review.log"
+            "test-plan-skill.py FeatureSplitYes (heading, ordered steps start-features.py → inside its worktree → harness:orchestrator → full-browser-suite question → check-state.py → commit on feature/<name>) — M2-T2-verifier.log"
           ]
         }
       ],
@@ -196,145 +218,1219 @@
         {
           "id": "M2-T1",
           "scope": "implementation",
+          "packet": ".harness/tasks/M2-T1.md",
           "routing": {
             "tier": "Mid",
             "model": "sonnet",
             "reason_code": "ORDINARY_IMPLEMENTATION",
-            "detail": "New owner-facing skill steps recording the pick and handing it to roasting, plus text-assertion tests"
+            "detail": "New script creating git branches and worktrees with all-or-nothing pre-checks, plus black-box fixture tests"
           },
-          "result": "Mid (sonnet) attempt 3 FAIL (step-11 'the pick'/'the date' not caught by tests) -> Top (opus) attempt 4, PASS",
-          "commit": "36e8862"
+          "commit": "f9b2871",
+          "result": "Mid (sonnet) attempt 3, PASS — verifier: test-start-features.py 9 OK exit 0 (not-writable case executed as uid 501)",
+          "artifact": ".harness/evidence/M2-T1-verifier.log"
         },
         {
           "id": "M2-T2",
           "scope": "implementation",
+          "packet": ".harness/tasks/M2-T2.md",
           "routing": {
             "tier": "Cheap",
             "model": "haiku",
             "reason_code": "BOUNDED_LOW_RISK",
-            "detail": "Insert two packet-stated paragraphs into roast-requirements and a test class asserting them"
+            "detail": "One skill section with stated wording plus stated text assertions"
           },
-          "result": "Cheap (haiku) attempt 1, PASS",
-          "commit": "7001e3e"
+          "commit": "6f915d0",
+          "result": "Cheap (haiku) attempt 1, PASS — verifier: test-plan-skill.py 18 OK exit 0, test-full-suite-question.py 9 OK; diff additions only",
+          "artifact": ".harness/evidence/M2-T2-verifier.log"
         }
       ],
       "reviews": [
         {
           "cycle": 1,
-          "verdict": "PASS",
-          "tier": "Top",
-          "model": "opus",
-          "reason_code": "HIGHEST_DIFF_TIER_TOP",
-          "diff_range": "caab047..3d52904",
-          "report": null,
-          "findings": {
-            "BLOCKER": 0,
-            "IMPORTANT": 0,
-            "OPTIONAL": 1
-          },
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "84526bfa558ce78a503ca20364a723709a72faf2..75a4d9d",
+          "verdict": "PASS (M2-AC1..AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
           "artifact": ".harness/evidence/M2-review.log"
         }
       ],
       "findings": [],
       "validation": [
-        "python3 .harness-dev/test-design-skill.py",
-        "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "result": "not run in this phase; task-level: test-start-features.py 9 OK, test-plan-skill.py 18 OK (verifiers); reviewer to run once",
+          "artifact": ".harness/evidence/M2-T1-verifier.log"
+        }
       ],
       "follow_ups": [
-        "skills/design/SKILL.md step 9 names the image `<requirement id>-<short-name>.png`, but when /harness:design is started directly the requirement has no id yet; add one clause saying where the id comes from (ask the owner, or next free FR number). Reviewer OPTIONAL, cycle 1."
-      ],
-      "complexity_signals": []
+        "start-features.py does not roll back features already created if a git command fails after all pre-checks pass (e.g. disk error mid-run); not required by M2-AC3, which covers refusals detected before creation."
+      ]
     },
     "M3": {
-      "outcome": "The unattended loop never runs the design skill, and the README lists it",
+      "outcome": "/harness:plan suggests a feature split, acts only on the owner's yes, no or adjust, and files the main requirements",
       "status": "DONE",
-      "review_cycles": 0,
+      "review_cycles": 2,
       "review_override": null,
       "baseline": {
-        "commit": "b842d0db9592a9d67b7d20fbea46e33acc08d881",
-        "branch": "design-options-skill"
+        "commit": "aa17e3fb79cae670c5a5e57cf3f24f818fc3b358",
+        "branch": "m3-plan-feature-split"
       },
       "as_built": {
         "artifact": null,
         "result": "N/A"
       },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
       "criteria": [
         {
           "id": "M3-AC1",
           "status": "PASS",
-          "text": "`skills/design/SKILL.md` states it runs only with the owner present to choose, and that the unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and the agents it runs never invoke it and never choose a design on the owner's behalf — text assertions in `.harness-dev/test-design-skill.py` (FR12, AC1).",
+          "text": "`skills/plan/SKILL.md` tells the planner to decide whether the requirements form two or more independently buildable and testable groups; to plan as one piece without asking when they do not, when the split has only one feature, or by keeping together groups an acceptance criterion spans; and otherwise to show, before anything is created, each feature's name (lowercase letters, digits and hyphens), its requirement and criterion ids (each id in exactly one feature) and one line on why it stands alone, with Goal, Constraints, Non-Goals and Decisions copied to every feature; for a new batch it splits only that batch's requirements — text assertions in `.harness-dev/test-plan-skill.py` (FR20, edge cases).",
           "evidence": [
-            ".harness/evidence/M3-T1-verifier.log: LoopNeverRunsDesign.test_skill_is_interactive_only passes and fails when the skills/design/SKILL.md Rules bullet is removed (commit 0dab7ba)",
-            ".harness/evidence/M3-review.log"
+            "test-plan-skill.py FeatureSplitDecision (test_rules_present_in_order, test_creates_nothing_before_the_answer, test_new_batch_splits_only_its_own_requirements, test_algorithm_decides_before_each_orchestrator_invocation, test_section_sits_between_algorithm_and_yes_section); verifier: 25 tests OK exit 0 — M3-T2-verifier.log (1f64720)",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 — .harness/evidence/M3-review.log"
           ]
         },
         {
           "id": "M3-AC2",
           "status": "PASS",
-          "text": "`agents/orchestrator.md` (or `skills/implement-loop/SKILL.md`) states the loop never runs the design skill or chooses a design, and the orchestrator size check `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions (FR12, AC5).",
+          "text": "`skills/plan/SKILL.md` accepts **yes**, **no** or **adjust**: *adjust* (move ids, rename, merge two) shows the new split again for another answer; *no* plans everything as one piece in the current checkout exactly as M1; no answer creates nothing — text assertions in `.harness-dev/test-plan-skill.py` (FR21).",
           "evidence": [
-            ".harness/evidence/M3-T1-verifier.log: test_loop_skill_never_runs_design and test_orchestrator_never_runs_design pass and each fails when its text is removed; test-orchestrator-inventory.py exit 0, agents/orchestrator.md 719/720 lines (commit 0dab7ba)",
-            ".harness/evidence/M3-review.log"
+            "test-plan-skill.py FeatureSplitDecision.test_answers_yes_no_adjust; verifier: 25 tests OK exit 0 — M3-T2-verifier.log (1f64720)",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 — .harness/evidence/M3-review.log"
           ]
         },
         {
           "id": "M3-AC3",
           "status": "PASS",
-          "text": "The README's skill list mentions `/harness:design` — text assertion (AC6).",
+          "text": "After the feature copies are made, `python3 scripts/start-features.py` (its archive step) moves the main checkout's `.harness/requirements.md` to `.harness/archive/` with a note mapping each requirement and criterion id to the feature that took it, and commits only that move: the commit's `git show --name-status` lists only those paths and `git status --porcelain` is empty afterwards — `.harness-dev/test-start-features.py` (FR22, AC1).",
           "evidence": [
-            ".harness/evidence/M3-T1-verifier.log: test_readme_lists_design passes (mention inside ## Workflow) and fails when the README lines are removed (commit 0dab7ba)",
-            ".harness/evidence/M3-review.log"
+            "test-start-features.py TestM3AC3 (test_requirements_archived_with_note, test_existing_archive_directory_not_overwritten, test_untracked_requirements_archived); verifier: 12 tests OK exit 0, ad hoc staged-file check shows only the archive move committed — M3-T1-verifier.log (3fcaa74)",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 — .harness/evidence/M3-review.log"
           ]
         },
         {
           "id": "M3-AC4",
           "status": "PASS",
-          "text": "Every `.harness-dev/test-*.py` file passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC7).",
+          "text": "Fixture run: a fixture builder committed with the tests makes a repository whose agreed requirements form two independent groups, and one whose requirements depend on each other. Following `skills/plan/SKILL.md` on the first shows the split and creates no branch or worktree before the answer; after yes both `feature/<name>` branches start at main's commit, both worktrees exist at the FR2 paths, each holds only its own ids and a plan that passes `scripts/check-state.py`, all committed, and the main checkout's requirements are archived with the id note and nothing else there changes; answering no instead produces a single plan in place; the dependent fixture produces no split suggestion. The commands run, the split shown and the resulting `git log`/`git worktree list` are saved under `.harness/evidence/M3-fixture-run/` (AC1).",
           "evidence": [
-            "Milestone validation for the reviewer: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done (not run by the orchestrator)",
-            ".harness/evidence/M3-review.log"
+            ".harness-dev/fixtures/plan-split/build.py + recorded run in .harness/evidence/M3-fixture-run/ (README.md maps each clause); verifier re-ran builder, start-features and check-state on a fresh build: merge-bases == pre-split commit, worktrees at <parent>/independent.features/<name>, own ids only, check-state exit 0, main HEAD = R100 requirements.md + A feature-split.md, status empty — M3-T3-verifier.log (d42d5bb). Plan files written by the task worker in place of a harness:orchestrator invocation (stated in README).",
+            "Cycle-2 review (sonnet) per-criterion row PASS; milestone dev suite re-run exit 0 — .harness/evidence/M3-review.log"
           ]
         }
       ],
       "tasks": [
         {
-          "id": "M3-T1",
-          "scope": "implementation",
+          "id": "T1",
+          "title": "start-features.py archive step + TestM3AC3",
           "routing": {
-            "tier": "Cheap",
-            "model": "haiku",
-            "reason_code": "BOUNDED_LOW_RISK",
-            "detail": "Insert packet-stated sentences into four text files plus a test class asserting them"
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "git-writing script commit restricted to named paths"
           },
-          "result": "Cheap (haiku) attempt 1, PASS",
-          "commit": "0dab7ba"
+          "attempts": [
+            "Mid attempt 3 FAIL (untracked-requirements pathspec crash; packet defect)",
+            "Top attempt 4 PASS"
+          ],
+          "commit": "3fcaa74",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "/harness:plan split decision + FeatureSplitDecision tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "owner-facing instruction text carrying several rules"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "1f64720",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "plan-split fixture builder + recorded fixture run",
+          "routing": {
+            "tier": "Top",
+            "model": "opus",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": "split judgement following skill text has no mechanical oracle"
+          },
+          "attempts": [
+            "Top attempt 4 PASS"
+          ],
+          "commit": "d42d5bb",
+          "status": "ACCEPTED"
         }
       ],
       "reviews": [
         {
           "cycle": 1,
-          "verdict": "PASS",
+          "tier": "Top",
+          "model": "opus",
+          "reason_code": "SUBSTANTIVE",
+          "diff_range": "aa17e3fb79cae670c5a5e57cf3f24f818fc3b358..f717fc9",
+          "verdict": "CHANGES REQUIRED (AC1-AC4 PASS; 1 BLOCKER F1, 1 IMPORTANT F2)",
+          "artifact": ".harness/reviews/M3-cycle1.md",
+          "pre_correction": "f717fc931544f7d77a633dcf7a952d124ace69bc",
+          "correction_files": [
+            ".harness-dev/test-full-suite-question.py",
+            "scripts/start-features.py",
+            ".harness-dev/test-start-features.py",
+            "skills/plan/SKILL.md",
+            ".harness-dev/test-plan-skill.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": [
+            ".harness-dev/test-full-suite-question.py::PlanStopsAtPlanningBoundary.test_stops_before_implementing_after_planning"
+          ]
+        },
+        {
+          "cycle": 2,
           "tier": "Mid",
           "model": "sonnet",
-          "reason_code": "REVIEW_FLOOR_CHEAP_DIFF",
-          "diff_range": "b842d0d..42d4677",
-          "report": null,
-          "findings": {
-            "BLOCKER": 0,
-            "IMPORTANT": 0,
-            "OPTIONAL": 0
+          "reason_code": "SUBSTANTIVE",
+          "diff_range": "f717fc931544f7d77a633dcf7a952d124ace69bc..794f872",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M3-review.log"
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "BLOCKER",
+          "status": "RESOLVED",
+          "summary": "test-full-suite-question.py anchor 'IF missing: invoke' broken by M3-T2 SKILL.md edit; dev suite exits 1",
+          "fix": {
+            "task": "M3-C1",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "artifact": ".harness/evidence/M3-C1-verifier.log"
           },
-          "artifact": ".harness/evidence/M3-review.log"
+          "resolution": "Fixed and confirmed by cycle-2 review (PASS)"
+        },
+        {
+          "id": "F2",
+          "severity": "IMPORTANT",
+          "status": "RESOLVED",
+          "summary": "new-batch split path cannot succeed: start-features.py refuses partial splits and FR22 archives main's whole requirements.md; needs owner decision",
+          "resolution": "Fixed and confirmed by cycle-2 review (PASS)",
+          "fix": {
+            "tasks": [
+              {
+                "task": "M3-C2",
+                "tier": "Mid",
+                "model": "sonnet",
+                "reason_code": "ORDINARY_IMPLEMENTATION",
+                "detail": "git-writing script rewrites part of main's requirements; specified and settled by one test file",
+                "attempts": "attempt 3 PASS",
+                "commit": "c2b16af",
+                "artifact": ".harness/evidence/M3-C2-verifier.log"
+              },
+              {
+                "task": "M3-C3",
+                "tier": "Cheap",
+                "model": "haiku",
+                "reason_code": "BOUNDED_LOW_RISK",
+                "detail": "skill wording plus two stated assertions",
+                "attempts": "attempt 1 PASS",
+                "commit": "fd84bcf",
+                "artifact": ".harness/evidence/M3-C3-verifier.log"
+              }
+            ]
+          }
+        }
+      ],
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PASS",
+          "note": "run by harness:verifier after M3-C1: 28 files OK, loop exit 0",
+          "artifact": ".harness/evidence/M3-C1-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PASS",
+          "note": "run by orchestrator after M3-C3 at invoker's request: 28 files, loop exit 0",
+          "artifact": ".harness/evidence/M3-C3-dev-suite.log"
+        }
+      ],
+      "follow_ups": [
+        "Settled (owner decision 7 Dec 2026, option b; M3-C2/C3): the new-batch split is accepted by start-features.py and only that batch's requirements leave main. Remaining nit: a criterion that cites no FR id is always kept in main on an existing plan, so a new batch whose criteria cite no FR id cannot give them to a feature (the split is refused naming the id, failing safe); the owned-id refusal tests do not assert the milestone name in the message.",
+        "skills/plan/SKILL.md 'After the owner's yes' step 2 says 'exactly as FR1 planning above' (a requirement id, not a section) and does not say whether the split decision re-runs inside a feature worktree.",
+        "On the no/no-split path the Algorithm writes milestones.md/state.json in the main checkout without a commit step (unchanged M1 behaviour), while the yes path commits each feature's plan."
+      ],
+      "escalation": {
+        "problem": "New-batch feature split offered by /harness:plan can never be carried out",
+        "finding": "F2",
+        "recommended": "option (a): no split suggestion for a new batch on an existing plan; reword M3-AC1 new-batch clause and the requirements edge case",
+        "resolved": "owner chose option (b) on 7 Dec 2026; implemented in M3-C2/M3-C3"
+      }
+    },
+    "M4": {
+      "outcome": "Two features combine onto a new combined branch with their harness state filed per feature",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "4583088bee666b465be87bd1872f3b7e513ffd38",
+        "branch": "m4-combine-features"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M4-AC1",
+          "status": "PASS",
+          "text": "In a fixture with two feature worktrees whose code changes touch different files, and one commit added to main after they started, `python3 scripts/combine-features.py` (the combine step, features `a b`) creates `combine/a+b` from current main's commit in the main checkout and merges `feature/a` then `feature/b` in that order (first-parent history: main's commit, then a's merge, then b's), so main's new commit is on the combined branch — `.harness-dev/test-combine-features.py` (FR9, edge case \"main has moved on\").",
+          "evidence": [
+            "test-combine-features.py TestAC1.test_creates_branch_and_merges_in_order (first-parent: main_new -> merge a -> merge b -> record; parents checked); verifier 14 OK exit 0 at 6bb15aa — M4-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M4-AC2",
+          "status": "PASS",
+          "text": "On `combine/a+b`, each feature's `.harness/requirements.md`, `milestones.md`, `state.json`, `evidence/`, `tasks/` and `reviews/` sit under `.harness/archive/features/<name>/` with their feature-branch contents, no file under `.harness/` contains a conflict marker, and no merge stopped on a `.harness/` state file — `.harness-dev/test-combine-features.py` (FR12a).",
+          "evidence": [
+            "test-combine-features.py TestAC2.test_state_filed_and_clean (filed files byte-equal to feature branch, no conflict markers under .harness/, no MERGE_HEAD, clean status); verifier 14 OK exit 0 at 6bb15aa — M4-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M4-AC3",
+          "status": "PASS",
+          "text": "`.harness/guard-tests.md` and `.harness/page-tests.md` on the combined branch hold the union of main's and every feature's entries with no duplicate entry, and when both features add an entry for the same file both entries are kept — `.harness-dev/test-combine-features.py` (FR12b, edge case \"same guard test or page mapping\").",
+          "evidence": [
+            "test-combine-features.py TestAC3.test_lists_hold_union_without_duplicates + TestMergeList (4); verifier 14 OK exit 0 at 6bb15aa — M4-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M4-AC4",
+          "status": "PASS",
+          "text": "The combined branch's active `.harness/requirements.md` names the combined features and their merge order and has one functional requirement that every feature's acceptance-criteria tests pass together, and `scripts/requirements_ids.py` parses it without errors — `.harness-dev/test-combine-features.py` (FR12c).",
+          "evidence": [
+            "test-combine-features.py TestAC4.test_combined_requirements_name_features_and_order (merge order, exact FR1 pass-together line, requirements_ids parse {FR1} no errors); verifier 14 OK exit 0 at 2776fd4 — M4-T4-verifier.log"
+          ]
+        },
+        {
+          "id": "M4-AC5",
+          "status": "PASS",
+          "text": "A feature with no commits beyond its starting point combines as a no-op merge, and that is recorded in the combined branch's `.harness/combine.md` — `.harness-dev/test-combine-features.py` (edge case \"a feature has no commits\").",
+          "evidence": [
+            "test-combine-features.py TestAC5.test_feature_without_commits_is_a_recorded_no_op; verifier 14 OK exit 0 at 6bb15aa — M4-T1-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-features.py merge in order onto combine/<a>+<b>, file harness state + tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new git-writing script with merges and refusals"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "f86d9f5",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "guard/page list union + combined requirements",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "stated list-merge rule and exact requirements shape"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "680a3a5",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "first skills/combine-features/SKILL.md",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction file driving a tested script"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "6bb15aa",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T4",
+          "title": "AC4 test checks merge order and FR1 wording; Goal path backticks",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "assertions stated in packet"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "2776fd4",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "4583088..db75dac",
+          "verdict": "PASS (M4-AC1..AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M4-review.log"
         }
       ],
       "findings": [],
       "validation": [
-        "python3 .harness-dev/test-design-skill.py",
-        "python3 .harness-dev/test-orchestrator-inventory.py",
-        "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "run by harness:navigator at 2776fd4: 14 tests OK, exit 0",
+          "artifact": ".harness/evidence/M4-validation.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PASS",
+          "note": "run by harness:navigator at 2776fd4: 29 files OK, no FAILED",
+          "artifact": ".harness/evidence/M4-validation.log"
+        }
       ],
-      "follow_ups": [],
-      "complexity_signals": []
+      "follow_ups": [
+        "T1/T2 Red-first runs are not reproducible from history (each task landed as one commit); T4's Red run is reported by its worker only.",
+        "combine-features area has no guard-tests.md entry."
+      ]
+    },
+    "M5": {
+      "outcome": "/harness:combine-features lists features and refuses unsafe combines, and only the owner runs it",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "a89051716dc8fb9e57ed8e417e56b87cc4204c19",
+        "branch": "m5-combine-prechecks"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M5-AC1",
+          "status": "PASS",
+          "text": "`python3 scripts/combine-features.py` with no feature names (what the skill runs for `/harness:combine-features` with no arguments) prints, for every feature worktree of a fixture repository, its name, worktree path, branch, milestones DONE out of total (from its `.harness/state.json`) and whether a loop is running there (using `scripts/implement-loop.py`'s running-driver check), and leaves every branch, worktree and file unchanged — `.harness-dev/test-combine-features.py` (FR7, AC3).",
+          "evidence": [
+            "TestListing.test_lists_every_feature_and_changes_nothing (name, path, feature/<name>, 1/2 and 0/0, loop running / no loop, full snapshot unchanged, pid file kept), test_stale_pid_file_is_left_alone, test_no_features in .harness-dev/test-combine-features.py; loop check via implement-loop.py read_pid/is_driver (a2f1932); verifier 28 OK exit 0 (.harness/evidence/M5-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M5-AC2",
+          "status": "PASS",
+          "text": "Each FR8 refusal fires in a fixture with a non-zero exit and one plain sentence naming the feature and the reason, and creates no `combine/` branch: fewer than two names; a named feature with no worktree or branch; a named feature's loop running; a named feature's worktree with uncommitted changes outside `.harness/loop/`; uncommitted changes in the main checkout — one test per case in `.harness-dev/test-combine-features.py` (FR8a-d, AC3).",
+          "evidence": [
+            "TestRefusals: test_fewer_than_two_names(+_says_so), test_unknown_feature_names_it, test_branch_without_worktree, test_loop_running, test_dirty_feature_worktree, test_modified_tracked_file_in_feature_worktree, test_dirty_main_checkout; test_loop_state_only_does_not_refuse — each: exit 1, one stderr line, no combine/ branch, snapshot unchanged (a2f1932); .harness/evidence/M5-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M5-AC3",
+          "status": "PASS",
+          "text": "When a named feature has milestones not DONE, the pre-check lists them and creates nothing unless the owner's explicit yes is passed to the script; the skill text asks the owner and continues only on an explicit yes — test plus text assertion in `.harness-dev/test-combine-features.py` (FR8e, AC3).",
+          "evidence": [
+            "TestUnfinished.test_not_done_milestones_need_the_owner_yes (exit 3, lists M2 (IN_PROGRESS), M3 (TODO), nothing created), test_yes_continues, test_all_done_needs_no_yes (a2f1932); TestOwnerOnlyText.test_skill_is_owner_run_and_asks_before_unfinished (Exit 3 step, --yes, explicit yes) (c91bf72); .harness/evidence/M5-T1-verifier.log, M5-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M5-AC4",
+          "status": "PASS",
+          "text": "`skills/combine-features/SKILL.md` has valid frontmatter that makes it `/harness:combine-features` and states it runs only when the owner invokes it; the loop's instructions (`skills/implement-loop/SKILL.md` and the system prompt `scripts/implement-loop.py` appends to each step session) and `agents/orchestrator.md` each state the skill is never run by them; `.harness-dev/test-orchestrator-inventory.py` still passes — text assertions in `.harness-dev/test-combine-features.py` (FR6, AC3).",
+          "evidence": [
+            "TestOwnerOnlyText: skill frontmatter + owner-run sentence, implement-loop SKILL.md, RESULT_INSTRUCTION, orchestrator line 86 'Never invoke `/harness:combine-features` either.' with <=720 lines (c91bf72); test-orchestrator-inventory.py 3 OK, test-design-skill.py 15 OK, test-implement-loop.py 105 OK; .harness/evidence/M5-T2-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-features.py listing, FR8 pre-checks, --yes for unfinished milestones + tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "worktree discovery, cross-script loop check and six pre-checks in a tested git-driving script"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "a2f1932",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "owner-only text in combine-features skill, loop skill, RESULT_INSTRUCTION, orchestrator line 86 + text assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text with stated wording and text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 FAIL (packet's orchestrator wording broke test-design-skill.py::test_orchestrator_never_runs_design)",
+            "Cheap attempt 2 PASS"
+          ],
+          "commit": "c91bf72",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "a890517..c0ba37b",
+          "verdict": "PASS (M5-AC1..AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M5-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-implement-loop.py && python3 .harness-dev/test-design-skill.py",
+          "status": "PASS",
+          "note": "run by harness:verifier at T2 (working tree on a2f1932): 32/3/105/15 OK, exit 0; 16 related dev test files OK",
+          "artifact": ".harness/evidence/M5-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "The loop's deny-list blocks `git merge` in step sessions, but not `python3 scripts/combine-features.py`, which merges; FR6 is enforced by instruction only. A script-side refusal inside a loop session would be a further guard. Outside this batch's requirements.",
+        "Dirty-worktree pre-check parses `git status --porcelain` without unquoting quoted paths; a quoted path under `.harness/loop/` (spaces/special chars) would refuse conservatively. No test covers it.",
+        "T2 removed the 'Use when the user asks to combine features' trigger phrase from the combine-features skill description so it reads as owner-invoked only; revert if natural-language invocation by the owner should match.",
+        "Red-first run for T1/T2 is reported by the workers only (each task landed as one commit)."
+      ]
+    },
+    "M6": {
+      "outcome": "Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "67d12b2d7ea09d6dfeb70fd037eba242d1e827ff",
+        "branch": "m6-combine-conflicts"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M6-AC1",
+          "status": "PASS",
+          "text": "`skills/combine-features/SKILL.md` defines mechanical conflicts (FR10a: resolved without asking, with the list and import examples) and real conflicts (FR10b: stop, explain in plain words what each feature wanted and what each choice would mean, give options with a recommendation, apply the owner's choice), and forbids resolving any conflict, including one inside a test file, by deleting or weakening a test or assertion without the owner's explicit approval — text assertions in `.harness-dev/test-combine-features.py` (FR10, edge case \"real conflict inside a test file\").",
+          "evidence": [
+            "skills/combine-features/SKILL.md step 5 (Exit 4): mechanical (FR10a definition, same list / imports to the same file / untouched examples, resolved without asking, --decided-by skill), real (FR10b: stop, in plain words what each feature wanted / what each choice would mean, options with a recommendation, apply the owner's choice, --decided-by owner; unsure -> real), never settle a conflict 'including one inside a test file' by deleting or weakening a test or an assertion without explicit approval (fdaf1c7); TestConflictText.test_skill_defines_mechanical_and_real_conflicts, test_skill_forbids_deleting_tests_in_conflicts; verifier 8 OK exit 0, whole file 41 OK (.harness/evidence/M6-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M6-AC2",
+          "status": "PASS",
+          "text": "Every conflict is appended to `.harness/combine.md` with the file, what each side did, how it was resolved and who decided (`skill` or `owner`), through a recording step of `scripts/combine-features.py` that the skill text requires for every conflict — test of the recording step plus text assertion in `.harness-dev/test-combine-features.py` (FR11).",
+          "evidence": [
+            "scripts/combine-features.py --record-conflict --file --ours --theirs --resolution --decided-by skill|owner appends one entry under ## Conflicts in .harness/combine.md and stages it; record() keeps entries (d32734a); TestCodeConflict.test_record_conflict_appends_entries, test_record_conflict_refusals, test_continue_finishes_the_combine (entry kept on the branch), test_continue_refuses_while_unresolved_or_unrecorded; skill text 'Record every conflict' with --record-conflict: TestConflictText.test_skill_requires_recording_every_conflict (fdaf1c7); .harness/evidence/M6-T1-verifier.log (37 OK), M6-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M6-AC3",
+          "status": "PASS",
+          "text": "An abort step leaves nothing half-merged: run during a conflicted merge, it aborts the merge so `git status` reports no merge in progress, and the combined branch keeps only what was already committed — `.harness-dev/test-combine-features.py` (edge case \"owner leaves mid-combine\").",
+          "evidence": [
+            "scripts/combine-features.py --abort: git merge --abort on the combine/ branch, HEAD unchanged, branch kept (d32734a); TestCodeConflict.test_abort_leaves_nothing_half_merged (no MERGE_HEAD, empty status, HEAD unchanged, feature/a kept, feature/b not, main unchanged, second abort exit 0); skill text: TestConflictText.test_skill_explains_abort_leaves_nothing_half_merged; .harness/evidence/M6-T1-verifier.log, M6-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M6-AC4",
+          "status": "PASS",
+          "text": "Fixture run: a fixture builder committed with the tests makes a repository whose two features add different entries to the same list (mechanical) and change the same function's return value differently (real); following `skills/combine-features/SKILL.md` on it resolves the list without asking, stops on the function with a plain explanation and options with a recommendation, and records both conflicts in `.harness/combine.md`; the commands run, the stop message and the resulting `combine.md` are saved under `.harness/evidence/M6-fixture-run/` (AC4).",
+          "evidence": [
+            "Builder .harness-dev/fixtures/combine-conflicts/build.py + TestConflictFixture (exit 4 on exactly shop/methods.py and shop/fees.py) (b1d2bbe, M6-T3-verifier.log); fixture run .harness/evidence/M6-fixture-run/ (README.md, commands.log, stop-message.md, combine.md) (423f411): methods.py resolved without asking (--decided-by skill), stop on fees.py with plain explanation, three options and recommendation before any fees.py edit, stand-in owner reply applied (--decided-by owner), --continue exit 0, both conflicts in combine.md; verifier reproduced the script outcome and its combine.md matched after SHA/date normalisation (.harness/evidence/M6-T4-verifier.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-features.py stops on conflicts (exit 4); --record-conflict, --continue, --abort + tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "stop/record/continue/abort steps in a tested git-driving script"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "d32734a",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "combine-features skill conflict step (mechanical/real/test rule/record/continue/abort) + TestConflictText",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text with stated required phrases and text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "fdaf1c7",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "combine-conflicts fixture builder + TestConflictFixture",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "fixture builder with fully stated layout and one test"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "b1d2bbe",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T4",
+          "title": "recorded fixture run of the skill under .harness/evidence/M6-fixture-run/",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "conflict judgement following the skill is the thing under test; expected outcome stated"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "423f411",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "67d12b2..0f32116",
+          "verdict": "PASS (M6-AC1..AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M6-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "run by harness:verifier at T3 (working tree on c109009): 43 OK, exit 0",
+          "artifact": ".harness/evidence/M6-T3-verifier.log"
+        },
+        {
+          "command": "recorded fixture run .harness/evidence/M6-fixture-run/",
+          "status": "PASS",
+          "note": "run at T4, script outcome reproduced by harness:verifier",
+          "artifact": ".harness/evidence/M6-T4-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "`--continue` on a combine/ branch with no merge in progress and nothing left to merge (e.g. run twice after completion) reaches `git commit` with nothing to commit and raises an uncaught CalledProcessError (traceback) — verifier T1, read from code; not specified by M6.",
+        "Not covered by tests: a second conflict stop during `--continue`, a combine of three or more features, the mutual-exclusion errors of --record-conflict/--continue/--abort.",
+        "`--continue` remembers conflicted paths in `.git/COMBINE_CONFLICTS` (deleted on commit and abort); a worker design choice not in the packet.",
+        "Fixture run evidence: the first build.py call and the file edits that resolved shop/methods.py and shop/fees.py are not logged as commands (their results are shown by cat); disclosed in README.",
+        "The M6 fixture's guard/page lists are placeholders, so the run does not show the union clause of requirements AC4 (that clause is M4's, shown in M4's evidence).",
+        "Red-first runs for T1-T3 are reported by the workers only (each task landed as one commit).",
+        "A T3 worker sample build was left in the system temp folder (/var/folders/.../T/tmp.AU8l53Wz2c/fx); outside the repository."
+      ]
+    },
+    "M7": {
+      "outcome": "A combined branch is tested and either reported ready or given one fix milestone",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "5121834a1e05388bd24fc84606378d2e7c944117",
+        "branch": "m7-combine-tests"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M7-AC1",
+          "status": "PASS",
+          "text": "After all merges the test step runs, on the combined branch, every test file each feature added or changed (found from `git diff` between the feature's starting commit and `feature/<name>`), every guard test in the combined `.harness/guard-tests.md`, and the project's build and type-check commands where it has them, and records each command, its exit status and a pointer to its output file under `.harness/evidence/` — `.harness-dev/test-combine-features.py` (FR13a-c).",
+          "evidence": [
+            "T2 c208dd6: .harness-dev/test-combine-features.py --test tests (feature-changed tests, guard tests, build/type checks, command/exit/output pointer recorded); M7-T2-verifier.log 60 OK; whole file 63 OK at T3 (M7-T3-verifier.log)",
+            "Cycle-1 review (sonnet) PASS: reviewer ran the whole .harness-dev test suite at 63a3300, exit 0 (.harness/evidence/M7-review.log)"
+          ]
+        },
+        {
+          "id": "M7-AC2",
+          "status": "PASS",
+          "text": "The whole browser suite runs through `scripts/full-suite.py` only after the owner's explicit yes: the skill text asks the question, and the script's test step never invokes `scripts/full-suite.py` unless told the owner said yes — text assertion plus test in `.harness-dev/test-combine-features.py` (FR13d, AC5).",
+          "evidence": [
+            "T2 c208dd6: --test never invokes scripts/full-suite.py without --full-suite (test); T3 6699339: skill step 8 asks before the full browser suite, TestCombineTestText (M7-T3-verifier.log 11 OK)",
+            "Fixture runs .harness/evidence/M7-fixture-run/{fail,pass}/full-suite-question.md: question asked, stand-in 'no', no --full-suite in either commands.log",
+            "Cycle-1 review (sonnet) PASS: reviewer ran the whole .harness-dev test suite at 63a3300, exit 0 (.harness/evidence/M7-review.log)"
+          ]
+        },
+        {
+          "id": "M7-AC3",
+          "status": "PASS",
+          "text": "In a fixture whose combined result breaks one feature's test, exactly one fix milestone is added to the combined branch's `.harness/milestones.md` and `.harness/state.json`, built as `skills/full-suite/SKILL.md` builds its fix milestone and listing each failing test with the feature (or main) it came from; `scripts/check-state.py` passes on the result; and the skill stops telling the owner that `/harness:implement` or the loop can be run on the combined branch — test in `.harness-dev/test-combine-features.py` plus fixture-run evidence under `.harness/evidence/M7-fixture-run/` (FR14, AC5).",
+          "evidence": [
+            "T2 c208dd6: failing-fixture test in .harness-dev/test-combine-features.py (M7-T2-verifier.log)",
+            "T4: .harness/evidence/M7-fixture-run/fail/ - combine exit 0, --test exit 5, exactly one fix milestone M1 naming tests/test_discount.py from feature a, check-state exit 0, porcelain empty, stop-message.md; reproduced independently in M7-T4-verifier.log",
+            "Cycle-1 review (sonnet) PASS: reviewer ran the whole .harness-dev test suite at 63a3300, exit 0 (.harness/evidence/M7-review.log)"
+          ]
+        },
+        {
+          "id": "M7-AC4",
+          "status": "PASS",
+          "text": "In a fixture where every check passes, the branch is reported ready for the owner's testing and `.harness/combine.md` and the evidence are committed on the combined branch, leaving `git status --porcelain` empty — test in `.harness-dev/test-combine-features.py` plus fixture-run evidence (FR15, AC5).",
+          "evidence": [
+            "T2 c208dd6: passing-fixture test in .harness-dev/test-combine-features.py (M7-T2-verifier.log); T5 87f2299 clean-porcelain assertions (M7-T5-verifier.log)",
+            "T4: .harness/evidence/M7-fixture-run/pass/ - --test exit 0, 'ready: combine/a+b', git show --stat HEAD lists .harness/combine.md and .harness/evidence/combine-tests/, porcelain empty, ready-message.md; reproduced in M7-T4-verifier.log",
+            "Cycle-1 review (sonnet) PASS: reviewer ran the whole .harness-dev test suite at 63a3300, exit 0 (.harness/evidence/M7-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-tests fixture builder (pass and --break forms) + test-combine-tests-fixture.py",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "fixture builder with fully stated layout and one test"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "6034c00",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "combine-features.py --test [--full-suite]: run, record evidence, ready (0) or one fix milestone (5) + tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new step in a tested git-driving script writing state check-state must accept"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS"
+          ],
+          "commit": "c208dd6",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "combine-features skill step 8 (ask before full suite; ready on 0; stop with fix milestone on 5) + TestCombineTestText",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text with stated required phrases and text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "6699339",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T4",
+          "title": "recorded fixture runs under .harness/evidence/M7-fixture-run/{fail,pass}",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "following the skill end to end is the thing under test; expected outcome stated"
+          },
+          "attempts": [
+            "Mid attempt 3 not accepted: runs recorded as specified but porcelain non-empty (?? shop/__pycache__/ from the fixture build check) - a fixture defect, not the worker's; output kept at .harness/evidence/M7-T4-attempt1/; fixed by T5; rerun with the same packet at Mid (precondition defect, not a capability failure)",
+            "Mid attempt 3 rerun (fresh worker, same packet, after T5) PASS; verifier reproduced both runs (M7-T4-verifier.log)"
+          ],
+          "commit": "308590c",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T5",
+          "title": "combine-tests fixture .gitignore __pycache__/ + clean-porcelain-after---test assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one added file in a fixture and one assertion block"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS"
+          ],
+          "commit": "87f2299",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "5121834..63a3300",
+          "verdict": "PASS (M7-AC1..AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M7-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "harness:verifier at T3 (working tree on c208dd6+T3): 63 OK, exit 0",
+          "artifact": ".harness/evidence/M7-T3-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-combine-tests-fixture.py",
+          "status": "PASS",
+          "note": "harness:verifier at T5: 3 OK, exit 0",
+          "artifact": ".harness/evidence/M7-T5-verifier.log"
+        },
+        {
+          "command": "recorded fixture runs .harness/evidence/M7-fixture-run/",
+          "status": "PASS",
+          "note": "T4 rerun; harness:verifier reproduced fail (exit 5, one fix milestone M1, check-state 0, porcelain empty) and pass (exit 0, ready, porcelain empty) runs",
+          "artifact": ".harness/evidence/M7-T4-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "`--full-suite` without `full_suite_command` set is a refusal (exit 1); its test asserts only a nonzero exit (verifier T2).",
+        "No test covers a failing full browser suite (the `(full browser suite, from main)` criterion path) (verifier T2).",
+        "On a failing --test, state.json `requirements` is set to map every FR id in the combined requirements.md (FR1) to the fix milestone, overriding any earlier mapping (per packet; worker T2).",
+        "Step 3 sentence \"merging the combined branch is the owner's decision\" reworded into step 8 as \"merging is the owner's decision\" (verifier T3).",
+        "pass/ fixture run has no milestones.md/state.json copies (the passing fixture has no state.json; check-state exits 1 there) - packet's 'same as fail/' list not literally met; accepted (verifier T4).",
+        "Stop message names `/harness:implement-loop` as 'the loop', per SKILL.md (worker T4)."
+      ]
+    },
+    "M8": {
+      "outcome": "Re-running a combine updates or starts fresh, and never touches main, remotes or existing branches",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "5757b857ddb95621515f23fa88c817cb27d90460",
+        "branch": "m8-combine-rerun"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M8-AC1",
+          "status": "PASS",
+          "text": "When `combine/a+b` already exists, the skill text asks whether to update it or start fresh, and *start fresh* creates `combine/a+b-2` (the next free number: `-3` when `-2` exists) from current main, renaming and deleting nothing — test plus text assertion in `.harness-dev/test-combine-features.py` (FR17, AC6).",
+          "evidence": [
+            "T1 adfaab7: TestRefusals.test_combined_branch_exists / test_exists_message_names_next_free_number (exit 6, nothing changed), TestFresh.test_fresh_creates_suffix_2_then_3 / test_fresh_skips_taken_numbers (combine/a+b-2 then -3 from main HEAD), TestFresh refusals (M8-T1-verifier.log 77 OK)",
+            "T3: TestRerunText (skill step 9 asks update vs start fresh, nothing renamed or deleted; M8-T3-verifier.log 17 OK, whole file 95 OK)"
+          ]
+        },
+        {
+          "id": "M8-AC2",
+          "status": "PASS",
+          "text": "*Update* merges each feature's commits newer than the existing combined branch into it under the same conflict, record and test steps: a feature's new commit arrives on the existing branch and `.harness/combine.md` records the update — `.harness-dev/test-combine-features.py` (FR17).",
+          "evidence": [
+            "T2 1e6d507: TestUpdate (new feature commit arrives on existing combine/a+b, ## Updates entry, Base unchanged, refs unchanged; conflict exit 4 + --record-conflict/--continue; --abort; --test after update) (M8-T2-verifier.log 89 OK)"
+          ]
+        },
+        {
+          "id": "M8-AC3",
+          "status": "PASS",
+          "text": "Neither `skills/combine-features/SKILL.md` nor `scripts/combine-features.py` runs `git merge` with main checked out, `git push`, `gh pr`, `git branch -d`/`-D`/`-m`, or `git worktree remove`/`move` — text and source assertions — and in a fixture main's ref and every feature branch, feature worktree and earlier combined branch are unchanged after a combine and a start fresh — `.harness-dev/test-combine-features.py` (FR16, AC6).",
+          "evidence": [
+            "T1 adfaab7: TestNoForbiddenCommands (source assertions; merge_feature refuses with main checked out), TestFresh.test_nothing_existing_moves (main, feature/*, feature worktrees, earlier combine/* unchanged after combine + start fresh) (M8-T1-verifier.log)",
+            "T3: TestRerunText.test_forbidden_commands_absent_from_body, test_never_list_is_one_sentence (M8-T3-verifier.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "combine-features.py: existing combined branch asks (exit 6), --fresh next free -<n> from current main, merge only with a combine/ branch checked out, suffixed-branch names; source + fixture no-touch tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new modes in a tested git-driving script; branch naming and no-touch guarantees"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (77 OK; verifier reproduced, M8-T1-verifier.log)"
+          ],
+          "commit": "adfaab7",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "combine-features.py --update: merge features' newer commits into the existing combined branch under the same conflict/record/test steps; combine.md ## Updates; tests",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "extends merge/record flow incl. --continue path"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (89 OK; verifier reproduced, M8-T2-verifier.log)"
+          ],
+          "commit": "1e6d507",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "combine-features skill: update-or-fresh question on exit 6 and never-list (FR16) + text assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text with stated required phrases and text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (17 OK focused, 95 OK whole file; verifier reproduced, M8-T3-verifier.log)"
+          ],
+          "commit": "8a74663",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "5757b85..d7e1229",
+          "verdict": "PASS (M8-AC1..AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M8-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "harness:verifier at T3: 95 OK, exit 0",
+          "artifact": ".harness/evidence/M8-T3-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-combine-tests-fixture.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 3 OK, exit 0",
+          "artifact": ".harness/evidence/M8-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "AC3 fixture compares only feature entries of `git worktree list --porcelain`; the main checkout entry changes with `git checkout main` (main ref checked directly) (verifier T1).",
+        "Update drops the old `## Tests` section of combine.md so the next --test writes a fresh one (worker T2).",
+        "`## Updates` entries carry no date (packet gave no format) (worker T2).",
+        "Skill step 9 says \"a new branch with the next number\" without naming `-2` or \"from current main\"; that behaviour is pinned by script tests (TestFresh), not text (verifier T3).",
+        "TestRerunText check for the --fresh refusal wording is weak (words \"main branch\", \"yourself\") (verifier T3)."
+      ]
+    },
+    "M9": {
+      "outcome": "Loops in two feature worktrees run at once and each notification names its feature",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "11da6ecc9cc545044bc7a21ea2bf5a20c0268fc2",
+        "branch": "m9-feature-loops-concurrent"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "CONCURRENCY_LIFECYCLE"
+      ],
+      "criteria": [
+        {
+          "id": "M9-AC1",
+          "status": "PASS",
+          "text": "Two loops started with `python3 scripts/implement-loop.py start` (fake claude, as the existing tests use) in two planned feature worktrees of one fixture repository run at once: `status` in each worktree reports a running driver and neither start is refused — test in `.harness-dev/test-implement-loop.py` (FR4, AC2).",
+          "evidence": [
+            "ParallelFeatureLoopTests.test_two_feature_worktrees_run_loops_at_the_same_time: start in FootballGame.features/auction-v2 and /trade-rules both exit 0, distinct live driver pids, `status` in each exits 0, 'running', its own pid (df2c1f8; .harness/evidence/M9-T2-verifier.log, 111 OK). No production change was needed: start lock and loop state are per-worktree .harness/."
+          ]
+        },
+        {
+          "id": "M9-AC2",
+          "status": "PASS",
+          "text": "Every notification sent from a feature worktree is labelled `[<project> / <feature>]`, `<project>` being the main checkout's directory name and `<feature>` the feature's name (for example `[FootballGame / auction-v2]`) — test in `.harness-dev/test-implement-loop.py` (FR5, AC2).",
+          "evidence": [
+            "scripts/implement-loop.py project_label() used by prepare_message (be82c3f); FeatureWorktreeLabelTests: feature worktree -> '[FootballGame / auction-v2] hi', holds with milestone branch m1-x checked out, end-to-end refused `start --project <worktree> --notify-file` notification contains '[FootballGame / auction-v2] loop did not start: requirements are missing' (.harness/evidence/M9-T1-verifier.log, 110 OK)."
+          ]
+        },
+        {
+          "id": "M9-AC3",
+          "status": "PASS",
+          "text": "A second `start` in a feature worktree whose loop is running is still refused with the existing reason — test in `.harness-dev/test-implement-loop.py` (FR4, AC2).",
+          "evidence": [
+            "Same test as AC1: second `start --project auction-v2` exits non-zero with 'a driver is already running (pid <pid_a>)'; both drivers still alive; stop ends both (df2c1f8; M9-T2-verifier.log)."
+          ]
+        },
+        {
+          "id": "M9-AC4",
+          "status": "PASS",
+          "text": "In a project with no feature worktrees the label stays `[<project>]`: the existing label tests in `.harness-dev/test-implement-loop.py` pass unedited, and `test_builder_returns_locked_down_command` passes unedited, so `DENY_RULES` is unchanged — `python3 .harness-dev/test-implement-loop.py` (Constraints: deny-list unchanged).",
+          "evidence": [
+            "test-implement-loop.py diffs from baseline add lines only (verifiers: zero removed lines); existing label tests, test_prepare_message_labels_*, test_builder_returns_locked_down_command pass unedited; DENY_RULES/env/RESULT_INSTRUCTION not in script diff; new tests: main checkout keeps '[FootballGame]', worktree outside .features keeps '[scratch]' (M9-T1/T2-verifier.log)."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "implement-loop.py project_label: feature worktree notifications labelled [<project> / <feature>]; others keep [<project>]; FeatureWorktreeLabelTests (5)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "changes the label on every notification of a tested process-driving script; git worktree detection must not break non-git/plain-project paths"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (110 OK; verifier reproduced, M9-T1-verifier.log)"
+          ],
+          "commit": "be82c3f",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "ParallelFeatureLoopTests: two loops in two feature worktrees run at once; second start in a running worktree refused with the existing reason (tests only)",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "tests only, written from assertions the packet states; no production change expected"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (111 OK; verifier reproduced, M9-T2-verifier.log)"
+          ],
+          "commit": "df2c1f8",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "11da6ec..133a9a5",
+          "verdict": "PASS (M9-AC1..AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M9-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-implement-loop.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 111 OK, exit 0",
+          "artifact": ".harness/evidence/M9-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "No end-to-end test drives notify() (as opposed to the refusal notification) from a feature worktree; it shares prepare_message, covered in-process (verifier note, T1)."
+      ]
+    },
+    "M10": {
+      "outcome": "The README documents planning, features and combining, and projects without features work as before",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "b435eab642e5e8d01cf7318d23ce24566cee1be4",
+        "branch": "m10-readme-and-no-feature-behaviour"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M10-AC1",
+          "status": "PASS",
+          "text": "`README.md` has sections documenting `/harness:plan` and its split suggestion, features, running loops in parallel, and `/harness:combine-features`, and its workflow skill list names `/harness:plan` as the planning step and `/harness:combine-features` as owner-only — text assertions in `.harness-dev/test-plan-skill.py` (FR19, AC7).",
+          "evidence": [
+            "test-plan-skill.py ReadmeDocumentsFeatures (10 tests): four headings `## Planning: /harness:plan`, `## Features`, `## Running loops in parallel`, `## Combining features: /harness:combine-features` between `## Workflow` and `## What it does to your repository`; Workflow step 5 `/harness:plan` before step 6 `/harness:implement`; step 9 `/harness:combine-features` owner-only; stale 'planning them if' gone (8d83512; .harness/evidence/M10-T1-verifier.log, 35 OK; failures=11 against pre-edit README). Existing README tests in test-design-skill.py, test-full-suite.py, test-no-project-review.py pass unedited.",
+            "ReadmeDocumentsFeatures in .harness-dev/test-plan-skill.py (8d83512); reviewer: four README sections present, tests pass (.harness/evidence/M10-review.log)."
+          ]
+        },
+        {
+          "id": "M10-AC2",
+          "status": "PASS",
+          "text": "In a repository with no feature worktrees, `python3 scripts/combine-features.py` with no names says there are no features and changes no branch or file, and no skill, agent or script requires a feature to exist (`skills/plan/SKILL.md` plans in the current checkout without creating any branch or worktree on *no* or when there is no split) — test plus text assertion in `.harness-dev/test-combine-features.py` (FR18).",
+          "evidence": [
+            "test-combine-features.py TestNoFeatureProject: test_listing_without_features_changes_nothing runs `python3 scripts/combine-features.py --root <repo>` in a committed repo with no features: exit 0, one 'no feature' line, branches/HEAD/status/worktree list/every file/parent directory listing unchanged; test_plan_skill_no_split_creates_nothing asserts the new plan SKILL sentence 'On **no**, or when there is no split, planning happens in the current checkout and creates no branch or worktree.'; test_everyday_skills_and_agents_do_not_require_features: implement, implement-loop, full-suite skills and orchestrator/worker/verifier/reviewer agents contain no `feature/` or `.features/` (ac4aa8f; .harness/evidence/M10-T2-verifier.log, 98 OK). Scripts that run in every project (implement-loop.py, check-state.py, full-suite.py) are exercised in plain no-feature fixtures by the existing suite; the plain label `[<project>]` is pinned by M9-AC4.",
+            "TestNoFeatureProject in .harness-dev/test-combine-features.py + plan SKILL no-split sentence (ac4aa8f); reviewer PASS (.harness/evidence/M10-review.log)."
+          ]
+        },
+        {
+          "id": "M10-AC3",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), and `git diff` from this plan's planning commit over the existing `.harness-dev/test-*.py` files only adds tests or edits an assertion whose change is listed with its reason under the Evidence of the milestone that made it (FR18, AC7).",
+          "evidence": [
+            "For the reviewer to run: `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`. `git diff 13b02f2 HEAD -- .harness-dev/test-*.py` (13b02f2 = 'Plan the parallel-features batch against the amended requirements: M1-M10'): existing files modified are test-full-suite-question.py and test-implement-loop.py; every removed line comes from M1 (3f39eca, dca9d9a) and M3 (29255cb) commits, each listed with its reason under `.harness/archive/M1.md` Evidence (lines 37-42) and `.harness/archive/M3.md` Review (line 42). M9 and M10 commits only add test lines.",
+            "Reviewer ran `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` -> exit 0; `git diff 13b02f2 HEAD -- .harness-dev/test-*.py` removals all listed in .harness/archive/M1.md / M3.md; M10 only adds."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README sections for /harness:plan, features, parallel loops, /harness:combine-features; workflow list; ReadmeDocumentsFeatures assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "README prose plus text assertions stated in the packet"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (test-plan-skill.py 35 OK, test-design-skill.py 15 OK, test-full-suite.py 9 OK, test-no-project-review.py 4 OK; verifier reproduced, red 11 failures on pre-edit README; M10-T1-verifier.log)"
+          ],
+          "commit": "8d83512",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "No-feature combine listing changes nothing; plan skill no-split sentence; text assertions",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "test from assertions the packet states plus one skill sentence"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (test-combine-features.py 98 OK, test-plan-skill.py 35 OK; verifier reproduced, sentence absent at 8d83512; M10-T2-verifier.log)"
+          ],
+          "commit": "ac4aa8f",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "diff_range": "b435eab..9e2f602",
+          "verdict": "PASS (M10-AC1..AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M10-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-plan-skill.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 35 OK, exit 0",
+          "artifact": ".harness/evidence/M10-T2-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 98 OK, exit 0",
+          "artifact": ".harness/evidence/M10-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone command for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": []
     }
   }
 }

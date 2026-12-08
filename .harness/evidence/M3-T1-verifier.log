@@ -1,22 +1,31 @@
-commit: b842d0db9592a9d67b7d20fbea46e33acc08d881
-command: python3 .harness-dev/test-design-skill.py
-...............
+commit: 277263570eca4b1b9e8294890ef8acd6c0ac6ce7
+command: python3 .harness-dev/test-start-features.py
+Mon Dec  7 16:14:58 GMT 2026
+............
 ----------------------------------------------------------------------
-Ran 15 tests in 0.002s
+Ran 12 tests in 6.376s
 
 OK
 exit: 0
-command: python3 .harness-dev/test-orchestrator-inventory.py
-...
-----------------------------------------------------------------------
-Ran 3 tests in 0.001s
+== tracked=True exit=0 stderr=''
+stdout: feature/alpha /private/tmp/m3t1-adhoc/m3t1-c584ccdi/proj.features/alpha | feature/beta /private/tmp/m3t1-adhoc/m3t1-c584ccdi/proj.features/beta
+HEAD~1==base: True
+HEAD commit name-status:
+A	.harness/archive/feature-split/feature-split.md
+R100	.harness/requirements.md	.harness/archive/feature-split/requirements.md
 
-OK
-exit: 0
+staged after (should be extra.txt only): A	extra.txt
+requirements exists: False extra exists: True
+status: A  extra.txt
+== tracked=False exit=0 stderr=''
+stdout: feature/alpha /private/tmp/m3t1-adhoc/m3t1-7t13dx4s/proj.features/alpha | feature/beta /private/tmp/m3t1-adhoc/m3t1-7t13dx4s/proj.features/beta
+HEAD~1==base: True
+HEAD commit name-status:
+A	.harness/archive/feature-split/feature-split.md
+A	.harness/archive/feature-split/requirements.md
 
---- mutation check (each inserted block removed alone, files restored byte-identical after each run) ---
-skill (skills/design/SKILL.md line 58): FAIL: test_skill_is_interactive_only ; Ran 15 tests ; FAILED (failures=1)
-loop  (skills/implement-loop/SKILL.md lines 27-29): FAIL: test_loop_skill_never_runs_design ; FAILED (failures=1)
-orch  (agents/orchestrator.md lines 84-85): FAIL: test_orchestrator_never_runs_design ; FAILED (failures=1)
-readme (README.md lines 27-29): FAIL: test_readme_lists_design ; FAILED (failures=1)
-restore: cmp against pre-mutation backup identical for all four files.
+staged after (should be extra.txt only): A	extra.txt
+requirements exists: False extra exists: True
+status: A  extra.txt
+== refusal exit=1 stderr='refused: requirement FR9 given to feature alpha is not in the requirements' stdout=''
+HEAD unchanged: True status unchanged: True no worktrees/branches: True True

@@ -1,13 +1,18 @@
-commit: caab0472a961d0f015f5eddee098bc5bf09eb16f
-command: python3 .harness-dev/test-design-skill.py
-..........
+commit: 84526bfa558ce78a503ca20364a723709a72faf2
+command: python3 .harness-dev/test-start-features.py
+id: 501
+test_branches_worktrees_and_requirements (__main__.TestAC1.test_branches_worktrees_and_requirements) ... ok
+test_earlier_batch_state_archived (__main__.TestAC2.test_earlier_batch_state_archived) ... ok
+test_bad_name (__main__.TestAC3.test_bad_name) ... ok
+test_branch_exists (__main__.TestAC3.test_branch_exists) ... ok
+test_id_to_no_feature (__main__.TestAC3.test_id_to_no_feature) ... ok
+test_id_to_two_features (__main__.TestAC3.test_id_to_two_features) ... ok
+test_parent_not_writable (__main__.TestAC3.test_parent_not_writable) ... ok
+test_single_feature_is_no_split (__main__.TestAC3.test_single_feature_is_no_split) ... ok
+test_worktree_path_exists (__main__.TestAC3.test_worktree_path_exists) ... ok
+
 ----------------------------------------------------------------------
-Ran 10 tests in 0.001s
+Ran 9 tests in 3.846s
 
 OK
-exit: 0
-
-In-memory per-line removal check (steps 9-12, file lines 33-52, non-blank only; no files on disk modified):
-baseline failures=0 tests=10
-line 33..52: every non-blank line [caught], failing tests: 1 each
-checked lines: 20 survivors: []
+exit status: 0

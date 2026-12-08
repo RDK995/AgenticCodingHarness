@@ -1,0 +1,9 @@
+commit: c86dca99726930e5f3810a1245b679fdca3573a5 (working tree uncommitted on top)
+command: python3 .harness-dev/test-combine-features.py
+date: Mon Dec  7 18:13:42 GMT 2026
+............................
+----------------------------------------------------------------------
+Ran 28 tests in 42.858s
+
+OK
+exit status: 0

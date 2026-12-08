@@ -1,0 +1,32 @@
+Commit: 3d051559bc56e1ff969af5cdaf9c84cafa25cb1c
+Command: python3 .harness-dev/test-plan-skill.py
+Timeout budget: 1800000 ms
+test_does_not_invoke_orchestrator_to_plan (__main__.ImplementNoLongerPlans.test_does_not_invoke_orchestrator_to_plan) ... ok
+test_missing_milestones_stops_and_points_to_plan (__main__.ImplementNoLongerPlans.test_missing_milestones_stops_and_points_to_plan) ... ok
+test_stops_and_points_to_plan (__main__.ImplementNoLongerPlans.test_stops_and_points_to_plan) ... ok
+test_unowned_requirement_stops_and_points_to_plan (__main__.ImplementNoLongerPlans.test_unowned_requirement_stops_and_points_to_plan) ... ok
+test_loop_skill_says_planning_is_owner_run (__main__.LoopAndOrchestratorOwnerRun.test_loop_skill_says_planning_is_owner_run) ... ok
+test_orchestrator_says_planning_is_owner_run (__main__.LoopAndOrchestratorOwnerRun.test_orchestrator_says_planning_is_owner_run) ... ok
+test_frontmatter (__main__.PlanSkill.test_frontmatter) ... ok
+test_nothing_to_plan_when_all_owned (__main__.PlanSkill.test_nothing_to_plan_when_all_owned) ... ok
+test_phrases_present (__main__.PlanSkill.test_phrases_present) ... ok
+test_refuses_on_open_questions (__main__.PlanSkill.test_refuses_on_open_questions) ... ok
+test_stops_after_planning (__main__.PlanSkill.test_stops_after_planning) ... ok
+test_planning_hand_back_names_plan_skill (__main__.PlanningReferenceOwnerRun.test_planning_hand_back_names_plan_skill) ... ok
+test_closing_message_is_last_and_points_to_plan (__main__.RoastClosingMessage.test_closing_message_is_last_and_points_to_plan) ... ok
+test_keeps_existing_questions_and_gate (__main__.RoastClosingMessage.test_keeps_existing_questions_and_gate) ... ok
+test_offers_no_feature_marking_step (__main__.RoastClosingMessage.test_offers_no_feature_marking_step) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.003s
+
+OK
+EXIT STATUS: 0
+
+--- red checks (scratch copies under /tmp, repo files untouched; failures of other classes in scratch are setUpClass errors from missing unrelated skill files, ignored) ---
+missing-branch 'run /harness:plan first' removed -> FAIL test_missing_milestones_stops_and_points_to_plan only (new test)
+missing-branch 'STOP' removed -> FAIL test_missing_milestones_stops_and_points_to_plan only
+missing-branch 'IF missing:' removed -> FAIL test_missing_milestones_stops_and_points_to_plan only
+present-branch 'run /harness:plan first' removed -> FAIL test_unowned_requirement_stops_and_points_to_plan only
+present-branch 'STOP' removed -> FAIL test_unowned_requirement_stops_and_points_to_plan only
+'requirements missing milestone ownership' phrase: mutation did not apply (phrase is line-wrapped in SKILL.md; read() joins whitespace)

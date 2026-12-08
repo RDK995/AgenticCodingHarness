@@ -1,0 +1,10 @@
+== verifier log M7-T1 ==
+commit: 5121834a1e05388bd24fc84606378d2e7c944117
+Mon Dec  7 19:12:20 GMT 2026
+command: python3 .harness-dev/test-combine-tests-fixture.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 10.387s
+
+OK
+exit: 0

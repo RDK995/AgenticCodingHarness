@@ -2,152 +2,298 @@
 
 ## Goal
 
-Add a `/harness:design` skill that takes a project's current visual theme and
-designs three UI options for a screen or change, lets the owner choose, and records
-the chosen option in `.harness/requirements.md` the same way FootballGame records
-design picks today (for example FR224: canvas link, artboard, local copy, reference
-image at the designed width, and a design-match acceptance criterion). Source of the
-existing practice: `~/Projects/FootballGame/.harness/design/README.md`,
-`.harness/design/<name>/` canvases (`*.dc.html` artboards + `canvas.json`), and
-FR224 / its criterion in that project's requirements.
+Make planning its own owner-run skill, `/harness:plan`, which suggests splitting
+agreed requirements into independent features and creates feature copies only after
+the owner's yes. Then let one project build several features at the same time. Each feature has its own
+agreed requirements, its own milestone plan, its own git worktree and branch, and its
+own implement loop, so two features take about as long as the slower one rather than
+both added together. A new owner-run skill, `/harness:combine-features`, then brings
+two or more features together on a new combined branch, settles merge conflicts
+(asking the owner only where the features genuinely disagree), tests the result, and
+either reports the branch ready or adds one fix milestone for what broke.
+
+Projects that never use features keep working exactly as they do today.
 
 ## Functional Requirements
 
-- [FR1] New skill `skills/design/SKILL.md`, invoked as `/harness:design`, with a
-  description that makes it the entry point for "design options for this screen /
-  change in the current theme". It takes the screen or change to design as its
-  argument (or asks for it if none is given).
-- [FR2] Offered from requirements roasting. `skills/roast-requirements/SKILL.md`
-  says: when a requirement changes how a screen looks and no agreed design covers
-  it, offer the owner the design skill before writing that requirement. If the owner
-  declines, roasting continues unchanged.
-- [FR3] Theme source. The skill reads the project's recorded theme from
-  `.harness/design/README.md` (its `## Theme` section: colours, fonts, logo, shared
-  rules such as touch-target size or "never colour alone", and the main screen
-  width). All three options must use that theme.
-- [FR4] No recorded theme, existing UI. If no theme is recorded but the project has
-  UI, the skill derives the theme from the project's existing styles, writes it to
-  `.harness/design/README.md` `## Theme`, and asks the owner to confirm it before
-  drawing any option.
-- [FR5] No recorded theme, no UI. If the project has no UI yet, the three options
-  are three distinct overall themes (rather than three layouts in one theme); the
-  chosen one is written to `## Theme`.
-- [FR6] Three distinct options. The skill designs exactly three options (A, B, C),
-  each a materially different approach, each named and described in one line. They
-  use realistic sample content (marked as sample) and honour the theme's shared
-  rules.
-- [FR7] Screen width. Options are drawn at the project's main width as recorded in
-  the theme; phone width (390 px) when none is recorded. One drawing per option.
-- [FR8] Presentation: online canvas with local fallback. The options are published
-  side by side on a private claude.ai design canvas (the Design artifact type, as
-  FootballGame uses today), and their source files are always also saved under
-  `.harness/design/<short-name>/`. If the canvas cannot be published, the skill
-  instead writes a single local HTML page showing the three options side by side
-  under the same folder, tells the owner its path, and continues.
-- [FR9] Choosing and revising. The owner can pick one option, ask for changes to
-  one, ask for a mix of parts of two or more, or ask for three new options. The
-  skill revises and re-presents until the owner picks one.
-- [FR10] Recording the pick. Once the owner picks, the skill: (a) saves a reference
-  image of the chosen option at its designed width to
-  `.harness/design/<requirement id>-<short-name>.png` (the existing roast rule);
-  (b) adds or updates an entry in `.harness/design/README.md` with status CHOSEN,
-  the owner and date, the canvas link (or local page path), the chosen file, and the
-  other options marked "kept for reference only"; (c) produces the requirement text
-  in the FootballGame FR224 form: the pick, the date, the canvas link and artboard,
-  the local copy, the reference image and width, and an acceptance criterion that
-  compares a screenshot at that width with the reference image, with every visible
-  difference fixed or approved by the owner.
-- [FR11] Into requirements through roasting. When started from roast-requirements,
-  the skill hands the FR10 record back to that roast, which writes it. When started
-  by the owner directly, the skill passes the record through the roast-requirements
-  process, so the owner agrees the requirement wording and the requirements gate
-  applies as usual.
-- [FR12] Interactive only. The skill runs only with the owner present to choose.
-  The unattended loop (`/harness:implement-loop`, `scripts/implement-loop.py`) and
-  the agents it runs never invoke it and never choose a design on the owner's
-  behalf; the skill text and the orchestrator say so.
+### Planning and starting features: `/harness:plan`
+
+- [FR1] New owner-run skill `skills/plan/SKILL.md`, invoked as `/harness:plan`. It
+  refuses unless the requirements gate has passed (`## Open Questions` is `None`).
+  It does the planning that `/harness:implement`'s first run does today: the
+  orchestrator generates milestones (or adds a batch, `references/planning.md`
+  "Adding a batch") and the per-batch full-suite question is asked. Then it stops.
+  `skills/roast-requirements/SKILL.md` no longer offers to mark work as a feature;
+  roasting, its questions and its gate are otherwise unchanged, and its closing
+  message points to `/harness:plan`.
+- [FR20] Before writing any plan, `/harness:plan` decides whether the agreed
+  requirements fall into two or more groups that can each be built and tested
+  without another group's unmerged work. If not, it plans everything as one piece
+  without asking. If so, it shows the owner the suggested split before anything is
+  created: for each feature, a name (lowercase letters, digits and hyphens), the
+  requirement and acceptance-criterion ids it takes, and one line on why it stands
+  alone. Every requirement and criterion goes to exactly one feature. Goal,
+  constraints, non-goals and decisions are copied to every feature.
+- [FR21] The owner answers **yes**, **no** or **adjust**. *Adjust* (move ids between
+  features, rename one, merge two) shows the new split again for another answer.
+  *No* plans everything as one piece in the current checkout, exactly as today. No
+  answer creates nothing.
+- [FR2] On yes, for each feature the skill: creates the branch `feature/<name>` at
+  the main branch's current commit; creates its worktree outside the repository at
+  `<project parent>/<project dir name>.features/<name>`; archives any earlier batch's
+  state the worktree inherited from main under `.harness/archive/`, as the harness
+  does today; writes that feature's share of the requirements to the worktree's
+  `.harness/requirements.md`, keeping the original ids; plans the feature's
+  milestones inside the worktree (FR1 planning, including that feature's full-suite
+  question); and commits all of this on `feature/<name>`.
+- [FR3] Every feature's name, branch and worktree path is checked before anything is
+  created. If any `feature/<name>` branch or worktree path already exists, or a
+  worktree's parent directory is not writable, the whole split is refused with a
+  plain one-line reason and nothing is created.
+- [FR22] After the feature copies are made, the split's requirements are moved
+  out of the main checkout's `.harness/requirements.md` into `.harness/archive/`
+  with a note mapping each requirement and criterion id to the feature that took
+  it. When nothing else in main is planned this is the whole file; when the split
+  covers only a new batch added to an existing plan, only that batch's ids are
+  moved and the requirements the existing plan's milestones own stay in place.
+  Only that change is committed in the main checkout; nothing else there changes.
+- [FR23] `/harness:implement` and `/harness:implement-loop` no longer plan. When
+  agreed requirements have no owning milestone (or `.harness/milestones.md` is
+  missing), they stop with a plain message to run `/harness:plan` first. The loop's
+  prompt and the orchestrator instructions say planning is owner-run.
+- [FR4] Inside a feature worktree, `/harness:implement`, `/harness:implement-loop`,
+  `/harness:full-suite` and the agents behave exactly as in a normal project.
+  Planning, milestone branches, review, the per-batch full-suite question and the
+  guard-test and page-to-test lists all apply to that worktree. Loops in different
+  worktrees of the same repository can run at the same time. The existing
+  one-loop-per-project check still holds within each worktree.
+- [FR5] Every loop notification sent from a feature worktree names the feature as
+  well as the project, for example `[FootballGame / auction-v2]`, so two concurrent
+  loops can be told apart.
+
+### Combining features: `/harness:combine-features`
+
+- [FR6] New skill `skills/combine-features/SKILL.md`, invoked as
+  `/harness:combine-features <feature> <feature> [...]`. It runs only when the owner
+  invokes it. The implement loop and the orchestrator never run it, and the loop's
+  prompt and orchestrator instructions say so.
+- [FR7] Invoked with no feature names, it lists every feature worktree of the
+  repository with: its name, its worktree path, its branch, its milestones DONE out
+  of total, and whether a loop is running there. It changes nothing.
+- [FR8] Pre-checks, before anything is created:
+  * (a) It refuses when fewer than two features are named, or when a named feature
+    has no worktree or branch.
+  * (b) It refuses when a named feature's loop is running.
+  * (c) It refuses when a named feature's worktree has uncommitted changes outside
+    the loop's ignored state.
+  * (d) It refuses when the main checkout has uncommitted changes.
+  * (e) When a named feature has milestones not DONE, it lists them and continues
+    only on the owner's explicit yes.
+
+  Each refusal names the feature and the reason in one plain sentence.
+- [FR9] It creates the combined branch `combine/<feature>+<feature>[+...]` from the
+  current main commit, in the main checkout. It then merges the features into it one
+  at a time, in the order the owner gave.
+- [FR10] Conflict resolution:
+  * (a) **Mechanical conflicts** are resolved by the skill without asking. Both sides
+    can be kept with neither feature's intended behaviour changed: for example, both
+    added entries to the same list or imports to the same file, or one side's
+    changes are untouched by the other's.
+  * (b) **Real conflicts** are where the two sides produce different behaviour or
+    output that either feature's requirements, acceptance criteria or tests rely on.
+    For these the skill stops and explains, in plain words, what each feature wanted
+    and what each choice would mean. It gives options with a recommendation, and
+    applies the owner's choice.
+  * (c) The skill never resolves a conflict by deleting or weakening a test or an
+    assertion without the owner's explicit approval.
+- [FR11] Every conflict is recorded in the combined branch's record
+  (`.harness/combine.md`): the file, what each side did, how it was resolved, and
+  who decided (skill or owner).
+- [FR12] Harness state on the combined branch:
+  * (a) Each feature's `requirements.md`, `milestones.md` and `state.json`, and its
+    `evidence/`, `tasks/` and `reviews/`, are filed under
+    `.harness/archive/features/<name>/` rather than merged line by line.
+  * (b) The guard-test list (`.harness/guard-tests.md`) and the page-to-test map
+    (`.harness/page-tests.md`) are combined as the union of main's and every
+    feature's entries, without duplicates.
+  * (c) The combined branch's active `.harness/requirements.md` states the combine:
+    which features, in what order, and one requirement that every feature's
+    acceptance-criteria tests pass together. That is what a fix milestone (FR14)
+    is planned against.
+- [FR13] Testing after all merges, all on the combined branch:
+  * (a) It runs every test file each feature added or changed, found from its diff
+    against the commit it started from.
+  * (b) It runs the guard tests in the combined guard-test list.
+  * (c) It runs the project's build and type checks, where the project has them.
+  * (d) It asks the owner whether to also run the whole browser suite, using
+    `scripts/full-suite.py`, and runs it only on a yes.
+
+  It records each command, its exit status, and a pointer to its output under
+  `.harness/evidence/`.
+- [FR14] On a failure in FR13, the skill adds one fix milestone to the combined
+  branch's `.harness/milestones.md`. It does this the way `/harness:full-suite`
+  does, listing each failing test and the feature (or main) it came from. It then
+  stops and tells the owner that `/harness:implement` or the loop can be run on the
+  combined branch to fix it.
+- [FR15] When every FR13 check passes, the skill reports the combined branch as
+  ready for the owner's testing. It commits the combine record and evidence on the
+  combined branch.
+- [FR16] The skill never merges into main, pushes, opens a pull request, or deletes
+  or moves a feature branch, a feature worktree or the combined branch.
+- [FR17] When `combine/<...>` for the same features already exists, the skill asks
+  the owner whether to update it or start fresh. *Update* merges each feature's
+  newer commits into the existing branch under FR10–FR15. *Start fresh* renames
+  nothing and deletes nothing: it creates `combine/<...>-2` (next free number) from
+  current main.
+
+### Unchanged behaviour and documentation
+
+- [FR18] A project with no feature worktrees behaves exactly as today, except that
+  planning is now `/harness:plan` rather than `/harness:implement`'s first run (FR1,
+  FR23). No existing skill, agent or script requires features to exist.
+- [FR19] `README.md` documents `/harness:plan` and its split suggestion, features,
+  running
+  loops in parallel, and `/harness:combine-features`. The skill list names
+  `/harness:combine-features` as owner-only.
 
 ## Acceptance Criteria
 
-- AC1 (FR1, FR3–FR7, FR9, FR12): `skills/design/SKILL.md` exists with valid skill
-  frontmatter and states the theme source, the derive-and-confirm rule, the
-  three-themes rule, exactly three options, the width rule, the revise loop and the
-  interactive-only rule — text assertions in a new `.harness-dev/test-design-skill.py`.
-- AC2 (FR2): `skills/roast-requirements/SKILL.md` offers the design skill when a
-  requirement changes how a screen looks and continues if declined — text
-  assertions.
-- AC3 (FR8): the skill text requires the online canvas, the local copy under
-  `.harness/design/<short-name>/`, and the local side-by-side HTML fallback when the
-  canvas cannot be published — text assertions.
-- AC4 (FR10, FR11): the skill text requires the reference image path and width, the
-  `.harness/design/README.md` entry fields, the FR224-form requirement text with a
-  design-match criterion, and the hand-back / pass-through to roast-requirements —
-  text assertions.
-- AC5 (FR12): `agents/orchestrator.md` (or the loop skill) states the loop never
-  runs the design skill or chooses a design; the orchestrator size check
-  (`.harness-dev/test-orchestrator-inventory.py`) still passes.
-- AC6: the plugin lists the new skill (plugin listing evidence), and the README's
-  skill list mentions it.
-- AC7: every `.harness-dev/test-*.py` file passes.
+- AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
+  independent groups, `/harness:plan` shows the split and creates nothing before a
+  yes. After yes, both `feature/<name>` branches start at main's commit, both
+  worktrees exist at the FR2 paths, each holds only its own ids in
+  `.harness/requirements.md` and a plan that passes `scripts/check-state.py`, all
+  committed. The main checkout's requirements are archived with the id-to-feature
+  note, and nothing else in the main checkout changes. Answering no produces a single
+  plan in place. A clashing name refuses the whole split and creates nothing.
+  Requirements that depend on each other produce no suggestion. These are shown by a
+  script-level test where a step is a script, and by skill-text assertions for the
+  instructions.
+- AC2 (FR4, FR5): two loops started in two feature worktrees of one fixture
+  repository both run at once: `status` reports both running and neither refuses.
+  Each loop's notifications carry `<project> / <feature>`. A second loop in the
+  same worktree is still refused. These are shown by automated tests against
+  `scripts/implement-loop.py`.
+- AC3 (FR6–FR8): with no arguments the skill lists features as FR7 describes.
+  Every FR8 refusal fires in a fixture and creates no branch. The loop prompt and
+  the orchestrator say the skill is never run by them. These are shown by tests
+  and skill-text assertions.
+- AC4 (FR9–FR12): in a fixture where two features edit the same list (mechanical)
+  and the same function's return value (real), the combine creates the FR9 branch
+  and resolves the list without asking. It stops on the function with a plain
+  explanation and options. Both conflicts are recorded in `.harness/combine.md`.
+  Feature state is filed under `.harness/archive/features/` and the guard and page
+  lists are unioned. This is shown by a fixture run with recorded evidence.
+- AC5 (FR13–FR15): in a fixture combine whose merged result breaks one feature's
+  test, exactly one fix milestone is added, naming that test and its feature, and
+  the skill stops. In a passing fixture, the branch is reported ready and the
+  record and evidence are committed. The whole browser suite runs only after a
+  yes. This is shown by a fixture run with recorded evidence.
+- AC6 (FR16, FR17): no step of the skill runs `git merge` into main, `git push`,
+  `gh pr`, or deletes a branch or worktree. An existing combined branch triggers
+  the update-or-fresh question, and *start fresh* creates `-2`. This is shown by
+  skill-text assertions plus the fixture run.
+- AC8 (FR1, FR23): `/harness:implement` and the loop stop with the `/harness:plan`
+  pointer when agreed requirements are unplanned, and roasting's text no longer
+  offers a feature choice. Shown by tests and skill-text assertions.
+- AC7 (FR18, FR19): the existing `.harness-dev/test-*.py` suite passes unchanged in
+  meaning, and the README sections exist.
 
 ## Constraints
 
-- Stack-agnostic: no project-specific tool is required; screenshot tools are named
-  only as examples.
-- No new runtime infrastructure: one skill file (plus references if needed), edits
-  to roast-requirements, orchestrator/loop text and README. No new state files
-  beyond the existing `.harness/design/` convention.
-- Keep agent instruction files within their existing size checks.
-- Built in the `~/Tools/harness-in-dev` worktree on branch `design-options-skill`,
-  branched from `step-speed-and-fewer-stops` (not yet merged). The stable harness in
-  `~/Tools/AgenticCodingHarness` is unaffected until the owner merges.
+- Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
+  or database.
+- The loop's deny-list is unchanged. In particular, the loop still may not run
+  `git merge`. Merging happens only in the owner's interactive session, through
+  `/harness:combine-features`.
+- `.harness/requirements.md` stays the only persisted requirements state per
+  worktree or branch (template rule).
+- Existing requirement-id rules are unchanged. Feature ids are per-feature
+  documents and are not renumbered when combined. They are archived, not merged.
 
 ## Non-Goals
 
-- Changing how the reviewer compares a built screen with the reference image (it
-  already does).
-- Redesigning existing projects or migrating FootballGame's design records.
-- Logos and product names, unless the owner asks for them in the design request.
-- Drawing both phone and desktop sizes by default.
+- Merging the combined branch into main, pushing, or opening pull requests.
+- Removing feature worktrees or branches after combining.
+- A feature that depends on another feature's unmerged work.
+- Predicting or warning up front that two features are likely to conflict.
+- Running `/harness:combine-features` unattended or from the loop.
+- Splitting requirements into features without the owner's yes.
+- Planning from the implement loop or the orchestrator unprompted.
 
 ## Edge Cases
 
-- Online canvas unavailable (tool missing, publish fails): local side-by-side page;
-  the step never stops for this alone.
-- No headless browser available to capture the reference image: the skill asks the
-  owner to save a screenshot of the chosen option at the stated width to the stated
-  path, and does not record the pick as complete until the file exists.
-- `.harness/design/README.md` missing: the skill creates it with a `## Theme`
-  section (FR4/FR5).
-- A design that supersedes an earlier pick for the same screen: the README entry and
-  requirement say which pick it replaces; the earlier one stays for reference.
-- The owner rejects all options repeatedly: the skill keeps offering new options; no
-  limit is imposed.
-- The design is requested while the loop is running: the skill still works
-  (it only writes design files and, via roasting, requirements), and the existing
-  rules on changing requirements mid-batch apply.
+- **Main has moved on** since a feature started. The combined branch starts from
+  current main, so main's new commits are included. Conflicts with main are handled
+  by the same FR10 rules.
+- **The owner leaves mid-combine.** No half-merged state is left: an in-progress
+  merge is aborted, and the partially built combined branch is left with what is
+  committed. Running the skill again offers update or start fresh (FR17).
+- **A feature has no commits** beyond its starting point. It is listed, and
+  combining it is a no-op merge that is recorded.
+- **Both features add a guard test or page mapping for the same file.** The union
+  keeps both entries.
+- **A real conflict sits inside a test file.** FR10(b) and FR10(c) apply. No
+  assertion is dropped without approval.
+- **A worktree path's parent directory is not writable.** The whole split is
+  refused with the reason, and nothing is created (FR3).
+- **A suggested split has only one feature.** That is no split; it plans as one
+  piece.
+- **An acceptance criterion spans two groups.** Those groups are kept together in
+  one feature.
+- **A new batch is added to an existing plan.** `/harness:plan` applies the same
+  split rules to the new batch's requirements only, and `scripts/start-features.py`
+  accepts a split that covers only the unplanned ids (ids already owned by a
+  milestone are neither required in nor allowed in the split).
 
 ## Decisions / Clarifications
 
-Owner, 6 Dec 2026:
+Owner decisions, 7 Dec 2026:
 
-- Entry: both a standalone `/harness:design` command and an offer from
-  roast-requirements when a requirement changes how a screen looks.
-- Presentation: online design canvas as in FootballGame, with a local copy always
-  kept and a local side-by-side page when the canvas cannot be made.
-- No recorded theme: derive it from existing UI and confirm with the owner; with no
-  UI at all, the three options are three themes.
-- Size: the project's main width (phone 390 px unless the theme says otherwise),
-  one drawing per option.
-- Housekeeping: build on a new branch from `step-speed-and-fewer-stops`; the finished
-  step-speed batch's state is archived under `.harness/archive/step-speed/`.
+- Parallel features each get a separate working copy (git worktree), plan and loop,
+  rather than one loop taking turns.
+- Conflicts: settle mechanical ones automatically and ask the owner only on real
+  disagreements.
+- Testing after a combine: each feature's tests plus guard tests (and build/type
+  checks). The whole browser suite runs only if the owner says yes.
+- The result goes to a new combined branch. Main is untouched until the owner
+  merges.
+- ~~Each feature is roasted on its own~~ — superseded by the planning amendment
+  below: work is roasted once and `/harness:plan` suggests the split. New work can
+  still be roasted and planned while an earlier feature's loop runs.
+- A failing combined test run becomes one fix milestone on the combined branch.
+- Skill name: `/harness:combine-features`.
 
-Decided by Claude (minor, owner not asked):
+Owner decisions, 7 Dec 2026 (planning amendment):
 
-- Skill name `design`; option labels A/B/C; the owner may revise or mix freely.
-- The pick reaches `requirements.md` only through the roast-requirements process, so
-  one place writes requirements and the gate is unchanged.
-- The skill is interactive-only because choosing a design is the owner's decision.
+- Planning becomes its own owner-run skill, `/harness:plan`; `/harness:implement`
+  and the loop no longer plan and point to it instead.
+- It suggests splitting work into features, and no feature copy is made without the
+  owner's yes. The owner can answer yes, no or adjust.
+- On yes, it makes each feature's copy and plans that feature's milestones inside it.
+- The main copy's full requirements are filed in the archive with a note of which
+  feature took which ids.
+- Roasting no longer marks work as a feature.
+- Milestones M1–M8 in `.harness/milestones.md` were planned against the earlier
+  requirements (all TODO) and must be re-planned against this version.
+
+Owner decision, 7 Dec 2026 (M3 escalation F2):
+
+- A feature split of a new batch added to an existing plan is supported now, not
+  deferred: `start-features.py` accepts a split covering only the unplanned ids, and
+  main archives only that batch's share (FR22 and the new-batch edge case reworded
+  accordingly; a script-level test proves it). Option (a), planning new batches as
+  one piece, was declined.
+
+Claude's decisions, presented to the owner with the requirements, 7 Dec 2026:
+
+- Worktree location: `<project>.features/<name>`.
+- Duplicate names are refused.
+- Notifications carry the feature name.
+- Unfinished milestones need the owner's yes to combine.
+- Harness state is archived per feature, and the guard and page lists are unioned.
+- An existing combined branch prompts update or start fresh.
+- An abandoned combine leaves nothing half-merged.
 
 ## Open Questions
 

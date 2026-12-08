@@ -1,0 +1,13 @@
+commit: caab0472a961d0f015f5eddee098bc5bf09eb16f
+command: python3 .harness-dev/test-design-skill.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit: 0
+
+In-memory per-line removal check (steps 9-12, file lines 33-52, non-blank only; no files on disk modified):
+baseline failures=0 tests=10
+line 33..52: every non-blank line [caught], failing tests: 1 each
+checked lines: 20 survivors: []

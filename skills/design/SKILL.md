@@ -27,6 +27,9 @@ them with the owner until the owner picks one. Write no code for the screen itse
    - Each honours the theme's shared rules (unless the options are themes themselves, step 3).
    - Use realistic sample content, and mark it as sample on the drawing.
    - Make one drawing per option, at the theme's main width, or 390 px (phone width) when none is recorded.
+   - Make each option clickable, not a still picture: its buttons, links, tabs, menus and inputs respond when the owner clicks or types, showing what happens next (the next screen, the opened panel, the changed state). Fake the data with the sample content; build no real back end.
+   - Show the states that matter to how it works (for example empty, loading, error, selected), reachable by clicking.
+   - Under each option, list in one or two lines what can be clicked and what it does, so the owner knows what to try.
 6. Present the options side by side:
    - Publish them side by side on a private claude.ai design canvas (the Design artifact type).
    - Also always save the source files under `.harness/design/<short-name>/`, whether or not the canvas worked. Pick a short name from the screen or change.

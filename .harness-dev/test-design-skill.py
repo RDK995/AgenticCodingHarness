@@ -84,6 +84,14 @@ class SkillText(unittest.TestCase):
         self.assertIn("Never rely on a link given in an earlier message.", text)
         self.assertIn("Open the canvas for the owner before asking", text)
 
+    def test_options_are_clickable(self):
+        text = " ".join(skill_text().split())
+        self.assertIn("Make each option clickable, not a still picture", text)
+        self.assertIn("respond when the owner clicks or types, showing what happens next", text)
+        self.assertIn("Fake the data with the sample content; build no real back end.", text)
+        self.assertIn("reachable by clicking", text)
+        self.assertIn("list in one or two lines what can be clicked and what it does", text)
+
     def test_revise_loop(self):
         text = skill_text()
         self.assertIn("pick one option", text)

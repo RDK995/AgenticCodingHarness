@@ -32,7 +32,10 @@ them with the owner until the owner picks one. Write no code for the screen itse
    - Also always save the source files under `.harness/design/<short-name>/`, whether or not the canvas worked. Pick a short name from the screen or change.
    - If the canvas cannot be published (the tool is missing, or publishing fails), write a single local HTML page in that same folder showing the three options side by side, and give the owner its path. Then continue; do not stop for this alone.
    - Tell the owner the canvas link (when there is one) and the folder.
-7. Ask the owner to choose. The owner may:
+7. Ask the owner to choose. The owner may see only the question itself, not your earlier messages, so the question must carry the link:
+   - Put the canvas link (or, with no canvas, the local page's full path) in the text of the question itself, every time you ask, including after each revision. Never rely on a link given in an earlier message.
+   - Open the canvas for the owner before asking, where the tools allow it.
+   The owner may:
    - pick one option;
    - change one option: apply the changes to it;
    - mix parts of two or more options: combine them as asked;

@@ -41,6 +41,7 @@ them with the owner until the owner picks one. Write no code for the screen itse
    - End your turn with a short plain message: the artifact link (or the local page's full path) on its own line, one line per option saying what it is, and an invitation to reply in their own words. Include the link in every such message, including after each revision.
    - Do not list file names, image paths or folder paths other than that one link in the message.
    - Treat the owner's next message as the answer. If it is unclear which of the moves below it means, ask one short plain-text question back; still no pop-up.
+   - The no-pop-up rule covers only choosing between the design options. Once the owner has picked, later steps and the roast-requirements handover ask questions as they normally would.
    The owner may:
    - pick one option;
    - change one option: apply the changes to it;

@@ -156,6 +156,30 @@ Projects that never use features keep working exactly as they do today.
   loops in parallel, and `/harness:combine-features`. The skill list names
   `/harness:combine-features` as owner-only.
 
+### Archiving finished milestones straight away
+
+- [FR24] As soon as a milestone settles (it reaches `DONE`, or the owner closes it
+  short of `DONE` and that is recorded in the milestone), the step that records it
+  as settled moves the previously settled milestone's whole section into
+  `.harness/archive/M<n>.md`, unchanged. The ~400-line threshold in the milestones
+  template and the orchestrator is removed.
+- [FR25] An archived milestone leaves only its `## M<n> — <title>` heading, its
+  `Status: <status>` line and `Detail: .harness/archive/M<n>.md` in
+  `.harness/milestones.md`. There is no Outcome paragraph. `scripts/check-state.py`
+  (status match, requirement ownership, all-DONE) keeps passing.
+- [FR26] Exactly one settled milestone stays in full: the most recently settled
+  one. The active milestone and any `BLOCKED` milestone are never archived. Split
+  parts (`M6a`, `M6b`) and combined-branch `Built on feature/<name>` milestones are
+  archived like any other.
+- [FR27] Existing longer stubs (heading, status, Outcome, Detail) are shrunk to the
+  FR25 form on the next archiving pass. If a stub's Outcome text is missing from its
+  archive file, it is copied there before it is removed. Content is moved, never
+  summarised or dropped, and the `wc -l` before/after reconcile rule stays.
+- [FR28] The milestones template
+  (`skills/implement/references/milestones-template.md`), `agents/orchestrator.md`
+  and any README text describing archiving state the new rule.
+  `agents/orchestrator.md` stays within its 720-line cap.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -198,6 +222,16 @@ Projects that never use features keep working exactly as they do today.
   offers a feature choice. Shown by tests and skill-text assertions.
 - AC7 (FR18, FR19): the existing `.harness-dev/test-*.py` suite passes unchanged in
   meaning, and the README sections exist.
+- AC9 (FR24, FR26): a test shows that when a milestone settles, its predecessor's
+  archive file is byte-identical to its original section, only the FR25 stub is
+  left in `milestones.md`, and the newly settled milestone stays in full. The
+  active and `BLOCKED` milestones are untouched.
+- AC10 (FR25, FR27): this repository's own `.harness/milestones.md` is migrated.
+  M1–M9 become FR25 stubs and M10 stays in full. `check-state.py` passes, and every
+  removed line is present in an archive file.
+- AC11 (FR28): text assertions on the milestones template and orchestrator show
+  the new rule and no 400-line threshold, the orchestrator line-cap check passes,
+  and the existing `.harness-dev/test-*.py` suite still passes.
 
 ## Constraints
 
@@ -220,6 +254,8 @@ Projects that never use features keep working exactly as they do today.
 - Running `/harness:combine-features` unattended or from the loop.
 - Splitting requirements into features without the owner's yes.
 - Planning from the implement loop or the orchestrator unprompted.
+- Removing settled milestones from `.harness/state.json`, changing the archive file
+  format, or changing feature or requirements archiving (FR24–FR28).
 
 ## Edge Cases
 
@@ -245,6 +281,10 @@ Projects that never use features keep working exactly as they do today.
   split rules to the new batch's requirements only, and `scripts/start-features.py`
   accepts a split that covers only the unplanned ids (ids already owned by a
   milestone are neither required in nor allowed in the split).
+- **The first milestone of a project settles.** There is no earlier settled
+  milestone, so nothing is archived (FR24).
+- **A milestone is settled short of `DONE`.** It counts as the most recently settled
+  one and stays in full, and its predecessor is archived (FR26).
 
 ## Decisions / Clarifications
 
@@ -294,6 +334,15 @@ Claude's decisions, presented to the owner with the requirements, 7 Dec 2026:
 - Harness state is archived per feature, and the guard and page lists are unioned.
 - An existing combined branch prompts update or start fresh.
 - An abandoned combine leaves nothing half-merged.
+
+Owner decisions, 9 Dec 2026 (archiving finished milestones):
+
+- Finished milestones are archived as soon as each one settles, not only once the
+  file passes ~400 lines.
+- Each one leaves a one-line stub: title, status and archive pointer. The Outcome
+  paragraph goes. Removing them from the file entirely was declined, because it
+  would break the state check, requirement ownership and milestone numbering.
+- The most recently settled milestone stays in full.
 
 ## Open Questions
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": null,
+  "current_milestone": "M11",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -24,7 +24,12 @@
     "FR20": "M3",
     "FR21": "M3",
     "FR22": "M3",
-    "FR23": "M1"
+    "FR23": "M1",
+    "FR24": "M12",
+    "FR25": "M11",
+    "FR26": "M11",
+    "FR27": "M11",
+    "FR28": "M12"
   },
   "milestones": {
     "M1": {
@@ -1430,6 +1435,102 @@
           "artifact": null
         }
       ],
+      "follow_ups": []
+    },
+    "M11": {
+      "outcome": "Older settled milestones shrink to one-line stubs with nothing lost, starting with this repository's own plan",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M11-AC1",
+          "status": "PENDING",
+          "text": "`python3 scripts/archive-milestones.py --root <fixture>` on a fixture whose `.harness/milestones.md` holds four settled milestones in full followed by an active one moves the first three settled milestones' whole sections into `.harness/archive/M<n>.md`, each byte-identical to its original section, leaves for each only its `## M<n> — <title>` heading, its `Status: <status>` line and a `Detail:` line pointing to `.harness/archive/M<n>.md`, keeps the fourth (most recently settled) in full, and `scripts/check-state.py` passes on the result — tests in `.harness-dev/test-archive-milestones.py` (FR25, FR26).",
+          "evidence": []
+        },
+        {
+          "id": "M11-AC2",
+          "status": "PENDING",
+          "text": "In the same tests: the active milestone and every `BLOCKED` milestone are byte-unchanged and never archived; a milestone closed short of `DONE` (status `DEFERRED`) counts as settled, stays in full when it is the most recently settled and is archived otherwise; split parts (`M6a`, `M6b`) and a combined-branch `Built on feature/<name>` milestone are archived like any other; and `.harness/state.json` is byte-unchanged — tests in `.harness-dev/test-archive-milestones.py` (FR26).",
+          "evidence": []
+        },
+        {
+          "id": "M11-AC3",
+          "status": "PENDING",
+          "text": "An existing longer stub (heading, `Status:`, `### Outcome` paragraph, `Detail:`) is shrunk to the FR25 form; when its Outcome text is missing from its archive file it is copied there before the stub is shrunk, and when it is present the archive file is byte-unchanged; the script prints `wc -l` of `.harness/milestones.md` before and after and of each archive file it wrote, and exits non-zero, changing no file, if any line it would remove from `.harness/milestones.md` would be absent from the archive files — tests in `.harness-dev/test-archive-milestones.py` (FR27).",
+          "evidence": []
+        },
+        {
+          "id": "M11-AC4",
+          "status": "PENDING",
+          "text": "This repository's own `.harness/milestones.md` is migrated by running `python3 scripts/archive-milestones.py` at the project root while M11 is the active milestone: M1-M9 are left as FR25 stubs, M10 stays in full, the M11 and M12 sections are neither archived nor shrunk, `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` passes, and a recorded check saved under `.harness/evidence/` shows every line removed from `.harness/milestones.md` is present in `.harness/archive/M1.md`-`M9.md` (FR27, AC10).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M12": {
+      "outcome": "Settling a milestone archives the one settled before it, and the harness's own instructions state the new rule",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "SUBSYSTEMS_GT_3"
+      ],
+      "criteria": [
+        {
+          "id": "M12-AC1",
+          "status": "PENDING",
+          "text": "`skills/implement/SKILL.md`'s DONE step runs `scripts/archive-milestones.py` after setting the milestone `DONE` and before `check-state.py` and the `M<n> DONE` commit; a test takes the command from that step and runs it in a fixture where M2 has just been set `DONE`, with M1 settled earlier, M3 `TODO` and M4 `BLOCKED`: M1's archive file is byte-identical to its original section, only M1's FR25 stub is left in `.harness/milestones.md`, M2 stays in full, and M3 and M4 are byte-unchanged; the same holds when M2 was closed short of `DONE` (`DEFERRED`) — tests in `.harness-dev/test-archive-milestones.py` (FR24, FR26, AC9).",
+          "evidence": []
+        },
+        {
+          "id": "M12-AC2",
+          "status": "PENDING",
+          "text": "When the first milestone of a fixture project settles, the same command archives nothing: `.harness/milestones.md` is byte-identical and no archive file is created — test in `.harness-dev/test-archive-milestones.py` (FR24).",
+          "evidence": []
+        },
+        {
+          "id": "M12-AC3",
+          "status": "PENDING",
+          "text": "The milestones template's \"Archiving settled milestones\" section and `agents/orchestrator.md` state that a milestone's settling archives the previously settled one, the FR25 stub form, that exactly the most recently settled milestone stays in full, and that the active and `BLOCKED` milestones are never archived; neither file nor `agents/navigator.md` contains a ~400-line archiving threshold; any README text describing milestone archiving states the same rule; and `agents/orchestrator.md` stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes) — text assertions in `.harness-dev/test-archive-milestones.py` (FR28, FR24, AC11).",
+          "evidence": []
+        },
+        {
+          "id": "M12-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), and any existing assertion edited because the ~400-line threshold went is listed with its reason under this milestone's Evidence (FR28, AC11).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
       "follow_ups": []
     }
   }

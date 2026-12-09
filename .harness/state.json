@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M13",
+  "current_milestone": null,
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -1759,7 +1759,7 @@
     },
     "M13": {
       "outcome": "`/harness:tidy` lists every spare copy and removes only the clean, already-merged ones the owner says yes to",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1768,13 +1768,13 @@
       },
       "as_built": {
         "artifact": null,
-        "result": "PENDING"
+        "result": "N/A"
       },
       "complexity_signals": [],
       "criteria": [
         {
           "id": "M13-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Listing: in a git fixture with a main checkout and linked worktrees — a feature worktree on `feature/<name>` and a detached copy, both with `HEAD` in main and clean; one with an uncommitted change; one with an untracked file; one whose only changes are under `.harness/loop/`; one with a running loop (a live `.harness/loop/driver.pid`, as `.harness-dev/test-combine-features.py` fakes it); one locked with `git worktree lock`; and one whose `HEAD` is not in main — `python3 scripts/tidy.py` run from the main checkout names every linked worktree once with its path and branch (\"no branch\" for the detached one), does not list the main checkout, marks exactly the two clean in-main worktrees and the `.harness/loop/`-only one removable, and gives each held-back worktree a one-line reason — test in `.harness-dev/test-tidy.py` (FR30, FR31, AC12).",
           "evidence": [
             "ListingTests.test_ac1_listing: 8-worktree fixture, each listed once, main absent, detached shows no branch, exactly feature/detached/loop-only removable, one-line reasons (M13-T1-verifier.log)"
@@ -1782,7 +1782,7 @@
         },
         {
           "id": "M13-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Listing changes nothing and handles the odd cases: across the listing run `git worktree list --porcelain`, every `refs/heads/*` value and every worktree's `git status --porcelain` are unchanged; a worktree folder deleted outside git is listed as missing, not offered, and still registered afterwards (not pruned); run from a linked worktree, that worktree is listed as not removable; and a repository with no linked worktrees prints that there are no spare copies and exits 0 — tests in `.harness-dev/test-tidy.py` (FR30, FR31).",
           "evidence": [
             "ListingTests.test_ac2_changes_nothing, test_ac2_missing_folder_listed_and_not_pruned, test_ac2_run_from_linked_worktree_keeps_it, test_ac2_no_linked_worktrees (M13-T1-verifier.log)"
@@ -1790,7 +1790,7 @@
         },
         {
           "id": "M13-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Removal: `python3 scripts/tidy.py --remove <path> ...` removes each named removable worktree (its folder, ignored files included, is gone and it is no longer in `git worktree list`) while its branch still exists at the same commit; a named path that fails the removable rule (held back, the main checkout, or the worktree the script runs from) is refused and stays; a removal git fails on is reported as one line with the path and git's reason and the remaining paths are still removed; with no paths nothing is removed; and the script's source never passes `--force` (or `-f`) to `git worktree remove` and runs no `git branch -d/-D`, `git merge`, `git push` or `gh` — tests in `.harness-dev/test-tidy.py` (FR32, FR33, FR34, AC12).",
           "evidence": [
             "RemovalTests (7): branched removal with ignored file and branch sha unchanged, detached removal, refusals (held back, main checkout, run-from, non-worktree), git failure reported then next removed, no paths removes nothing, ast source test (mutation-checked for --force/-f) (M13-T2-verifier.log)"
@@ -1798,7 +1798,7 @@
         },
         {
           "id": "M13-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Skill text: `skills/tidy/SKILL.md` runs `scripts/tidy.py` from the main checkout to list, shows the listing, asks the owner about each removable worktree separately, passes only the worktrees given an explicit yes to `--remove` (no answer removes nothing), and states it never deletes a branch, merges, pushes, opens a pull request, uses `--force`, or removes a worktree that is not removable — skill-text assertions in `.harness-dev/test-tidy.py` (FR32, FR34, AC13).",
           "evidence": [
             "TestSkillText.test_skill_lists_asks_per_copy_and_removes_only_yeses (M13-T3-verifier.log)"
@@ -1806,7 +1806,7 @@
         },
         {
           "id": "M13-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC12).",
           "evidence": [
             "whole suite left to the reviewer: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
@@ -1860,7 +1860,18 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "M13 tasks T1, T2 Mid-routed; T3 Cheap (review floor sonnet)",
+          "diff_range": "0f6e2a7366561054a2d12551ce07c72326acb9b1..0bdbbb1",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -1871,9 +1882,9 @@
         },
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
-          "status": "PENDING",
-          "note": "milestone validation for the reviewer to run once (M13-AC5)",
-          "artifact": null
+          "status": "PASS",
+          "note": "harness:reviewer cycle 1: all 32 test files, exit 0",
+          "artifact": ".harness/evidence/M13-review.log"
         }
       ],
       "follow_ups": [

@@ -6,7 +6,8 @@
 checkout itself, and merges `feature/<name>` into it one at a time, in the order
 given. Each feature's `.harness/requirements.md`, `milestones.md`, `state.json`,
 `evidence/`, `tasks/` and `reviews/` are not merged line by line: they are filed
-byte for byte under `.harness/archive/features/<name>/`. A feature whose tip is
+byte for byte under `.harness/archive/features/<name>/` (its requirement changes are
+also merged into the combined document, see below). A feature whose tip is
 already contained in the combined branch is a no-op, and is recorded as one.
 Once every feature is in, `.harness/combine.md` records the base, the order, each
 merge and the conflicts, and is committed on top.
@@ -74,25 +75,51 @@ merges stay committed. Three steps take it from there:
 The three steps and feature names are mutually exclusive.
 
 `--test [--full-suite]` (on a finished `combine/...` branch) tests the combined
-branch. It runs every test file each feature added or changed (from the diff between
-the feature's starting commit and `feature/<name>`), the guard tests, and the
-project's `build_command` and `typecheck_command` where `.harness/settings.json`
-has them; each command's output goes to `.harness/evidence/combine-tests/` with a
-`results.md` listing command, exit status, origin and log. The whole browser suite
+branch. It runs the project's `build_command` first and `typecheck_command` next,
+where `.harness/settings.json` has them, then every test file each feature added or
+changed (from the diff between the feature's starting commit and `feature/<name>`)
+and the guard tests; when the build fails no test runs, so browser tests never serve
+a stale build. Each test file runs with the command of the first `test_file_commands`
+entry (`[{"glob": ..., "command": ...}]`, `**/` any directories) whose glob matches,
+else `test_file_command`; files sharing a configured command run in one process with
+all of them in place of `{file}`. Only a `.py` file falls back to `python3 {file}`,
+one process per file. It refuses before running anything when a test file has no
+command, or a tracked `package.json` has a `build` script and `build_command` is not
+set. When two or more test runs fail and every failure is the same runner error
+(same exit status, last line a `SyntaxError`, `command not found` and the like) it
+refuses with `test command misconfigured` and commits nothing. Each command's output
+goes to `.harness/evidence/combine-tests/` with a `results.md` listing command, exit
+status, origin and log. The whole browser suite
 (`scripts/full-suite.py`) runs only with `--full-suite`, which means the owner said
 yes. All pass: it commits the record and evidence and prints `ready: <branch>`
 (exit 0). Any failure: it adds one fix milestone to `.harness/milestones.md` and
 `.harness/state.json` (built as `/harness:full-suite` builds its own), commits, and
-exits 5. It refuses (exit 1, nothing changed) off a `combine/` branch, mid-merge,
+exits 5. Its id is one past every milestone id in the combined branch's state, the
+features' branches and everything under `.harness/archive/`, and is no prefix of
+any of them; the requirements-to-milestone map is left as it is. It refuses (exit 1, nothing changed) off a `combine/` branch, mid-merge,
 with uncommitted changes, with no `Base:` line in `.harness/combine.md`, or while a
 combine fix milestone is IN_PROGRESS, REVIEW or BLOCKED.
 
 The guard-test and page-test lists are combined as the union of the combined
 branch's entries and every feature's entries, in merge order, without duplicate
-lines (a placeholder `- None yet` is not an entry). The record commit also
-writes the combined branch's `.harness/requirements.md`, which names the
-features and their merge order and requires that every feature's
-acceptance-criteria tests pass together.
+lines (a placeholder `- None yet` is not an entry). `.harness/requirements.md` on
+the combined branch is main's document (or, when the split filed all of it under
+`.harness/archive/feature-split*/`, that whole document), with each feature's
+requirement changes merged in: items it changed, added or removed since its share
+was written (or since its last merge, on an update), and the items the split took out
+put back where they stood. An item or section both sides changed is a conflict in
+that file, settled like any other. The combine's own goal, that every feature's
+acceptance-criteria tests pass together, is in `.harness/combine.md`, never in
+`.harness/requirements.md`.
+
+Each merge also records the feature in the combined plan: one `Built on
+feature/<name>` milestone in `.harness/milestones.md` and `.harness/state.json`, with
+a fresh id (features plan apart and may number alike), owning each of the feature's
+requirement ids no milestone owns yet (existing ownership is never rewritten). It is
+DONE when every one of the feature's own milestones is DONE, else DEFERRED; an update
+refreshes it. The feature's own plan stays filed in the archive. `--adopt-plans`
+does the same, on the current branch, for every feature filed under
+`.harness/archive/features/` (a branch combined before this existed), and commits.
 """
 
 from __future__ import annotations
@@ -110,6 +137,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from requirements_ids import functional_requirement_ids  # noqa: E402
+from requirements_doc import merge_feature as merge_requirement_changes  # noqa: E402
 
 FILED = [".harness/requirements.md", ".harness/milestones.md", ".harness/state.json",
          ".harness/evidence", ".harness/tasks", ".harness/reviews"]
@@ -175,24 +203,6 @@ def merge_list(ours: str | None, theirs: str | None) -> str | None:
     section = merged or [NONE_YET]
     prefix = head + [""] if head else []
     return "\n".join(prefix + section) + "\n"
-
-
-def combined_requirements(names, branch):
-    joined = ", ".join(names)
-    return "\n".join([
-        "# Requirements", "",
-        "## Goal", "",
-        f"Combine the features {joined} on `{branch}`, merged in this order: {joined}. "
-        "Each feature's own requirements, milestones and evidence are filed under "
-        "`.harness/archive/features/<name>/`.", "",
-        "## Functional Requirements", "",
-        f"- [FR1] Every combined feature's acceptance-criteria tests pass together on `{branch}`: {joined}.", "",
-        "## Acceptance Criteria", "",
-        f"- AC1 (FR1): on `{branch}`, every test file each feature added or changed passes, "
-        "together with the guard tests.", "",
-        "## Open Questions", "",
-        "None", "",
-    ])
 
 
 def branch_exists(root, branch):
@@ -383,6 +393,59 @@ def merge_lists(root, name):
             git(root, "add", "--", path)
 
 
+REQUIREMENTS = ".harness/requirements.md"
+
+
+def split_requirements(root, name):
+    """The whole requirements document as it was before the split that started
+    `name`, when the split filed all of it under `.harness/archive/feature-split*/`."""
+    for path in tree_files(root, "HEAD", ".harness/archive"):
+        if PurePosixPath(path).name != "feature-split.md":
+            continue
+        note = show_text(root, "HEAD", path) or ""
+        if re.search(rf"(?m)\u2192 {re.escape(name)}$", note):
+            return show_text(root, "HEAD", str(PurePosixPath(path).parent / "requirements.md"))
+    return None
+
+
+def merge_requirements(root, name):
+    """Bring feature `name`'s requirement changes into the combined branch's document.
+
+    The combined branch keeps main's document (or, when the split filed all of it
+    under the archive, that whole document). The feature's changes since its share
+    was written (or since its last merge, on an update) are applied to it, and items
+    the split took out go back where they stood before the split. Returns the paths
+    left with conflict markers (unstaged), or [] once the result is staged."""
+    ref = f"feature/{name}"
+    path = root / REQUIREMENTS
+    ours = path.read_text() if path.exists() else split_requirements(root, name)
+    theirs = show_text(root, ref, REQUIREMENTS)
+    if theirs is None:
+        result, conflicted = ours, False
+    elif ours is None:
+        result, conflicted = theirs, False
+    else:
+        log = git(root, "log", "--format=%H", "-F", f"--grep=start {name}: requirements for this feature",
+                  ref).stdout.split()
+        start = log[-1] if log else None
+        base = reference = None
+        if start:
+            reference = show_text(root, f"{start}^", REQUIREMENTS)
+            if git(root, "merge-base", "--is-ancestor", start, "HEAD", check=False).returncode == 0:
+                base = show_text(root, git(root, "merge-base", "HEAD", ref).stdout.strip(), REQUIREMENTS)
+            else:
+                base = show_text(root, start, REQUIREMENTS)
+        result, conflicted = merge_requirement_changes(ours, base, theirs, reference, ref)
+    if result is None:
+        return []
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(result)
+    if conflicted:
+        return [REQUIREMENTS]
+    git(root, "add", "--", REQUIREMENTS)
+    return []
+
+
 def merge_head(root):
     out = git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD", check=False)
     return out.stdout.strip() if out.returncode == 0 else None
@@ -421,7 +484,10 @@ def merge_feature(root, name):
     keep_ours_files(root, ".harness/archive")
     file_state(root, name)
     merge_lists(root, name)
-    unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
+    unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split() + merge_requirements(root, name)
+    staged = adopt_feature_plan(root, name, f"combined on `{current}`")
+    if staged:
+        git(root, "add", "--", *staged)
     if unmerged:
         conflict_state(root).write_text("\n".join(unmerged) + "\n")
         raise Stopped(unmerged)
@@ -500,7 +566,12 @@ def record(root, branch, base, names, results, updated=None):
                 updates.append(f"- `feature/{name}` \u2014 no newer commits")
     lines = [f"# Combine: {'+'.join(names)}", "", f"Branch: `{branch}`",
              f"Base: {base} (main checkout HEAD when the combine started)",
-             f"Order: {', '.join(names)}", "", "## Merges", ""]
+             f"Order: {', '.join(names)}", "", "## Goal", "",
+             f"Every combined feature's acceptance-criteria tests pass together on `{branch}`: "
+             f"{', '.join(names)}. Each feature's own requirements, milestones and evidence are "
+             "filed under `.harness/archive/features/<name>/`; `.harness/requirements.md` is "
+             "main's document with each feature's requirement changes merged in.", "",
+             "## Merges", ""]
     for name, merged in results:
         if merged:
             tip = git(root, "rev-parse", f"feature/{name}").stdout.strip()
@@ -513,8 +584,7 @@ def record(root, branch, base, names, results, updated=None):
         lines += ["## Updates", ""] + updates + [""]
     (root / ".harness").mkdir(exist_ok=True)
     path.write_text("\n".join(lines))
-    (root / ".harness" / "requirements.md").write_text(combined_requirements(names, branch))
-    git(root, "add", "--", ".harness/combine.md", ".harness/requirements.md")
+    git(root, "add", "--", ".harness/combine.md")
     git(root, "commit", "-q", "-m", f"combine: record {'+'.join(names)}")
 
 
@@ -581,6 +651,9 @@ def continue_combine(root):
         unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
         if unmerged:
             raise Refused(f"still unmerged: {', '.join(unmerged)}; settle and `git add` each file.")
+        unstaged = [p for p in git(root, "diff", "--name-only").stdout.split() if p in paths]
+        if unstaged:
+            raise Refused(f"not staged: {', '.join(unstaged)}; settle and `git add` each file.")
         marked = []
         for p in paths:
             f = root / p
@@ -698,6 +771,78 @@ def runs_itself(root, path):
     return has_main or not defines_tests
 
 
+def glob_regex(pattern):
+    """A path glob where `**/` matches any number of directories, `*` and `?` stay within one."""
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif pattern[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        elif pattern[i] == "?":
+            out, i = out + "[^/]", i + 1
+        else:
+            out, i = out + re.escape(pattern[i]), i + 1
+    return re.compile(out + r"\Z")
+
+
+def file_command_rules(settings):
+    """[(glob, command)] from "test_file_commands", checked in order; refuses a malformed list."""
+    rules = settings.get("test_file_commands") or []
+    if not isinstance(rules, list) or not all(
+            isinstance(r, dict) and str(r.get("glob") or "").strip() and str(r.get("command") or "").strip()
+            for r in rules):
+        raise Refused('"test_file_commands" in .harness/settings.json must be a list of '
+                      '{"glob": ..., "command": ...} entries, each with both fields set.')
+    return [(str(r["glob"]).strip(), str(r["command"]).strip()) for r in rules]
+
+
+FALLBACK = "python3 {file}"
+
+
+def command_for(path, rules, single):
+    """The command template for one test file: the first matching "test_file_commands" glob,
+    else "test_file_command", else `python3 {file}` for a .py file only; None when there is none."""
+    for pattern, command in rules:
+        if glob_regex(pattern).match(path):
+            return command
+    if single:
+        return single
+    return FALLBACK if path.endswith(".py") else None
+
+
+NO_COMMAND = ('no test command for {files}: add "test_file_commands" to .harness/settings.json, '
+              'for example [{{"glob": "**/*.test.ts*", "command": "npx vitest run {{file}}"}}], '
+              'or a single "test_file_command"; only .py files fall back to "python3 {{file}}".')
+
+
+def build_scripts(root):
+    """Tracked package.json files (outside node_modules) whose "scripts" has a "build" entry."""
+    found = []
+    for path in git(root, "ls-files", "--", "package.json", "*/package.json").stdout.splitlines():
+        if "node_modules/" in path:
+            continue
+        try:
+            scripts = json.loads((root / path).read_text()).get("scripts")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(scripts, dict) and "build" in scripts:
+            found.append(path)
+    return found
+
+
+RUNNER_ERRORS = re.compile(r"\bSyntaxError\b|command not found|No such file or directory|not recognized as")
+
+
+def runner_error(log):
+    """The runner error a test log ends in (the matched words), or None."""
+    lines = [l.strip() for l in log.read_text(errors="replace").splitlines() if l.strip()]
+    m = RUNNER_ERRORS.search(lines[-1]) if lines else None
+    return m.group(0) if m else None
+
+
 def feature_test_files(root, base, names):
     """({file: [feature, ...]} of test files, {file: [feature, ...]} of every added/changed file)."""
     tests, changed = {}, {}
@@ -741,6 +886,8 @@ def criterion_text(subject, kind, owners):
             return f"`{subject}` passes (from main)"
         word = "feature" if len(owners) == 1 else "features"
         return f"`{subject}` passes (from {word} " + ", ".join(f"`{o}`" for o in owners) + ")"
+    if kind == "test batch":
+        return f"`{subject}` passes (test files from {origin_text(owners)})"
     return f"`{subject}` passes ({kind})"
 
 
@@ -769,8 +916,19 @@ def fix_milestone_text(mid, criteria):
             "### Review Cycles\n0\n\n### Decisions\n\n### Follow-ups\n")
 
 
-def fix_milestone_state(criteria_json):
-    return {"outcome": FIX_OUTCOME, "status": "TODO", "review_cycles": 0, "review_override": None,
+def next_milestone_id(root, milestones, md, names):
+    """One past every milestone id the plan, the archive and the features' branches use,
+    and no prefix of any of them (M209 must not be taken while M209a exists)."""
+    known = set(milestones) | {m for m, _, _ in milestone_headings(md)} | known_milestone_ids(root, names)
+    numbers = [int(n) for key in known for n in re.findall(r"\d+", key)[:1]]
+    number = max(numbers, default=0) + 1
+    while any(k.startswith(f"M{number}") for k in known):
+        number += 1
+    return f"M{number}"
+
+
+def fix_milestone_state(criteria_json, outcome=FIX_OUTCOME, status="TODO"):
+    return {"outcome": outcome, "status": status, "review_cycles": 0, "review_override": None,
             "baseline": {"commit": "", "branch": ""}, "as_built": {"artifact": None, "result": "N/A"},
             "criteria": criteria_json, "tasks": [], "reviews": [], "findings": [], "validation": [],
             "follow_ups": []}
@@ -787,8 +945,44 @@ def insert_section(md, section, anchor, after):
     return md.rstrip("\n") + "\n\n" + section
 
 
-def write_fix_milestone(root, criteria):
-    """Add (or, when one is TODO, update) the combine fix milestone; return its id."""
+def ids_in(state_text, md_text):
+    """Milestone ids in a state.json text (its milestones keys) and a milestones.md text (its headings)."""
+    found = set(re.findall(r"(?m)^## (M[^ ]+)\s+—", md_text or ""))
+    try:
+        found |= set((json.loads(state_text).get("milestones") or {}) if state_text else ())
+    except (ValueError, AttributeError, TypeError):
+        pass
+    return found
+
+
+def known_milestone_ids(root, names):
+    """Milestone ids a new fix milestone's id must not clash with: every state.json and
+    milestones.md under .harness/archive/ (each merged feature's, under features/<name>/,
+    included), archived milestone files named M<id>.md, and each feature branch's own state."""
+    found = set()
+    archive = root / ".harness" / "archive"
+    if archive.is_dir():
+        for f in archive.rglob("*"):
+            if not f.is_file():
+                continue
+            if f.name == "state.json":
+                found |= ids_in(f.read_text(errors="replace"), "")
+            elif f.name == "milestones.md":
+                found |= ids_in("", f.read_text(errors="replace"))
+            elif re.fullmatch(r"M\d+\w*\.md", f.name):
+                found.add(f.name[:-3])
+    for name in names:
+        ref = f"feature/{name}"
+        if branch_exists(root, ref):
+            found |= ids_in(show_text(root, ref, ".harness/state.json"), show_text(root, ref, ".harness/milestones.md"))
+    return found
+
+
+def write_fix_milestone(root, criteria, names=()):
+    """Add (or, when one is TODO, update) the combine fix milestone; return its id.
+
+    The requirements-to-milestone map is never touched: a fix milestone owns no
+    requirement, and existing entries stay as they are."""
     h = root / ".harness"
     state = read_state(root)
     md_path = h / "milestones.md"
@@ -808,9 +1002,7 @@ def write_fix_milestone(root, criteria):
                 md = md[:start] + fix_milestone_text(mid, criteria).rstrip("\n") + "\n\n" + md[end:].lstrip("\n")
                 md = md.rstrip("\n") + "\n"
     else:
-        numbers = [int(n) for key in list(milestones) + [m for m, _, _ in milestone_headings(md)]
-                   for n in re.findall(r"\d+", key)[:1]]
-        mid = f"M{max(numbers, default=0) + 1}"
+        mid = next_milestone_id(root, milestones, md, names)
         current = state.get("current_milestone")
         if current in milestones and milestones[current].get("status") in OPEN_STATUSES:
             anchor, after, new_current = current, True, current
@@ -825,12 +1017,103 @@ def write_fix_milestone(root, criteria):
         milestones[mid] = entry
         state["milestones"] = {k: milestones[k] for k in order}
         state["current_milestone"] = new_current
-    req = h / "requirements.md"
-    ids = sorted(functional_requirement_ids(req.read_text())[0]) if req.exists() else []
-    state["requirements"] = {i: mid for i in ids}
     md_path.write_text(md)
     (h / "state.json").write_text(json.dumps(state, indent=2) + "\n")
     return mid
+
+
+def built_milestone_text(mid, name, where, listed, status, criterion):
+    mark = "x" if status == "DONE" else " "
+    return (f"## {mid} — Built on feature/{name}\n\nStatus: {status}\n\n### Outcome\n"
+            f"`feature/{name}` was built on its own branch and {where}. Its own plan ({listed}), "
+            f"evidence and reviews are filed under `.harness/archive/features/{name}/`.\n\n"
+            "### Architecture\nN/A\n\n### As-Built\nN/A\n\n### Acceptance Criteria\n"
+            f"- [{mark}] {mid}-AC1: {criterion}\n\n### Baseline\n\n### Evidence\n\n### Validation\n\n"
+            "### Review\n\n### Review Cycles\n0\n\n### Decisions\n\n### Follow-ups\n")
+
+
+def adopt_feature_plan(root, name, where):
+    """Record a combined feature in the combined branch's plan as one milestone.
+
+    The feature's own plan stays filed under `.harness/archive/features/<name>/`; the
+    combined plan gains one `Built on feature/<name>` milestone (a fresh id, so features
+    that numbered their milestones alike never clash) owning each of the feature's
+    requirement ids that no milestone owns yet. Existing ownership is never rewritten.
+    DONE when every one of the feature's milestones is DONE, else DEFERRED (the owner
+    combined it unfinished). Run again (an update), it refreshes the same milestone.
+    Returns the paths it wrote."""
+    h = root / ".harness"
+    archived = h / "archive" / "features" / name
+    try:
+        own = json.loads((archived / "state.json").read_text())
+    except (OSError, ValueError):
+        own = {}
+    own = own if isinstance(own, dict) else {}
+    own_miles = own.get("milestones") if isinstance(own.get("milestones"), dict) else {}
+    ids = set(own.get("requirements") or {}) if isinstance(own.get("requirements"), dict) else set()
+    if (archived / "requirements.md").exists():
+        ids |= functional_requirement_ids((archived / "requirements.md").read_text())[0]
+    if not ids and not own_miles:
+        return []
+    state = read_state(root) or {"schema_version": 1, "current_milestone": None, "requirements": {}, "milestones": {}}
+    if not isinstance(state.get("requirements"), dict):
+        state["requirements"] = {}
+    md_path = h / "milestones.md"
+    md = md_path.read_text() if md_path.exists() else "# Milestones\n\n"
+    done = bool(own_miles) and all(isinstance(m, dict) and m.get("status") == "DONE" for m in own_miles.values())
+    status = "DONE" if done else "DEFERRED"
+    listed = ", ".join(own_miles) or "no milestones recorded"
+    tag = f"feature/{name}"
+    milestones = state["milestones"]
+    mid = next((k for k, v in milestones.items() if isinstance(v, dict) and v.get("built_on") == tag), None)
+    if mid is None:
+        mid = next_milestone_id(root, milestones, md, [name])
+    criterion = f"every `{tag}` milestone is DONE ({listed})"
+    entry = fix_milestone_state([{"id": f"{mid}-AC1", "status": "PASS" if done else "DEFERRED",
+                                  "text": criterion, "evidence": []}], f"Built on {tag}", status)
+    entry["built_on"] = tag
+    milestones[mid] = entry
+    section = built_milestone_text(mid, name, where, listed, status, criterion)
+    heads = {m: (a, b) for m, a, b in milestone_headings(md)}
+    if mid in heads:
+        a, b = heads[mid]
+        md = md[:a] + section.rstrip("\n") + "\n\n" + md[b:].lstrip("\n")
+        md = md.rstrip("\n") + "\n"
+    else:
+        md = md.rstrip("\n") + "\n\n" + section
+    for i in sorted(ids):
+        state["requirements"].setdefault(i, mid)
+    md_path.write_text(md)
+    (h / "state.json").write_text(json.dumps(state, indent=2) + "\n")
+    return [".harness/milestones.md", ".harness/state.json"]
+
+
+def adopt_plans(root):
+    """`--adopt-plans`: on the current branch, give every feature filed under
+    `.harness/archive/features/` its `Built on` milestone (for a branch combined before
+    the combine did this itself), and commit."""
+    if merge_head(root) is not None:
+        raise Refused("a merge is in progress.")
+    if git(root, "status", "--porcelain").stdout.strip():
+        raise Refused("the tree has uncommitted changes.")
+    base = root / ".harness" / "archive" / "features"
+    names = sorted(p.name for p in base.iterdir() if p.is_dir()) if base.is_dir() else []
+    if not names:
+        raise Refused("no feature is filed under .harness/archive/features/.")
+    record = root / ".harness" / "combine.md"
+    m = re.search(r"(?m)^Branch: `([^`]+)`", record.read_text()) if record.exists() else None
+    where = f"combined on `{m.group(1)}`" if m else "combined earlier"
+    paths = set()
+    for name in names:
+        paths.update(adopt_feature_plan(root, name, where))
+    if paths:
+        git(root, "add", "--", *sorted(paths))
+    if git(root, "diff", "--cached", "--quiet", check=False).returncode != 0:
+        git(root, "commit", "-q", "-m", f"combine: record the plans of {', '.join(names)}")
+    state = read_state(root) or {"milestones": {}}
+    for mid, m in state["milestones"].items():
+        if isinstance(m, dict) and m.get("built_on"):
+            print(f"{m['built_on']}: {mid} {m.get('status')}")
 
 
 def write_tests_section(root, passed, suite_ran, fix_id):
@@ -868,44 +1151,91 @@ def test_combined(root, full_suite):
         raise Refused('--full-suite needs "full_suite_command" in .harness/settings.json.')
     names = combine_names(root, branch)
     tests, changed = feature_test_files(root, base.group(1), names)
-    configured = str(settings.get("test_file_command") or "").strip()
-    template = configured or "python3 {file}"
+    rules = file_command_rules(settings)
+    single = str(settings.get("test_file_command") or "").strip()
 
-    # (kind, command, origin, subject, owners); kind is test / build check / type check / full browser suite
-    checks = [("test", template.replace("{file}", shlex.quote(f)), origin_text(o), f, o) for f, o in tests.items()]
+    files = dict(tests)
     for f in guard_files(root):
-        if f not in tests:
-            owners = changed.get(f, [])
-            checks.append(("test", template.replace("{file}", shlex.quote(f)), origin_text(owners), f, owners))
-    skipped = []
-    for key, kind, slug in (("build_command", "build check", "build"), ("typecheck_command", "type check", "typecheck")):
-        command = str(settings.get(key) or "").strip()
-        if command:
-            checks.append((kind, command, kind, command, []))
+        files.setdefault(f, changed.get(f, []))
+    # Every test file needs a command before anything runs: a .ts file run by `python3`
+    # fails with a SyntaxError that says nothing about the code.
+    templates = {f: command_for(f, rules, single) for f in files}
+    missing = [f for f, t in templates.items() if t is None]
+    if missing:
+        shown = ", ".join(missing[:3]) + (f" and {len(missing) - 3} more" if len(missing) > 3 else "")
+        raise Refused(NO_COMMAND.format(files=shown))
+    build = str(settings.get("build_command") or "").strip()
+    if not build and build_scripts(root):
+        raise Refused(f'{build_scripts(root)[0]} has a "build" script but .harness/settings.json has no '
+                      '"build_command"; set it (for example "npm run build"), so tests never run '
+                      'against a stale build.')
+
+    # (kind, command, origin, subject, owners, slug); the python3 fallback runs one file per
+    # process, a configured command once with every file it matches in place of {file}.
+    # an unconfigured fallback cannot run pytest-style files (see runs_itself)
+    fallback = FALLBACK not in {single} | {c for _, c in rules}
+    test_checks, batches = [], {}
+    for f, owners in files.items():
+        template = templates[f]
+        if template == FALLBACK:  # python3 runs only the first file it is given
+            test_checks.append(("test", template.replace("{file}", shlex.quote(f)), origin_text(owners), f, owners, f))
         else:
-            skipped.append(f"- {kind}: not configured")
+            batches.setdefault(template, []).append(f)
+    for template, batch in batches.items():
+        owners = []
+        for f in batch:
+            owners += [o for o in files[f] if o not in owners]
+        command = template.replace("{file}", " ".join(shlex.quote(f) for f in batch))
+        subject = batch[0] if len(batch) == 1 else command
+        test_checks.append(("test" if len(batch) == 1 else "test batch", command, origin_text(owners),
+                            subject, owners, template.split("{file}")[0] or "tests"))
+    skipped = [] if build else ["- build check: not configured"]
+    typecheck = str(settings.get("typecheck_command") or "").strip()
+    if not typecheck:
+        skipped.append("- type check: not configured")
 
     evidence = root / EVIDENCE
     shutil.rmtree(evidence, ignore_errors=True)
     evidence.mkdir(parents=True)
-    rows, failing = [], []
+    rows, failing, runner_errors = [], [], []
 
     def record_run(kind, command, origin, subject, owners, slug):
         log = evidence / f"{len(rows) + 1:02d}-{re.sub(r'[^A-Za-z0-9]+', '-', slug).strip('-')[:60] or 'check'}.log"
-        if kind == "test" and not configured and not runs_itself(root, subject):
+        if (kind == "test" and fallback and command == FALLBACK.replace("{file}", shlex.quote(subject))
+                and not runs_itself(root, subject)):
             # Running a pytest-style module directly defines its tests without running them
             # and exits 0, so its exit status proves nothing.
             log.write_text(NOT_RUN + "\n")
             rows.append(f"- `{command}` — not run: {NOT_RUN} — origin: {origin} — log: `{log.relative_to(root)}`")
             failing.append(criterion_text(subject, kind, owners))
-            return
+            return True
         status = run_logged(root, command, log)
         rows.append(f"- `{command}` — exit {status} — origin: {origin} — log: `{log.relative_to(root)}`")
         if status != 0:
             failing.append(criterion_text(subject, kind, owners))
+            if kind.startswith("test"):
+                runner_errors.append((status, runner_error(log)))
+        return status == 0
 
-    for kind, command, origin, subject, owners in checks:
-        record_run(kind, command, origin, subject, owners, subject if kind == "test" else kind)
+    # The build runs before every test file, so browser tests never serve a stale build;
+    # when it fails, no test runs.
+    built = record_run("build check", build, "build check", build, [], "build") if build else True
+    if typecheck:
+        record_run("type check", typecheck, "type check", typecheck, [], "typecheck")
+    if built:
+        for check in test_checks:
+            record_run(*check)
+    else:
+        rows += [f"- `{c[1]}` — not run: the build check failed — origin: {c[2]}" for c in test_checks]
+    if (len(runner_errors) >= 2 and len(runner_errors) == len(failing)
+            and len(set(runner_errors)) == 1 and runner_errors[0][1]):
+        # Every failure is the same runner error: the command is wrong, not the code.
+        status, error = runner_errors[0]
+        shutil.rmtree(evidence, ignore_errors=True)
+        git(root, "checkout", "-q", "HEAD", "--", EVIDENCE, check=False)
+        raise Refused(f"test command misconfigured: all {len(failing)} test runs exited {status} with "
+                      f'"{error}" from the runner; check "test_file_commands" / "test_file_command" in '
+                      ".harness/settings.json. Nothing was committed.")
     if full_suite:
         script = Path(__file__).resolve().parent / "full-suite.py"
         log = evidence / f"{len(rows) + 1:02d}-full-suite.log"
@@ -933,7 +1263,7 @@ def test_combined(root, full_suite):
         write_tests_section(root, True, full_suite, None)
         message = f"combine: tests pass on {branch}"
     else:
-        fix_id = write_fix_milestone(root, failing)
+        fix_id = write_fix_milestone(root, failing, names)
         write_tests_section(root, False, full_suite, fix_id)
         add += [".harness/milestones.md", ".harness/state.json"]
         message = f"combine: tests fail on {branch}; fix milestone {fix_id}"
@@ -959,6 +1289,8 @@ def main():
     ap.add_argument("--continue", dest="resume", action="store_true", help="continue after the conflicts are settled")
     ap.add_argument("--abort", action="store_true", help="abort the merge in progress")
     ap.add_argument("--test", action="store_true", help="test the finished combined branch")
+    ap.add_argument("--adopt-plans", action="store_true",
+                    help="give every feature filed under .harness/archive/features/ its Built-on milestone")
     ap.add_argument("--fresh", action="store_true",
                     help="with names: combine/<names> exists and the owner chose to start fresh on combine/<names>-<n>")
     ap.add_argument("--update", action="store_true",
@@ -968,8 +1300,9 @@ def main():
     for field in ("file", "ours", "theirs", "resolution", "decided-by"):
         ap.add_argument(f"--{field}")
     args = ap.parse_args()
-    if sum([args.record_conflict, args.resume, args.abort, args.test, bool(args.names)]) > 1:
-        ap.error("--record-conflict, --continue, --abort, --test and feature names are mutually exclusive")
+    if sum([args.record_conflict, args.resume, args.abort, args.test, args.adopt_plans, bool(args.names)]) > 1:
+        ap.error("--record-conflict, --continue, --abort, --test, --adopt-plans and feature names "
+                 "are mutually exclusive")
     if args.fresh and not args.names:
         ap.error("--fresh is only valid with feature names")
     if args.update and not args.names:
@@ -979,7 +1312,7 @@ def main():
     if args.full_suite and not args.test:
         ap.error("--full-suite is only valid with --test")
     root = Path(args.root).resolve()
-    if not (args.names or args.record_conflict or args.resume or args.abort or args.test):
+    if not (args.names or args.record_conflict or args.resume or args.abort or args.test or args.adopt_plans):
         list_features(root)
         return 0
     names = args.names
@@ -990,6 +1323,9 @@ def main():
             return 0
         if args.test:
             test_combined(root, args.full_suite)
+            return 0
+        if args.adopt_plans:
+            adopt_plans(root)
             return 0
         if args.abort:
             abort_combine(root)

@@ -432,6 +432,91 @@ class TestNewBatchSplit(unittest.TestCase):
         self.refused(fx, NEW_BATCH_SPLIT, "state.json")
 
 
+INTRO_REQUIREMENTS = """# Requirements
+
+## Goal
+Build the next thing.
+
+## Functional Requirements
+
+Shared intro for every requirement.
+
+### Earlier work
+Source: the first batch.
+
+- [FR1] First requirement.
+- [FR2] Second requirement.
+
+### Lineup
+From the owner, 3 Dec: these two go together.
+
+- [FR3] Third requirement
+  continues here.
+- [FR4] Fourth requirement.
+
+Note: keep the lineup short.
+
+## Acceptance Criteria
+
+Each criterion names its requirements.
+
+- AC1 (FR1–FR2): old batch works
+- AC2 (FR3): alpha works
+- AC3 (FR4): beta works
+
+## Constraints
+- Keep it small.
+"""
+
+INTRO_KEPT = INTRO_REQUIREMENTS.replace(
+    "- [FR3] Third requirement\n  continues here.\n- [FR4] Fourth requirement.\n", "").replace(
+    "- AC2 (FR3): alpha works\n- AC3 (FR4): beta works\n", "")
+
+
+class TestSplitKeepsOtherLines(unittest.TestCase):
+    """Fives, 9 Dec 2026 (split fffce48f): only the split features' lines leave main's document."""
+
+    def fixture(self, text=INTRO_REQUIREMENTS):
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        (fx.proj / ".harness" / "requirements.md").write_text(text)
+        git(fx.proj, "commit", "-q", "-am", "requirements with intros")
+        return fx
+
+    def test_intros_headings_and_notes_survive_the_split(self):
+        fx = self.fixture()
+        r = fx.run(NEW_BATCH_SPLIT)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((fx.proj / ".harness" / "requirements.md").read_text(), INTRO_KEPT)
+
+    def test_check_flags_any_other_changed_line(self):
+        from requirements_doc import remove_items, removal_problems
+        ids = {"FR3", "FR4", "AC2", "AC3"}
+        self.assertEqual(remove_items(INTRO_REQUIREMENTS, ids), INTRO_KEPT)
+        self.assertEqual(removal_problems(INTRO_REQUIREMENTS, INTRO_KEPT, ids), [])
+        dropped = INTRO_KEPT.replace("From the owner, 3 Dec: these two go together.\n", "")
+        problems = removal_problems(INTRO_REQUIREMENTS, dropped, ids)
+        self.assertTrue(any("From the owner" in p for p in problems), problems)
+        edited = INTRO_KEPT.replace("Keep it small.", "Keep it tiny.")
+        self.assertTrue(removal_problems(INTRO_REQUIREMENTS, edited, ids))
+
+    def test_split_that_would_renumber_remaining_requirements_is_refused(self):
+        legacy = ("# Requirements\n\n## Goal\nG.\n\n## Functional Requirements\n"
+                  "- [FR1] First.\n- Second, unlabelled.\n- Third, unlabelled.\n- [FR4] Fourth.\n\n"
+                  "## Acceptance Criteria\n- AC1 (FR1, FR3): old\n- AC2 (FR2): alpha\n- AC3 (FR4): beta\n")
+        fx = self.fixture(legacy)
+        (fx.proj / ".harness" / "state.json").write_text('{"requirements": {"FR1": "M1", "FR3": "M1"}}\n')
+        git(fx.proj, "commit", "-q", "-am", "plan owns FR1 and FR3")
+        before = fx.snapshot()
+        r = fx.run({"features": [
+            {"name": "alpha", "requirements": ["FR2"], "criteria": ["AC2"], "why": "a"},
+            {"name": "beta", "requirements": ["FR4"], "criteria": ["AC3"], "why": "b"}]})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("keep their ids", r.stderr)
+        self.assertEqual(fx.branches(), [])
+        self.assertEqual(fx.snapshot(), before)
+
+
 class TestLegacyIds(unittest.TestCase):
     """Review finding: unlabelled (legacy) requirements keep their position-based ids in a subset."""
 

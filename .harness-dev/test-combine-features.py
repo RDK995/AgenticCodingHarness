@@ -4,6 +4,7 @@
 import importlib.util
 import json
 import os
+import re
 from collections import Counter
 from pathlib import Path
 import subprocess
@@ -218,8 +219,10 @@ class TestAC2(unittest.TestCase):
         self.assertFalse((fx.proj / ".git" / "MERGE_HEAD").exists())
         self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
         self.assertIn("- None.", (fx.proj / ".harness" / "combine.md").read_text().split("## Conflicts")[1])
-        for p in ("milestones.md", "state.json"):
-            self.assertFalse((fx.proj / ".harness" / p).exists(), p)
+        # the combined plan holds one Built-on milestone per feature, never the features' own plans
+        state = json.loads((fx.proj / ".harness" / "state.json").read_text())
+        self.assertEqual(sorted(m["built_on"] for m in state["milestones"].values()), ["feature/a", "feature/b"])
+        self.assertNotIn("milestones of", (fx.proj / ".harness" / "milestones.md").read_text())
 
 
 class TestAC5(unittest.TestCase):
@@ -554,25 +557,36 @@ class TestMergeList(unittest.TestCase):
 
 
 class TestAC4(unittest.TestCase):
-    def test_combined_requirements_name_features_and_order(self):
+    def test_combined_requirements_are_the_whole_split_document(self):
+        """The split filed all of main's document under the archive; the combined branch
+        gets that whole document back, and the combine's goal goes in combine.md."""
         fx = make(self)
         r = fx.run("a", "b")
         self.assertEqual(r.returncode, 0, r.stderr)
-        text = git(fx.proj, "show", "combine/a+b:.harness/requirements.md")
-        self.assertIn("combine/a+b", text)
-        self.assertIn("a, b", text)
-        ids, errors = functional_requirement_ids(text)
-        self.assertEqual(ids, {"FR1"})
-        self.assertEqual(errors, [])
-        self.assertIn("merged in this order: a, b.", text)
-        self.assertIn(
-            "- [FR1] Every combined feature's acceptance-criteria tests pass together on `combine/a+b`: a, b.",
-            text.splitlines(),
-        )
-        self.assertIn("filed under `.harness/archive/features/<name>/`.", text)
+        self.assertEqual(git(fx.proj, "show", "combine/a+b:.harness/requirements.md"), REQUIREMENTS)
+        record = git(fx.proj, "show", "combine/a+b:.harness/combine.md")
+        self.assertIn("## Goal", record)
+        self.assertIn("acceptance-criteria tests pass together on `combine/a+b`: a, b.", record)
         for name in ("a", "b"):
             own = git(fx.proj, "show", f"combine/a+b:.harness/archive/features/{name}/requirements.md")
-            self.assertNotEqual(text, own)
+            self.assertNotEqual(REQUIREMENTS, own)
+
+    def test_main_requirements_document_is_kept_byte_for_byte(self):
+        """Fives, 9 Dec 2026: main's full document (FR1-FR280) was replaced by the combine's own."""
+        fx = make(self)
+        full = REQUIREMENTS + "\n" + "".join(f"- [FR{n}] Requirement {n}.\n" for n in range(3, 281))
+        write(fx.proj / ".harness" / "requirements.md", full)
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "main keeps its requirements")
+        r = fx.run("a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(git(fx.proj, "show", "combine/a+b:.harness/requirements.md"), full)
+        write(fx.features_dir / "a" / "more_a.py", "more\n")
+        git(fx.features_dir / "a", "add", "-A")
+        git(fx.features_dir / "a", "commit", "-q", "-m", "a more")
+        r = fx.run("--update", "a", "b")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(git(fx.proj, "show", "combine/a+b:.harness/requirements.md"), full)
 
 
 class TestCodeConflict(unittest.TestCase):
@@ -984,8 +998,6 @@ class CombinedFixture:
         write(p / ".harness" / "combine.md", f"# Combine: a+b\n\nBranch: `combine/a+b`\n"
               f"Base: {self.base} (main checkout HEAD when the combine started)\nOrder: a, b\n\n"
               "## Conflicts\n\n- None.\n")
-        write(p / ".harness" / "requirements.md", "# Requirements\n\n## Functional Requirements\n\n"
-              "- [FR1] Every combined feature's tests pass together.\n")
         git(p, "add", "-A")
         git(p, "commit", "-q", "-m", "combine: record a+b")
 
@@ -1002,9 +1014,9 @@ class CombinedFixture:
 
     def check_state(self):
         h = self.proj / ".harness"
+        req = ["--requirements", str(h / "requirements.md")] if (h / "requirements.md").exists() else []
         return subprocess.run([sys.executable, str(CHECK_STATE), str(h / "state.json"),
-                               "--milestones", str(h / "milestones.md"),
-                               "--requirements", str(h / "requirements.md")],
+                               "--milestones", str(h / "milestones.md"), *req],
                               capture_output=True, text=True)
 
     def state(self):
@@ -1043,7 +1055,7 @@ class TestTestStepRuns(unittest.TestCase):
         for log in logs:
             self.assertTrue((fx.proj / log).is_file(), log)
         self.assertTrue(all("exit 0" in l for l in results.splitlines() if "log: " in l))
-        self.assertIn("test a", (fx.proj / logs[0]).read_text())
+        self.assertIn("test a", (fx.proj / next(l for l in logs if "test-a" in l)).read_text())
 
     def test_typecheck_runs_when_configured(self):
         fx = make_combined(self, settings={"typecheck_command": RAN_CMD("types")})
@@ -1102,7 +1114,7 @@ class TestTestStepFailure(unittest.TestCase):
         self.assertEqual(self.fix_ids(fx), ["M1"])
         state = fx.state()
         self.assertEqual(state["current_milestone"], "M1")
-        self.assertEqual(state["requirements"], {"FR1": "M1"})
+        self.assertEqual(state["requirements"], {})  # a fix milestone owns no requirement
         crit = state["milestones"]["M1"]["criteria"]
         self.assertEqual(crit, [{"id": "M1-AC1", "status": "PENDING",
                                  "text": "`tests/test_b.py` passes (from feature `b`)", "evidence": []}])
@@ -1163,7 +1175,7 @@ class TestTestStepFailure(unittest.TestCase):
         self.assertEqual(list(state["milestones"]), ["M1", "M2"])
         self.assertEqual(state["milestones"]["M1"]["status"], "DONE")
         self.assertEqual(state["current_milestone"], "M2")
-        self.assertEqual(state["requirements"], {"FR1": "M2"})
+        self.assertEqual(state["requirements"], {"FR1": "M1"})  # existing entries are never rewritten
         md = (fx.proj / ".harness" / "milestones.md").read_text()
         self.assertLess(md.index("## M1 "), md.index("## M2 "))
         self.assertIn("M2-AC1: `tests/test_a.py` passes (from feature `a`)", md)
@@ -1179,11 +1191,17 @@ class TestTestStepFailure(unittest.TestCase):
         r = fx.run("--test")
         self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
         failing = [l for l in r.stdout.splitlines() if l.startswith("failing: ")]
-        self.assertEqual(failing, [
+        self.assertEqual(failing, ["failing: `exit 3` passes (build check)"])  # no test runs on a failed build
+        fx = make_combined(self, fail=("a", "b"))
+        write(fx.proj / "tests" / "test_guard.py", "raise SystemExit(1)\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "guard breaks")
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("failing: ")], [
             "failing: `tests/test_a.py` passes (from feature `a`)",
             "failing: `tests/test_b.py` passes (from feature `b`)",
-            "failing: `tests/test_guard.py` passes (from main)",
-            "failing: `exit 3` passes (build check)"])
+            "failing: `tests/test_guard.py` passes (from main)"])
         self.assertEqual(fx.check_state().returncode, 0)
 
 
@@ -1665,6 +1683,353 @@ class TestReviewFindings(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("tests/test_old.py", fx.ran())  # the moved file still logs its old name
         self.assertIn("tests/test_renamed.py", fx.results())
+
+
+PLAN_REQUIREMENTS = """# Requirements
+
+## Goal
+Build the next thing.
+
+## Functional Requirements
+
+Shared intro for every requirement.
+
+### Earlier work
+Source: the first batch.
+
+- [FR1] First requirement.
+- [FR2] Second requirement.
+
+### Lineup
+From the owner, 3 Dec: these go together.
+
+- [FR3] Third requirement
+  continues here.
+- [FR4] Fourth requirement.
+
+Note: keep the lineup short.
+
+## Acceptance Criteria
+
+- AC1 (FR1–FR2): old batch works
+- AC2 (FR3): alpha works
+- AC3 (FR4): beta works
+
+## Constraints
+- Keep it small.
+"""
+
+
+class PlanFixture:
+    """Main has a plan owning FR1-FR2; a split gives FR3/AC2 to alpha and FR4/AC3 to beta,
+    so main keeps its document minus those lines (the Fives shape)."""
+
+    def __init__(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.parent = Path(self.tmp.name)
+        self.proj = self.parent / "proj"
+        self.proj.mkdir()
+        p = self.proj
+        git(p, "init", "-q", "-b", "main")
+        git(p, "config", "user.name", "T")
+        git(p, "config", "user.email", "t@example.com")
+        write(p / ".harness" / "requirements.md", PLAN_REQUIREMENTS)
+        main_state = json.loads(json.dumps(MIN_STATE))
+        main_state["requirements"] = {"FR1": "M1", "FR2": "M1"}
+        write(p / ".harness" / "state.json", json.dumps(main_state, indent=2) + "\n")
+        write(p / ".harness" / "milestones.md", MIN_MILESTONES)
+        git(p, "add", "-A")
+        git(p, "commit", "-q", "-m", "base")
+        split = self.parent / "split.json"
+        split.write_text(json.dumps({"features": [
+            {"name": "alpha", "requirements": ["FR3"], "criteria": ["AC2"], "why": "a"},
+            {"name": "beta", "requirements": ["FR4"], "criteria": ["AC3"], "why": "b"}]}))
+        subprocess.run([sys.executable, str(START), str(split), "--root", str(p)],
+                       capture_output=True, text=True, check=True)
+        self.features_dir = self.parent / "proj.features"
+        for name, fr in (("alpha", "FR3"), ("beta", "FR4")):
+            # both features number their only milestone M3a, as features planned apart do
+            self.set_plan(name, {"M3a": "DONE"}, {fr: "M3a"})
+            self.commit(self.features_dir / name, f"code_{name}.py", f"code of {name}\n")
+
+    def set_plan(self, name, statuses, requirements):
+        wt = self.features_dir / name
+        state = {"schema_version": 1, "current_milestone": None, "requirements": requirements,
+                 "milestones": {m: {"status": st, "outcome": f"{name} work"} for m, st in statuses.items()}}
+        self.commit(wt, ".harness/state.json", json.dumps(state, indent=2) + "\n")
+
+    def check_state(self):
+        h = self.proj / ".harness"
+        return subprocess.run([sys.executable, str(CHECK_STATE), str(h / "state.json"),
+                               "--milestones", str(h / "milestones.md"),
+                               "--requirements", str(h / "requirements.md")],
+                              capture_output=True, text=True)
+
+    def state(self):
+        return json.loads((self.proj / ".harness" / "state.json").read_text())
+
+    def commit(self, tree, path, text):
+        write(tree / path, text)
+        git(tree, "add", "-A")
+        git(tree, "commit", "-q", "-m", f"edit {path}")
+
+    def edit_requirements(self, tree, *pairs):
+        path = tree / ".harness" / "requirements.md"
+        text = path.read_text()
+        for old, new in pairs:
+            assert old in text, old
+            text = text.replace(old, new)
+        self.commit(tree, ".harness/requirements.md", text)
+
+    def run(self, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.proj), *args],
+                              capture_output=True, text=True)
+
+    def combined(self):
+        return git(self.proj, "show", "combine/alpha+beta:.harness/requirements.md")
+
+
+class TestRequirementsMerge(unittest.TestCase):
+    """Fives, 9 Dec 2026: the combine replaced main's FR1-FR280 with a 17-line stub. It
+    must keep main's document and merge each feature's requirement changes into it."""
+
+    def fixture(self):
+        fx = PlanFixture()
+        self.addCleanup(fx.tmp.cleanup)
+        return fx
+
+    def test_untouched_features_give_back_the_document_before_the_split(self):
+        fx = self.fixture()
+        self.assertNotEqual((fx.proj / ".harness" / "requirements.md").read_text(), PLAN_REQUIREMENTS)
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(fx.combined(), PLAN_REQUIREMENTS)
+        self.assertNotIn("pass together", fx.combined())
+
+    def test_feature_changes_are_merged_in_place(self):
+        fx = self.fixture()
+        fx.edit_requirements(fx.features_dir / "alpha",
+                             ("- [FR3] Third requirement\n  continues here.\n",
+                              "- [FR3] Third requirement, changed.\n- [FR5] Fifth requirement.\n"),
+                             ("- AC2 (FR3): alpha works\n", "- AC2 (FR3): alpha works\n- AC4 (FR5): fifth works\n"))
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        want = PLAN_REQUIREMENTS.replace(
+            "- [FR3] Third requirement\n  continues here.\n", "- [FR3] Third requirement, changed.\n").replace(
+            "- [FR4] Fourth requirement.\n", "- [FR4] Fourth requirement.\n- [FR5] Fifth requirement.\n").replace(
+            "- AC3 (FR4): beta works\n", "- AC3 (FR4): beta works\n- AC4 (FR5): fifth works\n")
+        self.assertEqual(fx.combined(), want)
+
+    def test_update_brings_in_later_requirement_changes(self):
+        fx = self.fixture()
+        self.assertEqual(fx.run("alpha", "beta").returncode, 0)
+        git(fx.proj, "checkout", "-q", "main")
+        fx.edit_requirements(fx.features_dir / "beta", ("- [FR4] Fourth requirement.\n", "- [FR4] Fourth, later.\n"))
+        r = fx.run("--update", "alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(fx.combined(), PLAN_REQUIREMENTS.replace("- [FR4] Fourth requirement.\n",
+                                                                  "- [FR4] Fourth, later.\n"))
+
+    def test_both_sides_changing_one_section_is_a_conflict(self):
+        fx = self.fixture()
+        fx.edit_requirements(fx.proj, ("- Keep it small.\n", "- Keep it tiny.\n"))
+        fx.edit_requirements(fx.features_dir / "alpha", ("- Keep it small.\n", "- Keep it short.\n"))
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("conflict: .harness/requirements.md", r.stderr)
+        path = fx.proj / ".harness" / "requirements.md"
+        text = path.read_text()
+        self.assertIn("<<<<<<< combined branch\n- Keep it tiny.\n=======\n- Keep it short.\n>>>>>>> feature/alpha\n", text)
+        path.write_text(re.sub(r"(?s)<<<<<<<.*?>>>>>>> feature/alpha\n", "- Keep it tiny and short.\n", text))
+        r = fx.run("--record-conflict", "--file", ".harness/requirements.md", "--ours", "tiny",
+                   "--theirs", "short", "--resolution", "both", "--decided-by", "owner")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        r = fx.run("--continue")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("not staged", r.stderr)
+        git(fx.proj, "add", ".harness/requirements.md")
+        r = fx.run("--continue")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        want = PLAN_REQUIREMENTS.replace("- Keep it small.\n", "- Keep it tiny and short.\n")
+        self.assertEqual(fx.combined(), want)
+
+
+class TestCombinedPlan(unittest.TestCase):
+    """Fives, 9 Dec 2026: the line-up show and squad stats were built and combined, but
+    their plans were only filed in the archive, so the plan check saw them as unplanned."""
+
+    def fixture(self):
+        fx = PlanFixture()
+        self.addCleanup(fx.tmp.cleanup)
+        return fx
+
+    def built(self, fx):
+        return {m["built_on"]: (mid, m["status"]) for mid, m in fx.state()["milestones"].items()
+                if m.get("built_on")}
+
+    def test_combined_plan_owns_every_requirement(self):
+        fx = self.fixture()
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        c = fx.check_state()
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        built = self.built(fx)
+        (a, a_status), (b, b_status) = built["feature/alpha"], built["feature/beta"]
+        self.assertEqual((a_status, b_status), ("DONE", "DONE"))
+        self.assertNotEqual(a, b)
+        self.assertFalse({a, b} & {"M1", "M3", "M3a"})  # fresh ids, past the features' own M3a
+        self.assertEqual(fx.state()["requirements"], {"FR1": "M1", "FR2": "M1", "FR3": a, "FR4": b})
+        md = (fx.proj / ".harness" / "milestones.md").read_text()
+        self.assertIn(f"## {a} — Built on feature/alpha", md)
+        self.assertIn(".harness/archive/features/alpha/", md)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+    def test_feature_combined_unfinished_is_deferred(self):
+        fx = self.fixture()
+        fx.set_plan("alpha", {"M3a": "DONE", "M3b": "IN_PROGRESS"}, {"FR3": "M3a"})
+        r = fx.run("--yes", "alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.built(fx)["feature/alpha"][1], "DEFERRED")
+        self.assertEqual(fx.check_state().returncode, 0)
+
+    def test_adopt_plans_repairs_an_old_combine(self):
+        fx = self.fixture()
+        self.assertEqual(fx.run("alpha", "beta").returncode, 0)
+        # what an older combine left: main's plan only, the features' plans in the archive
+        for f in ("state.json", "milestones.md"):
+            write(fx.proj / ".harness" / f, git(fx.proj, "show", f"main:.harness/{f}"))
+        git(fx.proj, "commit", "-q", "-am", "old combine")
+        self.assertIn("missing milestone ownership", fx.check_state().stdout + fx.check_state().stderr)
+        r = fx.run("--adopt-plans")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(l.split(":")[0] for l in r.stdout.splitlines()), ["feature/alpha", "feature/beta"])
+        c = fx.check_state()
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        before = git(fx.proj, "rev-parse", "HEAD")
+        self.assertEqual(fx.run("--adopt-plans").returncode, 0)  # nothing new: no commit
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD"), before)
+
+
+class TestTypeScriptProject(unittest.TestCase):
+    """Fives, 9 Dec 2026: --test on a TypeScript project ran .ts files with python3,
+    reused M209, clobbered the requirements map and tested against a stale build."""
+
+    def add_ts(self, fx, files=("src/a.test.ts",)):
+        for f in files:
+            write(fx.proj / f, "it('x', () => {})\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "ts tests")
+
+    def refused(self, fx, needle):
+        before = git(fx.proj, "rev-parse", "HEAD")
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(r.stderr.startswith("refused: "), r.stderr)
+        self.assertIn(needle, r.stderr)
+        self.assertEqual(fx.ran(), [])
+        self.assertFalse((fx.proj / ".harness" / "evidence").exists())
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD"), before)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        return r
+
+    def test_ts_file_without_command_is_refused_before_anything_runs(self):
+        fx = make_combined(self)
+        self.add_ts(fx, ["tests/test_guard.test.ts"])
+        guard = fx.proj / ".harness" / "guard-tests.md"
+        write(guard, guard.read_text() + "- `tests/test_guard.test.ts` — covers: ts — reason: ts\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "ts guard")
+        self.refused(fx, '"test_file_commands"')
+
+    def test_globs_pick_commands_and_files_are_batched_per_command(self):
+        fx = make_combined(self, settings={"test_file_commands": [
+            {"glob": "e2e/**/*.spec.ts", "command": RAN_CMD("playwright") + " {file}"},
+            {"glob": "**/*.test.ts*", "command": RAN_CMD("vitest") + " {file}"},
+            {"glob": "tests/*.py", "command": RAN_CMD("pytest") + " {file}"}]})
+        guard = fx.proj / ".harness" / "guard-tests.md"
+        write(guard, guard.read_text() + "- `src/a.test.ts` — covers: a — reason: a\n"
+              "- `src/deep/b.test.tsx` — covers: b — reason: b\n- `e2e/flows/c.spec.ts` — covers: c — reason: c\n")
+        self.add_ts(fx, ["src/a.test.ts", "src/deep/b.test.tsx", "e2e/flows/c.spec.ts"])
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(sorted(fx.ran()), ["playwright", "pytest", "vitest"])  # one process per command
+        results = fx.results()
+        vitest = [l for l in results.splitlines() if "vitest" in l]
+        self.assertEqual(len(vitest), 1, results)
+        self.assertIn("src/a.test.ts src/deep/b.test.tsx", vitest[0])
+        self.assertNotIn("c.spec.ts", vitest[0])
+        pytest_rows = [l for l in results.splitlines() if "pytest" in l]
+        self.assertEqual(len(pytest_rows), 1, results)
+        for f in ("tests/test_a.py", "tests/test_b.py", "tests/test_guard.py"):
+            self.assertIn(f, pytest_rows[0])
+
+    def test_build_script_without_build_command_is_refused(self):
+        fx = make_combined(self)
+        write(fx.proj / "apps" / "web" / "package.json", json.dumps({"scripts": {"build": "vite build"}}))
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "web")
+        self.refused(fx, '"build_command"')
+
+    def test_build_runs_before_tests_and_a_failed_build_stops_them(self):
+        fx = make_combined(self, settings={"build_command": RAN_CMD("build")})
+        self.assertEqual(fx.run("--test").returncode, 0)
+        self.assertEqual(fx.ran()[0], "build")
+        fx = make_combined(self, settings={"build_command": "exit 3"})
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertEqual(fx.ran(), [])
+        self.assertEqual([l for l in r.stdout.splitlines() if l.startswith("failing: ")],
+                         ["failing: `exit 3` passes (build check)"])
+        self.assertIn("not run: the build check failed", fx.results())
+
+    def test_same_runner_error_everywhere_commits_nothing(self):
+        fx = make_combined(self)
+        for name in ("a", "b"):
+            write(fx.proj / "tests" / f"test_{name}.py", "const x: number = 1\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "not python")
+        before = git(fx.proj, "rev-parse", "HEAD")
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("test command misconfigured", r.stderr)
+        self.assertIn("SyntaxError", r.stderr)
+        self.assertEqual(git(fx.proj, "rev-parse", "HEAD"), before)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertFalse((fx.proj / ".harness" / "milestones.md").exists())
+
+    def test_fix_id_skips_archived_feature_ids(self):
+        fx = make_combined(self, fail=("b",), prior=True)
+        archived = fx.proj / ".harness" / "archive" / "features" / "lineup-show"
+        write(archived / "state.json", json.dumps({"milestones": {"M2a": {}, "M2b": {}}}))
+        write(archived / "milestones.md", "# Milestones\n\n## M3 — Later\n\nStatus: DONE\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "archive")
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.splitlines()[0], "fix milestone: M4")
+
+    def test_fix_id_is_not_a_prefix_of_an_existing_id(self):
+        fx = make_combined(self, fail=("b",), prior=True)
+        write(fx.proj / ".harness" / "archive" / "features" / "x" / "state.json",
+              json.dumps({"milestones": {"M2a": {}}}))
+        mod = load_script()
+        mod_ids = mod.known_milestone_ids(fx.proj, ["a", "b"])
+        self.assertIn("M2a", mod_ids)
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "archive")
+        r = fx.run("--test")
+        self.assertEqual(r.stdout.splitlines()[0], "fix milestone: M3", r.stdout + r.stderr)
+
+    def test_existing_requirements_entries_survive(self):
+        fx = make_combined(self, fail=("b",), prior=True)
+        state = fx.state()
+        state["requirements"] = {"FR1": "M1", "FR7": "M1", "FR9": "M1"}
+        write(fx.proj / ".harness" / "state.json", json.dumps(state, indent=2) + "\n")
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "more requirements")
+        self.assertEqual(fx.run("--test").returncode, 5)
+        self.assertEqual(fx.state()["requirements"], {"FR1": "M1", "FR7": "M1", "FR9": "M1"})
 
 
 if __name__ == "__main__":

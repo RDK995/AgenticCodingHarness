@@ -13,7 +13,10 @@ feature exists, the split's requirements are filed under
 and only that change is committed in the main checkout. Normally that is the
 whole requirements file; when `.harness/state.json` shows an existing plan, the
 split covers only the new batch (ids no milestone owns) and the owned ids stay
-in `.harness/requirements.md`.
+in `.harness/requirements.md`: only the split items' lines are cut from it, and every
+other line (headings, section intros, notes) stays exactly as it was. That is checked
+before anything is created; a split that would change any other line, or renumber a
+remaining unlabelled requirement, is refused.
 """
 
 from __future__ import annotations
@@ -28,6 +31,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from requirements_ids import functional_requirement_ids  # noqa: E402
+from requirements_doc import remove_items, removal_problems  # noqa: E402
 
 BATCH_STATE = ["milestones.md", "state.json", "tasks", "evidence", "reviews"]
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
@@ -220,6 +224,22 @@ def section_ids(text, prefix):
     return [i for _, i, _ in parse_items(body)[1]]
 
 
+def remaining_text(text, ids):
+    """Main's document after a split of part of it: only the split items' lines are cut."""
+    return remove_items(text, set(ids))
+
+
+def check_remaining(root, features, text):
+    """Refuse a split that would change any line of main's document other than the
+    split features' own requirement and criterion lines."""
+    if not owned_ids(root, text)[0]:
+        return  # the whole document is filed under the archive, unchanged
+    ids = {i for f in features for i in f["requirements"] + f["criteria"]}
+    problems = removal_problems(text, remaining_text(text, ids), ids)
+    if problems:
+        raise Refused(f"the split would change main's requirements beyond the split items: {problems[0]}")
+
+
 def archive_requirements(root, features, text):
     archive = root / ".harness" / "archive"
     dest, n = "feature-split", 1
@@ -234,7 +254,7 @@ def archive_requirements(root, features, text):
     owned_frs, owned_acs = owned_ids(root, text)
     if owned_frs:
         (archive / dest / "requirements.md").write_text(feature_document(text, set(owner), set(owner)))
-        (root / src).write_text(feature_document(text, set(owned_frs), owned_acs))
+        (root / src).write_text(remaining_text(text, owner))
     elif tracked:
         git(root, "mv", src, f"{rel}/requirements.md")
     else:
@@ -264,6 +284,7 @@ def main():
         except OSError:
             raise Refused(f"cannot read {root / '.harness' / 'requirements.md'}")
         features_dir = check(root, features, text)
+        check_remaining(root, features, text)
         base = git(root, "rev-parse", "HEAD").stdout.strip()
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)

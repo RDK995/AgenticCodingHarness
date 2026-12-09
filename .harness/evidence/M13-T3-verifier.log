@@ -1,0 +1,40 @@
+commit: a00ed1655d27fa4b1932bc2a9e815f9a03fff97a
+date: 2026-12-09T21:37:48Z
+command: python3 .harness-dev/test-tidy.py (green, skill present)
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 4.839s
+
+OK
+exit=0
+--- RED run: skill absent ---
+commit: a00ed1655d27fa4b1932bc2a9e815f9a03fff97a
+command: python3 .harness-dev/test-tidy.py (skill moved to scratch)
+............E
+======================================================================
+ERROR: test_skill_lists_asks_per_copy_and_removes_only_yeses (__main__.TestSkillText.test_skill_lists_asks_per_copy_and_removes_only_yeses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-tidy.py", line 248, in test_skill_lists_asks_per_copy_and_removes_only_yeses
+    text = (SCRIPT.parent.parent / "skills" / "tidy" / "SKILL.md").read_text()
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/ryankenny/Tools/harness-in-dev/skills/tidy/SKILL.md'
+
+----------------------------------------------------------------------
+Ran 13 tests in 4.694s
+
+FAILED (errors=1)
+exit=1
+--- checks ---
+protected files diff vs a00ed16 (tidy.py, combine-features.py, skills/combine-features/):
+protected status: 0 lines
+test-tidy.py diff hunks removed-lines count: 0
+skill sha256 after red restore: 4a4404dc20a9d64a96021fcd8de8556dcb9df288fecc5ac26c6c6fd9112d7ae3
+git status (excluding .harness/):
+ M .harness-dev/test-tidy.py
+?? skills/tidy/

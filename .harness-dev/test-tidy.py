@@ -241,5 +241,29 @@ class RemovalTests(unittest.TestCase):
             self.assertNotRegex(text, r"--force|branch -[dD]|git merge|git push|\bgh\b")
 
 
+class TestSkillText(unittest.TestCase):
+    """M13-AC4, FR29, FR32, FR34: the skill lists, asks per copy, removes only explicit yeses."""
+
+    def test_skill_lists_asks_per_copy_and_removes_only_yeses(self):
+        text = (SCRIPT.parent.parent / "skills" / "tidy" / "SKILL.md").read_text()
+        self.assertTrue(text.startswith("---\n"))
+        front, sep, body = text[len("---\n"):].partition("\n---\n")
+        self.assertTrue(sep, "frontmatter has no closing ---")
+        self.assertIn("name: tidy", front)
+        description = [l for l in front.splitlines() if l.startswith("description:")]
+        self.assertTrue(description and description[0][len("description:"):].strip())
+        self.assertIn("harness:tidy", body)
+        self.assertIn('scripts/tidy.py"', body)
+        self.assertIn("main checkout", body)
+        self.assertIn("--remove", body)
+        self.assertIn("separately", body)
+        self.assertIn("explicit yes", body)
+        self.assertIn("no answer removes nothing", body)
+        flat = " ".join(body.split())
+        self.assertIn(
+            "Never delete a branch, merge, push, open a pull request, use `--force`, "
+            "or remove a worktree that is not removable.", flat)
+
+
 if __name__ == "__main__":
     unittest.main()

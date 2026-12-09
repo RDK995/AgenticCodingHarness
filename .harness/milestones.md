@@ -141,6 +141,8 @@ d4e9954f1a1ed67d50c3b82da2966998a77d5c01 on m11-archive-stubs (plan commit d4e99
 - Milestone command for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
+Cycle 1 — Mid (sonnet; review-tier rule, highest task tier Mid), report `.harness/reviews/M11-cycle1.md` — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC4 PASS; F1 IMPORTANT (milestone command fails: `.harness-dev/test-design-skill.py` 4 failures, stale canvas/artboard assertions from pre-baseline commits cb900ae, 9998ae3).
+Pre-correction: fd8efb738807a6f00229c8527095c9e74b96bb49
 
 ### Review Cycles
 0

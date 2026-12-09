@@ -1534,8 +1534,27 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
-      "findings": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "tier derived from the skill's review-tier rule: highest M11 task tier Mid (T1, T2 sonnet)",
+          "diff_range": "d4e9954f1a1ed67d50c3b82da2966998a77d5c01..fd8efb7",
+          "verdict": "CHANGES REQUIRED (AC1-AC4 PASS; 0 BLOCKER, 1 IMPORTANT F1)",
+          "artifact": ".harness/reviews/M11-cycle1.md",
+          "pre_correction": "fd8efb738807a6f00229c8527095c9e74b96bb49"
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "IMPORTANT",
+          "status": "OPEN",
+          "summary": "milestone command fails: .harness-dev/test-design-skill.py has 4 stale assertions (canvas/artboard wording) against skills/design/SKILL.md changed deliberately by pre-baseline commits cb900ae, 9998ae3"
+        }
+      ],
       "validation": [
         {
           "command": "python3 .harness-dev/test-archive-milestones.py",

@@ -11,6 +11,15 @@ checkout's history, it has no uncommitted or untracked files (anything under
 locked. A folder deleted outside git is listed as missing and is not pruned. With
 no linked worktrees it prints that there are no spare copies. Listing changes
 nothing and exits 0.
+
+`tidy.py --remove PATH [PATH ...]` removes each named worktree with a plain `git
+worktree remove PATH` (never forced; ignored files go with the folder, the branch is
+kept). Each path is re-checked against the same rule first; a path that is the main
+checkout, not a linked worktree, or not removable is refused and left, and a removal
+git fails on is reported on one line with git's reason; the rest are still tried. It
+never prompts: the caller passes only paths the owner said yes to. With no paths it
+removes nothing. Exit 0 when every named path was removed, 1 when any was refused or
+failed.
 """
 import argparse
 import importlib.util
@@ -77,12 +86,41 @@ def judge(main_head, entry, here, loop):
     return None
 
 
+def remove(main_checkout, linked, here, loop, paths):
+    """Remove each named worktree that is still removable; return 0 when all went, else 1."""
+    if not paths:
+        print("nothing removed: no paths were given")
+        return 0
+    by_path = {entry["path"].resolve(): entry for entry in linked}
+    status = 0
+    for named in paths:
+        entry = by_path.get(Path(named).resolve())
+        reason = ("not a linked worktree of this repository" if entry is None
+                  else judge(main_checkout["head"], entry, here, loop))
+        if reason is not None:
+            print(f"refused: {named} \u2014 {reason}")
+            status = 1
+            continue
+        done = git(main_checkout["path"], "worktree", "remove", str(entry["path"]), check=False)
+        if done.returncode == 0:
+            print(f"removed: {named} (branch {entry['branch'] or 'none'} kept)")
+        else:
+            why = next((l.strip() for l in done.stderr.splitlines() if l.strip()), "git gave no reason")
+            print(f"failed: {named} \u2014 {why}")
+            status = 1
+    return status
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=".")
-    root = Path(parser.parse_args().root)
+    parser.add_argument("--remove", nargs="*", metavar="PATH")
+    args = parser.parse_args()
+    root = Path(args.root)
     here = Path(git(root, "rev-parse", "--show-toplevel").stdout.strip()).resolve()
     main_checkout, *linked = worktrees(root)
+    if args.remove is not None:
+        return remove(main_checkout, linked, here, load_loop(), args.remove)
     if not linked:
         print("no spare copies: this repository has no linked worktrees")
         return 0

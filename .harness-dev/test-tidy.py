@@ -31,6 +31,7 @@ class Fixture:
         git(self.proj, "config", "user.name", "T")
         git(self.proj, "config", "user.email", "t@example.com")
         write(self.proj / "app.py", "print('hi')\n")
+        write(self.proj / ".gitignore", "node_modules/\n")
         git(self.proj, "add", "-A")
         git(self.proj, "commit", "-q", "-m", "first")
         self.worktrees = {}
@@ -58,9 +59,15 @@ class Fixture:
         return (git(self.proj, "worktree", "list", "--porcelain"),
                 git(self.proj, "for-each-ref", "refs/heads"), status)
 
-    def run(self, root=None):
-        return subprocess.run([sys.executable, str(SCRIPT), "--root", str(root or self.proj)],
+    def run(self, root=None, *extra):
+        return subprocess.run([sys.executable, str(SCRIPT), "--root", str(root or self.proj), *extra],
                               capture_output=True, text=True)
+
+    def remove(self, *paths, root=None):
+        return self.run(root, "--remove", *map(str, paths))
+
+    def registered(self, path):
+        return f"worktree {path}\n" in git(self.proj, "worktree", "list", "--porcelain")
 
     def lines_for(self, out):
         """{worktree name: its output line}; fails when a worktree is not named exactly once."""
@@ -142,6 +149,96 @@ class ListingTests(unittest.TestCase):
         result = self.fx.run()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("no spare copies", result.stdout)
+
+
+class RemovalTests(unittest.TestCase):
+    def setUp(self):
+        self.fx = Fixture()
+        self.addCleanup(self.fx.tmp.cleanup)
+
+    def assertStays(self, path):
+        self.assertTrue(path.exists(), path)
+        self.assertTrue(self.fx.registered(path), path)
+
+    def test_ac3_removes_branched_worktree_with_ignored_files(self):
+        fx = self.fx
+        path = fx.add("feat", "feature/a")
+        write(path / "node_modules" / "x", "dep\n")
+        sha = git(fx.proj, "rev-parse", "refs/heads/feature/a")
+        result = fx.remove(path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(path.exists())
+        self.assertFalse(fx.registered(path))
+        self.assertEqual(git(fx.proj, "rev-parse", "refs/heads/feature/a"), sha)
+
+    def test_ac3_removes_detached_copy(self):
+        path = self.fx.add("detached")
+        result = self.fx.remove(path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(path.exists())
+        self.assertFalse(self.fx.registered(path))
+
+    def test_ac3_refuses_held_back_main_and_current(self):
+        fx = self.fx
+        held = fx.add("held", "feature/held")
+        write(held / "app.py", "print('changed')\n")
+        here = fx.add("here", "feature/here")
+        result = fx.remove(held, fx.proj, here, root=here)
+        self.assertNotEqual(result.returncode, 0)
+        for path in (held, fx.proj, here):
+            self.assertStays(path)
+            self.assertEqual(len([l for l in result.stdout.splitlines() if str(path) in l]), 1, result.stdout)
+        self.assertEqual(result.stdout.count("refused:"), 3, result.stdout)
+        self.assertEqual((held / "app.py").read_text(), "print('changed')\n")
+
+    def test_ac3_refuses_path_that_is_not_a_worktree(self):
+        stray = self.fx.parent / "stray"
+        stray.mkdir()
+        result = self.fx.remove(stray)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("refused:", result.stdout)
+        self.assertTrue(stray.exists())
+
+    def test_ac3_git_failure_reported_and_rest_removed(self):
+        fx = self.fx
+        stuck = fx.add("stuck", "feature/stuck")
+        write(stuck / ".harness" / "loop" / "note.txt", "x\n")
+        fine = fx.add("fine", "feature/fine")
+        result = fx.remove(stuck, fine)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertStays(stuck)
+        self.assertFalse(fine.exists())
+        self.assertFalse(fx.registered(fine))
+        hits = [l for l in result.stdout.splitlines() if str(stuck) in l]
+        self.assertEqual(len(hits), 1, result.stdout)
+        self.assertIn("untracked", hits[0])
+        self.assertNotIn("removed:", hits[0])
+        self.assertIn("feature/stuck", git(fx.proj, "for-each-ref", "refs/heads"))
+
+    def test_ac3_no_paths_removes_nothing(self):
+        fx = self.fx
+        fx.add("a", "feature/a")
+        fx.add("b")
+        before = fx.snapshot()
+        result = fx.run(None, "--remove")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("nothing", result.stdout)
+        self.assertEqual(fx.snapshot(), before)
+
+    def test_ac3_source_never_forces_or_touches_branches(self):
+        import ast
+        tree = ast.parse(SCRIPT.read_text())
+        strings = set()
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.Module)) and ast.get_docstring(node, clean=False):
+                node.body = node.body[1:]
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                strings.add(node.value)
+        for banned in ("--force", "-f", "-d", "-D", "merge", "push", "gh", "prune"):
+            self.assertNotIn(banned, strings)
+        for text in strings:
+            self.assertNotRegex(text, r"--force|branch -[dD]|git merge|git push|\bgh\b")
 
 
 if __name__ == "__main__":

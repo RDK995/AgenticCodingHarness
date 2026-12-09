@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M12",
+  "current_milestone": null,
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -1622,7 +1622,7 @@
     },
     "M12": {
       "outcome": "Settling a milestone archives the one settled before it, and the harness's own instructions state the new rule",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1639,34 +1639,38 @@
       "criteria": [
         {
           "id": "M12-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`skills/implement/SKILL.md`'s DONE step runs `scripts/archive-milestones.py` after setting the milestone `DONE` and before `check-state.py` and the `M<n> DONE` commit; a test takes the command from that step and runs it in a fixture where M2 has just been set `DONE`, with M1 settled earlier, M3 `TODO` and M4 `BLOCKED`: M1's archive file is byte-identical to its original section, only M1's FR25 stub is left in `.harness/milestones.md`, M2 stays in full, and M3 and M4 are byte-unchanged; the same holds when M2 was closed short of `DONE` (`DEFERRED`) — tests in `.harness-dev/test-archive-milestones.py` (FR24, FR26, AC9).",
           "evidence": [
-            "test_m12_ac1_done_step_archives_previous_settled, test_m12_ac1_done_step_with_deferred_milestone: command extracted from SKILL.md 'Finalising a passing milestone', order asserted after 'Set the milestone to `DONE`', before check-state.py and the M<n> DONE commit; run with cwd=fixture: archive/M1.md equals sliced original, M1 exact stub, M2-M4 and preamble byte-unchanged, check-state exit 0 (M12-T1-verifier.log)"
+            "test_m12_ac1_done_step_archives_previous_settled, test_m12_ac1_done_step_with_deferred_milestone: command extracted from SKILL.md 'Finalising a passing milestone', order asserted after 'Set the milestone to `DONE`', before check-state.py and the M<n> DONE commit; run with cwd=fixture: archive/M1.md equals sliced original, M1 exact stub, M2-M4 and preamble byte-unchanged, check-state exit 0 (M12-T1-verifier.log)",
+            "Cycle-1 reviewer row PASS (sonnet, 2026-12-09)"
           ]
         },
         {
           "id": "M12-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "When the first milestone of a fixture project settles, the same command archives nothing: `.harness/milestones.md` is byte-identical and no archive file is created — test in `.harness-dev/test-archive-milestones.py` (FR24).",
           "evidence": [
-            "test_m12_ac2_first_settled_milestone_archives_nothing: milestones.md byte-identical, no archive file (M12-T1-verifier.log)"
+            "test_m12_ac2_first_settled_milestone_archives_nothing: milestones.md byte-identical, no archive file (M12-T1-verifier.log)",
+            "Cycle-1 reviewer row PASS (sonnet, 2026-12-09)"
           ]
         },
         {
           "id": "M12-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The milestones template's \"Archiving settled milestones\" section and `agents/orchestrator.md` state that a milestone's settling archives the previously settled one, the FR25 stub form, that exactly the most recently settled milestone stays in full, and that the active and `BLOCKED` milestones are never archived; neither file nor `agents/navigator.md` contains a ~400-line archiving threshold; any README text describing milestone archiving states the same rule; and `agents/orchestrator.md` stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes) — text assertions in `.harness-dev/test-archive-milestones.py` (FR28, FR24, AC11).",
           "evidence": [
-            "ArchivingRuleTextTests (3 tests): template section and orchestrator contain archive-milestones.py, 'settling archives the previously settled', 'most recently settled', BLOCKED, active, Detail: stub; template stub has no ### Outcome and says closed short of DONE runs the same command; no '400 lines'/'~400'/'archiving due' in template, orchestrator, navigator, README; orchestrator 719 <= 720; test-orchestrator-inventory.py 3 OK; README has no milestone-archiving text (M12-T2-verifier.log)"
+            "ArchivingRuleTextTests (3 tests): template section and orchestrator contain archive-milestones.py, 'settling archives the previously settled', 'most recently settled', BLOCKED, active, Detail: stub; template stub has no ### Outcome and says closed short of DONE runs the same command; no '400 lines'/'~400'/'archiving due' in template, orchestrator, navigator, README; orchestrator 719 <= 720; test-orchestrator-inventory.py 3 OK; README has no milestone-archiving text (M12-T2-verifier.log)",
+            "Cycle-1 reviewer row PASS (sonnet, 2026-12-09)"
           ]
         },
         {
           "id": "M12-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), and any existing assertion edited because the ~400-line threshold went is listed with its reason under this milestone's Evidence (FR28, AC11).",
           "evidence": [
-            "No existing assertion was edited: no .harness-dev test asserted the ~400-line threshold (verifier stale-phrase scan, M12-T2-verifier.log). Whole-suite run is the reviewer's: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+            "No existing assertion was edited: no .harness-dev test asserted the ~400-line threshold (verifier stale-phrase scan, M12-T2-verifier.log). Whole-suite run is the reviewer's: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+            "Cycle-1 reviewer row PASS (sonnet, 2026-12-09)"
           ]
         }
       ],
@@ -1702,7 +1706,18 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "all M12 tasks (T1, T2) Mid-routed",
+          "diff_range": "92069915b35e3ac5986b2e698ca55f515e843ed9..c2429b0",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {

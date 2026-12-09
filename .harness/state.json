@@ -1492,6 +1492,21 @@
           "attempts": [
             "Mid attempt 3 PASS (test-archive-milestones.py 7 OK, test-state.py 13 OK; verifier reproduced, red 6/7 fail without script, 4 mutants caught; M11-T1-verifier.log)"
           ],
+          "commit": "b5aef54",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "Shrink longer stubs (Outcome copied when missing), wc -l output, no-loss refusal; tests for AC3",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "no-loss safety check on a state-rewriting script; clear oracle but silent loss is costly"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (test-archive-milestones.py 16 OK, test-state.py 13 OK; verifier reproduced, new tests red 6F+1E on b5aef54 script, 6 mutants caught; M11-T2-verifier.log)"
+          ],
           "commit": "",
           "status": "ACCEPTED"
         }

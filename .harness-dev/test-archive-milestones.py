@@ -34,6 +34,19 @@ def stub(mid, title, status, more_follows=True):
     return text + ("\n" if more_follows else "")
 
 
+def long_stub(mid, title, status, after="", more_follows=True):
+    text = (
+        f"## {mid} — {title}\n\nStatus: {status}\n\n"
+        f"### Outcome\n\nShipped {mid} → done, with — dashes.\n\n"
+        f"Detail: `.harness/archive/{mid}.md`\n{after}"
+    )
+    return text + ("\n" if more_follows else "")
+
+
+def outcome_block(mid):
+    return f"### Outcome\n\nShipped {mid} → done, with — dashes.\n"
+
+
 class ArchiveTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -73,13 +86,17 @@ class ArchiveTests(unittest.TestCase):
         return self.root / ".harness" / "archive" / f"{mid}.md"
 
     def run_archive(self):
-        return subprocess.run(
+        completed = subprocess.run(
             [sys.executable, str(ARCHIVE), "--root", str(self.root)],
             text=True,
             capture_output=True,
             check=False,
             env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         )
+        self.assertEqual(
+            (self.root / ".harness" / "state.json").read_bytes(), self.state_bytes
+        )
+        return completed
 
     def run_check(self):
         h = self.root / ".harness"
@@ -174,7 +191,7 @@ class ArchiveTests(unittest.TestCase):
         self.assert_untouched("M2")
         self.assert_untouched("M3")
 
-    def test_last_section_that_is_archived_has_no_trailing_blank(self):
+    def test_stub_is_followed_by_the_full_last_settled_section(self):
         # Settled sections after the most recent settled one do not exist, so a
         # last-in-file stub only occurs via a non-settled tail; check the plain case.
         self.setup([
@@ -227,6 +244,152 @@ class ArchiveTests(unittest.TestCase):
         self.archive_path("M1").write_bytes(self.original_slice("M1").encode())
         self.assertEqual(self.run_archive().returncode, 0)
         self.assert_archived("M1", "One", "DONE")
+    # M11-AC3: shrink longer stubs, copy a missing Outcome, wc -l, no-loss refusal.
+
+    def write_archive(self, mid, content):
+        (self.root / ".harness" / "archive").mkdir(exist_ok=True)
+        self.archive_path(mid).write_bytes(content.encode())
+
+    def snapshot(self):
+        files = {}
+        for path in sorted((self.root / ".harness").rglob("*")):
+            if path.is_file():
+                files[str(path)] = path.read_bytes()
+        return files
+
+    def test_outcome_present_shrinks_stub_archive_unchanged(self):
+        self.setup([
+            ("M1", "DONE", long_stub("M1", "One", "DONE")),
+            ("M2", "DONE", section("M2", "Two", "DONE")),
+        ])
+        archived = "## M1 — One\n\nStatus: DONE\n\n" + outcome_block("M1") + "\nmore\n"
+        self.write_archive("M1", archived)
+        done = self.run_archive()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.archive_path("M1").read_bytes(), archived.encode())
+        self.assertEqual(
+            self.milestones_text(), PREAMBLE + stub("M1", "One", "DONE") + self.original_slice("M2")
+        )
+        self.assertIn("shrank stub M1", done.stdout)
+        self.assertNotIn("copied Outcome", done.stdout)
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def test_outcome_missing_is_copied_then_stub_shrunk(self):
+        self.setup([
+            ("M1", "DONE", long_stub("M1", "One", "DONE")),
+            ("M2", "DONE", section("M2", "Two", "DONE")),
+        ])
+        old = "## M1 — One\n\nStatus: DONE\n"
+        self.write_archive("M1", old)
+        done = self.run_archive()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(
+            self.archive_path("M1").read_bytes().decode(), old + "\n" + outcome_block("M1")
+        )
+        self.assertEqual(
+            self.milestones_text(), PREAMBLE + stub("M1", "One", "DONE") + self.original_slice("M2")
+        )
+        self.assertIn("copied Outcome of M1 into .harness/archive/M1.md", done.stdout)
+        # No-loss: every removed non-blank line is in the archive.
+        archive_lines = set(self.archive_path("M1").read_text().splitlines())
+        new_lines = set(self.milestones_text().splitlines())
+        for line in long_stub("M1", "One", "DONE").splitlines():
+            if line.strip() and line not in new_lines:
+                self.assertIn(line, archive_lines)
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def test_missing_archive_file_is_created_with_the_block(self):
+        self.setup([
+            ("M1", "DONE", long_stub("M1", "One", "DONE")),
+            ("M2", "DONE", section("M2", "Two", "DONE")),
+        ])
+        done = self.run_archive()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.archive_path("M1").read_bytes().decode(), outcome_block("M1"))
+
+    def test_last_settled_longer_stub_is_left_unchanged(self):
+        self.setup([
+            ("M1", "DONE", stub("M1", "One", "DONE")),
+            ("M2", "DONE", long_stub("M2", "Two", "DONE")),
+            ("M3", "TODO", section("M3", "Three", "TODO")),
+        ])
+        before = self.snapshot()
+        done = self.run_archive()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_three_line_stub_left_unchanged_and_idempotent_after_shrink(self):
+        self.setup([
+            ("M1", "DONE", long_stub("M1", "One", "DONE")),
+            ("M2", "DONE", stub("M2", "Two", "DONE")),
+            ("M3", "DONE", section("M3", "Three", "DONE")),
+        ])
+        self.write_archive("M1", outcome_block("M1"))
+        self.write_archive("M2", "x\n")
+        self.assertEqual(self.run_archive().returncode, 0)
+        after = self.snapshot()
+        second = self.run_archive()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("nothing to archive", second.stdout)
+        self.assertEqual(self.snapshot(), after)
+        self.assertEqual(self.archive_path("M2").read_bytes(), b"x\n")
+
+    def test_wc_counts_are_printed(self):
+        self.setup([
+            ("M1", "DONE", long_stub("M1", "One", "DONE")),
+            ("M2", "DONE", section("M2", "Two", "DONE")),
+            ("M3", "DONE", section("M3", "Three", "DONE")),
+        ])
+        self.write_archive("M1", "## M1 — One\n")
+        before = self.original.count("\n")
+        done = self.run_archive()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        after = self.milestones_text().count("\n")
+        self.assertIn(f".harness/milestones.md: {before} -> {after} lines (wc -l)", done.stdout)
+        for mid in ("M1", "M2"):
+            count = self.archive_path(mid).read_bytes().decode().count("\n")
+            self.assertIn(f".harness/archive/{mid}.md: {count} lines (wc -l)", done.stdout)
+        self.assertNotIn(".harness/archive/M3.md", done.stdout)
+
+    def test_wc_counts_printed_on_noop(self):
+        self.setup([
+            ("M1", "DONE", stub("M1", "One", "DONE")),
+            ("M2", "DONE", section("M2", "Two", "DONE")),
+        ])
+        done = self.run_archive()
+        count = self.original.count("\n")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(f".harness/milestones.md: {count} -> {count} lines (wc -l)", done.stdout)
+        self.assertNotIn(".harness/archive/", done.stdout.replace("milestones", ""))
+
+    def test_line_that_would_be_lost_refuses_and_changes_nothing(self):
+        self.setup([
+            ("M1", "DONE", long_stub("M1", "One", "DONE", after="Note: merged early\n")),
+            ("M2", "DONE", section("M2", "Two", "DONE")),
+            ("M3", "DONE", section("M3", "Three", "DONE")),
+            ("M4", "TODO", section("M4", "Four", "TODO")),
+        ])
+        self.write_archive("M1", outcome_block("M1"))
+        before = self.snapshot()
+        done = self.run_archive()
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("M1", done.stderr)
+        self.assertIn("Note: merged early", done.stderr)
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse(self.archive_path("M2").exists())
+
+    def test_extra_line_present_in_archive_is_accepted(self):
+        self.setup([
+            ("M1", "DONE", long_stub("M1", "One", "DONE", after="Note: merged early\n")),
+            ("M2", "DONE", section("M2", "Two", "DONE")),
+        ])
+        archived = outcome_block("M1") + "\nNote: merged early\n"
+        self.write_archive("M1", archived)
+        self.assertEqual(self.run_archive().returncode, 0)
+        self.assertEqual(self.archive_path("M1").read_bytes(), archived.encode())
+        self.assertEqual(
+            self.milestones_text(), PREAMBLE + stub("M1", "One", "DONE") + self.original_slice("M2")
+        )
 
 
 if __name__ == "__main__":

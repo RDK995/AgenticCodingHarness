@@ -1,0 +1,29 @@
+commit: b5aef5439bc11c81a1d9dcc459956a20e2701fda
++ python3 .harness-dev/test-archive-milestones.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.147s
+
+OK
+exit=0
++ python3 .harness-dev/test-state.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.956s
+
+OK
+exit=0
+
+== Mutant runs (scratch copies under scratchpad m11/, not the repo) ==
+OLD script (b5aef54) vs NEW tests: FAILED (failures=6, errors=1), Ran 16 tests
+  ERROR test_missing_archive_file_is_created_with_the_block
+  FAIL test_extra_line_present_in_archive_is_accepted, test_line_that_would_be_lost_refuses_and_changes_nothing,
+       test_outcome_missing_is_copied_then_stub_shrunk, test_outcome_present_shrinks_stub_archive_unchanged,
+       test_wc_counts_are_printed, test_wc_counts_printed_on_noop
+NEW script in scratch copy: OK, Ran 16 tests
+Mutant A (always append Outcome): FAILED (failures=2): test_outcome_present_shrinks_stub_archive_unchanged, test_extra_line_present_in_archive_is_accepted
+Mutant B (no-loss prints but does not return 1): FAILED (failures=1): test_line_that_would_be_lost_refuses_and_changes_nothing
+Mutant C (no-loss check disabled): FAILED (failures=1): test_line_that_would_be_lost_refuses_and_changes_nothing
+Mutant D (milestones wc after +1): FAILED (failures=1): test_wc_counts_are_printed
+Mutant E (archive wc +1): FAILED (failures=1): test_wc_counts_are_printed
+Mutant F (archives written before no-loss check): FAILED (failures=2): test_existing_archive_with_different_bytes_refuses, test_line_that_would_be_lost_refuses_and_changes_nothing

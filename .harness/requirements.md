@@ -14,6 +14,12 @@ either reports the branch ready or adds one fix milestone for what broke.
 
 Projects that never use features keep working exactly as they do today.
 
+Later batch (9 Dec 2026): spare working copies (feature worktrees, hotfix
+worktrees, ad-hoc copies) pile up after their work reaches main, because nothing
+ever prompts their removal. A new owner-run skill, `/harness:tidy`, lists them and
+removes each one whose work is already in main, one owner yes at a time, keeping
+its branch. `/harness:combine-features` is unchanged by this batch.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -180,6 +186,40 @@ Projects that never use features keep working exactly as they do today.
   and any README text describing archiving state the new rule.
   `agents/orchestrator.md` stays within its 720-line cap.
 
+### Tidying spare copies: `/harness:tidy`
+
+- [FR29] New owner-run skill `skills/tidy/SKILL.md`, invoked as `/harness:tidy`,
+  run from the main checkout. It runs only when the owner invokes it: the implement
+  loop, the orchestrator and every other skill never run it, and the loop's prompt
+  and orchestrator instructions say so. `/harness:combine-features` is unchanged.
+- [FR30] It lists every linked worktree of the repository (every entry of
+  `git worktree list` except the main checkout), whatever made it: feature
+  worktrees, hotfix worktrees, detached-HEAD copies and session scratch worktrees.
+  For each: its path, its branch (or "no branch"), and whether it can be removed,
+  with a one-line plain reason when it cannot. Listing changes nothing.
+- [FR31] A worktree is removable only when all hold:
+  * (a) its `HEAD` commit is already in main's history
+    (`git merge-base --is-ancestor <HEAD> <main branch>` succeeds);
+  * (b) it has no uncommitted changes and no untracked files
+    (`git status --porcelain` is empty), ignoring only the loop's ignored state as
+    `/harness:combine-features` FR8(c) does;
+  * (c) no implement loop is running in it;
+  * (d) it is not locked (`git worktree lock`).
+
+  The main checkout, and the worktree the skill is run from, are never removable.
+- [FR32] After the listing, the skill asks the owner about each removable worktree
+  separately. Only an explicit yes for that worktree removes it; no answer removes
+  nothing.
+- [FR33] Removal runs `git worktree remove <path>` without `--force`. Ignored files
+  inside the folder (dependencies, build output) go with it. The worktree's branch
+  is never deleted, renamed or moved. If a removal fails, the skill reports the path
+  and git's reason in one plain sentence and continues with the remaining yeses.
+- [FR34] The skill never deletes a branch, merges, pushes, opens a pull request,
+  uses `--force`, or removes a worktree that fails FR31.
+- [FR35] `README.md` documents `/harness:tidy`: what it lists, when a copy can be
+  removed, that each removal needs a yes, and that branches are kept. The skill
+  list names it as owner-only.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -232,6 +272,20 @@ Projects that never use features keep working exactly as they do today.
 - AC11 (FR28): text assertions on the milestones template and orchestrator show
   the new rule and no 400-line threshold, the orchestrator line-cap check passes,
   and the existing `.harness-dev/test-*.py` suite still passes.
+- AC12 (FR30–FR34): in a git fixture with a main checkout and linked worktrees —
+  one feature worktree and one detached copy whose `HEAD` is in main, one with an
+  uncommitted change, one with an untracked file, one with a running loop, one
+  locked, and one whose `HEAD` is not in main — the listing names every linked
+  worktree (and not the main checkout) and changes nothing. Only the two clean
+  in-main worktrees are offered, each held-back one carrying its reason. A yes
+  removes that worktree and its branch still exists at the same commit; a no or no
+  answer removes nothing. A removal that git refuses is reported and the remaining
+  yeses still run. Shown by a script-level test.
+- AC13 (FR29, FR34, FR35): skill-text assertions show `/harness:tidy` is
+  owner-only, the loop prompt and orchestrator say they never run it, the skill
+  never deletes a branch or uses `--force`, `/harness:combine-features` text is
+  unchanged by this batch, and the README section exists. The existing
+  `.harness-dev/test-*.py` suite still passes.
 
 ## Constraints
 
@@ -248,7 +302,12 @@ Projects that never use features keep working exactly as they do today.
 ## Non-Goals
 
 - Merging the combined branch into main, pushing, or opening pull requests.
-- Removing feature worktrees or branches after combining.
+- Removing feature worktrees or branches after combining. (Removing spare
+  worktrees is `/harness:tidy`'s job, FR29–FR34; combining still removes nothing.)
+- Deleting branches, or detecting work carried into main by cherry-pick or squash
+  merge (FR31(a) judges by history only).
+- Running `/harness:tidy` unattended, or prompting the owner to run it at session
+  start.
 - A feature that depends on another feature's unmerged work.
 - Predicting or warning up front that two features are likely to conflict.
 - Running `/harness:combine-features` unattended or from the loop.
@@ -285,6 +344,12 @@ Projects that never use features keep working exactly as they do today.
   milestone, so nothing is archived (FR24).
 - **A milestone is settled short of `DONE`.** It counts as the most recently settled
   one and stays in full, and its predecessor is archived (FR26).
+- **A hotfix carried into main by cherry-pick.** Its worktree's `HEAD` is not in
+  main's history, so it is listed as not removable ("work not in main"); the owner
+  removes it by hand (FR31(a)).
+- **A worktree folder was deleted outside git.** It is listed as missing and not
+  offered; the skill does not prune it.
+- **No linked worktrees.** The skill says there are no spare copies and stops.
 
 ## Decisions / Clarifications
 
@@ -343,6 +408,26 @@ Owner decisions, 9 Dec 2026 (archiving finished milestones):
   paragraph goes. Removing them from the file entirely was declined, because it
   would break the state check, requirement ownership and milestone numbering.
 - The most recently settled milestone stays in full.
+
+Owner decisions, 9 Dec 2026 (tidying spare copies):
+
+- Spare copies whose work is already in main are offered for removal, one owner
+  yes per folder; branches are always kept.
+- It covers every spare copy (feature, hotfix, ad-hoc and session copies), not only
+  feature worktrees.
+- It is its own owner-run skill, not part of `/harness:combine-features` (combining
+  is a different job) or `/harness:plan`; no session-start reminder for now
+  (may be added later if the owner keeps forgetting to run it).
+- Evidence (FootballGame, 9 Dec): both feature worktrees and four other copies had
+  `HEAD` already in main and were still on disk.
+
+Claude's decisions, presented to the owner, 9 Dec 2026 (no objection raised):
+
+- "In main" is judged by history (`merge-base --is-ancestor`); hand-carried
+  hotfixes are not detected and are removed by hand.
+- Skill name `/harness:tidy` (proposed; the owner chose the option without
+  renaming it).
+- Removal never uses `--force`; ignored files go with the folder.
 
 ## Open Questions
 

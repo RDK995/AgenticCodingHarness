@@ -208,3 +208,72 @@ N/A (no architecture.md)
 ### Follow-ups
 - `docs/implementation-plan.md` ~line 1850 still mentions "the ~400-line archiving rule" in a historical narrative; outside FR28's named files, left unchanged.
 - Orchestrator text assertions for the stub form and "active" are loose substring checks (verifier observation).
+
+## M13 — `/harness:tidy` lists every spare copy and removes only the clean, already-merged ones the owner says yes to
+
+Status: TODO
+
+### Outcome
+New `scripts/tidy.py` (run from the main checkout) lists every linked worktree of the repository except the main checkout — feature, hotfix, detached-HEAD and session copies alike — with its path, its branch or "no branch", and either `removable` or a one-line plain reason it is held back; listing changes nothing. A worktree is removable only when its `HEAD` is in main's history (`git merge-base --is-ancestor`), `git status --porcelain` is empty apart from the loop's ignored state under `.harness/loop/` (as `dirty_outside_loop` in `scripts/combine-features.py` judges it), no implement loop is running in it (read-only, as `loop_running` there), and it is not locked; the worktree the script runs from is never removable, a folder deleted outside git is listed as missing and not offered (nothing is pruned), and no linked worktrees prints that there are no spare copies. `scripts/tidy.py --remove <path> [<path> ...]` re-checks each path against the same rule and runs `git worktree remove <path>` without `--force` for each one that passes, keeping every branch where it is; a refusal or a git failure is reported as one plain sentence naming the path and the reason, and the remaining paths still run. New owner-run skill `skills/tidy/SKILL.md` shows the listing, asks about each removable worktree separately, and passes only the explicit yeses to `--remove`. Nothing under `skills/combine-features/` or `scripts/combine-features.py` changes: tidy may import or copy its helpers but not edit them (checked across the batch in M14-AC3). Operational-complexity signals: none (one new script and one new skill; no existing behaviour changes).
+
+### Architecture
+N/A
+
+### As-Built
+
+### Acceptance Criteria
+- [ ] M13-AC1: Listing: in a git fixture with a main checkout and linked worktrees — a feature worktree on `feature/<name>` and a detached copy, both with `HEAD` in main and clean; one with an uncommitted change; one with an untracked file; one whose only changes are under `.harness/loop/`; one with a running loop (a live `.harness/loop/driver.pid`, as `.harness-dev/test-combine-features.py` fakes it); one locked with `git worktree lock`; and one whose `HEAD` is not in main — `python3 scripts/tidy.py` run from the main checkout names every linked worktree once with its path and branch ("no branch" for the detached one), does not list the main checkout, marks exactly the two clean in-main worktrees and the `.harness/loop/`-only one removable, and gives each held-back worktree a one-line reason — test in `.harness-dev/test-tidy.py` (FR30, FR31, AC12).
+- [ ] M13-AC2: Listing changes nothing and handles the odd cases: across the listing run `git worktree list --porcelain`, every `refs/heads/*` value and every worktree's `git status --porcelain` are unchanged; a worktree folder deleted outside git is listed as missing, not offered, and still registered afterwards (not pruned); run from a linked worktree, that worktree is listed as not removable; and a repository with no linked worktrees prints that there are no spare copies and exits 0 — tests in `.harness-dev/test-tidy.py` (FR30, FR31).
+- [ ] M13-AC3: Removal: `python3 scripts/tidy.py --remove <path> ...` removes each named removable worktree (its folder, ignored files included, is gone and it is no longer in `git worktree list`) while its branch still exists at the same commit; a named path that fails the removable rule (held back, the main checkout, or the worktree the script runs from) is refused and stays; a removal git fails on is reported as one line with the path and git's reason and the remaining paths are still removed; with no paths nothing is removed; and the script's source never passes `--force` (or `-f`) to `git worktree remove` and runs no `git branch -d/-D`, `git merge`, `git push` or `gh` — tests in `.harness-dev/test-tidy.py` (FR32, FR33, FR34, AC12).
+- [ ] M13-AC4: Skill text: `skills/tidy/SKILL.md` runs `scripts/tidy.py` from the main checkout to list, shows the listing, asks the owner about each removable worktree separately, passes only the worktrees given an explicit yes to `--remove` (no answer removes nothing), and states it never deletes a branch, merges, pushes, opens a pull request, uses `--force`, or removes a worktree that is not removable — skill-text assertions in `.harness-dev/test-tidy.py` (FR32, FR34, AC13).
+- [ ] M13-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC12).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: "main's history" (FR31(a)) is judged against the main checkout's current `HEAD` (the first `git worktree list` entry), the same base `scripts/start-features.py` and `scripts/combine-features.py` use for "main"; owner may revert.
+- Planning: the owner's per-worktree yes is collected by the skill and passed to `scripts/tidy.py --remove`, so the script never prompts and the yes rule is enforced by the skill text (M13-AC4) while the removable rule is re-checked by the script (M13-AC3).
+
+### Follow-ups
+
+## M14 — The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it
+
+Status: TODO
+
+### Outcome
+`README.md` gets a `/harness:tidy` section — what it lists, when a copy can be removed (work already in main, no uncommitted or untracked changes, no loop running, not locked), that each removal needs the owner's yes, and that branches are kept — and its Workflow skill list names it as owner-only beside `/harness:combine-features`. The step session's appended prompt (`RESULT_INSTRUCTION` in `scripts/implement-loop.py`) and `skills/implement-loop/SKILL.md` say the loop never runs `/harness:tidy`; `agents/orchestrator.md` says never invoke it, by extending the existing "Never invoke `/harness:combine-features` either." sentence, since the file is at 719 of its 720-line cap. `skills/tidy/SKILL.md` (built in M13) says in its frontmatter description and body that it runs only when the owner invokes it. `/harness:combine-features` is unchanged across the batch. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+
+### Acceptance Criteria
+- [ ] M14-AC1: The step session the loop builds carries the never-run rule: the `--append-system-prompt` value of the session command built by `scripts/implement-loop.py` (as the `test_check_session_is_built_like_a_step_session` guard test reads it) and `skills/implement-loop/SKILL.md` both say `/harness:tidy` is never run by the loop; `agents/orchestrator.md` says never invoke `/harness:tidy` and stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes); and `skills/tidy/SKILL.md`'s frontmatter description and body say it runs only when the owner invokes it — assertions in `.harness-dev/test-tidy.py` (FR29, AC13).
+- [ ] M14-AC2: `README.md` has a `/harness:tidy` section stating what it lists, when a copy can be removed, that each removal needs a yes, and that branches are kept, and its Workflow list names `/harness:tidy` as owner-only — text assertions in `.harness-dev/test-tidy.py` (FR35, AC13).
+- [ ] M14-AC3: `/harness:combine-features` is unchanged by this batch: `git diff <M13 Baseline> HEAD -- skills/combine-features/ scripts/combine-features.py` prints nothing — recorded command and output under this milestone's Evidence (FR29, AC13).
+- [ ] M14-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `RESULT_INSTRUCTION` and `agents/orchestrator.md` (AC13).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+
+### Follow-ups

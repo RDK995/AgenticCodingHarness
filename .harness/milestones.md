@@ -211,7 +211,7 @@ N/A (no architecture.md)
 
 ## M13 — `/harness:tidy` lists every spare copy and removes only the clean, already-merged ones the owner says yes to
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 New `scripts/tidy.py` (run from the main checkout) lists every linked worktree of the repository except the main checkout — feature, hotfix, detached-HEAD and session copies alike — with its path, its branch or "no branch", and either `removable` or a one-line plain reason it is held back; listing changes nothing. A worktree is removable only when its `HEAD` is in main's history (`git merge-base --is-ancestor`), `git status --porcelain` is empty apart from the loop's ignored state under `.harness/loop/` (as `dirty_outside_loop` in `scripts/combine-features.py` judges it), no implement loop is running in it (read-only, as `loop_running` there), and it is not locked; the worktree the script runs from is never removable, a folder deleted outside git is listed as missing and not offered (nothing is pruned), and no linked worktrees prints that there are no spare copies. `scripts/tidy.py --remove <path> [<path> ...]` re-checks each path against the same rule and runs `git worktree remove <path>` without `--force` for each one that passes, keeping every branch where it is; a refusal or a git failure is reported as one plain sentence naming the path and the reason, and the remaining paths still run. New owner-run skill `skills/tidy/SKILL.md` shows the listing, asks about each removable worktree separately, and passes only the explicit yeses to `--remove`. Nothing under `skills/combine-features/` or `scripts/combine-features.py` changes: tidy may import or copy its helpers but not edit them (checked across the batch in M14-AC3). Operational-complexity signals: none (one new script and one new skill; no existing behaviour changes).
@@ -229,6 +229,7 @@ N/A
 - [ ] M13-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC12).
 
 ### Baseline
+0f6e2a7366561054a2d12551ce07c72326acb9b1 on m13-tidy
 
 ### Evidence
 

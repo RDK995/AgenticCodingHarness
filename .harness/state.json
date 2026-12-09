@@ -1759,12 +1759,12 @@
     },
     "M13": {
       "outcome": "`/harness:tidy` lists every spare copy and removes only the clean, already-merged ones the owner says yes to",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "0f6e2a7366561054a2d12551ce07c72326acb9b1",
+        "branch": "m13-tidy"
       },
       "as_built": {
         "artifact": null,

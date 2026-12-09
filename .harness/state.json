@@ -1622,12 +1622,12 @@
     },
     "M12": {
       "outcome": "Settling a milestone archives the one settled before it, and the harness's own instructions state the new rule",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "92069915b35e3ac5986b2e698ca55f515e843ed9",
+        "branch": "m12-archive-on-settle"
       },
       "as_built": {
         "artifact": null,

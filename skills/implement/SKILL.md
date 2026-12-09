@@ -360,13 +360,19 @@ record-only correction:
    both `.harness/state.json` and the milestone's `### As-Built` field without
    reading the artifact. If it returns `BLOCKED`, record that result and carry
    on; this record is evidence, not another completion gate.
-2. Set the milestone to `DONE` in both state views and run the normal
-   `check-state.py` consistency check with `--requirements
+2. Set the milestone to `DONE` in both state views.
+3. From the project root, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/archive-milestones.py`.
+   It moves the previously settled milestone's whole section into
+   `.harness/archive/M<n>.md` unchanged and leaves its three-line stub, keeps
+   this milestone in full, archives nothing when this is the first milestone to
+   settle, and never touches an active or `BLOCKED` milestone. A non-zero exit
+   changed no file: stop and report it rather than commit.
+4. Run the normal `check-state.py` consistency check with `--requirements
    .harness/requirements.md`.
-3. Close the milestone branch as described below. The closing commit therefore
-   includes the as-built artifact, structured state and human milestone update
-   together. There must be no `.harness/` write after this commit.
-4. Stop this invocation.
+5. Close the milestone branch as described below. The closing commit therefore
+   includes the as-built artifact, structured state, human milestone update and
+   archive move together. There must be no `.harness/` write after this commit.
+6. Stop this invocation.
 
 ## Closing the milestone branch
 

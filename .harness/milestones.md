@@ -163,7 +163,7 @@ Cycle 2 (2026-12-09): PASS — tier sonnet (review floor; only correction task M
 
 ## M12 — Settling a milestone archives the one settled before it, and the harness's own instructions state the new rule
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `/harness:implement`'s DONE step in `skills/implement/SKILL.md` runs `scripts/archive-milestones.py` (built in M11) after setting the milestone `DONE` and before `check-state.py` and the `M<n> DONE` closing commit, so the previously settled milestone's move lands in that commit; the first milestone to settle archives nothing. The milestones template's "Archiving settled milestones" section and `agents/orchestrator.md` ("Before you plan" and the check before returning) drop the ~400-line threshold and state the settle-time rule, the one-line stub, the one most recently settled milestone kept in full, and active and `BLOCKED` milestones never archived; the template says an owner closing a milestone short of `DONE` runs the same command. `agents/navigator.md`'s opening brief stops reporting an archiving threshold. README text describing milestone archiving, if any (none found at planning), states the same rule. `agents/orchestrator.md` is at its 720-line cap, so its change replaces lines rather than adding them. Operational-complexity signals: SUBSYSTEMS_GT_3 (seam check: the implement skill, milestones template, orchestrator and navigator each get one restatement of the same rule, and the only behaviour is one command already built and tested in M11; splitting the text from the trigger would leave instructions describing a step that does not happen, so the single signal does not require a split).
@@ -181,6 +181,7 @@ N/A (no architecture.md)
 - [ ] M12-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), and any existing assertion edited because the ~400-line threshold went is listed with its reason under this milestone's Evidence (FR28, AC11).
 
 ### Baseline
+92069915b35e3ac5986b2e698ca55f515e843ed9 on m12-archive-on-settle
 
 ### Evidence
 

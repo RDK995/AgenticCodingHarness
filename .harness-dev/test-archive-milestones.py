@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "scripts" / "archive-milestones.py"
 CHECK = ROOT / "scripts" / "check-state.py"
+SKILL = ROOT / "skills" / "implement" / "SKILL.md"
 PREAMBLE = "# Milestones\n\nIntro — kept as written.\n\n"
 
 
@@ -390,6 +392,74 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(
             self.milestones_text(), PREAMBLE + stub("M1", "One", "DONE") + self.original_slice("M2")
         )
+
+    # M12-AC1/AC2: the command comes from the implement skill's DONE step.
+
+    def skill_command(self):
+        text = SKILL.read_text()
+        start = text.index("## Finalising a passing milestone")
+        end = text.index("\n## ", start + 1)
+        final = text[start:end]
+        commands = [
+            c for c in re.findall(r"`([^`]*archive-milestones\.py[^`]*)`", final)
+            if c.startswith("python3 ")
+        ]
+        self.assertEqual(len(commands), 1, commands)
+        command = commands[0]
+        at = final.index(command)
+        self.assertGreater(at, final.index("Set the milestone to `DONE`"))
+        self.assertLess(at, final.index("check-state.py", at - 1))
+        closing = text.index("## Closing the milestone branch")
+        self.assertLess(start + at, closing + text[closing:].index("M<n> DONE"))
+        argv = shlex.split(command.replace("${CLAUDE_PLUGIN_ROOT}", str(ROOT)))
+        argv[0] = sys.executable
+        return argv
+
+    def run_skill_command(self):
+        return subprocess.run(
+            self.skill_command(), cwd=self.root, text=True, capture_output=True,
+            check=False, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        )
+
+    def check_done_step(self, m2_status):
+        self.setup([
+            ("M1", "DONE", section("M1", "One", "DONE")),
+            ("M2", m2_status, section("M2", "Two", m2_status)),
+            ("M3", "TODO", section("M3", "Three", "TODO")),
+            ("M4", "BLOCKED", section("M4", "Four", "BLOCKED")),
+        ])
+        self.assertEqual(self.run_check().returncode, 0)
+        done = self.run_skill_command()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(
+            self.archive_path("M1").read_bytes(), self.original_slice("M1").encode()
+        )
+        self.assertEqual(
+            self.milestones_text(),
+            PREAMBLE + stub("M1", "One", "DONE") + self.original_slice("M2")
+            + self.original_slice("M3") + self.original_slice("M4"),
+        )
+        for mid in ("M2", "M3", "M4"):
+            self.assertFalse(self.archive_path(mid).exists())
+        check = self.run_check()
+        self.assertEqual(check.returncode, 0, check.stderr)
+
+    def test_m12_ac1_done_step_archives_previous_settled(self):
+        self.check_done_step("DONE")
+
+    def test_m12_ac1_done_step_with_deferred_milestone(self):
+        self.check_done_step("DEFERRED")
+
+    def test_m12_ac2_first_settled_milestone_archives_nothing(self):
+        self.setup([
+            ("M1", "DONE", section("M1", "One", "DONE")),
+            ("M2", "TODO", section("M2", "Two", "TODO")),
+        ])
+        done = self.run_skill_command()
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.milestones_text(), self.original)
+        archive_dir = self.root / ".harness" / "archive"
+        self.assertTrue(not archive_dir.exists() or not any(archive_dir.iterdir()))
 
 
 if __name__ == "__main__":

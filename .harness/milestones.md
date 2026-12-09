@@ -102,7 +102,7 @@ Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-c
 
 ## M11 — Older settled milestones shrink to one-line stubs with nothing lost, starting with this repository's own plan
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A new script `scripts/archive-milestones.py` (a script so the move is testable at script level, as AC9 and AC10 ask) reads the milestone statuses in `.harness/milestones.md`, treats `DONE` and `DEFERRED` (closed short of `DONE`; the settled statuses of `scripts/implement-loop.py`) as settled, keeps exactly one settled milestone in full (the most recently settled, by position in the file) never touches the active milestone or any `BLOCKED` one, and moves every other settled milestone's whole section into `.harness/archive/M<n>.md` unchanged, leaving only its `## M<n> — <title>` heading, `Status:` line and `Detail:` pointer. Older stubs that still carry an Outcome paragraph shrink to that form, the Outcome copied into the archive file first if it is not already there; the script reconciles `wc -l` and refuses rather than lose a line. It does not change `.harness/state.json`, the archive file format, or feature and requirements archiving (Non-Goals). It is then run on this repository: M1-M9 become stubs and M10 stays in full. Walking skeleton of the batch: the byte-exact move is the part most likely to be wrong, so it is proved first, on real data. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the live proof is one run on this repository's own local plan file, not a remote or production environment, with no concurrency or lifecycle change; one new production file; the single signal does not require a split).
@@ -147,6 +147,7 @@ Corrections: F1 → M11-C1 (packet `.harness/tasks/M11-C1.md`), Cheap (haiku, BO
 Whole dev suite not re-run in this cycle: the verifier's extra loop run was cut off at `test-combine-features.py` (runtime backgrounded it at 180s; stopped by pid, no exit status) — that is a tool time limit, not a test result; the reviewer's milestone command settles it.
 Files changed by corrections (`git diff --name-only fd8efb7 HEAD`, excluding `.harness/`): `.harness-dev/test-design-skill.py` — F1. No changed file outside the finding.
 Failed last cycle: `.harness-dev/test-design-skill.py` (SkillText.test_presentation, SkillText.test_choose_question_carries_the_link, SkillText.test_readme_entry, SkillText.test_requirement_text)
+Cycle 2 (2026-12-09): PASS — tier sonnet (review floor; only correction task M11-C1 Cheap/haiku), correction diff fd8efb7..5ad1c18; per-criterion M11-AC1..AC4 all PASS; findings 0 BLOCKER / 0 IMPORTANT / 0 OPTIONAL; reviewer re-ran `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (exit 0), `check-state.py` (OK) and `test-archive-milestones.py` (16 OK). F1 resolved.
 
 ### Review Cycles
 1

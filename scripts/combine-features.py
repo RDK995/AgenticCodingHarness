@@ -1018,7 +1018,7 @@ def write_fix_milestone(root, criteria, names=()):
         state["milestones"] = {k: milestones[k] for k in order}
         state["current_milestone"] = new_current
     md_path.write_text(md)
-    (h / "state.json").write_text(json.dumps(state, indent=2) + "\n")
+    (h / "state.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
     return mid
 
 
@@ -1084,7 +1084,7 @@ def adopt_feature_plan(root, name, where):
     for i in sorted(ids):
         state["requirements"].setdefault(i, mid)
     md_path.write_text(md)
-    (h / "state.json").write_text(json.dumps(state, indent=2) + "\n")
+    (h / "state.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
     return [".harness/milestones.md", ".harness/state.json"]
 
 

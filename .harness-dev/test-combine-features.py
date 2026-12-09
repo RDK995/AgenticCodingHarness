@@ -1736,7 +1736,8 @@ class PlanFixture:
         write(p / ".harness" / "requirements.md", PLAN_REQUIREMENTS)
         main_state = json.loads(json.dumps(MIN_STATE))
         main_state["requirements"] = {"FR1": "M1", "FR2": "M1"}
-        write(p / ".harness" / "state.json", json.dumps(main_state, indent=2) + "\n")
+        main_state["milestones"]["M1"]["outcome"] = "Earlier work — £50m → squad"
+        write(p / ".harness" / "state.json", json.dumps(main_state, indent=2, ensure_ascii=False) + "\n")
         write(p / ".harness" / "milestones.md", MIN_MILESTONES)
         git(p, "add", "-A")
         git(p, "commit", "-q", "-m", "base")
@@ -1882,6 +1883,8 @@ class TestCombinedPlan(unittest.TestCase):
         md = (fx.proj / ".harness" / "milestones.md").read_text()
         self.assertIn(f"## {a} — Built on feature/alpha", md)
         self.assertIn(".harness/archive/features/alpha/", md)
+        # the rest of state.json keeps its characters as written (no \u escapes rewriting it)
+        self.assertIn("Earlier work — £50m → squad", (fx.proj / ".harness" / "state.json").read_text())
         self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
 
     def test_feature_combined_unfinished_is_deferred(self):

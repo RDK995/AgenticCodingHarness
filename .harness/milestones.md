@@ -211,7 +211,7 @@ N/A (no architecture.md)
 
 ## M13 — `/harness:tidy` lists every spare copy and removes only the clean, already-merged ones the owner says yes to
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 New `scripts/tidy.py` (run from the main checkout) lists every linked worktree of the repository except the main checkout — feature, hotfix, detached-HEAD and session copies alike — with its path, its branch or "no branch", and either `removable` or a one-line plain reason it is held back; listing changes nothing. A worktree is removable only when its `HEAD` is in main's history (`git merge-base --is-ancestor`), `git status --porcelain` is empty apart from the loop's ignored state under `.harness/loop/` (as `dirty_outside_loop` in `scripts/combine-features.py` judges it), no implement loop is running in it (read-only, as `loop_running` there), and it is not locked; the worktree the script runs from is never removable, a folder deleted outside git is listed as missing and not offered (nothing is pruned), and no linked worktrees prints that there are no spare copies. `scripts/tidy.py --remove <path> [<path> ...]` re-checks each path against the same rule and runs `git worktree remove <path>` without `--force` for each one that passes, keeping every branch where it is; a refusal or a git failure is reported as one plain sentence naming the path and the reason, and the remaining paths still run. New owner-run skill `skills/tidy/SKILL.md` shows the listing, asks about each removable worktree separately, and passes only the explicit yeses to `--remove`. Nothing under `skills/combine-features/` or `scripts/combine-features.py` changes: tidy may import or copy its helpers but not edit them (checked across the batch in M14-AC3). Operational-complexity signals: none (one new script and one new skill; no existing behaviour changes).
@@ -220,6 +220,7 @@ New `scripts/tidy.py` (run from the main checkout) lists every linked worktree o
 N/A
 
 ### As-Built
+N/A (no architecture.md)
 
 ### Acceptance Criteria
 - [ ] M13-AC1: Listing: in a git fixture with a main checkout and linked worktrees — a feature worktree on `feature/<name>` and a detached copy, both with `HEAD` in main and clean; one with an uncommitted change; one with an untracked file; one whose only changes are under `.harness/loop/`; one with a running loop (a live `.harness/loop/driver.pid`, as `.harness-dev/test-combine-features.py` fakes it); one locked with `git worktree lock`; and one whose `HEAD` is not in main — `python3 scripts/tidy.py` run from the main checkout names every linked worktree once with its path and branch ("no branch" for the detached one), does not list the main checkout, marks exactly the two clean in-main worktrees and the `.harness/loop/`-only one removable, and gives each held-back worktree a one-line reason — test in `.harness-dev/test-tidy.py` (FR30, FR31, AC12).
@@ -232,8 +233,18 @@ N/A
 0f6e2a7366561054a2d12551ce07c72326acb9b1 on m13-tidy
 
 ### Evidence
+- T1 — tidy.py listing and removable rule (AC1, AC2)   Mid, attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION; commit 4e01790; `.harness/tasks/M13-T1.md`; verifier 5 OK, red 5/5 without the script, listing runs only read-only git commands (`.harness/evidence/M13-T1-verifier.log`)
+- T2 — tidy.py --remove (AC3)   Mid, attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION; commit a00ed16; `.harness/tasks/M13-T2.md`; verifier 12 OK, red 6/7 removal tests on the T1 script, source test caught `--force` and `-f` mutations (`.harness/evidence/M13-T2-verifier.log`)
+- T3 — skills/tidy/SKILL.md (AC4)   Cheap, attempt 1, PASS; commit 4ea0ba8; `.harness/tasks/M13-T3.md`; verifier 13 OK, red: skill-text test errors without SKILL.md, skill's output-line wording matches tidy.py (`.harness/evidence/M13-T3-verifier.log`)
+- M13-AC1: ListingTests.test_ac1_listing
+- M13-AC2: test_ac2_changes_nothing, test_ac2_missing_folder_listed_and_not_pruned, test_ac2_run_from_linked_worktree_keeps_it, test_ac2_no_linked_worktrees
+- M13-AC3: RemovalTests (7 tests)
+- M13-AC4: TestSkillText.test_skill_lists_asks_per_copy_and_removes_only_yeses
+- M13-AC5: whole suite left to the reviewer
 
 ### Validation
+- PASS `python3 .harness-dev/test-tidy.py` (13 OK, M13-T3-verifier.log)
+- Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -243,8 +254,10 @@ N/A
 ### Decisions
 - Planning: "main's history" (FR31(a)) is judged against the main checkout's current `HEAD` (the first `git worktree list` entry), the same base `scripts/start-features.py` and `scripts/combine-features.py` use for "main"; owner may revert.
 - Planning: the owner's per-worktree yes is collected by the skill and passed to `scripts/tidy.py --remove`, so the script never prompts and the yes rule is enforced by the skill text (M13-AC4) while the removable rule is re-checked by the script (M13-AC3).
+- T3: `skills/tidy/SKILL.md` already carries the owner-only frontmatter description and opening line, following the combine-features convention; the assertions for them remain M14-AC1's work.
 
 ### Follow-ups
+- When several hold-back reasons apply, the listing reports only the first found (folder missing, running-from, locked, not in main, loop, uncommitted, untracked).
 
 ## M14 — The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it
 

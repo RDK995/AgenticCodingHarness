@@ -1759,7 +1759,7 @@
     },
     "M13": {
       "outcome": "`/harness:tidy` lists every spare copy and removes only the clean, already-merged ones the owner says yes to",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1776,38 +1776,109 @@
           "id": "M13-AC1",
           "status": "PENDING",
           "text": "Listing: in a git fixture with a main checkout and linked worktrees — a feature worktree on `feature/<name>` and a detached copy, both with `HEAD` in main and clean; one with an uncommitted change; one with an untracked file; one whose only changes are under `.harness/loop/`; one with a running loop (a live `.harness/loop/driver.pid`, as `.harness-dev/test-combine-features.py` fakes it); one locked with `git worktree lock`; and one whose `HEAD` is not in main — `python3 scripts/tidy.py` run from the main checkout names every linked worktree once with its path and branch (\"no branch\" for the detached one), does not list the main checkout, marks exactly the two clean in-main worktrees and the `.harness/loop/`-only one removable, and gives each held-back worktree a one-line reason — test in `.harness-dev/test-tidy.py` (FR30, FR31, AC12).",
-          "evidence": []
+          "evidence": [
+            "ListingTests.test_ac1_listing: 8-worktree fixture, each listed once, main absent, detached shows no branch, exactly feature/detached/loop-only removable, one-line reasons (M13-T1-verifier.log)"
+          ]
         },
         {
           "id": "M13-AC2",
           "status": "PENDING",
           "text": "Listing changes nothing and handles the odd cases: across the listing run `git worktree list --porcelain`, every `refs/heads/*` value and every worktree's `git status --porcelain` are unchanged; a worktree folder deleted outside git is listed as missing, not offered, and still registered afterwards (not pruned); run from a linked worktree, that worktree is listed as not removable; and a repository with no linked worktrees prints that there are no spare copies and exits 0 — tests in `.harness-dev/test-tidy.py` (FR30, FR31).",
-          "evidence": []
+          "evidence": [
+            "ListingTests.test_ac2_changes_nothing, test_ac2_missing_folder_listed_and_not_pruned, test_ac2_run_from_linked_worktree_keeps_it, test_ac2_no_linked_worktrees (M13-T1-verifier.log)"
+          ]
         },
         {
           "id": "M13-AC3",
           "status": "PENDING",
           "text": "Removal: `python3 scripts/tidy.py --remove <path> ...` removes each named removable worktree (its folder, ignored files included, is gone and it is no longer in `git worktree list`) while its branch still exists at the same commit; a named path that fails the removable rule (held back, the main checkout, or the worktree the script runs from) is refused and stays; a removal git fails on is reported as one line with the path and git's reason and the remaining paths are still removed; with no paths nothing is removed; and the script's source never passes `--force` (or `-f`) to `git worktree remove` and runs no `git branch -d/-D`, `git merge`, `git push` or `gh` — tests in `.harness-dev/test-tidy.py` (FR32, FR33, FR34, AC12).",
-          "evidence": []
+          "evidence": [
+            "RemovalTests (7): branched removal with ignored file and branch sha unchanged, detached removal, refusals (held back, main checkout, run-from, non-worktree), git failure reported then next removed, no paths removes nothing, ast source test (mutation-checked for --force/-f) (M13-T2-verifier.log)"
+          ]
         },
         {
           "id": "M13-AC4",
           "status": "PENDING",
           "text": "Skill text: `skills/tidy/SKILL.md` runs `scripts/tidy.py` from the main checkout to list, shows the listing, asks the owner about each removable worktree separately, passes only the worktrees given an explicit yes to `--remove` (no answer removes nothing), and states it never deletes a branch, merges, pushes, opens a pull request, uses `--force`, or removes a worktree that is not removable — skill-text assertions in `.harness-dev/test-tidy.py` (FR32, FR34, AC13).",
-          "evidence": []
+          "evidence": [
+            "TestSkillText.test_skill_lists_asks_per_copy_and_removes_only_yeses (M13-T3-verifier.log)"
+          ]
         },
         {
           "id": "M13-AC5",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC12).",
-          "evidence": []
+          "evidence": [
+            "whole suite left to the reviewer: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "tidy.py listing mode and removable rule; fixture tests (AC1, AC2)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new script with git worktree semantics; clear test oracle"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (test-tidy.py 5 OK; verifier reproduced, red 5/5 without script; listing runs only read-only git commands; M13-T1-verifier.log)"
+          ],
+          "commit": "4e01790",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "tidy.py --remove re-checks the rule, plain git worktree remove, continues past failures; tests (AC3)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "removal mode deleting worktree folders; clear test oracle"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (test-tidy.py 12 OK; verifier reproduced, red 6/7 removal tests on T1 script, source test caught --force and -f mutations; M13-T2-verifier.log)"
+          ],
+          "commit": "a00ed16",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T3",
+          "title": "skills/tidy/SKILL.md and skill-text assertions (AC4)",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one instruction file plus stated text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (test-tidy.py 13 OK; verifier reproduced, red: skill-text test errors without SKILL.md; skill output-line wording matches tidy.py; M13-T3-verifier.log)"
+          ],
+          "commit": "4ea0ba8",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-tidy.py",
+          "status": "PASS",
+          "note": "harness:verifier at T3: 13 OK, exit 0",
+          "artifact": ".harness/evidence/M13-T3-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone validation for the reviewer to run once (M13-AC5)",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "When several hold-back reasons apply, the listing reports only the first found (folder missing, running-from, locked, not in main, loop, uncommitted, untracked)."
+      ]
     },
     "M14": {
       "outcome": "The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it",

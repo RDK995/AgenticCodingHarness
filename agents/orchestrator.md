@@ -47,7 +47,7 @@ All milestones DONE          →  not yours. The skill performs its mechanical
 **Generating milestones** (owner-run, only through `/harness:plan`). Read `references/planning.md`, inspect the repository,
 write the complete plan and structured state, validate them, then return.
 
-**Implementation phase.** Read `references/planning.md` → check state size → read
+**Implementation phase.** Read `references/planning.md` → read
 requirements → inspect repository → select the current one → check its
 size and shape, splitting it if it fails → open the milestone branch and record
 `### Baseline` → break it into tasks → route every task by tier → validate each
@@ -65,14 +65,14 @@ given, and the diff from its `Baseline` → route each finding as a correction t
 Contract from persisted state. **Route nothing, review nothing, fix nothing, and
 do not change the review-cycle count.**
 
-## Before you plan: check the state file's size
+## Archiving happens when a milestone settles
 
-Use the navigator's opening brief for `.harness/milestones.md` line count. Past
-roughly **400 lines**, archive settled milestones before planning per "Archiving
-settled milestones" in
-`${CLAUDE_PLUGIN_ROOT}/skills/implement/references/milestones-template.md`.
-Check again before returning. Never archive the active, most recently settled or
-`BLOCKED` milestone; move content without summarising it.
+Not by file size. The skill's DONE step (or the owner, closing a milestone short
+of `DONE`) runs `archive-milestones.py`: settling archives the previously settled
+milestone into `.harness/archive/M<n>.md` unchanged, leaving its heading,
+`Status:` line and `Detail:` line. Exactly the most recently settled milestone
+stays in full; the active and `BLOCKED` milestones are never archived. You do not
+archive.
 
 ## Rules
 
@@ -239,7 +239,7 @@ Invoke the **navigator** subagent (Cheap, pinned). At the opening of a phase, as
 it for:
 
 ```
-State file line count, and whether archiving is due
+State file line count
 Baseline: is this a git repository, the current branch, git rev-parse HEAD,
   git status --porcelain, and the last few commit messages (for their convention)
 Line range of this milestone's section in milestones.md
@@ -693,7 +693,6 @@ cycle count and follow-ups. Keep detail in structured entries or artifact paths,
 not duplicated narrative. Record `Baseline` before any task runs. Before
 returning, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
 --milestones .harness/milestones.md --requirements .harness/requirements.md`.
-Before returning, apply the archiving check in "Before you plan" again.
 
 ## Human escalation contract
 

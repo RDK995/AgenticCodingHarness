@@ -462,5 +462,45 @@ class ArchiveTests(unittest.TestCase):
         self.assertTrue(not archive_dir.exists() or not any(archive_dir.iterdir()))
 
 
+class ArchivingRuleTextTests(unittest.TestCase):
+    """M12-AC3: the template, orchestrator and navigator state the settle-time rule."""
+
+    TEMPLATE = ROOT / "skills" / "implement" / "references" / "milestones-template.md"
+    ORCH = ROOT / "agents" / "orchestrator.md"
+    NAV = ROOT / "agents" / "navigator.md"
+    README = ROOT / "README.md"
+
+    def template_section(self):
+        text = self.TEMPLATE.read_text()
+        start = text.index("## Archiving settled milestones")
+        end = re.search(r"\n## (?!M\d)", text[start + 1:])
+        return text[start:start + 1 + end.start()] if end else text[start:]
+
+    def check_rule(self, text):
+        for needle in ("archive-milestones.py", "most recently settled", "BLOCKED",
+                       "active", "Detail:", ".harness/archive/"):
+            self.assertIn(needle, text)
+        flat = " ".join(text.split()).lower()
+        self.assertIn("settling archives the previously settled", flat)
+
+    def test_template_states_rule(self):
+        sec = self.template_section()
+        self.check_rule(sec)
+        self.assertNotIn("### Outcome", sec)
+        self.assertIn("closed short of `DONE` (recorded in the milestone) runs the same command",
+                      " ".join(sec.split()))
+
+    def test_orchestrator_states_rule(self):
+        text = self.ORCH.read_text()
+        self.check_rule(text)
+        self.assertLessEqual(len(text.splitlines()), 720)
+
+    def test_no_size_threshold_anywhere(self):
+        for path in (self.TEMPLATE, self.ORCH, self.NAV, self.README):
+            text = path.read_text()
+            for bad in ("400 lines", "~400", "archiving is due", "archiving due"):
+                self.assertNotIn(bad, text, f"{path.name}: {bad}")
+
+
 if __name__ == "__main__":
     unittest.main()

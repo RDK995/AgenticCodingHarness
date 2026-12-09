@@ -60,18 +60,17 @@ On a long project this file accumulates the full evidence of every completed
 milestone, and every session then pays to read all of it to find the one
 milestone that is still open.
 
-Once the file passes roughly **400 lines**, move the detail of **settled**
-milestones into `.harness/archive/M<n>.md` — one file per milestone, content
-unchanged. Leave in `milestones.md`:
+When a milestone settles, the step that records it runs
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/archive-milestones.py` from the project
+root. A milestone's settling archives the previously settled milestone: its whole section moves
+unchanged into `.harness/archive/M<n>.md`, one file per milestone. The first
+milestone to settle archives nothing. A milestone closed short of `DONE`
+(recorded in the milestone) runs the same command. Leave in `milestones.md` only:
 
 ```markdown
-## M1 — <Outcome>
+## M1 — <title>
 
 Status: DONE
-
-### Outcome
-
-<the outcome text, unchanged>
 
 Detail: `.harness/archive/M1.md`
 ```
@@ -83,34 +82,20 @@ either of:
 - a human explicitly closed it out short of `DONE`, and that decision is recorded
   in the milestone itself.
 
-Both are archivable. Restricting archiving to `DONE` alone is what strands a
-file: a milestone abandoned mid-flight keeps every line of its evidence forever,
-and abandoned milestones are usually the largest, because they are the ones that
-went wrong.
-
 Rules for archiving:
 
 - Never archive the active milestone, or any milestone that is `BLOCKED`.
-- Never archive the **most recently settled** milestone. The milestone in
-  progress most likely builds on it, so its detail is the most likely to be
-  needed. This protection covers **exactly one** milestone.
-- Recency is measured over **settled** milestones, not `DONE` ones. A `DONE`
-  milestone that two later milestones have been settled since is no longer the
-  predecessor of anything, and holding it back only makes every session read it.
-  Measure by position in the run, not by whether the newer entries reached
-  `DONE`.
-- The protected milestone may itself be one settled short of `DONE`. Its detail
-  is unlikely to be *useful*, but it is still the most recent thing the current
-  work sits on top of, and protecting exactly one is simpler than reasoning about
-  which kind of settlement earns it.
-- Move content; never summarise or drop it. The evidence is the record of what
-  was actually verified.
-- Archiving moves bytes, so verify it moved them: record `wc -l` of
-  `milestones.md` before and after and of the archive file written, and confirm
-  they reconcile. State files have been lost to rewrites that were assumed to
-  have worked.
-- Below the threshold, archive nothing. A short project keeps every milestone
-  here in full, matching the template above exactly.
+- Exactly **one** settled milestone stays in full: the most recently settled. The
+  milestone in progress most likely builds on it.
+- Recency is measured over **settled** milestones, not `DONE` ones, by position
+  in the run.
+- Split parts (`M6a`, `M6b`) and combined-branch `Built on feature/<name>`
+  milestones are archived like any other.
+- Move content; never summarise or drop it. The script prints `wc -l` of
+  `milestones.md` before and after and of the archive file written, and refuses
+  to change anything if a line would be lost.
+- Longer stubs (heading, status, Outcome, Detail) shrink to the form above on the
+  next pass; a missing Outcome is copied into the archive file first.
 
 An archived milestone is the one case where a milestone in this file does not
 carry every template heading — the remaining headings are in its archive file.

@@ -1440,7 +1440,7 @@
     "M11": {
       "outcome": "Older settled milestones shrink to one-line stubs with nothing lost, starting with this repository's own plan",
       "status": "REVIEW",
-      "review_cycles": 0,
+      "review_cycles": 1,
       "review_override": null,
       "baseline": {
         "commit": "d4e9954f1a1ed67d50c3b82da2966998a77d5c01",
@@ -1544,15 +1544,35 @@
           "diff_range": "d4e9954f1a1ed67d50c3b82da2966998a77d5c01..fd8efb7",
           "verdict": "CHANGES REQUIRED (AC1-AC4 PASS; 0 BLOCKER, 1 IMPORTANT F1)",
           "artifact": ".harness/reviews/M11-cycle1.md",
-          "pre_correction": "fd8efb738807a6f00229c8527095c9e74b96bb49"
+          "pre_correction": "fd8efb738807a6f00229c8527095c9e74b96bb49",
+          "correction_files": [
+            ".harness-dev/test-design-skill.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": [
+            ".harness-dev/test-design-skill.py::SkillText.test_presentation",
+            ".harness-dev/test-design-skill.py::SkillText.test_choose_question_carries_the_link",
+            ".harness-dev/test-design-skill.py::SkillText.test_readme_entry",
+            ".harness-dev/test-design-skill.py::SkillText.test_requirement_text"
+          ]
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "IMPORTANT",
-          "status": "OPEN",
-          "summary": "milestone command fails: .harness-dev/test-design-skill.py has 4 stale assertions (canvas/artboard wording) against skills/design/SKILL.md changed deliberately by pre-baseline commits cb900ae, 9998ae3"
+          "status": "FIXED_PENDING_REVIEW",
+          "summary": "milestone command fails: .harness-dev/test-design-skill.py has 4 stale assertions (canvas/artboard wording) against skills/design/SKILL.md changed deliberately by pre-baseline commits cb900ae, 9998ae3",
+          "fix": {
+            "task": "M11-C1",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "test assertions with exact replacement strings stated in the packet",
+            "attempts": "attempt 1 PASS",
+            "commit": "5c7c90e",
+            "artifact": ".harness/evidence/M11-C1-verifier.log"
+          }
         }
       ],
       "validation": [

@@ -143,9 +143,13 @@ d4e9954f1a1ed67d50c3b82da2966998a77d5c01 on m11-archive-stubs (plan commit d4e99
 ### Review
 Cycle 1 — Mid (sonnet; review-tier rule, highest task tier Mid), report `.harness/reviews/M11-cycle1.md` — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC4 PASS; F1 IMPORTANT (milestone command fails: `.harness-dev/test-design-skill.py` 4 failures, stale canvas/artboard assertions from pre-baseline commits cb900ae, 9998ae3).
 Pre-correction: fd8efb738807a6f00229c8527095c9e74b96bb49
+Corrections: F1 → M11-C1 (packet `.harness/tasks/M11-C1.md`), Cheap (haiku, BOUNDED_LOW_RISK: replacement strings stated in packet) attempt 1 PASS, verifier `.harness/evidence/M11-C1-verifier.log` (`python3 .harness-dev/test-design-skill.py` exit 0, 18 OK; red reproduced at HEAD 4 FAIL; assertIn count 80 before/80 after; all 12 new strings verbatim in `skills/design/SKILL.md`) — 5c7c90e. Edited assertions in test_presentation (5), test_choose_question_carries_the_link (3), test_readme_entry (1), test_requirement_text (1): canvas/artboard/pop-up-question wording → current artifact-link/typed-reply wording — reason: SKILL.md changed deliberately by cb900ae and 9998ae3 (commit messages state the intent); SKILL.md not edited. Not added to guard-tests.md: the milestone did not break this test (failure predates baseline d4e9954).
+Whole dev suite not re-run in this cycle: the verifier's extra loop run was cut off at `test-combine-features.py` (runtime backgrounded it at 180s; stopped by pid, no exit status) — that is a tool time limit, not a test result; the reviewer's milestone command settles it.
+Files changed by corrections (`git diff --name-only fd8efb7 HEAD`, excluding `.harness/`): `.harness-dev/test-design-skill.py` — F1. No changed file outside the finding.
+Failed last cycle: `.harness-dev/test-design-skill.py` (SkillText.test_presentation, SkillText.test_choose_question_carries_the_link, SkillText.test_readme_entry, SkillText.test_requirement_text)
 
 ### Review Cycles
-0
+1
 
 ### Decisions
 - Planning: archiving is a script (`scripts/archive-milestones.py`) rather than prose in the implement skill, so AC9's byte-identical move and AC10's every-line-kept check can be tested at script level; M12 makes the settle step call it.

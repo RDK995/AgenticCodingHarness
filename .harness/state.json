@@ -1622,7 +1622,7 @@
     },
     "M12": {
       "outcome": "Settling a milestone archives the one settled before it, and the harness's own instructions state the new rule",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -1641,32 +1641,99 @@
           "id": "M12-AC1",
           "status": "PENDING",
           "text": "`skills/implement/SKILL.md`'s DONE step runs `scripts/archive-milestones.py` after setting the milestone `DONE` and before `check-state.py` and the `M<n> DONE` commit; a test takes the command from that step and runs it in a fixture where M2 has just been set `DONE`, with M1 settled earlier, M3 `TODO` and M4 `BLOCKED`: M1's archive file is byte-identical to its original section, only M1's FR25 stub is left in `.harness/milestones.md`, M2 stays in full, and M3 and M4 are byte-unchanged; the same holds when M2 was closed short of `DONE` (`DEFERRED`) — tests in `.harness-dev/test-archive-milestones.py` (FR24, FR26, AC9).",
-          "evidence": []
+          "evidence": [
+            "test_m12_ac1_done_step_archives_previous_settled, test_m12_ac1_done_step_with_deferred_milestone: command extracted from SKILL.md 'Finalising a passing milestone', order asserted after 'Set the milestone to `DONE`', before check-state.py and the M<n> DONE commit; run with cwd=fixture: archive/M1.md equals sliced original, M1 exact stub, M2-M4 and preamble byte-unchanged, check-state exit 0 (M12-T1-verifier.log)"
+          ]
         },
         {
           "id": "M12-AC2",
           "status": "PENDING",
           "text": "When the first milestone of a fixture project settles, the same command archives nothing: `.harness/milestones.md` is byte-identical and no archive file is created — test in `.harness-dev/test-archive-milestones.py` (FR24).",
-          "evidence": []
+          "evidence": [
+            "test_m12_ac2_first_settled_milestone_archives_nothing: milestones.md byte-identical, no archive file (M12-T1-verifier.log)"
+          ]
         },
         {
           "id": "M12-AC3",
           "status": "PENDING",
           "text": "The milestones template's \"Archiving settled milestones\" section and `agents/orchestrator.md` state that a milestone's settling archives the previously settled one, the FR25 stub form, that exactly the most recently settled milestone stays in full, and that the active and `BLOCKED` milestones are never archived; neither file nor `agents/navigator.md` contains a ~400-line archiving threshold; any README text describing milestone archiving states the same rule; and `agents/orchestrator.md` stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes) — text assertions in `.harness-dev/test-archive-milestones.py` (FR28, FR24, AC11).",
-          "evidence": []
+          "evidence": [
+            "ArchivingRuleTextTests (3 tests): template section and orchestrator contain archive-milestones.py, 'settling archives the previously settled', 'most recently settled', BLOCKED, active, Detail: stub; template stub has no ### Outcome and says closed short of DONE runs the same command; no '400 lines'/'~400'/'archiving due' in template, orchestrator, navigator, README; orchestrator 719 <= 720; test-orchestrator-inventory.py 3 OK; README has no milestone-archiving text (M12-T2-verifier.log)"
+          ]
         },
         {
           "id": "M12-AC4",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), and any existing assertion edited because the ~400-line threshold went is listed with its reason under this milestone's Evidence (FR28, AC11).",
-          "evidence": []
+          "evidence": [
+            "No existing assertion was edited: no .harness-dev test asserted the ~400-line threshold (verifier stale-phrase scan, M12-T2-verifier.log). Whole-suite run is the reviewer's: for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "implement skill's DONE step runs archive-milestones.py after DONE, before check-state and the closing commit; fixture tests extract and run the command (AC1, AC2)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "edits the DONE step every milestone close follows; clear test oracle"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (test-archive-milestones.py 19 OK, test-commit-discipline.py 6 OK; verifier reproduced, red 3/3 new tests fail with HEAD SKILL.md; M12-T1-verifier.log)"
+          ],
+          "commit": "da3b23a",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "milestones template, orchestrator and navigator state the settle-time rule; ~400-line threshold removed; text assertions (AC3)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "one rule restated across three instruction files, orchestrator at its 720-line cap"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (test-archive-milestones.py 22 OK, test-orchestrator-inventory.py 3 OK; verifier reproduced, red 3/3 new text tests fail on HEAD text; orchestrator 719 lines; M12-T2-verifier.log)"
+          ],
+          "commit": "a415cb7",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-archive-milestones.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 22 OK, exit 0",
+          "artifact": ".harness/evidence/M12-T2-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-commit-discipline.py",
+          "status": "PASS",
+          "note": "harness:verifier at T1: 6 OK, exit 0",
+          "artifact": ".harness/evidence/M12-T1-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-orchestrator-inventory.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 3 OK, exit 0",
+          "artifact": ".harness/evidence/M12-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone validation for the reviewer to run once (M12-AC4)",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "docs/implementation-plan.md line ~1850 still mentions 'the ~400-line archiving rule' in a historical narrative; outside FR28's named files, left unchanged.",
+        "Orchestrator text assertions for the stub form and 'active' are loose substring checks (verifier observation)."
+      ]
     }
   }
 }

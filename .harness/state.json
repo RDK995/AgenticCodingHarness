@@ -1439,12 +1439,12 @@
     },
     "M11": {
       "outcome": "Older settled milestones shrink to one-line stubs with nothing lost, starting with this repository's own plan",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "d4e9954f1a1ed67d50c3b82da2966998a77d5c01",
+        "branch": "m11-archive-stubs"
       },
       "as_built": {
         "artifact": null,
@@ -1479,7 +1479,23 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "scripts/archive-milestones.py moves settled sections byte-exactly to archive and leaves 3-line stubs; tests for AC1/AC2",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new script rewriting a state file byte-exactly; clear oracle but loss is costly"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (test-archive-milestones.py 7 OK, test-state.py 13 OK; verifier reproduced, red 6/7 fail without script, 4 mutants caught; M11-T1-verifier.log)"
+          ],
+          "commit": "",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

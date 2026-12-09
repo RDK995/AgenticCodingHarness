@@ -400,7 +400,7 @@ Planned: `python3 .harness-dev/test-plan-skill.py`, `python3 .harness-dev/test-c
 
 ## M11 — Older settled milestones shrink to one-line stubs with nothing lost, starting with this repository's own plan
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A new script `scripts/archive-milestones.py` (a script so the move is testable at script level, as AC9 and AC10 ask) reads the milestone statuses in `.harness/milestones.md`, treats `DONE` and `DEFERRED` (closed short of `DONE`; the settled statuses of `scripts/implement-loop.py`) as settled, keeps exactly one settled milestone in full (the most recently settled, by position in the file) never touches the active milestone or any `BLOCKED` one, and moves every other settled milestone's whole section into `.harness/archive/M<n>.md` unchanged, leaving only its `## M<n> — <title>` heading, `Status:` line and `Detail:` pointer. Older stubs that still carry an Outcome paragraph shrink to that form, the Outcome copied into the archive file first if it is not already there; the script reconciles `wc -l` and refuses rather than lose a line. It does not change `.harness/state.json`, the archive file format, or feature and requirements archiving (Non-Goals). It is then run on this repository: M1-M9 become stubs and M10 stays in full. Walking skeleton of the batch: the byte-exact move is the part most likely to be wrong, so it is proved first, on real data. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF (seam check: the live proof is one run on this repository's own local plan file, not a remote or production environment, with no concurrency or lifecycle change; one new production file; the single signal does not require a split).
@@ -418,6 +418,7 @@ N/A (no architecture.md)
 - [ ] M11-AC4: This repository's own `.harness/milestones.md` is migrated by running `python3 scripts/archive-milestones.py` at the project root while M11 is the active milestone: M1-M9 are left as FR25 stubs, M10 stays in full, the M11 and M12 sections are neither archived nor shrunk, `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` passes, and a recorded check saved under `.harness/evidence/` shows every line removed from `.harness/milestones.md` is present in `.harness/archive/M1.md`-`M9.md` (FR27, AC10).
 
 ### Baseline
+d4e9954f1a1ed67d50c3b82da2966998a77d5c01 on m11-archive-stubs (plan commit d4e9954 = owner's /harness:plan output for M11-M12; tree clean after it)
 
 ### Evidence
 
@@ -432,6 +433,8 @@ N/A (no architecture.md)
 - Planning: archiving is a script (`scripts/archive-milestones.py`) rather than prose in the implement skill, so AC9's byte-identical move and AC10's every-line-kept check can be tested at script level; M12 makes the settle step call it.
 - Planning: the migration (AC10) is in this batch's first milestone because AC10 keeps M10 in full, which matches the archiving rule only while M10 is the most recently settled milestone, that is, while M11 is active.
 - Planning: if the harness running this batch (still on the ~400-line rule) archives M4-M9 in the old Outcome-stub form before M11's tasks run, the M11 script shrinks those stubs under FR27 and AC10 is unaffected.
+
+- Pick-up: milestones.md is 470 lines (past ~400), but no pre-planning archive pass was run: M11-AC4 is itself the migration of this file with the new script, and an old-form pass now would only be undone by it.
 
 ### Follow-ups
 

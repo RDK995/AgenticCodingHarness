@@ -1,0 +1,36 @@
+# M11-T1 verifier log
+commit: d4e9954f1a1ed67d50c3b82da2966998a77d5c01
+date: 2026-12-09T15:01:58Z
+--- CMD: python3 .harness-dev/test-archive-milestones.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.569s
+
+OK
+EXIT=0
+--- CMD: python3 .harness-dev/test-state.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.002s
+
+OK
+EXIT=0
+--- CMD: grep -n state scripts/archive-milestones.py
+EXIT=1 (1 = no match)
+--- RED: temp copy without scripts/archive-milestones.py (scratchpad verify/red)
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_last_section_that_is_archived_has_no_trailing_blank (__main__.ArchiveTests.test_last_section_that_is_archived_has_no_trailing_blank)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/9aab94e5-93fc-4caf-b605-fe53ef9d7181/scratchpad/verify/red/.harness-dev/test-archive-milestones.py", line 184, in test_last_section_that_is_archived_has_no_trailing_blank
+    self.assertEqual(self.run_archive().returncode, 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.226s
+
+FAILED (failures=6)
+--- mutants: keep_none, strip_blank, no_refuse, skip_deferred all FAIL (see transcript)

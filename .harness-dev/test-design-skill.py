@@ -71,18 +71,18 @@ class SkillText(unittest.TestCase):
     def test_presentation(self):
         text = skill_text()
         self.assertIn("side by side", text)
-        self.assertIn("private claude.ai design canvas", text)
-        self.assertIn("always save the source files under `.harness/design/<short-name>/`, whether or not the canvas worked", text)
-        self.assertIn("single local HTML page", text)
-        self.assertIn("showing the three options side by side", text)
-        self.assertIn("give the owner its path", text)
+        self.assertIn("Publish that page as one private claude.ai artifact (a plain HTML page, not the Design canvas, whose artboards are not clickable)", text)
+        self.assertIn("Always save the page and its source files under `.harness/design/<short-name>/`, whether or not publishing worked.", text)
+        self.assertIn("Build a single HTML page that shows Current (when there is one) and A, B and C next to each other", text)
+        self.assertIn("Re-publish the same artifact after each revision, so the link stays the same.", text)
+        self.assertIn("give the owner the local page's full path instead", text)
         self.assertIn("do not stop for this alone", text)
 
     def test_choose_question_carries_the_link(self):
         text = " ".join(skill_text().split())
-        self.assertIn("Put the canvas link (or, with no canvas, the local page's full path) in the text of the question itself, every time you ask, including after each revision.", text)
-        self.assertIn("Never rely on a link given in an earlier message.", text)
-        self.assertIn("Open the canvas for the owner before asking", text)
+        self.assertIn("End your turn with a short plain message: the artifact link (or the local page's full path) on its own line", text)
+        self.assertIn("Include the link in every such message, including after each revision.", text)
+        self.assertIn("Do not use a pop-up question or multiple-choice prompt (such as AskUserQuestion) for this step", text)
 
     def test_options_are_clickable(self):
         text = " ".join(skill_text().split())
@@ -117,7 +117,7 @@ class SkillText(unittest.TestCase):
         self.assertIn("Add an entry to `.harness/design/README.md`, or update the existing entry for the same screen (never duplicate it)", text)
         self.assertIn("status CHOSEN", text)
         self.assertIn("the owner and the date", text)
-        self.assertIn("the canvas link (or the local page path when there was no canvas)", text)
+        self.assertIn("the artifact link (or the local page path when there was none)", text)
         self.assertIn("the chosen file", text)
         self.assertIn('the other options marked "kept for reference only"', text)
         self.assertIn("which earlier pick it replaces, if it supersedes one for the same screen (the earlier one stays for reference)", text)
@@ -130,7 +130,7 @@ class SkillText(unittest.TestCase):
         for line in (
             "    - which option the owner picked;\n",
             "    - the date of the pick;\n",
-            "    - the canvas link and artboard;\n",
+            "    - the artifact link and which option on it;\n",
             "    - the local copy;\n",
             "    - the reference image and its width;\n",
             "    - which earlier pick it replaces, if any;\n",

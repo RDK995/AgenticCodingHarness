@@ -1,0 +1,41 @@
+# verifier log M11-C1
+commit: 0b3b237c74340af45f2db551d6a9f66b39b5e9fb
+date: Wed  9 Dec 2026 15:18:07 GMT
+
+## command: python3 .harness-dev/test-design-skill.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit: 0
+
+## command: for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done
+commit: 0b3b237c74340af45f2db551d6a9f66b39b5e9fb
+### .harness-dev/test-agent-guards.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+rc=0
+### .harness-dev/test-archive-milestones.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.253s
+
+OK
+rc=0
+### .harness-dev/test-combine-features.py
+
+## interrupted: earlier background loop stopped by pid at ### .harness-dev/test-combine-features.py (no output after ~3 min)
+## rerun in foreground: python3 .harness-dev/test-combine-features.py
+........................................................................................................rc=143
+
+## NOTE on dev loop (for-f loop over .harness-dev/test-*.py)
+- 31 files in glob. test-agent-guards.py: Ran 3 tests, OK, rc=0. test-archive-milestones.py: Ran 16 tests, OK, rc=0.
+- test-combine-features.py: did not finish. It ran over 3 minutes, the runtime moved it to background at 180s, twice.
+  Both runs were stopped by pid by this verifier. No rc was recorded for it.
+- The loop's remaining files (after test-combine-features.py) were never run to a recorded result.
+- The line "literal loop exit: 0" in the earlier output is NOT a valid result: that loop's output went to /dev/null and its status was from a break path. Disregard it.
+- A background-task notification reporting "completed (exit code 0)" for the first loop is not a valid pass: its child process was stopped by pid before it finished.

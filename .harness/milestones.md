@@ -198,7 +198,7 @@ Cycle 2 — Mid (sonnet; corrections Cheap-routed, review floor), whole mileston
 
 ## M16 — /harness:combine-features lists a feature left behind on another branch and, on the owner's yes, fast-forwards it and carries on
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `scripts/combine-features.py` with no names also lists a worktree at `<main>.features/<name>` for which a `feature/<name>` branch exists but is not checked out there, marked with the branch it is on (or detached `HEAD`) and how far `feature/<name>` is behind it, e.g. `on m223b-numbers-swipe, feature/squad-fixed-names 18 behind`, or that they have diverged; listing still changes nothing. Naming such a feature stops before anything is created: without the owner's yes, or when the branches have diverged, the worktree has uncommitted changes outside `.harness/loop/`, or its loop is running, it refuses with exit 1 and one plain `refused:` sentence naming the feature and the reason, moving nothing. With the owner's yes, passed as a new `--catch-up` flag (separate from `--yes`, which stays the unfinished-milestones consent), it fast-forwards `feature/<name>` to the worktree's `HEAD`, switches the worktree back onto it, keeps the branch it was on, and continues with the normal pre-checks and combine. This is the one exception to FR16's never-move rule. `skills/combine-features/SKILL.md` shows the marker, asks the owner, reruns with `--catch-up` only on an explicit yes, and states the exception; `README.md` describes both the M15 branch rule and the catch-up. Operational-complexity signals: none.
@@ -220,8 +220,20 @@ N/A (no architecture.md)
 d35a767c269534e32a631933a631fd7bef33e0ae on m16-combine-catch-up
 
 ### Evidence
+- T1 — no-name listing marks left-behind feature worktrees (AC1)   Mid (ORDINARY_IMPLEMENTATION: new git-state detection plus fixture tests), attempt 3, PASS; commit fd74b65; `.harness/tasks/M16-T1.md`; verifier 7 OK, listing path runs read-only git only (`.harness/evidence/M16-T1-verifier.log`)
+- T2 — `--catch-up` refusal and owner-approved fast-forward (AC2, AC3)   Mid (ORDINARY_IMPLEMENTATION: the one branch-moving path, refusal ordering), attempt 3, PASS; commit fcccdba; `.harness/tasks/M16-T2.md`; verifier 10+18 OK packet tests, related TestFresh TestUpdate 18 OK; catch-up is only `checkout feature/<name>` + `merge --ff-only` and runs after every pre-check (`.harness/evidence/M16-T2-verifier.log`)
+- T3 — combine skill and README text, TestCatchUpText (AC4)   Cheap (haiku, BOUNDED_LOW_RISK), attempt 1, PASS; commit 7a688cc; `.harness/tasks/M16-T3.md`; verifier 29 OK, Red 9/9 fail on baseline text, no forbidden commands in skill body; related README-reading suites not completed by the verifier (180 s foreground limit), left to the AC5 whole-suite run (`.harness/evidence/M16-T3-verifier.log`)
+- M16-AC1: TestLeftBehindListing.test_lists_left_behind_worktrees_and_changes_nothing (`3 behind`, `has diverged`, `detached HEAD`, first lines unchanged, full snapshot unchanged)
+- M16-AC2: TestCatchUp test_no_catch_up_refuses, test_catch_up_refused_when_diverged, _when_dirty, _when_loop_running
+- M16-AC3: TestCatchUp test_catch_up_fast_forwards_and_combines, test_later_refusal_moves_nothing
+- M16-AC4: TestCatchUpText (9 tests) and TestRerunText; verifier notes the README "on a combined branch commits to it" and "stops the build" wording is only weakly pinned by assertions ("combined branch", "wrong branch")
+- M16-AC5: whole suite left to the reviewer
 
 ### Validation
+- `python3 .harness-dev/test-combine-features.py TestLeftBehindListing TestListing TestNoForbiddenCommands` — PASS, 7 OK (T1 verifier)
+- `python3 .harness-dev/test-combine-features.py TestCatchUp TestLeftBehindListing TestNoForbiddenCommands` / `TestRefusals TestUnfinished TestAC1` / `TestFresh TestUpdate` — PASS, 10/18/18 OK (T2 verifier)
+- `python3 .harness-dev/test-combine-features.py TestCatchUpText TestRerunText TestOwnerOnlyText TestNoFeatureProject TestConflictText TestCombineTestText` — PASS, 29 OK (T3 verifier)
+- Milestone validation for the reviewer (M16-AC5): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — test-combine-features.py alone runs past 180 s; run it in class groups if a foreground limit applies
 
 ### Review
 
@@ -231,5 +243,7 @@ d35a767c269534e32a631933a631fd7bef33e0ae on m16-combine-catch-up
 ### Decisions
 - Planning: the owner's catch-up yes is a new `--catch-up` flag on `scripts/combine-features.py`, separate from `--yes`, so agreeing to combine unfinished milestones never also moves a branch; owner may revert.
 - Planning: FR43 is owned here; the orchestrator and implement-skill text it requires is written and asserted in M15 (M15-AC3, M15-AC4), and this milestone adds the combine skill and README text.
+
+- Implementation: the catch-up runs only after every pre-check (including the exit-3 unfinished-milestones stop) has passed, so a later refusal never leaves a feature branch moved; FR41's "then continues with the pre-checks" is met because the move changes nothing those checks inspect.
 
 ### Follow-ups

@@ -355,6 +355,8 @@ e83d722a16d2ff159a162ed32432d7db0b5f3597 on m15-feature-branch-commits
 - Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
+Cycle 1 — Mid (sonnet), report `.harness/reviews/M15-cycle1.md` (log `.harness/evidence/M15-review.log`) — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC4 PASS, AC5 FAIL; F1 BLOCKER (`.harness-dev/test-combine-features.py` `TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features` fails: `skills/implement/SKILL.md` and `agents/orchestrator.md` now contain `feature/`); F2 OPTIONAL (stop sentence for a missing `feature/<name>` says `/harness:combine-features` can catch it up).
+Pre-correction: feea574ae7c2d22daaa426509ca06c79a2b70f83
 
 ### Review Cycles
 0

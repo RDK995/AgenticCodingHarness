@@ -357,6 +357,8 @@ e83d722a16d2ff159a162ed32432d7db0b5f3597 on m15-feature-branch-commits
 ### Review
 Cycle 1 — Mid (sonnet), report `.harness/reviews/M15-cycle1.md` (log `.harness/evidence/M15-review.log`) — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC4 PASS, AC5 FAIL; F1 BLOCKER (`.harness-dev/test-combine-features.py` `TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features` fails: `skills/implement/SKILL.md` and `agents/orchestrator.md` now contain `feature/`); F2 OPTIONAL (stop sentence for a missing `feature/<name>` says `/harness:combine-features` can catch it up).
 Pre-correction: feea574ae7c2d22daaa426509ca06c79a2b70f83
+Corrections (cycle 1, in progress — CONTINUE): F2 → M15-C2 (packet `.harness/tasks/M15-C2.md`), Cheap (haiku, BOUNDED_LOW_RISK: exact sentence in packet) attempt 1 PASS, verifier `.harness/evidence/M15-C2-verifier.log` (`python3 .harness-dev/test-milestone-branch.py` exit 0, 21 OK; red reproduced against HEAD script; existing `test_missing_feature_branch_stops` strengthened in place, no assertion removed) — 336287b. F1 → M15-C1 (packet `.harness/tasks/M15-C1.md`), Cheap (haiku, BOUNDED_LOW_RISK) attempt 1 worker PASS (red 118 run/2 fail, green 118 OK); verifier was still running at handoff, so the change to `.harness-dev/test-combine-features.py` is uncommitted and NOT accepted — the continuation must re-verify it (or discard and re-run C1) before committing. Added `TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features` to `.harness/guard-tests.md`.
+Remaining: F1 verification and commit; then record files changed, Failed last cycle, increment Review Cycles.
 
 ### Review Cycles
 0

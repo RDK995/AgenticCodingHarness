@@ -192,9 +192,9 @@ separately, and only an explicit yes removes it: no answer removes nothing.
 
 Removal deletes the copy's folder, including ignored files such as dependencies
 and build output. It runs without `--force`. In every case, branches are kept: a
-copy's branch is never deleted, renamed or moved. If a removal fails, the skill reports the
-path and git's reason in one sentence and carries on with the remaining yeses.
-It never merges, pushes, or opens a pull request.
+copy's branch is never deleted, renamed or moved. If a removal fails, the skill
+reports the path and git's reason in one sentence and carries on with the
+remaining yeses. It never merges, pushes, or opens a pull request.
 
 ## What it does to your repository
 

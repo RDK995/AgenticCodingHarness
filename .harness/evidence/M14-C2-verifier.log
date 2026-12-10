@@ -1,0 +1,63 @@
+# M14-C2 verifier log
+commit: bf5e9e416624d3dd836f8dbd204730340e3bd81d
+date: Thu 10 Dec 2026 10:04:35 GMT
+worktree status:
+ M README.md
+?? .harness/evidence/M14-C2-verifier.log
+
+=== COMMAND: python3 .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.658s
+
+OK
+=== EXIT: 0
+
+=== COMMAND: python3 .harness-dev/test-archive-milestones.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.408s
+
+OK
+=== EXIT: 0
+
+=== COMMAND: python3 .harness-dev/test-design-skill.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+=== EXIT: 0
+
+=== COMMAND: python3 .harness-dev/test-full-suite.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.309s
+
+OK
+=== EXIT: 0
+
+=== COMMAND: python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+=== EXIT: 0
+
+=== COMMAND: python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+=== EXIT: 0
+
+=== COMMAND: python3 .harness-dev/test-implement-loop.py
+...............................................................................................................
+----------------------------------------------------------------------
+Ran 111 tests in 88.129s
+
+OK
+=== EXIT: 0
+

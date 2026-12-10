@@ -305,5 +305,42 @@ class TestNeverRunByLoopOrOrchestrator(unittest.TestCase):
         self.assertIn("only when the owner invokes `/harness:tidy`", flat(body))
 
 
+class TestReadme(unittest.TestCase):
+    """M14-AC2, FR35, AC13: README documents /harness:tidy and names it owner-only."""
+
+    def _section(self, text, heading):
+        start = text.index(heading)
+        end = text.find("\n## ", start + len(heading))
+        return text[start:] if end == -1 else text[start:end]
+
+    def test_readme_has_tidy_section_with_required_statements(self):
+        raw = (ROOT / "README.md").read_text()
+        self.assertIn("\n## Tidying spare copies: /harness:tidy\n", raw)
+        section = flat(self._section(raw, "## Tidying spare copies: /harness:tidy"))
+        for phrase in (
+            "owner-only",
+            "main checkout",
+            "no branch",
+            "already in main",
+            "uncommitted",
+            "untracked",
+            "loop is running",
+            "locked",
+            "explicit yes",
+            "no answer removes nothing",
+            "branches are kept",
+        ):
+            self.assertIn(phrase, section)
+
+    def test_workflow_list_names_tidy_as_owner_only(self):
+        raw = (ROOT / "README.md").read_text()
+        workflow = flat(self._section(raw, "## Workflow"))
+        idx = workflow.find("10. ")
+        self.assertNotEqual(idx, -1, "Workflow list has no item 10")
+        item = workflow[idx:]
+        self.assertIn("`/harness:tidy`", item)
+        self.assertIn("owner-only", item)
+
+
 if __name__ == "__main__":
     unittest.main()

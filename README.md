@@ -54,6 +54,9 @@ No database, MCP server, or other external runtime is required.
 9. Combine features, owner-only: `/harness:combine-features <feature> <feature>`
    merges finished feature worktrees onto one branch for your testing. Only you
    run it; the unattended loop and the harness never run it.
+10. Tidy spare copies, owner-only: `/harness:tidy` lists the project's spare
+    working copies and removes the clean, already-merged ones you say yes to.
+    Only you run it; the unattended loop and the harness never run it.
 
 If you carved an MVP, put it in front of someone before going further — that is
 what building the small version first was for. Then re-invoke
@@ -161,6 +164,37 @@ run `/harness:implement` or the loop there to fix it.
 The skill never merges into main, pushes, opens a pull request, or deletes a
 branch or worktree. If `combine/` already exists for the same features, it asks
 whether to update that branch or start fresh with a new branch numbered `-2`.
+
+## Tidying spare copies: /harness:tidy
+
+This is owner-only. Only you run it; the unattended loop and the harness never
+run it. Run it from the main checkout.
+
+It lists every spare copy of the project: each linked worktree except the main
+checkout, whatever made it. That covers feature copies, hotfix copies,
+detached-HEAD copies and session scratch copies. For each one it shows the
+path, its branch (or "no branch"), and whether it can be removed. A copy that
+cannot be removed gets a one-line reason. Listing changes nothing.
+
+A copy can be removed only when all of these hold:
+
+- its work is already in main;
+- it has no uncommitted changes and no untracked files (the loop's own ignored
+  state does not count);
+- no loop is running in it;
+- it is not locked.
+
+The main checkout is never removed, and neither is the copy you run the skill
+from.
+
+Each removal needs your yes. The skill asks about each removable copy
+separately, and only an explicit yes removes it: no answer removes nothing.
+
+Removal deletes the copy's folder, including ignored files such as dependencies
+and build output. It runs without `--force`. In every case, branches are kept: a
+copy's branch is never deleted, renamed or moved. If a removal fails, the skill reports the
+path and git's reason in one sentence and carries on with the remaining yeses.
+It never merges, pushes, or opens a pull request.
 
 ## What it does to your repository
 

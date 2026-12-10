@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": null,
+  "current_milestone": "M15",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -2115,12 +2115,12 @@
     },
     "M15": {
       "outcome": "A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "e83d722a16d2ff159a162ed32432d7db0b5f3597",
+        "branch": "m15-feature-branch-commits"
       },
       "as_built": {
         "artifact": null,

@@ -1,0 +1,24 @@
+=== commit: e83d722a16d2ff159a162ed32432d7db0b5f3597 ===
+=== command: python3 .harness-dev/test-milestone-branch.py ===
+test_ahead_branch_stops (__main__.TestBranchChoice.test_ahead_branch_stops) ... ok
+test_combine_branch_kept (__main__.TestBranchChoice.test_combine_branch_kept) ... ok
+test_detached_head_stops (__main__.TestBranchChoice.test_detached_head_stops) ... ok
+test_diverged_branch_stops (__main__.TestBranchChoice.test_diverged_branch_stops) ... ok
+test_existing_branch_fails (__main__.TestBranchChoice.test_existing_branch_fails) ... ok
+test_feature_branch_kept (__main__.TestBranchChoice.test_feature_branch_kept) ... ok
+test_lowercases_milestone_id (__main__.TestBranchChoice.test_lowercases_milestone_id) ... ok
+test_main_checkout_creates_branch (__main__.TestBranchChoice.test_main_checkout_creates_branch) ... ok
+test_missing_feature_branch_stops (__main__.TestBranchChoice.test_missing_feature_branch_stops) ... ok
+test_non_feature_worktree_creates_branch (__main__.TestBranchChoice.test_non_feature_worktree_creates_branch) ... ok
+test_usage_error (__main__.TestBranchChoice.test_usage_error) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 4.220s
+
+OK
+=== exit status: 0 ===
+
+=== additional checks (verifier, same commit e83d722) ===
+guard-tests.md entries covering scripts/milestone-branch.py or .harness-dev/test-milestone-branch.py: NONE
+other tests referencing milestone-branch: NONE (only the new test file itself)
+git calls in scripts/milestone-branch.py: rev-parse x3, symbolic-ref, merge-base --is-ancestor, rev-list --count, rev-parse --verify (read-only); checkout -b only at line 63, reached only on path 4

@@ -319,7 +319,7 @@ Cycle 2 — Mid (sonnet), correction diff `9386288..656ff1a`, all criteria grade
 
 ## M15 — A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A new script, `scripts/milestone-branch.py <milestone-id> <slug>`, decides the branch at the open of a milestone's first phase and is what `agents/orchestrator.md` step 1 of "Git discipline in the target repository" runs instead of an unconditional `git checkout -b m<n>-<slug>`. In a feature worktree (a linked worktree whose parent directory is the main checkout's `<main>.features`, the same test `project_label()` in `scripts/implement-loop.py` uses) on `feature/<name>`, or on a `combine/<...>` branch, it creates nothing and names the current branch, so the milestone's Baseline is `<sha> on feature/<name>` (or `combine/<...>`) and every task commit lands there. In a feature worktree not on `feature/<name>` (another branch or detached `HEAD`) it changes nothing and prints one plain sentence: the branch it is on, how many commits `feature/<name>` is behind (or that they have diverged), and that `/harness:combine-features` can catch it up; the orchestrator then writes no Baseline, creates no branch, makes no commit and hands that sentence back, and the implement skill passes it to the owner and stops. Everywhere else it creates and switches to `m<n>-<slug>` exactly as today. `agents/orchestrator.md` must stay within its 720-line cap (it is at 720), so the step is rewritten rather than extended. Continuations and fix cycles, and the never push, merge, rebase, delete or rewrite rules, are unchanged. Operational-complexity signals: none (one new script, two instruction files; no lifecycle or concurrency change).
@@ -338,6 +338,7 @@ N/A (no architecture.md)
 - [ ] M15-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `agents/orchestrator.md` (AC17).
 
 ### Baseline
+e83d722a16d2ff159a162ed32432d7db0b5f3597 on m15-feature-branch-commits
 
 ### Evidence
 

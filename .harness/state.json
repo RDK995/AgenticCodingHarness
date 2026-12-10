@@ -1894,7 +1894,7 @@
     "M14": {
       "outcome": "The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it",
       "status": "REVIEW",
-      "review_cycles": 0,
+      "review_cycles": 1,
       "review_override": null,
       "baseline": {
         "commit": "be5df500054c51426630eaaf57658eafe85609da",
@@ -1911,7 +1911,7 @@
           "status": "PENDING",
           "text": "The step session the loop builds carries the never-run rule: the `--append-system-prompt` value of the session command built by `scripts/implement-loop.py` (as the `test_check_session_is_built_like_a_step_session` guard test reads it) and `skills/implement-loop/SKILL.md` both say `/harness:tidy` is never run by the loop; `agents/orchestrator.md` says never invoke `/harness:tidy` and stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes); and `skills/tidy/SKILL.md`'s frontmatter description and body say it runs only when the owner invokes it — assertions in `.harness-dev/test-tidy.py` (FR29, AC13).",
           "evidence": [
-            "TestNeverRunByLoopOrOrchestrator (4 tests): step-session --append-system-prompt says never run /harness:tidy; implement-loop SKILL.md; orchestrator.md 'Never invoke `/harness:combine-features` or `/harness:tidy` either.' and <=720 lines; tidy SKILL.md owner-only frontmatter and body (M14-T1-verifier.log)"
+            "TestNeverRunByLoopOrOrchestrator (4 tests): step-session --append-system-prompt says never run /harness:tidy; implement-loop SKILL.md; orchestrator.md 'Never invoke `/harness:combine-features` either.' and 'Never invoke `/harness:tidy` either.' (separate sentences, after C1) and <=720 lines; tidy SKILL.md owner-only frontmatter and body (M14-T1-verifier.log, M14-C1-verifier.log)"
           ]
         },
         {
@@ -1969,6 +1969,36 @@
           ],
           "commit": "b0e6be2",
           "status": "ACCEPTED"
+        },
+        {
+          "id": "C1",
+          "title": "F1: restore 'Never invoke `/harness:combine-features` either.' in orchestrator.md; tidy rule as its own sentence; update test-tidy.py assertion",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "exact text stated in packet"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (verifier: test-tidy.py 19 OK, test-combine-features.py TestOwnerOnlyText 4 OK, test-orchestrator-inventory.py 3 OK; red reproduced against HEAD orchestrator.md; orchestrator.md 720 lines; combine-features files 0-byte diff; M14-C1-verifier.log)"
+          ],
+          "commit": "bf5e9e4",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "C2",
+          "title": "F2: rewrap README tidy removal paragraph",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "line breaks only"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (verifier: whitespace-collapsed README identical to HEAD; paragraph lines <= 80; test-tidy.py 19 OK and README-reading suites archive-milestones 22, design-skill 18, full-suite 9, no-project-review 4, plan-skill 35, implement-loop 111 all OK; M14-C2-verifier.log)"
+          ],
+          "commit": "c37af50",
+          "status": "ACCEPTED"
         }
       ],
       "reviews": [
@@ -1981,21 +2011,50 @@
           "diff_range": "be5df500054c51426630eaaf57658eafe85609da..9386288",
           "verdict": "CHANGES REQUIRED (AC1-AC3 PASS, AC4 FAIL; 1 BLOCKER F1, 1 OPTIONAL F2)",
           "artifact": ".harness/reviews/M14-cycle1.md",
-          "pre_correction": "9386288d59b60aa94c7a2c94fb19739b97ee5283"
+          "pre_correction": "9386288d59b60aa94c7a2c94fb19739b97ee5283",
+          "correction_files": [
+            ".harness-dev/test-tidy.py",
+            "README.md",
+            "agents/orchestrator.md"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": [
+            ".harness-dev/test-combine-features.py::TestOwnerOnlyText.test_orchestrator_never_invokes_combine"
+          ]
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "BLOCKER",
-          "status": "OPEN",
-          "summary": "orchestrator.md rewrote 'Never invoke `/harness:combine-features` either.' so test-combine-features.py TestOwnerOnlyText.test_orchestrator_never_invokes_combine fails; milestone command exits 1 (M14-AC4)"
+          "status": "FIXED",
+          "summary": "orchestrator.md rewrote 'Never invoke `/harness:combine-features` either.' so test-combine-features.py TestOwnerOnlyText.test_orchestrator_never_invokes_combine fails; milestone command exits 1 (M14-AC4)",
+          "fix": {
+            "task": "M14-C1",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one sentence split and one assertion string, exact text in packet",
+            "attempts": "attempt 1 PASS",
+            "commit": "bf5e9e4",
+            "artifact": ".harness/evidence/M14-C1-verifier.log"
+          }
         },
         {
           "id": "F2",
           "severity": "OPTIONAL",
-          "status": "OPEN",
-          "summary": "README tidy section: one line runs past wrap width; rewrap the paragraph"
+          "status": "FIXED",
+          "summary": "README tidy section: one line runs past wrap width; rewrap the paragraph",
+          "fix": {
+            "task": "M14-C2",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "line-break-only rewrap of one README paragraph",
+            "attempts": "attempt 1 PASS",
+            "commit": "c37af50",
+            "artifact": ".harness/evidence/M14-C2-verifier.log"
+          }
         }
       ],
       "validation": [
@@ -2012,15 +2071,19 @@
           "artifact": ".harness/evidence/M14-T1-verifier.log"
         },
         {
+          "command": "python3 .harness-dev/test-tidy.py && python3 .harness-dev/test-combine-features.py TestOwnerOnlyText && python3 .harness-dev/test-orchestrator-inventory.py",
+          "status": "PASS",
+          "note": "harness:verifier at C1: 19 OK, 4 OK, 3 OK, exit 0",
+          "artifact": ".harness/evidence/M14-C1-verifier.log"
+        },
+        {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "status": "PENDING",
           "note": "milestone validation for the reviewer",
           "artifact": null
         }
       ],
-      "follow_ups": [
-        "README tidy section: one paragraph line runs past the surrounding wrap width (~93 chars); cosmetic."
-      ]
+      "follow_ups": []
     }
   }
 }

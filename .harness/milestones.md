@@ -285,24 +285,32 @@ be5df500054c51426630eaaf57658eafe85609da on m14-tidy-docs
 ### Evidence
 - T1 — loop prompt, implement-loop skill, orchestrator never run /harness:tidy (AC1)   Cheap, attempt 1, PASS; commit 57b3c1f; `.harness/tasks/M14-T1.md`; verifier 17/111/3 OK, red 3/4 new tests on HEAD files (tidy SKILL.md owner-only text already present from M13), orchestrator.md 719 lines (`.harness/evidence/M14-T1-verifier.log`)
 - T2 — README `/harness:tidy` section and owner-only Workflow item (AC2)   Cheap, attempt 1, PASS; commit b0e6be2; `.harness/tasks/M14-T2.md`; verifier 19 OK, red 2/2 on HEAD README, README-reading suites OK (`.harness/evidence/M14-T2-verifier.log`)
-- M14-AC1: TestNeverRunByLoopOrOrchestrator (4 tests)
+- M14-AC1: TestNeverRunByLoopOrOrchestrator (4 tests); after C1 orchestrator.md carries "Never invoke `/harness:combine-features` either." and "Never invoke `/harness:tidy` either." as separate sentences (M14-C1-verifier.log)
+- C1 — F1 orchestrator sentence split + test-tidy assertion   Cheap, attempt 1, PASS; commit bf5e9e4
+- C2 — F2 README paragraph rewrap   Cheap, attempt 1, PASS; commit c37af50
 - M14-AC2: TestReadme (2 tests)
 - M14-AC3: `git diff 0f6e2a7366561054a2d12551ce07c72326acb9b1 HEAD -- skills/combine-features/ scripts/combine-features.py` at b0e6be2 printed nothing (0 bytes)
 - M14-AC4: whole suite left to the reviewer
 
 ### Validation
 - PASS `python3 .harness-dev/test-tidy.py` (19 OK, M14-T2-verifier.log)
+- PASS `python3 .harness-dev/test-tidy.py && python3 .harness-dev/test-combine-features.py TestOwnerOnlyText && python3 .harness-dev/test-orchestrator-inventory.py` (19/4/3 OK, M14-C1-verifier.log)
 - PASS guard tests `python3 .harness-dev/test-implement-loop.py` (111 OK) and `python3 .harness-dev/test-orchestrator-inventory.py` (3 OK) (M14-T1-verifier.log)
 - Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 Cycle 1 — Mid (sonnet), report `.harness/reviews/M14-cycle1.md` — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC3 PASS, AC4 FAIL; F1 BLOCKER (orchestrator.md rewrote the "Never invoke `/harness:combine-features` either." sentence, so `.harness-dev/test-combine-features.py` `TestOwnerOnlyText.test_orchestrator_never_invokes_combine` fails and the milestone command exits 1); F2 OPTIONAL (README tidy paragraph line past wrap width).
 Pre-correction: 9386288d59b60aa94c7a2c94fb19739b97ee5283
+Corrections: F1 → M14-C1 (packet `.harness/tasks/M14-C1.md`), Cheap (haiku, BOUNDED_LOW_RISK: exact text in packet) attempt 1 PASS, verifier `.harness/evidence/M14-C1-verifier.log` (`python3 .harness-dev/test-tidy.py` 19 OK, `python3 .harness-dev/test-combine-features.py TestOwnerOnlyText` 4 OK, `python3 .harness-dev/test-orchestrator-inventory.py` 3 OK; red reproduced against HEAD orchestrator.md; orchestrator.md now 720 lines; combine-features files 0-byte diff) — bf5e9e4. F2 → M14-C2 (packet `.harness/tasks/M14-C2.md`), Cheap (haiku, BOUNDED_LOW_RISK: line breaks only) attempt 1 PASS, verifier `.harness/evidence/M14-C2-verifier.log` (whitespace-collapsed README identical to HEAD; paragraph lines <= 80; test-tidy 19, archive-milestones 22, design-skill 18, full-suite 9, no-project-review 4, plan-skill 35, implement-loop 111 all OK) — c37af50. `.harness-dev/test-combine-features.py` not edited. Added `TestOwnerOnlyText.test_orchestrator_never_invokes_combine` to `.harness/guard-tests.md`.
+Whole dev suite not re-run in this cycle; the reviewer's milestone command settles M14-AC4.
+Files changed by corrections (`git diff --name-only 9386288 HEAD`, excluding `.harness/`): `.harness-dev/test-tidy.py` (F1), `agents/orchestrator.md` (F1), `README.md` (F2). No changed file outside the findings.
+Failed last cycle: `.harness-dev/test-combine-features.py` (TestOwnerOnlyText.test_orchestrator_never_invokes_combine)
 
 ### Review Cycles
-0
+1
 
 ### Decisions
+- Cycle 1 F1: the tidy rule is a separate sentence after "Never invoke `/harness:combine-features` either." rather than an extension of it (the Outcome's "by extending" wording), because M12's test pins that sentence verbatim. `agents/orchestrator.md` is now at its 720-line cap.
 
 ### Follow-ups
-- README tidy section: one paragraph line runs past the surrounding wrap width (~93 chars); cosmetic.
+- Other README lines outside the tidy paragraph exceed 80 columns (e.g. 24, 32, 48, 61; longest 92); cosmetic, pre-existing.

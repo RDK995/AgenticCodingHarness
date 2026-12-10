@@ -143,9 +143,13 @@ class TestBranchChoice(unittest.TestCase):
         wt = self.fx.feature()
         git(wt, "checkout", "-q", "-b", "other")
         git(self.fx.proj, "branch", "-D", "feature/squad")
+        refs_before = self.fx.refs()
         r = self.fx.run(wt)
         self.assertNotEqual(r.returncode, 0)
-        self.assertEqual(len(r.stdout.strip().splitlines()), 1)
+        self.assertEqual(len(r.stdout.strip().splitlines()), 1, r.stdout)
+        self.assertIn("does not exist", r.stdout)
+        self.assertNotIn("/harness:combine-features", r.stdout)
+        self.assertEqual(self.fx.refs(), refs_before)
 
 
 AGENT = Path(__file__).resolve().parent.parent / "agents" / "orchestrator.md"

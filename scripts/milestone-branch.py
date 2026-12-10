@@ -34,7 +34,7 @@ def stop_sentence(name, current):
     feature = f"feature/{name}"
     where = current or "detached HEAD"
     if git("rev-parse", "--verify", "-q", f"refs/heads/{feature}").returncode != 0:
-        return f"This feature worktree is on {where}, but {feature} does not exist, so /harness:combine-features can catch it up."
+        return f"This feature worktree is on {where}, but {feature} does not exist, so there is no feature branch to commit to or catch up."
     if git("merge-base", "--is-ancestor", f"refs/heads/{feature}", "HEAD").returncode == 0:
         n = git("rev-list", "--count", f"refs/heads/{feature}..HEAD").stdout.strip()
         relation = f"{feature} is {n} behind it"

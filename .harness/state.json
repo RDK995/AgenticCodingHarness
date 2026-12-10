@@ -2116,7 +2116,7 @@
     "M15": {
       "outcome": "A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so",
       "status": "REVIEW",
-      "review_cycles": 0,
+      "review_cycles": 1,
       "review_override": null,
       "baseline": {
         "commit": "e83d722a16d2ff159a162ed32432d7db0b5f3597",
@@ -2199,6 +2199,36 @@
           ],
           "commit": "dbaf048",
           "status": "ACCEPTED"
+        },
+        {
+          "id": "C2",
+          "title": "F2: stop sentence for a missing feature/<name> no longer offers /harness:combine-features as a catch-up; strengthen test_missing_feature_branch_stops",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "exact sentence stated in packet"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (verifier: test-milestone-branch.py 21 OK, exit 0; red reproduced against HEAD script; existing test strengthened in place, no assertion removed; M15-C2-verifier.log)"
+          ],
+          "commit": "336287b",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "C1",
+          "title": "F1: TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features lets skills/implement/SKILL.md and agents/orchestrator.md name feature/; .features/ still forbidden in all seven files",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "narrow one test's forbidden strings for two named files; exact shape in packet"
+          },
+          "attempts": [
+            "Cheap attempt 1 worker PASS; five verifier dispatches interrupted (whole file ~280-310 s exceeds the Bash tool's 180 s foreground limit) — infrastructure, not a failed attempt; sixth verifier PASS: test-combine-features.py run as 4 foreground class groups covering all 29 classes, 56+12+25+25 = 118 OK, every exit 0; focused TestNoFeatureProject 3 OK; diff confined to the one method, not weakened; corroborated by completed whole-file run Ran 118 OK (M15-C1-verifier-g1..g4.log, -focused.log, -wholefile.log)"
+          ],
+          "commit": "7164d97",
+          "status": "ACCEPTED"
         }
       ],
       "reviews": [
@@ -2211,7 +2241,18 @@
           "diff_range": "e83d722a16d2ff159a162ed32432d7db0b5f3597..feea574",
           "verdict": "CHANGES REQUIRED (AC1-AC4 PASS, AC5 FAIL; 1 BLOCKER F1, 1 OPTIONAL F2)",
           "artifact": ".harness/reviews/M15-cycle1.md",
-          "pre_correction": "feea574ae7c2d22daaa426509ca06c79a2b70f83"
+          "pre_correction": "feea574ae7c2d22daaa426509ca06c79a2b70f83",
+          "correction_files": [
+            ".harness-dev/test-milestone-branch.py",
+            "scripts/milestone-branch.py",
+            ".harness-dev/test-combine-features.py"
+          ],
+          "files_not_named_by_a_finding": [
+            ".harness-dev/test-milestone-branch.py (the test for F2's scripts/milestone-branch.py change)"
+          ],
+          "failed_last_cycle": [
+            ".harness-dev/test-combine-features.py::TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features"
+          ]
         }
       ],
       "findings": [],
@@ -2227,11 +2268,16 @@
           "status": "PASS",
           "note": "harness:verifier at T2: 21/3/6/4 OK",
           "artifact": ".harness/evidence/M15-T2-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-combine-features.py (as 4 class groups covering all 29 classes)",
+          "status": "PASS",
+          "note": "harness:verifier at C1: 118 OK, exit 0",
+          "artifact": ".harness/evidence/M15-C1-verifier-g1.log"
         }
       ],
       "follow_ups": [
         "orchestrator.md Git discipline lead sentence is a single line past 80 columns; cosmetic.",
-        "milestone-branch.py's sentence when feature/<name> does not exist says /harness:combine-features can catch it up, which it cannot (no branch to fast-forward); outside the criteria.",
         "Add .harness-dev/test-milestone-branch.py TestOrchestratorText to .harness/guard-tests.md if a later edit breaks it."
       ]
     },

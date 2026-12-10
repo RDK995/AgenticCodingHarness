@@ -117,8 +117,13 @@ and nothing is created.
 
 Inside a feature worktree, everything works as in a normal project:
 `/harness:implement`, the implement loop and `/harness:full-suite` behave the
-same way, and milestone branches, review, and the guard-test and page-test
-lists all apply there too. A project that never splits has no features and
+same way, and review, and the guard-test and page-test lists all apply there
+too. A milestone run in a feature worktree commits straight to `feature/<name>`;
+it creates no separate milestone branch. A milestone whose first phase opens on
+a combined branch (`combine/...`) also commits straight to that combined branch,
+with no milestone branch. A feature worktree that is not on its `feature/<name>`
+branch is the wrong branch: the build stops and says so. `/harness:combine-features`
+can catch it up on your yes. A project that never splits has no features and
 works as before.
 
 ## Running loops in parallel
@@ -138,13 +143,23 @@ run it.
 
 With no names, `/harness:combine-features` lists every feature worktree: its
 name, path, branch, milestones DONE out of total, and whether a loop is running
-there. It changes nothing.
+there. It changes nothing. A feature whose worktree is on another branch, not
+`feature/<name>`, is marked too, with the branch it is on and how far
+`feature/<name>` is behind it, or that they have diverged.
 
 With two or more names, it checks first. It refuses, with one plain sentence per
 problem, if a named feature has no worktree or branch, if its loop is running,
 if its worktree has uncommitted changes, or if the main checkout has uncommitted
 changes. If a named feature has milestones that are not DONE, it lists them and
 continues only on your explicit yes.
+
+If a named feature's worktree is on another branch, the combine stops before
+creating anything and asks whether to catch the branch up. Only on your explicit
+yes does it fast-forward `feature/<name>` to the worktree's branch, switch the
+worktree back onto `feature/<name>`, and carry on. This is the one exception to
+never moving a feature branch. It refuses if the branches have diverged, a loop
+is running there, or the worktree has uncommitted changes. The branch the
+worktree was on is kept.
 
 Then it creates `combine/<a>+<b>` from main's current commit, in the main
 checkout, and merges the features in the order you gave. Mechanical conflicts,

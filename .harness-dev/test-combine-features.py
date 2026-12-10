@@ -983,6 +983,69 @@ class TestRerunText(unittest.TestCase):
             self.assertNotIn(cmd, body, cmd)
 
 
+class TestCatchUpText(unittest.TestCase):
+    """FR40, FR41, FR42, FR43, M16-AC4: the skill and README describe the left-behind marker, the catch-up and its one exception."""
+
+    def body(self):
+        text = (ROOT / "skills/combine-features/SKILL.md").read_text()
+        front, sep, body = text[len("---\n"):].partition("\n---\n")
+        self.assertTrue(sep, "frontmatter has no closing ---")
+        return " ".join(body.split())
+
+    def readme(self):
+        return " ".join((ROOT / "README.md").read_text().split())
+
+    def test_skill_marks_feature_not_on_its_branch(self):
+        body = self.body().lower()
+        self.assertIn("not on its `feature/<name>` branch", body)
+        self.assertIn("behind", body)
+        self.assertIn("diverged", body)
+
+    def test_skill_asks_owner_before_catch_up(self):
+        body = self.body().lower()
+        self.assertIn("refused:", body)
+        self.assertIn("ask", body)
+        self.assertIn("catch the branch up", body)
+
+    def test_skill_catches_up_only_on_explicit_yes(self):
+        body = self.body()
+        self.assertIn("`--catch-up`", body)
+        self.assertIn("explicit yes", body)
+        self.assertIn("on anything else, stop and change nothing", body.lower())
+
+    def test_skill_says_catch_up_is_one_exception(self):
+        body = self.body().lower()
+        self.assertIn("one exception", body)
+        self.assertIn("never moving a feature branch", body)
+
+    def test_skill_stops_on_diverged_loop_or_changes(self):
+        body = self.body().lower()
+        self.assertIn("diverged", body)
+        self.assertIn("loop is running", body)
+        self.assertIn("uncommitted changes", body)
+        self.assertIn("say so to the owner in plain words and stop", body)
+
+    def test_readme_milestones_commit_to_feature_or_combined_branch(self):
+        text = self.readme()
+        self.assertIn("commits straight to `feature/<name>`", text)
+        self.assertIn("combined branch", text)
+
+    def test_readme_wrong_branch_stops_build_and_can_be_caught_up(self):
+        text = self.readme()
+        self.assertIn("wrong branch", text)
+        self.assertIn("can catch it up on your yes", text)
+
+    def test_readme_states_one_exception(self):
+        text = self.readme()
+        self.assertIn("one exception", text)
+        self.assertIn("never moving a feature branch", text)
+
+    def test_readme_refuses_on_diverged_loop_or_changes(self):
+        text = self.readme()
+        self.assertIn("have diverged", text)
+        self.assertIn("loop is running there", text)
+
+
 class TestCombineTestText(unittest.TestCase):
     """M7-AC2/AC3/AC4: the skill asks about the full suite before testing, stops on a failure and reports a pass."""
 

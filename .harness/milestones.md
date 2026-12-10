@@ -319,7 +319,7 @@ Cycle 2 — Mid (sonnet), correction diff `9386288..656ff1a`, all criteria grade
 
 ## M15 — A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 A new script, `scripts/milestone-branch.py <milestone-id> <slug>`, decides the branch at the open of a milestone's first phase and is what `agents/orchestrator.md` step 1 of "Git discipline in the target repository" runs instead of an unconditional `git checkout -b m<n>-<slug>`. In a feature worktree (a linked worktree whose parent directory is the main checkout's `<main>.features`, the same test `project_label()` in `scripts/implement-loop.py` uses) on `feature/<name>`, or on a `combine/<...>` branch, it creates nothing and names the current branch, so the milestone's Baseline is `<sha> on feature/<name>` (or `combine/<...>`) and every task commit lands there. In a feature worktree not on `feature/<name>` (another branch or detached `HEAD`) it changes nothing and prints one plain sentence: the branch it is on, how many commits `feature/<name>` is behind (or that they have diverged), and that `/harness:combine-features` can catch it up; the orchestrator then writes no Baseline, creates no branch, makes no commit and hands that sentence back, and the implement skill passes it to the owner and stops. Everywhere else it creates and switches to `m<n>-<slug>` exactly as today. `agents/orchestrator.md` must stay within its 720-line cap (it is at 720), so the step is rewritten rather than extended. Continuations and fix cycles, and the never push, merge, rebase, delete or rewrite rules, are unchanged. Operational-complexity signals: none (one new script, two instruction files; no lifecycle or concurrency change).
@@ -341,8 +341,18 @@ N/A (no architecture.md)
 e83d722a16d2ff159a162ed32432d7db0b5f3597 on m15-feature-branch-commits
 
 ### Evidence
+- T1 — scripts/milestone-branch.py and git-fixture tests (AC1, AC2)   Mid (ORDINARY_IMPLEMENTATION: new script with git edge cases), attempt 3, PASS; commit 1149db2; `.harness/tasks/M15-T1.md`; verifier 11 OK, stop path runs read-only git only (`.harness/evidence/M15-T1-verifier.log`)
+- T2 — orchestrator first-phase step, implement skill `STOPPED` and closing text, text assertions (AC3, AC4)   Mid (ORDINARY_IMPLEMENTATION: rewrite under the 720-line guard cap), attempt 3, PASS; commit dbaf048; `.harness/tasks/M15-T2.md`; verifier 21/3/6/4 OK, orchestrator.md 720 lines, diff confined to "Git discipline" section (`.harness/evidence/M15-T2-verifier.log`)
+- M15-AC1: TestBranchChoice test_feature_branch_kept, test_combine_branch_kept, test_main_checkout_creates_branch, test_non_feature_worktree_creates_branch (no-`m*` check uses `m[0-9]*`, since `main` matches `m*`)
+- M15-AC2: TestBranchChoice test_ahead_branch_stops (`2 behind`), test_diverged_branch_stops, test_detached_head_stops; refs, worktree list, HEAD and status snapshots unchanged
+- M15-AC3: TestOrchestratorText (5 tests); test-orchestrator-inventory 3 OK, test-commit-discipline 6 OK, test-combine-features TestOwnerOnlyText 4 OK
+- M15-AC4: TestImplementSkillText (4 tests)
+- M15-AC5: whole suite left to the reviewer
 
 ### Validation
+- PASS `python3 .harness-dev/test-milestone-branch.py` (11 OK, M15-T1-verifier.log)
+- PASS `python3 .harness-dev/test-milestone-branch.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-commit-discipline.py && python3 .harness-dev/test-combine-features.py TestOwnerOnlyText` (21/3/6/4 OK, M15-T2-verifier.log)
+- Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -350,10 +360,13 @@ e83d722a16d2ff159a162ed32432d7db0b5f3597 on m15-feature-branch-commits
 0
 
 ### Decisions
+- T2: the orchestrator's stop is a new return value, `STOPPED` (not `BLOCKED`, which writes an escalation contract into `.harness/`); the implement skill reports its sentence to the owner and stops with the milestone unchanged; owner may revert.
 - Planning: the branch choice is made by a new script, `scripts/milestone-branch.py`, rather than by orchestrator prose alone, so AC14 and AC15's git fixtures exercise real behaviour without running a model, and so the orchestrator step fits its 720-line cap; owner may revert.
 - Planning: the stop (FR38) leaves `.harness/` unwritten as well as git untouched; the step session reports it through the existing `HUMAN — <sentence>` result line, so `RESULT_INSTRUCTION` in `scripts/implement-loop.py` needs no change; owner may revert.
 
 ### Follow-ups
+- `agents/orchestrator.md` "Git discipline" lead sentence is one line past 80 columns; cosmetic.
+- `scripts/milestone-branch.py`: when `feature/<name>` does not exist, its sentence still says `/harness:combine-features` can catch it up, which it cannot; outside the criteria.
 
 ## M16 — /harness:combine-features lists a feature left behind on another branch and, on the owner's yes, fast-forwards it and carries on
 

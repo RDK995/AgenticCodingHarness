@@ -427,6 +427,56 @@ class TestListing(unittest.TestCase):
         self.assertIn("no feature", r.stdout)
 
 
+class TestLeftBehindListing(unittest.TestCase):
+    def commit(self, wt, name):
+        write(wt / f"{name}.txt", f"{name}\n")
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", name)
+
+    def build(self):
+        fx = make(self)
+        plain = fx.run().stdout.splitlines()
+        for name in "cde":
+            fx.add_empty_feature(name)
+        c, d, e = (fx.features_dir / n for n in "cde")
+        git(c, "checkout", "-q", "-b", "m1-x")
+        for i in range(3):
+            self.commit(c, f"c{i}")
+        self.commit(d, "d-feature")
+        git(d, "checkout", "-q", "-b", "m1-y", "HEAD~1")
+        self.commit(d, "d-other")
+        git(e, "checkout", "-q", "--detach")
+        self.commit(e, "e0")
+        self.commit(e, "e1")
+        return fx, plain
+
+    def test_lists_left_behind_worktrees_and_changes_nothing(self):
+        fx, plain = self.build()
+        before = fx.full_snapshot()
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = r.stdout.splitlines()
+        self.assertEqual(lines[:2], plain)
+        self.assertEqual(len(lines), 5, r.stdout)
+        by = {line.split()[0]: line for line in lines}
+        self.assertIn("on m1-x, feature/c 3 behind", by["c"])
+        self.assertIn("on m1-y, feature/d has diverged", by["d"])
+        self.assertIn("on detached HEAD, feature/e 2 behind", by["e"])
+        for name in "cde":
+            self.assertIn(str(fx.features_dir.resolve() / name), by[name])
+            self.assertIn("0/0 milestones DONE", by[name])
+            self.assertTrue(by[name].endswith("no loop"), by[name])
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_only_left_behind_worktrees_is_not_empty(self):
+        fx, _ = self.build()
+        for name in "ab":
+            git(fx.features_dir / name, "checkout", "-q", "--detach")
+        r = fx.run()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("no feature worktrees", r.stdout)
+
+
 class TestNoFeatureProject(unittest.TestCase):
     """M10-AC2: a project with no feature worktrees behaves as it does today (FR18)."""
 

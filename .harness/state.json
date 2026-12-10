@@ -2293,12 +2293,12 @@
     },
     "M16": {
       "outcome": "/harness:combine-features lists a feature left behind on another branch and, on the owner's yes, fast-forwards it and carries on",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "d35a767c269534e32a631933a631fd7bef33e0ae",
+        "branch": "m16-combine-catch-up"
       },
       "as_built": {
         "artifact": null,

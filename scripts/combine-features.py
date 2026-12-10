@@ -15,7 +15,10 @@ merge and the conflicts, and is committed on top.
 With no names it only lists every feature worktree (a worktree on a branch
 `feature/<name>`), one line each: name, worktree path, branch, milestones DONE out
 of total (from the worktree's `.harness/state.json`) and `loop running` or `no
-loop`. It changes nothing.
+loop`. It also lists, after those, every left-behind feature worktree (a worktree at
+`<main>.features/<name>` whose branch `feature/<name>` exists but is not checked out
+there), marked `on <branch>, feature/<name> <N> behind`, `... has diverged`, or with
+`detached HEAD` for the branch. It changes nothing.
 
 Before anything is created, with names, these pre-checks run in order; each
 refusal is one stderr line `refused: ...` naming the feature and the reason, exit
@@ -261,6 +264,47 @@ def feature_worktrees(root):
     return found
 
 
+def left_behind(root):
+    """Records for linked worktrees at `<root>.features/<name>` whose `feature/<name>` branch exists
+    but is not checked out there, in `git worktree list` order. Read-only git commands only."""
+    features_dir = root.resolve().parent / f"{root.resolve().name}.features"
+    blocks, cur = [], None
+    for line in git(root, "worktree", "list", "--porcelain").stdout.splitlines():
+        if line.startswith("worktree "):
+            cur = {"path": Path(line[len("worktree "):]), "head": None, "branch": None, "skip": False}
+            blocks.append(cur)
+        elif cur is None:
+            continue
+        elif line.startswith("HEAD "):
+            cur["head"] = line[len("HEAD "):]
+        elif line.startswith("branch "):
+            cur["branch"] = line[len("branch "):].removeprefix("refs/heads/")
+        elif line == "prunable" or line.startswith("prunable "):
+            cur["skip"] = True
+    found = []
+    for b in blocks:
+        path, name = b["path"], b["path"].name
+        if b["skip"] or not path.is_dir() or path.parent.resolve() != features_dir:
+            continue
+        if b["branch"] == f"feature/{name}" or not b["head"]:
+            continue
+        feature = f"feature/{name}"
+        if git(root, "rev-parse", "-q", "--verify", f"refs/heads/{feature}", check=False).returncode != 0:
+            continue
+        ancestor = git(root, "merge-base", "--is-ancestor", feature, b["head"], check=False).returncode == 0
+        ahead = git(root, "rev-list", "--count", f"{feature}..{b['head']}").stdout.strip()
+        found.append({"name": name, "path": path, "branch": b["branch"], "head": b["head"],
+                      "ancestor": ancestor, "ahead": int(ahead)})
+    return found
+
+
+def left_behind_marker(rec):
+    """`on <branch>, feature/<name> <N> behind` or `... has diverged`; `detached HEAD` when no branch."""
+    where = rec["branch"] or "detached HEAD"
+    tail = f"{rec['ahead']} behind" if rec["ancestor"] else "has diverged"
+    return f"on {where}, feature/{rec['name']} {tail}"
+
+
 def load_loop():
     spec = importlib.util.spec_from_file_location(
         "implement_loop", Path(__file__).resolve().parent / "implement-loop.py")
@@ -286,14 +330,15 @@ def milestones(worktree):
 
 def list_features(root):
     loop = load_loop()
-    rows = feature_worktrees(root)
+    rows = [(name, path, f"feature/{name}") for name, path in feature_worktrees(root)]
+    rows += [(r["name"], r["path"], left_behind_marker(r)) for r in left_behind(root)]
     if not rows:
         print("no feature worktrees")
-    for name, path in rows:
+    for name, path, label in rows:
         found = milestones(path)
         done = sum(1 for status in found.values() if status == "DONE")
         state = "loop running" if loop_running(loop, path) else "no loop"
-        print(f"{name}  {path}  feature/{name}  {done}/{len(found)} milestones DONE  {state}")
+        print(f"{name}  {path}  {label}  {done}/{len(found)} milestones DONE  {state}")
 
 
 def dirty_outside_loop(worktree):

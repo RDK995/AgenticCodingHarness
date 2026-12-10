@@ -20,6 +20,15 @@ ever prompts their removal. A new owner-run skill, `/harness:tidy`, lists them a
 removes each one whose work is already in main, one owner yes at a time, keeping
 its branch. `/harness:combine-features` is unchanged by this batch.
 
+Later batch (10 Dec 2026): work built in a feature worktree, or in a fix
+milestone on a combined branch, must land on that branch. Today every milestone
+opens its own `m<n>-<slug>` branch and nothing ever moves `feature/<name>` (or
+`combine/<...>`) forward, so `/harness:combine-features` silently leaves finished
+features out of its listing, or would merge a stale branch. Milestones in a
+feature worktree or on a combined branch now commit straight to that branch, and
+the combine skill shows a feature branch left behind and offers, on the owner's
+yes, to catch it up. Source: `.harness-dev/notes/2026-12-10-feature-branch-left-behind.md`.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -220,6 +229,49 @@ its branch. `/harness:combine-features` is unchanged by this batch.
   removed, that each removal needs a yes, and that branches are kept. The skill
   list names it as owner-only.
 
+### Milestones commit to the feature or combined branch
+
+- [FR36] When a milestone's first phase opens in a feature worktree that is on its
+  own `feature/<name>` branch, the orchestrator creates no `m<n>-<slug>` branch. It
+  stays on `feature/<name>` and records `### Baseline` as `<sha> on
+  feature/<name>`. A feature worktree is detected by the test
+  `scripts/implement-loop.py` already uses: a linked worktree whose parent
+  directory is the main checkout's `<main>.features`. Continuations and fix cycles
+  stay on the same branch (the existing "a milestone gets one branch" rule). The
+  milestone diff is still `git diff <Baseline> HEAD`.
+- [FR37] The same applies when a milestone's first phase opens on a combined branch
+  (`combine/<...>`): no `m<n>-<slug>` branch is created and the milestone commits
+  straight to the combined branch.
+- [FR38] When a milestone's first phase opens in a feature worktree that is not on
+  `feature/<name>`, the orchestrator changes nothing (no branch, no commit, no
+  Baseline). It stops and reports, in one plain sentence, the branch it is on, how
+  many commits `feature/<name>` is behind (or that they have diverged), and that
+  `/harness:combine-features` can catch it up.
+- [FR39] Everywhere else (the main checkout on any branch other than
+  `combine/<...>`, and non-feature linked worktrees) milestones keep creating
+  `m<n>-<slug>` branches exactly as today. The rules never to push, merge, rebase,
+  delete a branch or rewrite history are unchanged everywhere.
+- [FR40] `/harness:combine-features` with no names also lists a feature worktree
+  (a worktree under `<main>.features/<name>` with a `feature/<name>` branch) whose
+  checked-out branch is not `feature/<name>`, marked with the branch it is on and
+  how far `feature/<name>` is behind it, e.g.
+  `on m223b-numbers-swipe, feature/squad-fixed-names 18 behind`, or that they have
+  diverged.
+- [FR41] When a named feature's worktree is not on `feature/<name>`, the combine
+  stops before creating anything. When `feature/<name>` is an ancestor of the
+  worktree's `HEAD`, the worktree has no uncommitted changes outside the loop's
+  ignored state, and no loop is running there, it offers to catch the branch up.
+  On the owner's explicit yes it fast-forwards `feature/<name>` to the worktree's
+  `HEAD` and switches the worktree back onto `feature/<name>`, then continues with
+  the FR8 pre-checks as normal. Without a yes, or when any condition fails, it
+  refuses (exit 1) with the feature and reason in one plain sentence and moves
+  nothing. The branch the worktree was on is kept.
+- [FR42] FR16's "never move a feature branch" gains exactly the FR41 owner-approved
+  fast-forward as its one exception. The rest of FR16 is unchanged.
+- [FR43] `agents/orchestrator.md`, `skills/implement/SKILL.md` ("Closing the
+  milestone branch"), `skills/combine-features/SKILL.md` and `README.md` describe
+  the FR36–FR42 behaviour.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -286,6 +338,24 @@ its branch. `/harness:combine-features` is unchanged by this batch.
   never deletes a branch or uses `--force`, `/harness:combine-features` text is
   unchanged by this batch, and the README section exists. The existing
   `.harness-dev/test-*.py` suite still passes.
+- AC14 (FR36, FR37, FR39): in a git fixture, a milestone run in a feature worktree
+  leaves `feature/<name>` at the milestone's last commit, creates no `m<n>-*`
+  branch, and its Baseline names `feature/<name>`. Text assertions show the
+  orchestrator and implement skill state the same rule for `combine/<...>`, and
+  that plain projects still create `m<n>-<slug>`.
+- AC15 (FR38): text assertions show that a first phase opening in a feature
+  worktree not on `feature/<name>` stops and reports without creating a branch,
+  commit or Baseline.
+- AC16 (FR40–FR42): in a git fixture with a feature worktree on a milestone branch
+  and `feature/<name>` behind it, the no-argument listing shows the "behind"
+  marker. Naming it without a yes exits 1 and moves nothing. With a yes,
+  `feature/<name>` fast-forwards to the worktree's `HEAD`, the worktree is back on
+  it, and the milestone branch still exists. Catch-up is refused, moving nothing,
+  when the branches have diverged, the worktree is dirty, or its loop is running.
+  Shown by a script-level test in `.harness-dev/test-combine-features.py`.
+- AC17 (FR43): text assertions on the orchestrator, implement skill, combine skill
+  and README show the rule and the catch-up. The existing
+  `.harness-dev/test-*.py` suite still passes.
 
 ## Constraints
 
@@ -315,6 +385,11 @@ its branch. `/harness:combine-features` is unchanged by this batch.
 - Planning from the implement loop or the orchestrator unprompted.
 - Removing settled milestones from `.harness/state.json`, changing the archive file
   format, or changing feature or requirements archiving (FR24–FR28).
+- Deleting or merging existing `m<n>-*` branches left by earlier feature runs.
+- The orchestrator or loop catching up a stuck feature branch by itself (FR38
+  stops; only the combine skill catches up, on the owner's yes).
+- Detecting a combined branch already stuck behind an `m<n>-*` branch: in the main
+  checkout a milestone branch is normal, so it gets no special handling.
 
 ## Edge Cases
 
@@ -350,6 +425,13 @@ its branch. `/harness:combine-features` is unchanged by this batch.
 - **A worktree folder was deleted outside git.** It is listed as missing and not
   offered; the skill does not prune it.
 - **No linked worktrees.** The skill says there are no spare copies and stops.
+- **A feature worktree in detached `HEAD`.** It counts as not on `feature/<name>`:
+  the orchestrator stops (FR38) and the combine listing marks it (FR40).
+- **`feature/<name>` and the worktree's `HEAD` have diverged.** No fast-forward is
+  possible; the combine refuses and says so, moving nothing (FR41).
+- **A feature worktree mid-milestone under the old rule** (Baseline already names an
+  `m<n>-*` branch). It continues on that branch as a continuation; the next first
+  phase then stops under FR38 until the owner catches the branch up.
 
 ## Decisions / Clarifications
 
@@ -428,6 +510,23 @@ Claude's decisions, presented to the owner, 9 Dec 2026 (no objection raised):
 - Skill name `/harness:tidy` (proposed; the owner chose the option without
   renaming it).
 - Removal never uses `--force`; ignored files go with the folder.
+
+Owner decisions, 10 Dec 2026 (feature branch left behind):
+
+- Inside a feature worktree, milestones commit straight to `feature/<name>`;
+  catching the branch up at each milestone's end was declined.
+- Combined branches get the same rule, so a fix milestone lands on the combined
+  branch.
+- A feature worktree found on another branch at a milestone's start stops and
+  reports; self-repair by the build was declined.
+- `/harness:combine-features` lists a left-behind feature and offers a
+  fast-forward on the owner's yes, only when safe; this is FR16's one exception.
+- Evidence (Fives, 10 Dec): `feature/squad-fixed-names` stayed 18 commits behind
+  M223a/M223b's work and dropped out of the combine listing; `press-conferences`
+  shows an agent improvising the switch back.
+- Claude's decisions presented with the requirements (accepted): after a
+  catch-up the combine continues with its normal pre-checks; the milestone branch
+  is kept; detached `HEAD` counts as "not on the feature branch".
 
 ## Open Questions
 

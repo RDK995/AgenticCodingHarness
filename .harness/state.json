@@ -36,7 +36,15 @@
     "FR33": "M13",
     "FR34": "M13",
     "FR29": "M14",
-    "FR35": "M14"
+    "FR35": "M14",
+    "FR36": "M15",
+    "FR37": "M15",
+    "FR38": "M15",
+    "FR39": "M15",
+    "FR40": "M16",
+    "FR41": "M16",
+    "FR42": "M16",
+    "FR43": "M16"
   },
   "milestones": {
     "M1": {
@@ -2104,6 +2112,110 @@
         "Other README lines outside the tidy paragraph exceed 80 columns (longest 92); cosmetic, pre-existing.",
         "test-implement-loop.py can fail once in tempdir rmtree teardown (OSError: Directory not empty) when run in the full-suite loop; passed on rerun. Test-cleanup race, not caused by M14."
       ]
+    },
+    "M15": {
+      "outcome": "A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M15-AC1",
+          "status": "PENDING",
+          "text": "Branch kept: in a git fixture with a main checkout and a feature worktree at `<main>.features/<name>` on `feature/<name>`, `python3 scripts/milestone-branch.py M1 demo` run in the worktree exits 0, names `feature/<name>`, and creates no branch; after a commit there, `feature/<name>` points at that commit and no `m*` branch exists. Run in the main checkout on a `combine/a+b` branch, it likewise exits 0, names `combine/a+b`, and creates no branch. Run in the main checkout on `main`, and in a linked worktree outside `<main>.features`, it creates and switches to `m1-demo` as today. Tests in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR39, AC14).",
+          "evidence": []
+        },
+        {
+          "id": "M15-AC2",
+          "status": "PENDING",
+          "text": "Wrong branch stops: in the same fixture, with the feature worktree on another branch that is 2 commits ahead of `feature/<name>`, then on a branch diverged from it, then in detached `HEAD`, `python3 scripts/milestone-branch.py M1 demo` exits non-zero and prints one sentence naming the branch it is on (or detached `HEAD`), `2 behind` or that they have diverged, and `/harness:combine-features`; `git for-each-ref refs/heads`, `git worktree list --porcelain`, the worktree's `HEAD` and its `git status --porcelain` are unchanged by the run. Tests in `.harness-dev/test-milestone-branch.py` (FR38, AC15).",
+          "evidence": []
+        },
+        {
+          "id": "M15-AC3",
+          "status": "PENDING",
+          "text": "Orchestrator text: `agents/orchestrator.md` says a first phase runs `scripts/milestone-branch.py` before any task; that in a feature worktree on `feature/<name>` or on a `combine/<...>` branch no `m<n>-<slug>` branch is created and Baseline is recorded `<sha> on` that branch; that on the script's stop it writes no Baseline, creates no branch, makes no commit and hands back the script's sentence; and that elsewhere it creates `m<n>-<slug>`. It keeps \"A milestone gets one branch\" and the never push, merge, rebase, delete, rewrite-history rules, stays within 720 lines, and `.harness-dev/test-orchestrator-inventory.py`, `.harness-dev/test-commit-discipline.py` and `.harness-dev/test-combine-features.py TestOwnerOnlyText` pass. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).",
+          "evidence": []
+        },
+        {
+          "id": "M15-AC4",
+          "status": "PENDING",
+          "text": "Implement skill text: `skills/implement/SKILL.md` \"Closing the milestone branch\" says that in a feature worktree the milestone's commits are on `feature/<name>`, on a combined branch they are on `combine/<...>`, and no `m<n>-<slug>` branch is made there, while elsewhere the milestone keeps its own `m<n>-<slug>` branch; and the skill says that when a first phase stops because a feature worktree is not on `feature/<name>`, it reports that sentence to the owner and stops. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).",
+          "evidence": []
+        },
+        {
+          "id": "M15-AC5",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `agents/orchestrator.md` (AC17).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M16": {
+      "outcome": "/harness:combine-features lists a feature left behind on another branch and, on the owner's yes, fast-forwards it and carries on",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M16-AC1",
+          "status": "PENDING",
+          "text": "Listing: in a git fixture with one feature worktree on `feature/<name>`, one at `<main>.features/<other>` on a milestone branch 3 commits ahead of `feature/<other>`, one diverged from its feature branch and one in detached `HEAD`, `python3 scripts/combine-features.py` with no names prints the existing line for the first unchanged, and one line each for the others marked `on <branch>, feature/<other> 3 behind`, diverged, or detached `HEAD`; refs, `git worktree list --porcelain` and every worktree's `HEAD` are unchanged. Test in `.harness-dev/test-combine-features.py` (FR40, AC16).",
+          "evidence": []
+        },
+        {
+          "id": "M16-AC2",
+          "status": "PENDING",
+          "text": "No yes, no move: naming the left-behind feature with another ready feature and without `--catch-up` exits 1 with one `refused:` sentence naming the feature, the branch it is on, and that it can be caught up; no `combine/` branch or archive folder is created, `feature/<other>` and the worktree's branch and `HEAD` are unchanged. With `--catch-up`, the same is true, each with a reason naming the condition, when the branches have diverged, when the worktree has an uncommitted change outside `.harness/loop/`, and when its loop is running (faked as the existing tests do). Tests in `.harness-dev/test-combine-features.py` (FR41, FR42, AC16).",
+          "evidence": []
+        },
+        {
+          "id": "M16-AC3",
+          "status": "PENDING",
+          "text": "Catch-up on yes: with `--catch-up`, `feature/<other>` is fast-forwarded to the worktree's `HEAD`, the worktree is checked out on `feature/<other>`, the milestone branch still exists at the same commit, and the combine then runs its normal pre-checks and completes, creating the combined branch with both features merged. Test in `.harness-dev/test-combine-features.py` (FR41, FR42, AC16).",
+          "evidence": []
+        },
+        {
+          "id": "M16-AC4",
+          "status": "PENDING",
+          "text": "Skill and README text: `skills/combine-features/SKILL.md` says the no-name listing marks a feature not on its branch, that on that refusal it explains in plain words and asks the owner whether to catch the branch up, reruns with `--catch-up` only on an explicit yes, and that this fast-forward is the one exception to never moving a feature branch, while its never-list stays one sentence (`TestRerunText` passes); `README.md` says milestones in a feature worktree or on a combined branch commit to that branch, a feature worktree on the wrong branch stops the build, and `/harness:combine-features` can catch it up on the owner's yes. Text assertions in `.harness-dev/test-combine-features.py` (FR40, FR41, FR42, FR43, AC17).",
+          "evidence": []
+        },
+        {
+          "id": "M16-AC5",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC16, AC17).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
     }
   }
 }

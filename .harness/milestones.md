@@ -316,3 +316,77 @@ Cycle 2 — Mid (sonnet), correction diff `9386288..656ff1a`, all criteria grade
 ### Follow-ups
 - Other README lines outside the tidy paragraph exceed 80 columns (e.g. 24, 32, 48, 61; longest 92); cosmetic, pre-existing.
 - `test-implement-loop.py` can fail once in tempdir rmtree teardown (OSError: Directory not empty) inside the full-suite loop; passes on rerun. Test-cleanup race, not caused by M14.
+
+## M15 — A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so
+
+Status: TODO
+
+### Outcome
+A new script, `scripts/milestone-branch.py <milestone-id> <slug>`, decides the branch at the open of a milestone's first phase and is what `agents/orchestrator.md` step 1 of "Git discipline in the target repository" runs instead of an unconditional `git checkout -b m<n>-<slug>`. In a feature worktree (a linked worktree whose parent directory is the main checkout's `<main>.features`, the same test `project_label()` in `scripts/implement-loop.py` uses) on `feature/<name>`, or on a `combine/<...>` branch, it creates nothing and names the current branch, so the milestone's Baseline is `<sha> on feature/<name>` (or `combine/<...>`) and every task commit lands there. In a feature worktree not on `feature/<name>` (another branch or detached `HEAD`) it changes nothing and prints one plain sentence: the branch it is on, how many commits `feature/<name>` is behind (or that they have diverged), and that `/harness:combine-features` can catch it up; the orchestrator then writes no Baseline, creates no branch, makes no commit and hands that sentence back, and the implement skill passes it to the owner and stops. Everywhere else it creates and switches to `m<n>-<slug>` exactly as today. `agents/orchestrator.md` must stay within its 720-line cap (it is at 720), so the step is rewritten rather than extended. Continuations and fix cycles, and the never push, merge, rebase, delete or rewrite rules, are unchanged. Operational-complexity signals: none (one new script, two instruction files; no lifecycle or concurrency change).
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M15-AC1: Branch kept: in a git fixture with a main checkout and a feature worktree at `<main>.features/<name>` on `feature/<name>`, `python3 scripts/milestone-branch.py M1 demo` run in the worktree exits 0, names `feature/<name>`, and creates no branch; after a commit there, `feature/<name>` points at that commit and no `m*` branch exists. Run in the main checkout on a `combine/a+b` branch, it likewise exits 0, names `combine/a+b`, and creates no branch. Run in the main checkout on `main`, and in a linked worktree outside `<main>.features`, it creates and switches to `m1-demo` as today. Tests in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR39, AC14).
+- [ ] M15-AC2: Wrong branch stops: in the same fixture, with the feature worktree on another branch that is 2 commits ahead of `feature/<name>`, then on a branch diverged from it, then in detached `HEAD`, `python3 scripts/milestone-branch.py M1 demo` exits non-zero and prints one sentence naming the branch it is on (or detached `HEAD`), `2 behind` or that they have diverged, and `/harness:combine-features`; `git for-each-ref refs/heads`, `git worktree list --porcelain`, the worktree's `HEAD` and its `git status --porcelain` are unchanged by the run. Tests in `.harness-dev/test-milestone-branch.py` (FR38, AC15).
+- [ ] M15-AC3: Orchestrator text: `agents/orchestrator.md` says a first phase runs `scripts/milestone-branch.py` before any task; that in a feature worktree on `feature/<name>` or on a `combine/<...>` branch no `m<n>-<slug>` branch is created and Baseline is recorded `<sha> on` that branch; that on the script's stop it writes no Baseline, creates no branch, makes no commit and hands back the script's sentence; and that elsewhere it creates `m<n>-<slug>`. It keeps "A milestone gets one branch" and the never push, merge, rebase, delete, rewrite-history rules, stays within 720 lines, and `.harness-dev/test-orchestrator-inventory.py`, `.harness-dev/test-commit-discipline.py` and `.harness-dev/test-combine-features.py TestOwnerOnlyText` pass. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).
+- [ ] M15-AC4: Implement skill text: `skills/implement/SKILL.md` "Closing the milestone branch" says that in a feature worktree the milestone's commits are on `feature/<name>`, on a combined branch they are on `combine/<...>`, and no `m<n>-<slug>` branch is made there, while elsewhere the milestone keeps its own `m<n>-<slug>` branch; and the skill says that when a first phase stops because a feature worktree is not on `feature/<name>`, it reports that sentence to the owner and stops. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).
+- [ ] M15-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `agents/orchestrator.md` (AC17).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: the branch choice is made by a new script, `scripts/milestone-branch.py`, rather than by orchestrator prose alone, so AC14 and AC15's git fixtures exercise real behaviour without running a model, and so the orchestrator step fits its 720-line cap; owner may revert.
+- Planning: the stop (FR38) leaves `.harness/` unwritten as well as git untouched; the step session reports it through the existing `HUMAN — <sentence>` result line, so `RESULT_INSTRUCTION` in `scripts/implement-loop.py` needs no change; owner may revert.
+
+### Follow-ups
+
+## M16 — /harness:combine-features lists a feature left behind on another branch and, on the owner's yes, fast-forwards it and carries on
+
+Status: TODO
+
+### Outcome
+`scripts/combine-features.py` with no names also lists a worktree at `<main>.features/<name>` for which a `feature/<name>` branch exists but is not checked out there, marked with the branch it is on (or detached `HEAD`) and how far `feature/<name>` is behind it, e.g. `on m223b-numbers-swipe, feature/squad-fixed-names 18 behind`, or that they have diverged; listing still changes nothing. Naming such a feature stops before anything is created: without the owner's yes, or when the branches have diverged, the worktree has uncommitted changes outside `.harness/loop/`, or its loop is running, it refuses with exit 1 and one plain `refused:` sentence naming the feature and the reason, moving nothing. With the owner's yes, passed as a new `--catch-up` flag (separate from `--yes`, which stays the unfinished-milestones consent), it fast-forwards `feature/<name>` to the worktree's `HEAD`, switches the worktree back onto it, keeps the branch it was on, and continues with the normal pre-checks and combine. This is the one exception to FR16's never-move rule. `skills/combine-features/SKILL.md` shows the marker, asks the owner, reruns with `--catch-up` only on an explicit yes, and states the exception; `README.md` describes both the M15 branch rule and the catch-up. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M16-AC1: Listing: in a git fixture with one feature worktree on `feature/<name>`, one at `<main>.features/<other>` on a milestone branch 3 commits ahead of `feature/<other>`, one diverged from its feature branch and one in detached `HEAD`, `python3 scripts/combine-features.py` with no names prints the existing line for the first unchanged, and one line each for the others marked `on <branch>, feature/<other> 3 behind`, diverged, or detached `HEAD`; refs, `git worktree list --porcelain` and every worktree's `HEAD` are unchanged. Test in `.harness-dev/test-combine-features.py` (FR40, AC16).
+- [ ] M16-AC2: No yes, no move: naming the left-behind feature with another ready feature and without `--catch-up` exits 1 with one `refused:` sentence naming the feature, the branch it is on, and that it can be caught up; no `combine/` branch or archive folder is created, `feature/<other>` and the worktree's branch and `HEAD` are unchanged. With `--catch-up`, the same is true, each with a reason naming the condition, when the branches have diverged, when the worktree has an uncommitted change outside `.harness/loop/`, and when its loop is running (faked as the existing tests do). Tests in `.harness-dev/test-combine-features.py` (FR41, FR42, AC16).
+- [ ] M16-AC3: Catch-up on yes: with `--catch-up`, `feature/<other>` is fast-forwarded to the worktree's `HEAD`, the worktree is checked out on `feature/<other>`, the milestone branch still exists at the same commit, and the combine then runs its normal pre-checks and completes, creating the combined branch with both features merged. Test in `.harness-dev/test-combine-features.py` (FR41, FR42, AC16).
+- [ ] M16-AC4: Skill and README text: `skills/combine-features/SKILL.md` says the no-name listing marks a feature not on its branch, that on that refusal it explains in plain words and asks the owner whether to catch the branch up, reruns with `--catch-up` only on an explicit yes, and that this fast-forward is the one exception to never moving a feature branch, while its never-list stays one sentence (`TestRerunText` passes); `README.md` says milestones in a feature worktree or on a combined branch commit to that branch, a feature worktree on the wrong branch stops the build, and `/harness:combine-features` can catch it up on the owner's yes. Text assertions in `.harness-dev/test-combine-features.py` (FR40, FR41, FR42, FR43, AC17).
+- [ ] M16-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC16, AC17).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: the owner's catch-up yes is a new `--catch-up` flag on `scripts/combine-features.py`, separate from `--yes`, so agreeing to combine unfinished milestones never also moves a branch; owner may revert.
+- Planning: FR43 is owned here; the orchestrator and implement-skill text it requires is written and asserted in M15 (M15-AC3, M15-AC4), and this milestone adds the combine skill and README text.
+
+### Follow-ups

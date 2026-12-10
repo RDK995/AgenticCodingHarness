@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M16",
+  "current_milestone": null,
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",

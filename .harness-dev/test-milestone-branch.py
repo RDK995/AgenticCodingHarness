@@ -148,5 +148,79 @@ class TestBranchChoice(unittest.TestCase):
         self.assertEqual(len(r.stdout.strip().splitlines()), 1)
 
 
+AGENT = Path(__file__).resolve().parent.parent / "agents" / "orchestrator.md"
+SKILL = Path(__file__).resolve().parent.parent / "skills" / "implement" / "SKILL.md"
+
+
+def norm(text):
+    return " ".join(text.split())
+
+
+def section(text, heading):
+    start = text.index(heading)
+    nxt = text.find("\n## ", start + len(heading))
+    return text[start:] if nxt < 0 else text[start:nxt]
+
+
+class TestOrchestratorText(unittest.TestCase):
+    """FR36-FR39, AC14, AC15, AC17: the orchestrator's first-phase branch rule."""
+
+    def setUp(self):
+        raw = AGENT.read_text()
+        self.raw = raw
+        self.whole = norm(raw)
+        self.git = norm(section(raw, "## Git discipline in the target repository"))
+
+    def test_runs_script_before_any_task(self):
+        self.assertIn("milestone-branch.py", self.git)
+        self.assertIn("before any task", self.git)
+
+    def test_feature_and_combined_branch_create_no_milestone_branch(self):
+        for phrase in ("feature/<name>", "combine/<...>", "no `m<n>-<slug>` branch is created", "<sha> on"):
+            self.assertIn(phrase, self.git)
+
+    def test_elsewhere_creates_milestone_branch(self):
+        self.assertIn("Elsewhere", self.git)
+        self.assertIn("git checkout -b m<n>-<slug>", self.git)
+
+    def test_stop_writes_nothing_and_returns_sentence(self):
+        for phrase in ("no Baseline", "no branch", "no commit", "STOPPED", "verbatim"):
+            self.assertIn(phrase, self.git)
+
+    def test_existing_rules_kept(self):
+        for phrase in ("A milestone gets one branch.", "Never push", "Never merge", "rebase",
+                       "delete", "Never rewrite history"):
+            self.assertIn(phrase, self.whole)
+
+    def test_line_cap(self):
+        self.assertLessEqual(len(self.raw.splitlines()), 720)
+
+
+class TestImplementSkillText(unittest.TestCase):
+    """FR36-FR39, AC14, AC15, AC17: the implement skill's matching text."""
+
+    def setUp(self):
+        raw = SKILL.read_text()
+        self.whole = norm(raw)
+        self.closing = norm(section(raw, "## Closing the milestone branch"))
+
+    def test_closing_section_names_branches(self):
+        for phrase in ("feature/<name>", "combine/<...>", "m<n>-<slug>", "no `m<n>-<slug>` branch"):
+            self.assertIn(phrase, self.closing)
+
+    def test_closing_section_keeps_own_branch_elsewhere(self):
+        self.assertIn("Elsewhere the milestone keeps its own `m<n>-<slug>` branch", self.closing)
+        self.assertIn("Do not merge the branch, delete it, or push it", self.closing)
+
+    def test_stopped_is_reported_to_owner(self):
+        self.assertIn("IF STOPPED", self.whole)
+        self.assertIn("Report the orchestrator's sentence to the owner as it is and STOP", self.whole)
+
+    def test_section_order(self):
+        a = self.whole.index("## Finalising a passing milestone")
+        b = self.whole.index("## Closing the milestone branch")
+        self.assertLess(a, b)
+
+
 if __name__ == "__main__":
     unittest.main()

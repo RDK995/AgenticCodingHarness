@@ -102,11 +102,17 @@ LOOP:
         Red→Green→Refactor, focused validation, evidence recording — see
         ${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md for what it does)
 
-        it returns the milestone at REVIEW, or SPLIT, or CONTINUE, or BLOCKED
+        it returns the milestone at REVIEW, or SPLIT, or CONTINUE, or BLOCKED,
+        or STOPPED
 
         IF SPLIT: continue the LOOP — it found the milestone oversized, split
         it in milestones.md, and implemented nothing. The loop now picks up
         the first part.
+
+        IF STOPPED: the first phase stopped because a feature worktree is not on
+        its `feature/<name>` branch. Nothing was changed and no Baseline was
+        written. Report the orchestrator's sentence to the owner as it is and STOP;
+        the milestone stays as it was.
 
         IF CONTINUE: the phase is unfinished and the orchestrator handed off
         at its context ceiling, having recorded what it completed in
@@ -377,7 +383,10 @@ record-only correction:
 ## Closing the milestone branch
 
 A milestone runs on the branch the implementation phase opened, with every
-accepted task and correction committed to it. When the milestone reaches `DONE`:
+accepted task and correction committed to it. In a feature worktree those
+commits are on `feature/<name>`, and on a combined branch they are on
+`combine/<...>`; no `m<n>-<slug>` branch is made there. Elsewhere the milestone
+keeps its own `m<n>-<slug>` branch. When the milestone reaches `DONE`:
 
 **Commit the milestone record you just updated** — `git add .harness && git
 commit -m "M<n> DONE: <outcome>"`. By path, not `git add -A`: a review run leaves

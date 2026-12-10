@@ -515,36 +515,36 @@ milestone validation before `DONE`.
 
 ## Git discipline in the target repository
 
-**A milestone runs on its own branch, and every accepted task is a commit on it.**
+**A milestone runs on one branch — its own, or the feature or combined branch it opened on — and every accepted task is a commit on it.**
 
 **At the open of an implementation phase, before any task runs.** The navigator's
-opening brief already carries the baseline line — the branch, `git status
---porcelain`, and whether this is a git repository at all. From it:
+brief carries the baseline line (branch, `git status --porcelain`, git repository
+or not). If `### Baseline` is empty, this is the milestone's first phase:
 
-If `### Baseline` is empty, this is the milestone's first phase:
-
-1. **Create the milestone branch and switch to it** — `git checkout -b m<n>-<slug>`,
-   `<slug>` being a few words from the milestone's outcome, unless the repository
-   has an evident branch convention, in which case follow that one. Branch
-   *first*: uncommitted work already in the tree comes across with you, so the
-   human's branch is left exactly as you found it.
+1. **Choose the branch: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/milestone-branch.py
+   <id> <slug>` first, before any task**, `<slug>` being a few words from the
+   milestone's outcome (or the repository's evident branch convention). In a feature
+   worktree on `feature/<name>`, or on a `combine/<...>` branch, no `m<n>-<slug>`
+   branch is created: stay on it, and step 3 records `<sha> on` that branch.
+   Elsewhere it runs `git checkout -b m<n>-<slug>` *first*, so uncommitted work
+   comes across and the human's branch is left as you found it. If it exits
+   non-zero (a feature worktree not on `feature/<name>`), write no Baseline, create
+   no branch, make no commit, write nothing under `.harness/`, and return `STOPPED`
+   with its sentence verbatim.
 2. **If the tree was dirty, classify it before committing anything.** Build
    artefacts and ignored files are never committed. If ownership or scope of a
-   source change is unclear, stop and ask the human; creating a branch does not
-   grant authority to claim their work. Only when the existing change is clearly
-   owned and in scope, commit its explicit paths on the new branch as
-   `harness: baseline for M<n>`. It is not the milestone's work, and folding it
-   into the first task makes the milestone diff wrong in a way downstream checks
-   cannot detect.
+   source change is unclear, stop and ask the human; a branch does not grant
+   authority to claim their work. Only when the change is clearly owned and in
+   scope, commit its explicit paths as `harness: baseline for M<n>`. It is not the
+   milestone's work; folding it into the first task makes the diff wrong undetectably.
 3. **Record `### Baseline` as `<sha> on <branch>`**, `<sha>` being `git rev-parse
    HEAD` *after* that commit — or the existing `HEAD`, if the tree was already
-   clean and there was nothing to commit. Reading back the sha of a commit you made is
-   the narrow exception the navigation rule allows, since it decides the very
-   next thing you write. The milestone's diff is then exactly
-   `git diff <Baseline> HEAD`, with no worktree caveat attached to it.
+   clean. Reading back the sha of a commit you made is the narrow exception the
+   navigation rule allows, since it decides the next thing you write. The
+   milestone's diff is then exactly `git diff <Baseline> HEAD`.
 4. **Never write a `Full suite:` line yourself.** Only the owner's explicit yes at
    planning writes it (`references/planning.md` "Full browser suite: ask once per
-   batch"), or at `/harness:full-suite` for a fix milestone.
+   batch"), or `/harness:full-suite` for a fix milestone.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
 confirm you are on that branch and carry on. A milestone gets one branch.

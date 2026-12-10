@@ -486,6 +486,8 @@ class TestNoFeatureProject(unittest.TestCase):
                       "current checkout and creates no branch or worktree.", section)
 
     def test_everyday_skills_and_agents_do_not_require_features(self):
+        # M15: a milestone in a feature worktree commits to feature/<name>; these two files name that branch.
+        MAY_NAME_FEATURE_BRANCH = {"skills/implement/SKILL.md", "agents/orchestrator.md"}
         files = [
             "skills/implement/SKILL.md",
             "skills/implement-loop/SKILL.md",
@@ -501,7 +503,8 @@ class TestNoFeatureProject(unittest.TestCase):
                 if not path.exists():
                     self.skipTest(f"{rel} does not exist in this checkout")
                 text = path.read_text()
-                self.assertNotIn("feature/", text)
+                if rel not in MAY_NAME_FEATURE_BRANCH:
+                    self.assertNotIn("feature/", text)
                 self.assertNotIn(".features/", text)
 
 

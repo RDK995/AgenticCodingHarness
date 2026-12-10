@@ -1,0 +1,9 @@
+test_everyday_skills_and_agents_do_not_require_features (__main__.TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features) ... ok
+test_listing_without_features_changes_nothing (__main__.TestNoFeatureProject.test_listing_without_features_changes_nothing) ... ok
+test_plan_skill_no_split_creates_nothing (__main__.TestNoFeatureProject.test_plan_skill_no_split_creates_nothing) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.365s
+
+OK
+EXIT=0

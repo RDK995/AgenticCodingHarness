@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for scripts/tidy.py (M13): the listing mode. Run: python3 .harness-dev/test-tidy.py"""
+import importlib.util
 import shutil
 import subprocess
 import sys
@@ -263,6 +264,45 @@ class TestSkillText(unittest.TestCase):
         self.assertIn(
             "Never delete a branch, merge, push, open a pull request, use `--force`, "
             "or remove a worktree that is not removable.", flat)
+
+
+ROOT = SCRIPT.parent.parent
+
+
+def flat(text):
+    return " ".join(text.split())
+
+
+class TestNeverRunByLoopOrOrchestrator(unittest.TestCase):
+    """M14-AC1, FR29, AC13: the loop, its skill and the orchestrator never run /harness:tidy."""
+
+    def test_step_session_prompt_says_tidy_is_never_run(self):
+        spec = importlib.util.spec_from_file_location(
+            "implement_loop", ROOT / "scripts" / "implement-loop.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        argv, _ = module.session_command("claude", "x")
+        prompt = flat(argv[argv.index("--append-system-prompt") + 1])
+        self.assertIn("never run /harness:tidy", prompt)
+
+    def test_implement_loop_skill_says_loop_never_runs_tidy(self):
+        text = flat((ROOT / "skills" / "implement-loop" / "SKILL.md").read_text())
+        self.assertIn("The loop never runs `/harness:tidy`", text)
+
+    def test_orchestrator_never_invokes_tidy_and_stays_within_720_lines(self):
+        raw = (ROOT / "agents" / "orchestrator.md").read_text()
+        self.assertLessEqual(len(raw.splitlines()), 720)
+        self.assertIn(
+            "Never invoke `/harness:combine-features` or `/harness:tidy` either.", flat(raw))
+
+    def test_tidy_skill_is_owner_only(self):
+        text = (ROOT / "skills" / "tidy" / "SKILL.md").read_text()
+        front, sep, body = text[len("---\n"):].partition("\n---\n")
+        self.assertTrue(sep, "frontmatter has no closing ---")
+        description = [l for l in front.splitlines() if l.startswith("description:")]
+        self.assertTrue(description)
+        self.assertIn("only when the owner invokes /harness:tidy", flat(description[0]))
+        self.assertIn("only when the owner invokes `/harness:tidy`", flat(body))
 
 
 if __name__ == "__main__":

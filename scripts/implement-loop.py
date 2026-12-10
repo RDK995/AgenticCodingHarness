@@ -66,7 +66,8 @@ RESULT_INSTRUCTION = (
     "Planning is owner-run through /harness:plan: never generate milestones or add a "
     "batch in this session. "
     "Combining features is owner-run: never run /harness:combine-features or "
-    "scripts/combine-features.py in this session."
+    "scripts/combine-features.py in this session. "
+    "Tidying spare copies is owner-run: never run /harness:tidy or scripts/tidy.py in this session."
 )
 # The claude CLI's own account error lines. A session's output counts as an account
 # stop only when the session exited non-zero and its last non-empty line starts with

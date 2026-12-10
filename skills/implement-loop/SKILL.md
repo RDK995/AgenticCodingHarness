@@ -32,4 +32,4 @@ refuses until every agreed requirement has a milestone.
 The loop never runs the design skill (`/harness:design`) and never chooses a
 design on the owner's behalf; a design is picked only with the owner present.
 
-The loop never runs `/harness:combine-features`; combining features is owner-run.
+The loop never runs `/harness:combine-features`; combining features is owner-run. The loop never runs `/harness:tidy`; tidying spare copies is owner-run.

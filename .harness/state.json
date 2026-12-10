@@ -1893,16 +1893,16 @@
     },
     "M14": {
       "outcome": "The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "be5df500054c51426630eaaf57658eafe85609da",
+        "branch": "m14-tidy-docs"
       },
       "as_built": {
         "artifact": null,
-        "result": "PENDING"
+        "result": "N/A"
       },
       "complexity_signals": [],
       "criteria": [

@@ -359,16 +359,17 @@ def restore_ours(root, paths):
             git(root, "rm", "-q", "-f", "--ignore-unmatch", "--", p)
             (root / p).unlink(missing_ok=True)
         if ours:
-            git(root, "checkout", "-q", "HEAD", "--", *sorted(ours))
+            # name the path, not every file under it: a long list overflows the OS argument limit
+            git(root, "checkout", "-q", "HEAD", "--", path)
 
 
 def keep_ours_files(root, path):
     """Put back every file the combined branch already has under path, leaving the
     feature's new files there alone. Guards main's filed requirements against a git
     that follows main's move of requirements.md into the archive despite no-renames."""
-    ours = tree_files(root, "HEAD", path)
-    if ours:
-        git(root, "checkout", "-q", "HEAD", "--", *ours)
+    if tree_files(root, "HEAD", path):
+        # name the folder, not every file in it: thousands of names overflow the OS argument limit
+        git(root, "checkout", "-q", "HEAD", "--", path)
 
 
 def file_state(root, name):

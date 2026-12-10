@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M15",
+  "current_milestone": "M16",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -2115,7 +2115,7 @@
     },
     "M15": {
       "outcome": "A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 1,
       "review_override": null,
       "baseline": {
@@ -2130,7 +2130,7 @@
       "criteria": [
         {
           "id": "M15-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Branch kept: in a git fixture with a main checkout and a feature worktree at `<main>.features/<name>` on `feature/<name>`, `python3 scripts/milestone-branch.py M1 demo` run in the worktree exits 0, names `feature/<name>`, and creates no branch; after a commit there, `feature/<name>` points at that commit and no `m*` branch exists. Run in the main checkout on a `combine/a+b` branch, it likewise exits 0, names `combine/a+b`, and creates no branch. Run in the main checkout on `main`, and in a linked worktree outside `<main>.features`, it creates and switches to `m1-demo` as today. Tests in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR39, AC14).",
           "evidence": [
             "TestBranchChoice: test_feature_branch_kept, test_combine_branch_kept, test_main_checkout_creates_branch, test_non_feature_worktree_creates_branch (M15-T1-verifier.log)"
@@ -2138,7 +2138,7 @@
         },
         {
           "id": "M15-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Wrong branch stops: in the same fixture, with the feature worktree on another branch that is 2 commits ahead of `feature/<name>`, then on a branch diverged from it, then in detached `HEAD`, `python3 scripts/milestone-branch.py M1 demo` exits non-zero and prints one sentence naming the branch it is on (or detached `HEAD`), `2 behind` or that they have diverged, and `/harness:combine-features`; `git for-each-ref refs/heads`, `git worktree list --porcelain`, the worktree's `HEAD` and its `git status --porcelain` are unchanged by the run. Tests in `.harness-dev/test-milestone-branch.py` (FR38, AC15).",
           "evidence": [
             "TestBranchChoice: test_ahead_branch_stops ('2 behind'), test_diverged_branch_stops, test_detached_head_stops; refs/worktree list/HEAD/status snapshot unchanged (M15-T1-verifier.log)"
@@ -2146,7 +2146,7 @@
         },
         {
           "id": "M15-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Orchestrator text: `agents/orchestrator.md` says a first phase runs `scripts/milestone-branch.py` before any task; that in a feature worktree on `feature/<name>` or on a `combine/<...>` branch no `m<n>-<slug>` branch is created and Baseline is recorded `<sha> on` that branch; that on the script's stop it writes no Baseline, creates no branch, makes no commit and hands back the script's sentence; and that elsewhere it creates `m<n>-<slug>`. It keeps \"A milestone gets one branch\" and the never push, merge, rebase, delete, rewrite-history rules, stays within 720 lines, and `.harness-dev/test-orchestrator-inventory.py`, `.harness-dev/test-commit-discipline.py` and `.harness-dev/test-combine-features.py TestOwnerOnlyText` pass. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).",
           "evidence": [
             "TestOrchestratorText (5 tests) + inventory 3 OK, commit-discipline 6 OK, TestOwnerOnlyText 4 OK; orchestrator.md 720 lines (M15-T2-verifier.log)"
@@ -2154,7 +2154,7 @@
         },
         {
           "id": "M15-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Implement skill text: `skills/implement/SKILL.md` \"Closing the milestone branch\" says that in a feature worktree the milestone's commits are on `feature/<name>`, on a combined branch they are on `combine/<...>`, and no `m<n>-<slug>` branch is made there, while elsewhere the milestone keeps its own `m<n>-<slug>` branch; and the skill says that when a first phase stops because a feature worktree is not on `feature/<name>`, it reports that sentence to the owner and stops. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).",
           "evidence": [
             "TestImplementSkillText (4 tests) (M15-T2-verifier.log)"
@@ -2162,7 +2162,7 @@
         },
         {
           "id": "M15-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `agents/orchestrator.md` (AC17).",
           "evidence": [
             "whole suite left to the reviewer"
@@ -2253,6 +2253,16 @@
           "failed_last_cycle": [
             ".harness-dev/test-combine-features.py::TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features"
           ]
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "corrections M15-C1, M15-C2 Cheap-routed (review floor sonnet); scope widened to whole milestone because correction touched .harness-dev/test-milestone-branch.py not named by a finding; grades AC1-AC5",
+          "diff_range": "e83d722a16d2ff159a162ed32432d7db0b5f3597..b852f7e",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
         }
       ],
       "findings": [],

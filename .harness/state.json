@@ -1893,7 +1893,7 @@
     },
     "M14": {
       "outcome": "The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 1,
       "review_override": null,
       "baseline": {
@@ -1908,34 +1908,39 @@
       "criteria": [
         {
           "id": "M14-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The step session the loop builds carries the never-run rule: the `--append-system-prompt` value of the session command built by `scripts/implement-loop.py` (as the `test_check_session_is_built_like_a_step_session` guard test reads it) and `skills/implement-loop/SKILL.md` both say `/harness:tidy` is never run by the loop; `agents/orchestrator.md` says never invoke `/harness:tidy` and stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes); and `skills/tidy/SKILL.md`'s frontmatter description and body say it runs only when the owner invokes it — assertions in `.harness-dev/test-tidy.py` (FR29, AC13).",
           "evidence": [
-            "TestNeverRunByLoopOrOrchestrator (4 tests): step-session --append-system-prompt says never run /harness:tidy; implement-loop SKILL.md; orchestrator.md 'Never invoke `/harness:combine-features` either.' and 'Never invoke `/harness:tidy` either.' (separate sentences, after C1) and <=720 lines; tidy SKILL.md owner-only frontmatter and body (M14-T1-verifier.log, M14-C1-verifier.log)"
+            "TestNeverRunByLoopOrOrchestrator (4 tests): step-session --append-system-prompt says never run /harness:tidy; implement-loop SKILL.md; orchestrator.md 'Never invoke `/harness:combine-features` either.' and 'Never invoke `/harness:tidy` either.' (separate sentences, after C1) and <=720 lines; tidy SKILL.md owner-only frontmatter and body (M14-T1-verifier.log, M14-C1-verifier.log)",
+            "Cycle-2 review (sonnet) PASS for this criterion"
           ]
         },
         {
           "id": "M14-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`README.md` has a `/harness:tidy` section stating what it lists, when a copy can be removed, that each removal needs a yes, and that branches are kept, and its Workflow list names `/harness:tidy` as owner-only — text assertions in `.harness-dev/test-tidy.py` (FR35, AC13).",
           "evidence": [
-            "TestReadme (2 tests): `## Tidying spare copies: /harness:tidy` section phrases; Workflow item 10 names `/harness:tidy` owner-only (M14-T2-verifier.log)"
+            "TestReadme (2 tests): `## Tidying spare copies: /harness:tidy` section phrases; Workflow item 10 names `/harness:tidy` owner-only (M14-T2-verifier.log)",
+            "Cycle-2 review (sonnet) PASS for this criterion"
           ]
         },
         {
           "id": "M14-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`/harness:combine-features` is unchanged by this batch: `git diff <M13 Baseline> HEAD -- skills/combine-features/ scripts/combine-features.py` prints nothing — recorded command and output under this milestone's Evidence (FR29, AC13).",
           "evidence": [
-            "`git diff 0f6e2a7366561054a2d12551ce07c72326acb9b1 HEAD -- skills/combine-features/ scripts/combine-features.py` at b0e6be2 printed nothing (0 bytes); working tree also 0 bytes"
+            "`git diff 0f6e2a7366561054a2d12551ce07c72326acb9b1 HEAD -- skills/combine-features/ scripts/combine-features.py` at b0e6be2 printed nothing (0 bytes); working tree also 0 bytes",
+            "Cycle-2 review (sonnet) PASS for this criterion"
           ]
         },
         {
           "id": "M14-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `RESULT_INSTRUCTION` and `agents/orchestrator.md` (AC13).",
           "evidence": [
-            "whole suite left to the reviewer"
+            "whole suite left to the reviewer",
+            "Cycle-2 review (sonnet) PASS for this criterion",
+            "Reviewer ran `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`: first run stopped on an OSError in test-implement-loop.py tempdir teardown (flake); rerun of that file 111 OK; full 32-file loop rerun, all passed"
           ]
         }
       ],
@@ -2021,13 +2026,23 @@
           "failed_last_cycle": [
             ".harness-dev/test-combine-features.py::TestOwnerOnlyText.test_orchestrator_never_invokes_combine"
           ]
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "corrections M14-C1, M14-C2 Cheap-routed (review floor sonnet); grades AC1-AC4",
+          "diff_range": "9386288d59b60aa94c7a2c94fb19739b97ee5283..656ff1a",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "BLOCKER",
-          "status": "FIXED",
+          "status": "RESOLVED",
           "summary": "orchestrator.md rewrote 'Never invoke `/harness:combine-features` either.' so test-combine-features.py TestOwnerOnlyText.test_orchestrator_never_invokes_combine fails; milestone command exits 1 (M14-AC4)",
           "fix": {
             "task": "M14-C1",
@@ -2038,12 +2053,13 @@
             "attempts": "attempt 1 PASS",
             "commit": "bf5e9e4",
             "artifact": ".harness/evidence/M14-C1-verifier.log"
-          }
+          },
+          "resolved_by": "cycle-2 review PASS (sonnet), 9386288..656ff1a"
         },
         {
           "id": "F2",
           "severity": "OPTIONAL",
-          "status": "FIXED",
+          "status": "RESOLVED",
           "summary": "README tidy section: one line runs past wrap width; rewrap the paragraph",
           "fix": {
             "task": "M14-C2",
@@ -2054,7 +2070,8 @@
             "attempts": "attempt 1 PASS",
             "commit": "c37af50",
             "artifact": ".harness/evidence/M14-C2-verifier.log"
-          }
+          },
+          "resolved_by": "cycle-2 review PASS (sonnet), 9386288..656ff1a"
         }
       ],
       "validation": [
@@ -2083,7 +2100,10 @@
           "artifact": null
         }
       ],
-      "follow_ups": []
+      "follow_ups": [
+        "Other README lines outside the tidy paragraph exceed 80 columns (longest 92); cosmetic, pre-existing.",
+        "test-implement-loop.py can fail once in tempdir rmtree teardown (OSError: Directory not empty) when run in the full-suite loop; passed on rerun. Test-cleanup race, not caused by M14."
+      ]
     }
   }
 }

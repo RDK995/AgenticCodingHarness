@@ -262,7 +262,7 @@ N/A (no architecture.md)
 
 ## M14 — The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `README.md` gets a `/harness:tidy` section — what it lists, when a copy can be removed (work already in main, no uncommitted or untracked changes, no loop running, not locked), that each removal needs the owner's yes, and that branches are kept — and its Workflow skill list names it as owner-only beside `/harness:combine-features`. The step session's appended prompt (`RESULT_INSTRUCTION` in `scripts/implement-loop.py`) and `skills/implement-loop/SKILL.md` say the loop never runs `/harness:tidy`; `agents/orchestrator.md` says never invoke it, by extending the existing "Never invoke `/harness:combine-features` either." sentence, since the file is at 719 of its 720-line cap. `skills/tidy/SKILL.md` (built in M13) says in its frontmatter description and body that it runs only when the owner invokes it. `/harness:combine-features` is unchanged across the batch. Operational-complexity signals: none.
@@ -274,10 +274,10 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M14-AC1: The step session the loop builds carries the never-run rule: the `--append-system-prompt` value of the session command built by `scripts/implement-loop.py` (as the `test_check_session_is_built_like_a_step_session` guard test reads it) and `skills/implement-loop/SKILL.md` both say `/harness:tidy` is never run by the loop; `agents/orchestrator.md` says never invoke `/harness:tidy` and stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes); and `skills/tidy/SKILL.md`'s frontmatter description and body say it runs only when the owner invokes it — assertions in `.harness-dev/test-tidy.py` (FR29, AC13).
-- [ ] M14-AC2: `README.md` has a `/harness:tidy` section stating what it lists, when a copy can be removed, that each removal needs a yes, and that branches are kept, and its Workflow list names `/harness:tidy` as owner-only — text assertions in `.harness-dev/test-tidy.py` (FR35, AC13).
-- [ ] M14-AC3: `/harness:combine-features` is unchanged by this batch: `git diff <M13 Baseline> HEAD -- skills/combine-features/ scripts/combine-features.py` prints nothing — recorded command and output under this milestone's Evidence (FR29, AC13).
-- [ ] M14-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `RESULT_INSTRUCTION` and `agents/orchestrator.md` (AC13).
+- [x] M14-AC1: The step session the loop builds carries the never-run rule: the `--append-system-prompt` value of the session command built by `scripts/implement-loop.py` (as the `test_check_session_is_built_like_a_step_session` guard test reads it) and `skills/implement-loop/SKILL.md` both say `/harness:tidy` is never run by the loop; `agents/orchestrator.md` says never invoke `/harness:tidy` and stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes); and `skills/tidy/SKILL.md`'s frontmatter description and body say it runs only when the owner invokes it — assertions in `.harness-dev/test-tidy.py` (FR29, AC13).
+- [x] M14-AC2: `README.md` has a `/harness:tidy` section stating what it lists, when a copy can be removed, that each removal needs a yes, and that branches are kept, and its Workflow list names `/harness:tidy` as owner-only — text assertions in `.harness-dev/test-tidy.py` (FR35, AC13).
+- [x] M14-AC3: `/harness:combine-features` is unchanged by this batch: `git diff <M13 Baseline> HEAD -- skills/combine-features/ scripts/combine-features.py` prints nothing — recorded command and output under this milestone's Evidence (FR29, AC13).
+- [x] M14-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `RESULT_INSTRUCTION` and `agents/orchestrator.md` (AC13).
 
 ### Baseline
 be5df500054c51426630eaaf57658eafe85609da on m14-tidy-docs
@@ -305,6 +305,7 @@ Corrections: F1 → M14-C1 (packet `.harness/tasks/M14-C1.md`), Cheap (haiku, BO
 Whole dev suite not re-run in this cycle; the reviewer's milestone command settles M14-AC4.
 Files changed by corrections (`git diff --name-only 9386288 HEAD`, excluding `.harness/`): `.harness-dev/test-tidy.py` (F1), `agents/orchestrator.md` (F1), `README.md` (F2). No changed file outside the findings.
 Failed last cycle: `.harness-dev/test-combine-features.py` (TestOwnerOnlyText.test_orchestrator_never_invokes_combine)
+Cycle 2 — Mid (sonnet), correction diff `9386288..656ff1a`, all criteria graded — PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. AC4: reviewer ran the whole-suite loop; first run hit a teardown flake in `test-implement-loop.py` (OSError, Directory not empty), that file reran 111 OK, and the full 32-file loop then passed.
 
 ### Review Cycles
 1
@@ -314,3 +315,4 @@ Failed last cycle: `.harness-dev/test-combine-features.py` (TestOwnerOnlyText.te
 
 ### Follow-ups
 - Other README lines outside the tidy paragraph exceed 80 columns (e.g. 24, 32, 48, 61; longest 92); cosmetic, pre-existing.
+- `test-implement-loop.py` can fail once in tempdir rmtree teardown (OSError: Directory not empty) inside the full-suite loop; passes on rerun. Test-cleanup race, not caused by M14.

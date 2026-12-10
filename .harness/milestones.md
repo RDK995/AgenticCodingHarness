@@ -262,7 +262,7 @@ N/A (no architecture.md)
 
 ## M14 — The README documents `/harness:tidy` as owner-only, and the loop and orchestrator say they never run it
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `README.md` gets a `/harness:tidy` section — what it lists, when a copy can be removed (work already in main, no uncommitted or untracked changes, no loop running, not locked), that each removal needs the owner's yes, and that branches are kept — and its Workflow skill list names it as owner-only beside `/harness:combine-features`. The step session's appended prompt (`RESULT_INSTRUCTION` in `scripts/implement-loop.py`) and `skills/implement-loop/SKILL.md` say the loop never runs `/harness:tidy`; `agents/orchestrator.md` says never invoke it, by extending the existing "Never invoke `/harness:combine-features` either." sentence, since the file is at 719 of its 720-line cap. `skills/tidy/SKILL.md` (built in M13) says in its frontmatter description and body that it runs only when the owner invokes it. `/harness:combine-features` is unchanged across the batch. Operational-complexity signals: none.
@@ -283,8 +283,17 @@ N/A (no architecture.md)
 be5df500054c51426630eaaf57658eafe85609da on m14-tidy-docs
 
 ### Evidence
+- T1 — loop prompt, implement-loop skill, orchestrator never run /harness:tidy (AC1)   Cheap, attempt 1, PASS; commit 57b3c1f; `.harness/tasks/M14-T1.md`; verifier 17/111/3 OK, red 3/4 new tests on HEAD files (tidy SKILL.md owner-only text already present from M13), orchestrator.md 719 lines (`.harness/evidence/M14-T1-verifier.log`)
+- T2 — README `/harness:tidy` section and owner-only Workflow item (AC2)   Cheap, attempt 1, PASS; commit b0e6be2; `.harness/tasks/M14-T2.md`; verifier 19 OK, red 2/2 on HEAD README, README-reading suites OK (`.harness/evidence/M14-T2-verifier.log`)
+- M14-AC1: TestNeverRunByLoopOrOrchestrator (4 tests)
+- M14-AC2: TestReadme (2 tests)
+- M14-AC3: `git diff 0f6e2a7366561054a2d12551ce07c72326acb9b1 HEAD -- skills/combine-features/ scripts/combine-features.py` at b0e6be2 printed nothing (0 bytes)
+- M14-AC4: whole suite left to the reviewer
 
 ### Validation
+- PASS `python3 .harness-dev/test-tidy.py` (19 OK, M14-T2-verifier.log)
+- PASS guard tests `python3 .harness-dev/test-implement-loop.py` (111 OK) and `python3 .harness-dev/test-orchestrator-inventory.py` (3 OK) (M14-T1-verifier.log)
+- Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -294,3 +303,4 @@ be5df500054c51426630eaaf57658eafe85609da on m14-tidy-docs
 ### Decisions
 
 ### Follow-ups
+- README tidy section: one paragraph line runs past the surrounding wrap width (~93 chars); cosmetic.

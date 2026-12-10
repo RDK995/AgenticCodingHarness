@@ -23,7 +23,9 @@ there), marked `on <branch>, feature/<name> <N> behind`, `... has diverged`, or 
 Before anything is created, with names, these pre-checks run in order; each
 refusal is one stderr line `refused: ...` naming the feature and the reason, exit
 1, and creates nothing: fewer than two names; a named feature with no
-`feature/<name>` branch or no worktree on it; a named feature with a loop running;
+`feature/<name>` branch or no worktree on it (a left-behind worktree, see below, is
+refused saying it can be caught up unless `--catch-up` is given and it is safe); a
+named feature with a loop running;
 a named feature's worktree with uncommitted changes outside `.harness/loop/`; the
 main checkout with uncommitted changes; a feature's archive folder already
 exists. When a named feature has milestones not
@@ -58,6 +60,16 @@ branch name; `--test` then tests it. `--update` and `--fresh` are mutually exclu
 are its `combine/` stem, with a trailing `-<n>` stripped when `combine/<stem>`
 exists, so `--continue`, `--abort`, `--record-conflict` and `--test` work on
 `combine/<names>-<n>` too.
+
+`--catch-up` is the owner's "yes" to a left-behind feature named in the combine (its
+worktree is on another branch or a detached HEAD, `feature/<name>` exists). It is
+separate from `--yes`. Only when `feature/<name>` is an ancestor of the worktree's HEAD,
+its loop is not running and its worktree has no uncommitted changes outside
+`.harness/loop/` (else refused naming the condition, `diverged` included), and only after
+every other pre-check and the `--yes` stop have passed, is `feature/<name>` fast-forwarded
+to that HEAD and the worktree switched back onto it, before any `combine/` branch is
+created. The branch the worktree was on is kept. This owner-approved fast-forward is the
+one exception to never moving a feature branch; without `--catch-up` nothing moves.
 
 A conflict in code does not abort the combine. The merge of `feature/<name>` is left
 in progress (`.harness/` already settled and staged), stderr names each conflicted
@@ -350,16 +362,45 @@ def unfinished(worktree):
     return [(m, s) for m, s in milestones(worktree).items() if s != "DONE"]
 
 
-def check(root, names, yes=False, fresh=False, update=False):
+def catch_up_candidate(rec, loop, allowed):
+    """Refuse (one sentence) unless left-behind `rec` may be caught up with the owner's yes."""
+    name, where = rec["name"], rec["branch"] or "detached HEAD"
+    if not rec["ancestor"]:
+        raise Refused(f"feature {name}'s worktree is on {where} and feature/{name} has diverged from it; "
+                      "it cannot be caught up.")
+    if not allowed:
+        raise Refused(f"feature {name}'s worktree is on {where}, not feature/{name} "
+                      f"(feature/{name} {rec['ahead']} behind); it can be caught up with the owner's yes.")
+    if loop_running(loop, rec["path"]):
+        raise Refused(f"feature {name} has a loop running; stop it before catching it up.")
+    if dirty_outside_loop(rec["path"]):
+        raise Refused(f"feature {name} has uncommitted changes in its worktree; it cannot be caught up.")
+
+
+def catch_up(rec):
+    """The one owner-approved move of a feature branch (FR41/FR42): fast-forward `feature/<name>` to the
+    worktree's HEAD and switch the worktree back onto it. The branch it was on is left where it is."""
+    git(rec["path"], "checkout", "-q", f"feature/{rec['name']}")
+    git(rec["path"], "merge", "-q", "--ff-only", rec["head"])
+
+
+def check(root, names, yes=False, fresh=False, update=False, allow_catch_up=False):
+    """Run the FR8 pre-checks; return the left-behind records to catch up (moved by the caller)."""
     if len(names) < 2:
         raise Refused("at least two features are needed to combine")
     worktrees = dict(feature_worktrees(root))
+    loop = load_loop()
+    behind = {r["name"]: r for r in left_behind(root)}
+    catching = []
     for name in names:
         if not branch_exists(root, f"feature/{name}"):
             raise Refused(f"feature {name} has no branch feature/{name}.")
         if name not in worktrees:
-            raise Refused(f"feature {name} has no worktree.")
-    loop = load_loop()
+            if name not in behind:
+                raise Refused(f"feature {name} has no worktree.")
+            catch_up_candidate(behind[name], loop, allow_catch_up)
+            worktrees[name] = behind[name]["path"]
+            catching.append(behind[name])
     for name in names:
         if loop_running(loop, worktrees[name]):
             raise Refused(f"feature {name} has a loop running; stop it before combining.")
@@ -393,6 +434,7 @@ def check(root, names, yes=False, fresh=False, update=False):
             print(f"feature {name} has milestones not DONE: {listed}.", file=sys.stderr)
         print("rerun with --yes only if the owner says yes.", file=sys.stderr)
         raise NeedsYes()
+    return catching
 
 
 def restore_ours(root, paths):
@@ -1331,6 +1373,8 @@ def main():
     ap.add_argument("--root", default=".", help="main checkout (default: current directory)")
     ap.add_argument("--yes", action="store_true",
                     help="the owner said yes to combining features with milestones not DONE")
+    ap.add_argument("--catch-up", action="store_true",
+                    help="the owner said yes to fast-forwarding a left-behind feature branch to its worktree's HEAD")
     ap.add_argument("--record-conflict", action="store_true", help="record a settled conflict in .harness/combine.md")
     ap.add_argument("--continue", dest="resume", action="store_true", help="continue after the conflicts are settled")
     ap.add_argument("--abort", action="store_true", help="abort the merge in progress")
@@ -1351,6 +1395,8 @@ def main():
                  "are mutually exclusive")
     if args.fresh and not args.names:
         ap.error("--fresh is only valid with feature names")
+    if args.catch_up and not args.names:
+        ap.error("--catch-up is only valid with feature names")
     if args.update and not args.names:
         ap.error("--update is only valid with feature names")
     if args.update and args.fresh:
@@ -1379,7 +1425,12 @@ def main():
         if args.resume:
             branch = continue_combine(root)
         else:
-            check(root, names, args.yes, args.fresh, args.update)
+            catching = check(root, names, args.yes, args.fresh, args.update, args.catch_up)
+            # Every pre-check, the --yes / exit-3 stop included, has passed: only now may a feature
+            # branch move, and before any combine/ branch is created or checked out. A later
+            # refusal therefore leaves every feature branch and worktree untouched.
+            for rec in catching:
+                catch_up(rec)
             if args.update:
                 branch = latest_branch(root, branch)
                 git(root, "checkout", "-q", branch)

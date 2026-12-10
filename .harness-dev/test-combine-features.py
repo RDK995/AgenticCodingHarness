@@ -477,6 +477,94 @@ class TestLeftBehindListing(unittest.TestCase):
         self.assertNotIn("no feature worktrees", r.stdout)
 
 
+class TestCatchUp(unittest.TestCase):
+    """FR41/FR42: a left-behind feature is caught up only on --catch-up, only when safe."""
+
+    def commit(self, wt, name):
+        write(wt / f"{name}.txt", f"{name}\n")
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", name)
+
+    def build(self, diverged=False):
+        fx = make(self)
+        fx.add_empty_feature("c")
+        c = fx.features_dir / "c"
+        if diverged:
+            self.commit(c, "c-own")
+            git(c, "checkout", "-q", "-b", "m1-x", "HEAD~1")
+        else:
+            git(c, "checkout", "-q", "-b", "m1-x")
+        for i in range(3):
+            self.commit(c, f"c{i}")
+        return fx, c
+
+    def assert_refused(self, fx, r, *words):
+        self.assertEqual(r.returncode, 1, r.stderr)
+        lines = r.stderr.splitlines()
+        self.assertEqual(len(lines), 1, r.stderr)
+        self.assertTrue(lines[0].startswith("refused:"), r.stderr)
+        for word in words:
+            self.assertIn(word, lines[0])
+        self.assertEqual(fx.combine_branches(), [])
+        self.assertFalse((fx.proj / ".harness" / "archive" / "features").exists())
+
+    def test_no_catch_up_refuses(self):
+        fx, _ = self.build()
+        before = fx.full_snapshot()
+        r = fx.run("a", "c")
+        self.assert_refused(fx, r, "c", "m1-x", "caught up")
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_catch_up_refused_when_diverged(self):
+        fx, _ = self.build(diverged=True)
+        before = fx.full_snapshot()
+        r = fx.run("a", "c", "--catch-up")
+        self.assert_refused(fx, r, "c", "diverged")
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_catch_up_refused_when_dirty(self):
+        fx, c = self.build()
+        write(c / "loose.txt", "uncommitted\n")
+        before = fx.full_snapshot()
+        r = fx.run("a", "c", "--catch-up")
+        self.assert_refused(fx, r, "c", "uncommitted changes")
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_catch_up_refused_when_loop_running(self):
+        fx, _ = self.build()
+        fx.fake_loop(self, "c")
+        before = fx.full_snapshot()
+        r = fx.run("a", "c", "--catch-up")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(len(r.stderr.splitlines()), 1, r.stderr)
+        self.assertRegex(r.stderr, r"c.*loop (is )?running|loop (is )?running.*c")
+        self.assertTrue(r.stderr.startswith("refused:"))
+        self.assertEqual(fx.combine_branches(), [])
+        self.assertEqual(fx.full_snapshot(), before)
+
+    def test_catch_up_fast_forwards_and_combines(self):
+        fx, c = self.build()
+        tip = git(c, "rev-parse", "m1-x").strip()
+        r = fx.run("a", "c", "--catch-up")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("combine/a+c", r.stdout)
+        self.assertEqual(git(fx.proj, "rev-parse", "feature/c").strip(), tip)
+        self.assertEqual(git(c, "branch", "--show-current").strip(), "feature/c")
+        self.assertEqual(git(fx.proj, "rev-parse", "m1-x").strip(), tip)
+        for n in "ac":
+            git(fx.proj, "merge-base", "--is-ancestor", f"feature/{n}", "combine/a+c")
+
+    def test_later_refusal_moves_nothing(self):
+        fx, c = self.build()
+        write(fx.proj / "loose.txt", "main is dirty\n")
+        before = fx.full_snapshot()
+        r = fx.run("a", "c", "--catch-up")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(fx.combine_branches(), [])
+        self.assertEqual(fx.full_snapshot(), before)
+        self.assertEqual(git(c, "branch", "--show-current").strip(), "m1-x")
+
+
 class TestNoFeatureProject(unittest.TestCase):
     """M10-AC2: a project with no feature worktrees behaves as it does today (FR18)."""
 

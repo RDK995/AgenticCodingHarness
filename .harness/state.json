@@ -1971,8 +1971,33 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
-      "findings": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review",
+          "diff_range": "be5df500054c51426630eaaf57658eafe85609da..9386288",
+          "verdict": "CHANGES REQUIRED (AC1-AC3 PASS, AC4 FAIL; 1 BLOCKER F1, 1 OPTIONAL F2)",
+          "artifact": ".harness/reviews/M14-cycle1.md",
+          "pre_correction": "9386288d59b60aa94c7a2c94fb19739b97ee5283"
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "BLOCKER",
+          "status": "OPEN",
+          "summary": "orchestrator.md rewrote 'Never invoke `/harness:combine-features` either.' so test-combine-features.py TestOwnerOnlyText.test_orchestrator_never_invokes_combine fails; milestone command exits 1 (M14-AC4)"
+        },
+        {
+          "id": "F2",
+          "severity": "OPTIONAL",
+          "status": "OPEN",
+          "summary": "README tidy section: one line runs past wrap width; rewrap the paragraph"
+        }
+      ],
       "validation": [
         {
           "command": "python3 .harness-dev/test-tidy.py",

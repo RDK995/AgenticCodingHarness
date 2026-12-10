@@ -296,6 +296,8 @@ be5df500054c51426630eaaf57658eafe85609da on m14-tidy-docs
 - Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
+Cycle 1 — Mid (sonnet), report `.harness/reviews/M14-cycle1.md` — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC3 PASS, AC4 FAIL; F1 BLOCKER (orchestrator.md rewrote the "Never invoke `/harness:combine-features` either." sentence, so `.harness-dev/test-combine-features.py` `TestOwnerOnlyText.test_orchestrator_never_invokes_combine` fails and the milestone command exits 1); F2 OPTIONAL (README tidy paragraph line past wrap width).
+Pre-correction: 9386288d59b60aa94c7a2c94fb19739b97ee5283
 
 ### Review Cycles
 0

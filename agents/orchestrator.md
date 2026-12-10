@@ -83,7 +83,8 @@ archive.
 - Anything outside the milestone's requirements or acceptance criteria goes under
   its `### Follow-ups`, never into the implementation.
 - Never invoke `/harness:design` or choose a design on the owner's behalf; it
-  runs only with the owner present. Never invoke `/harness:combine-features` or `/harness:tidy` either.
+  runs only with the owner present. Never invoke `/harness:combine-features`
+  either. Never invoke `/harness:tidy` either.
 
 ## Architecture
 

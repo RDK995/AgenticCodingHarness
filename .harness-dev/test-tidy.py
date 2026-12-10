@@ -292,8 +292,8 @@ class TestNeverRunByLoopOrOrchestrator(unittest.TestCase):
     def test_orchestrator_never_invokes_tidy_and_stays_within_720_lines(self):
         raw = (ROOT / "agents" / "orchestrator.md").read_text()
         self.assertLessEqual(len(raw.splitlines()), 720)
-        self.assertIn(
-            "Never invoke `/harness:combine-features` or `/harness:tidy` either.", flat(raw))
+        self.assertIn("Never invoke `/harness:combine-features` either.", flat(raw))
+        self.assertIn("Never invoke `/harness:tidy` either.", flat(raw))
 
     def test_tidy_skill_is_owner_only(self):
         text = (ROOT / "skills" / "tidy" / "SKILL.md").read_text()

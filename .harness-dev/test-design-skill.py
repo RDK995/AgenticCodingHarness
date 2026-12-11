@@ -197,5 +197,50 @@ class LoopNeverRunsDesign(unittest.TestCase):
         self.assertLess(raw.index("`/harness:design`"), raw.index("## What it does to your repository"))
 
 
+class PhoneJumpBar(unittest.TestCase):
+    def test_step6_narrow_screen_bar(self):
+        text = " ".join(skill_text().split())
+        # FR44: the narrow-screen rule and the bar it shows.
+        self.assertIn("On a narrow screen (a phone), the options stack or scroll sideways; each stays at its designed width and stays clickable.", text)
+        self.assertIn("Narrow means 600 px wide or less.", text)
+        self.assertIn("the page shows a bar pinned to the top of the screen", text)
+        self.assertIn("It stays visible however far the page or an option has been scrolled.", text)
+        self.assertIn("The bar holds these buttons: `Top`, `Current` (only when the page shows a Current screen), `A`, `B` and `C`.", text)
+        self.assertIn("`Top` scrolls the page to its very top.", text)
+        self.assertIn("Each other button brings its option into view, scrolling a sideways row too if the page uses one", text)
+        self.assertIn("with the option's letter, name and one-line description just below the bar, not under it", text)
+        # FR45: an option box that scrolls on its own stays shorter than the screen.
+        self.assertIn("Any option box that scrolls on its own is shorter than the visible screen height minus the bar", text)
+        self.assertIn("so part of the page outside the box stays on screen to scroll the page itself", text)
+        self.assertIn("The box still scrolls inside at its designed width and stays clickable.", text)
+        # FR46: wide screens have no bar.
+        self.assertIn("On a wide screen (over 600 px) there is no bar and the layout is as before.", text)
+
+    def test_step7_phone_size_check(self):
+        text = " ".join(skill_text().split())
+        # FR47: the check runs before every handover.
+        self.assertIn("Before every handover (including after each revision in step 8), open the page at phone size (390 x 844) and check, for each option:", text)
+        self.assertIn("that the bar is still visible after scrolling to the bottom of the option's box;", text)
+        self.assertIn("that `Top` returns the page to its top;", text)
+        self.assertIn("that the option's button lands on its letter, name and description.", text)
+        self.assertIn("Any failure is fixed before handover.", text)
+        self.assertIn("If the check cannot be run, the handover message says in one plain line that the page was not checked at phone size.", text)
+
+    def test_check_comes_before_handover_message(self):
+        raw = skill_text()
+        self.assertLess(
+            raw.index("open the page at phone size (390 x 844)"),
+            raw.index("End your turn with a short plain message"),
+        )
+
+    def test_readme_names_the_jump_bar(self):
+        text = " ".join(README.read_text().split())
+        self.assertIn("jump bar", text)
+        self.assertIn("phone", text)
+        # The sentence sits inside the /harness:design mention, not elsewhere in the README.
+        self.assertGreater(text.index("jump bar"), text.index("`/harness:design`"))
+        self.assertLess(text.index("jump bar"), text.index("3. For a **new** project"))
+
+
 if __name__ == "__main__":
     unittest.main()

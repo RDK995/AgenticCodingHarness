@@ -33,11 +33,18 @@ them with the owner until the owner picks one. Write no code for the screen itse
 6. Present the options side by side on one page:
    - Build a single HTML page that shows Current (when there is one) and A, B and C next to each other, each as a live, working prototype at its designed width. The owner clicks inside each one on the page itself. Never use screenshots or still images of the options on this page.
    - On a narrow screen (a phone), the options stack or scroll sideways; each stays at its designed width and stays clickable.
+    - Narrow means 600 px wide or less. On a narrow screen the page shows a bar pinned to the top of the screen. It stays visible however far the page or an option has been scrolled.
+    - The bar holds these buttons: `Top`, `Current` (only when the page shows a Current screen), `A`, `B` and `C`. A new project with no Current screen shows `Top`, `A`, `B` and `C` only.
+    - `Top` scrolls the page to its very top. Each other button brings its option into view, scrolling a sideways row too if the page uses one, with the option's letter, name and one-line description just below the bar, not under it.
+    - Any option box that scrolls on its own is shorter than the visible screen height minus the bar, so part of the page outside the box stays on screen to scroll the page itself. The box still scrolls inside at its designed width and stays clickable.
+    - Options that do not scroll inside still get the bar on a narrow screen.
+    - On a wide screen (over 600 px) there is no bar and the layout is as before.
    - Above each option, show its letter, name and one-line description; below it, what can be clicked (step 5).
    - Publish that page as one private claude.ai artifact (a plain HTML page, not the Design canvas, whose artboards are not clickable), and open it for the owner where the tools allow it. Re-publish the same artifact after each revision, so the link stays the same.
    - Always save the page and its source files under `.harness/design/<short-name>/`, whether or not publishing worked. Pick a short name from the screen or change.
    - If the page cannot be published (the tool is missing, or publishing fails), give the owner the local page's full path instead. Then continue; do not stop for this alone.
 7. Hand over and wait for the owner's typed reply. Do not use a pop-up question or multiple-choice prompt (such as AskUserQuestion) for this step:
+   - Before every handover (including after each revision in step 8), open the page at phone size (390 x 844) and check, for each option: that the bar is still visible after scrolling to the bottom of the option's box; that `Top` returns the page to its top; and that the option's button lands on its letter, name and description. Any failure is fixed before handover. If the check cannot be run, the handover message says in one plain line that the page was not checked at phone size.
    - End your turn with a short plain message: the artifact link (or the local page's full path) on its own line, one line per option saying what it is, and an invitation to reply in their own words. Include the link in every such message, including after each revision.
    - Do not list file names, image paths or folder paths other than that one link in the message.
    - Treat the owner's next message as the answer. If it is unclear which of the moves below it means, ask one short plain-text question back; still no pop-up.

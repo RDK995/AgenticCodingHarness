@@ -27,6 +27,7 @@ No database, MCP server, or other external runtime is required.
    If a requirement changes how a screen looks, roasting offers
    `/harness:design`: three options in the project's theme, revised until you
    pick one. It runs only with you present; the unattended loop never runs it.
+   On a phone, the options page has a jump bar pinned to the top of the screen.
 3. For a **new** project, agree an architecture: `/harness:architect` — it
    proposes components, boundaries and technology choices from the requirements,
    draws them as a diagram, and writes `.harness/architecture.md` once you agree.

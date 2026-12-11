@@ -26,6 +26,8 @@ for proj in glob.glob(root+'/-Users-ryankenny-Projects-FootballGame*'):
             c=m.get('content'); first=c if isinstance(c,str) else json.dumps(c)
         if e.get('type')=='assistant':
             mid=m.get('id'); t=ts(e)
+            if mid and mid in seen and m.get('usage'):
+                seen[mid]=m['usage']  # later entries for the same message carry the final usage totals
             if mid and mid not in seen:
                 turn+=1; u=m.get('usage') or {}; seen[mid]=u
                 if last_t and t and t-last_t>300: gaps.append((turn,t-last_t,last_tool))

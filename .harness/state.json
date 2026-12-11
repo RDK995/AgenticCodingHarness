@@ -2448,12 +2448,12 @@
     },
     "M17": {
       "outcome": "On a phone, a /harness:design options page has a pinned jump bar and option boxes shorter than the screen, and the skill checks the page at phone size before handing it over",
-      "status": "TODO",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "ff7b9bdb0c1d6922b62f7882a5546f762127ed09",
+        "branch": "m17-design-phone-jump-bar"
       },
       "as_built": {
         "artifact": null,
@@ -2465,38 +2465,101 @@
           "id": "M17-AC1",
           "status": "PENDING",
           "text": "Skill text: `skills/design/SKILL.md` step 6 says that on a narrow screen (600 px wide or less) the page shows a bar pinned to the top that stays visible however far the page or an option is scrolled, holding `Top`, `Current` (only when the page shows a Current screen), `A`, `B` and `C`; that `Top` scrolls the page to its very top and each other button brings its option into view, scrolling a sideways row too, with its letter, name and one-line description just below the bar, not under it; that any option box that scrolls on its own is shorter than the screen height minus the bar and still scrolls inside at its designed width and stays clickable; and that on a wide screen (over 600 px) there is no bar and the layout is as before. Step 7 says that before handover the skill opens the page at 390 x 844 and checks, for each option, that the bar is still visible after scrolling to the bottom of the option's box, that `Top` returns the page to its top, and that the option's button lands on its letter, name and description; that any failure is fixed before handover; and that if the check cannot be run the handover message says in one plain line that the page was not checked at phone size. Text assertions in `.harness-dev/test-design-skill.py` (FR44, FR45, FR46, FR47, FR48, AC18).",
-          "evidence": []
+          "evidence": [
+            "PhoneJumpBar.test_step6_narrow_screen_bar, test_step7_phone_size_check, test_check_comes_before_handover_message pass; Red reproduced on baseline text (M17-T1-verifier.log)"
+          ]
         },
         {
           "id": "M17-AC2",
           "status": "PENDING",
           "text": "README text: `README.md`'s `/harness:design` entry says the options page has a jump bar on a phone. Text assertion in `.harness-dev/test-design-skill.py` (FR48, AC18).",
-          "evidence": []
+          "evidence": [
+            "PhoneJumpBar.test_readme_names_the_jump_bar: README /harness:design entry says \"On a phone, the options page has a jump bar pinned to the top of the screen.\" (M17-T1-verifier.log)"
+          ]
         },
         {
           "id": "M17-AC3",
           "status": "PENDING",
           "text": "Phone-size check of a sample page: a sample options page built to the new step 6 (Current plus A, B and C in a sideways row, each a box that scrolls inside), saved under `.harness-dev/fixtures/design-options-page/`, is opened in a headless browser at 390 x 844 by a test in `.harness-dev/`: the bar is shown; every option box that scrolls inside is shorter than 844 px minus the bar's height; after option B's box is scrolled to its bottom the bar is still fully within the viewport; `Top` brings the page scroll to 0; and each of `Current`, `A`, `B` and `C` puts that option's header (letter, name and description) fully inside the viewport, with its top at or below the bar's bottom edge and no more than 40 px below it (FR44, FR45, AC18).",
-          "evidence": []
+          "evidence": [
+            "test-design-options-page.py narrow tests in a 390x844 frame: bar 48 px, buttons Top/Current/A/B/C; boxes 780 < 796; bar 0..48 after B box scrolled and page at bottom; Top 563->0; each header top 56, gap 8 from scrollY 563 (M17-T2-verifier.log)"
+          ]
         },
         {
           "id": "M17-AC4",
           "status": "PENDING",
           "text": "Wide screen unchanged: the same sample page opened at 1280 px wide shows no bar (not displayed, or zero size), and Current, A, B and C sit side by side with their headers at the same top position. Same test (FR46, AC18).",
-          "evidence": []
+          "evidence": [
+            "test_wide_no_bar_and_options_side_by_side in a 1280x900 frame: bar display none, headers same top, lefts increasing, boxes same top (M17-T2-verifier.log)"
+          ]
         },
         {
           "id": "M17-AC5",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), with the browser test of M17-AC3 and M17-AC4 recorded as run, not skipped (AC18).",
-          "evidence": []
+          "evidence": [
+            "whole suite left to the reviewer"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Design skill steps 6-7 and README jump-bar text with PhoneJumpBar assertions (AC1, AC2)",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction and README text with stated assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (test-design-skill.py 22 OK; Red 3 failures + 1 error on baseline text, reproduced by verifier; test file additions only; related quick suites tidy/plan-skill/no-project-review/full-suite/archive-milestones OK; test-combine-features.py not completed by verifier (time limit), left to AC5 whole-suite run; M17-T1-verifier.log)"
+          ],
+          "commit": "f9c6303",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "Sample options page and headless-Chrome phone/wide test (AC3, AC4)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "first headless-browser test, stdlib driving installed Chrome; no pattern to copy"
+          },
+          "attempts": [
+            "Mid attempt 3 FAIL (7 OK but narrow probe measured 500x757, not 390x844: headless Chrome clamps window width; test only asserted innerWidth<=600)",
+            "Top attempt 4 PASS, escalated (probe runs inside an iframe of exactly 390x844 / 1280x900, sizes asserted exactly; 7 OK on 2 verifier runs; prints measured sizes; M17-T2-verifier.log)"
+          ],
+          "commit": "7502666",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-design-skill.py",
+          "status": "PASS",
+          "note": "harness:verifier at T1: 22 OK",
+          "artifact": ".harness/evidence/M17-T1-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-design-options-page.py -v",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 7 OK twice; browser checks ran at 390x844 and 1280x900 (measured)",
+          "artifact": ".harness/evidence/M17-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone validation (M17-AC5) for the reviewer to run once; confirm test-design-options-page.py prints \"browser checks ran\", not SKIPPED",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "T2 measures the sample page inside an exact-size iframe rather than with device emulation; media queries and 100vh follow the frame size."
+      ]
     }
   }
 }

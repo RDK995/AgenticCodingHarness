@@ -252,7 +252,7 @@ Cycle 1 — Mid (sonnet; T1, T2 Mid-routed, T3 Cheap-routed), whole milestone d3
 
 ## M17 — On a phone, a /harness:design options page has a pinned jump bar and option boxes shorter than the screen, and the skill checks the page at phone size before handing it over
 
-Status: TODO
+Status: REVIEW
 
 ### Outcome
 `skills/design/SKILL.md` step 6 tells the skill to build the options page so that, on a screen 600 px wide or less, a bar pinned to the top holds `Top`, `Current` (only when a Current screen is shown), `A`, `B` and `C`, each button bringing its option's letter, name and description into view just below the bar (scrolling a sideways row too), and every option box that scrolls on its own is shorter than the screen minus the bar; over 600 px the page is as today with no bar. Step 7 tells it to open the page at 390 x 844 before each handover, check the bar, `Top` and every option button, fix any failure, and say in one plain line when it could not run the check. `README.md`'s `/harness:design` entry mentions the jump bar. A sample options page built to the new step 6 lives under `.harness-dev/fixtures/` and is checked in a headless browser at 390 x 844 and at 1280 wide. Applies to pages made from now on; existing project pages are not redone. Operational-complexity signals: none.
@@ -271,10 +271,21 @@ N/A (no architecture.md)
 - [ ] M17-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), with the browser test of M17-AC3 and M17-AC4 recorded as run, not skipped (AC18).
 
 ### Baseline
+ff7b9bdb0c1d6922b62f7882a5546f762127ed09 on m17-design-phone-jump-bar
 
 ### Evidence
+- T1 — design skill steps 6-7 and README jump-bar text, PhoneJumpBar (AC1, AC2)   Cheap (haiku, BOUNDED_LOW_RISK), attempt 1, PASS; commit f9c6303; `.harness/tasks/M17-T1.md`; verifier 22 OK, Red 3 failures + 1 error reproduced on baseline text, test file additions only; related quick suites OK; test-combine-features.py not completed by the verifier (time limit), left to the AC5 whole-suite run (`.harness/evidence/M17-T1-verifier.log`)
+- T2 — sample options page and headless-Chrome check (AC3, AC4)   Mid (sonnet, ORDINARY_IMPLEMENTATION: first headless-browser test, no pattern to copy). Mid attempt 3 FAIL (narrow probe measured 500x757, not 390x844: headless Chrome clamps window width, test asserted only innerWidth<=600) → Top attempt 4 (escalated), PASS; commit 7502666; `.harness/tasks/M17-T2.md`; probe runs inside an iframe of exactly 390x844 / 1280x900 with sizes asserted; verifier 7 OK twice (`.harness/evidence/M17-T2-verifier.log`)
+- M17-AC1: PhoneJumpBar test_step6_narrow_screen_bar, test_step7_phone_size_check, test_check_comes_before_handover_message
+- M17-AC2: PhoneJumpBar test_readme_names_the_jump_bar
+- M17-AC3: test-design-options-page.py narrow tests at a measured 390x844: bar 48 px, buttons in order; boxes 780 < 796; bar in view after B's box and page scrolled to bottom; Top 563 → 0; each header top 56, gap 8, pressed from scrollY 563
+- M17-AC4: test_wide_no_bar_and_options_side_by_side at a measured 1280x900: bar display none, headers same top, lefts increasing
+- M17-AC5: whole suite left to the reviewer
 
 ### Validation
+- `python3 .harness-dev/test-design-skill.py` — PASS, 22 OK (T1 verifier)
+- `python3 .harness-dev/test-design-options-page.py -v` — PASS, 7 OK twice, "browser checks ran: ... at 390x844 and 1280x900 (measured inner viewport)" (T2 verifier)
+- Milestone validation for the reviewer (M17-AC5): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — confirm test-design-options-page.py prints "browser checks ran", not SKIPPED; test-combine-features.py alone runs past 180 s, so run it in class groups if a foreground limit applies
 
 ### Review
 
@@ -287,3 +298,4 @@ N/A (no architecture.md)
 - Planning: the task that adds the browser test adds the sample page to `.harness/page-tests.md` (page, its files, its test file).
 
 ### Follow-ups
+- T2 measures the sample page inside an exact-size iframe rather than with device emulation; media queries and 100vh follow the frame size.

@@ -1,0 +1,163 @@
+Verifier log for M17-T2 attempt 4
+Commit: ff7b9bdb0c1d6922b62f7882a5546f762127ed09
+Date: Fri 11 Dec 2026 06:18:55 GMT
+
+===== RUN 1: python3 .harness-dev/test-design-options-page.py -v =====
+test_narrow_bar_shown_with_buttons_in_order (__main__.DesignOptionsPage.test_narrow_bar_shown_with_buttons_in_order) ... ok
+test_narrow_bar_stays_in_view_after_scrolling_box_and_page (__main__.DesignOptionsPage.test_narrow_bar_stays_in_view_after_scrolling_box_and_page) ... ok
+test_narrow_each_option_button_shows_header_below_bar (__main__.DesignOptionsPage.test_narrow_each_option_button_shows_header_below_bar) ... ok
+test_narrow_scrolling_boxes_shorter_than_screen_minus_bar (__main__.DesignOptionsPage.test_narrow_scrolling_boxes_shorter_than_screen_minus_bar) ... ok
+test_narrow_top_returns_to_zero (__main__.DesignOptionsPage.test_narrow_top_returns_to_zero) ... ok
+test_probes_ran_without_error (__main__.DesignOptionsPage.test_probes_ran_without_error) ... ok
+test_wide_no_bar_and_options_side_by_side (__main__.DesignOptionsPage.test_wide_no_bar_and_options_side_by_side) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.251s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+EXIT STATUS: 0
+
+===== RUN 2: python3 .harness-dev/test-design-options-page.py -v =====
+test_narrow_bar_shown_with_buttons_in_order (__main__.DesignOptionsPage.test_narrow_bar_shown_with_buttons_in_order) ... ok
+test_narrow_bar_stays_in_view_after_scrolling_box_and_page (__main__.DesignOptionsPage.test_narrow_bar_stays_in_view_after_scrolling_box_and_page) ... ok
+test_narrow_each_option_button_shows_header_below_bar (__main__.DesignOptionsPage.test_narrow_each_option_button_shows_header_below_bar) ... ok
+test_narrow_scrolling_boxes_shorter_than_screen_minus_bar (__main__.DesignOptionsPage.test_narrow_scrolling_boxes_shorter_than_screen_minus_bar) ... ok
+test_narrow_top_returns_to_zero (__main__.DesignOptionsPage.test_narrow_top_returns_to_zero) ... ok
+test_probes_ran_without_error (__main__.DesignOptionsPage.test_probes_ran_without_error) ... ok
+test_wide_no_bar_and_options_side_by_side (__main__.DesignOptionsPage.test_wide_no_bar_and_options_side_by_side) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.221s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+EXIT STATUS: 0
+
+{
+ "innerWidth": 390,
+ "innerHeight": 844,
+ "bar": {
+  "display": "flex",
+  "rect": {
+   "top": 0,
+   "bottom": 48,
+   "left": 0,
+   "right": 390,
+   "width": 390,
+   "height": 48
+  },
+  "buttons": [
+   "Top",
+   "Current",
+   "A",
+   "B",
+   "C"
+  ]
+ },
+ "boxChecks": {
+  "current": {
+   "scrolls": true,
+   "height": 780,
+   "scrollHeight": 974,
+   "clientHeight": 776
+  },
+  "a": {
+   "scrolls": true,
+   "height": 780,
+   "scrollHeight": 974,
+   "clientHeight": 776
+  },
+  "b": {
+   "scrolls": true,
+   "height": 780,
+   "scrollHeight": 974,
+   "clientHeight": 776
+  },
+  "c": {
+   "scrolls": true,
+   "height": 780,
+   "scrollHeight": 974,
+   "clientHeight": 776
+  }
+ },
+ "barHeight": 48,
+ "barAfterScroll": {
+  "top": 0,
+  "bottom": 48,
+  "left": 0,
+  "right": 390,
+  "width": 390,
+  "height": 48
+ },
+ "scrollYAtBottom": 563,
+ "bScrollTop": 198,
+ "scrollYBeforeTop": 563,
+ "scrollYAfterTop": 0
+}
+{
+ "Current": {
+  "scrollYBefore": 563,
+  "scrollYAfter": 164,
+  "header": {
+   "top": 56,
+   "bottom": 120,
+   "left": 0,
+   "right": 360,
+   "width": 360,
+   "height": 64
+  },
+  "barBottom": 48,
+  "gap": 8,
+  "innerWidth": 390,
+  "innerHeight": 844
+ },
+ "A": {
+  "scrollYBefore": 563,
+  "scrollYAfter": 164,
+  "header": {
+   "top": 56,
+   "bottom": 120,
+   "left": 0,
+   "right": 360,
+   "width": 360,
+   "height": 64
+  },
+  "barBottom": 48,
+  "gap": 8,
+  "innerWidth": 390,
+  "innerHeight": 844
+ },
+ "B": {
+  "scrollYBefore": 563,
+  "scrollYAfter": 164,
+  "header": {
+   "top": 56,
+   "bottom": 120,
+   "left": 0,
+   "right": 360,
+   "width": 360,
+   "height": 64
+  },
+  "barBottom": 48,
+  "gap": 8,
+  "innerWidth": 390,
+  "innerHeight": 844
+ },
+ "C": {
+  "scrollYBefore": 563,
+  "scrollYAfter": 164,
+  "header": {
+   "top": 56,
+   "bottom": 120,
+   "left": 14,
+   "right": 374,
+   "width": 360,
+   "height": 64
+  },
+  "barBottom": 48,
+  "gap": 8,
+  "innerWidth": 390,
+  "innerHeight": 844
+ }
+}

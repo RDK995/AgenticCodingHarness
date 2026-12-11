@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample design options page (fixture)</title>
+<style>
+  :root { --bar-h: 48px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: sans-serif; }
+  .intro, .outro { padding: 16px; max-width: 640px; }
+  .intro { min-height: 220px; }
+  .outro { min-height: 320px; }
+  .row { display: flex; gap: 16px; padding: 0 16px; overflow-x: auto; align-items: flex-start; }
+  .option { flex: 0 0 360px; width: 360px; }
+  .option-header { height: 64px; overflow: hidden; }
+  .option-header h2 { margin: 0; font-size: 18px; }
+  .option-header p { margin: 4px 0 0; font-size: 14px; color: #444; }
+  .option-box { width: 360px; height: 420px; overflow-y: auto; border: 2px solid #345; background: #f4f7fb; padding: 12px; }
+  .option-box .filler { height: 900px; background: linear-gradient(#e0e8f4, #b8c8e0); margin-top: 12px; }
+  .option-box button { font-size: 16px; padding: 8px 12px; margin-right: 8px; }
+  .option-box button.on { background: #2a6; color: #fff; }
+  .clickable { margin: 8px 0 0; font-size: 13px; color: #333; }
+  #jump-bar { display: none; }
+
+  @media (max-width: 600px) {
+    .row { overflow-x: auto; }
+    .option { scroll-margin-top: calc(var(--bar-h) + 8px); }
+    .option-box { height: auto; max-height: calc(100vh - var(--bar-h) - 16px); }
+    #jump-bar { display: flex; position: fixed; top: 0; left: 0; right: 0; height: var(--bar-h);
+      gap: 6px; align-items: center; padding: 0 8px; background: #234; z-index: 10; }
+    #jump-bar button { font-size: 15px; padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<nav id="jump-bar" aria-label="Jump to option">
+  <button type="button" data-jump="top">Top</button>
+  <button type="button" data-jump="current">Current</button>
+  <button type="button" data-jump="a">A</button>
+  <button type="button" data-jump="b">B</button>
+  <button type="button" data-jump="c">C</button>
+</nav>
+
+<section class="intro">
+  <h1>Sample options page</h1>
+  <p>Sample content only. Four live prototypes sit side by side: Current, A, B and C. Each box scrolls inside and its controls respond to clicks.</p>
+</section>
+
+<div class="row" id="row">
+  <div class="option" data-opt="current">
+    <div class="option-header"><h2>Current: today's screen</h2><p>Sample: the screen as it is now.</p></div>
+    <div class="option-box"><button type="button">Save</button><button type="button">Cancel</button><div class="filler"></div></div>
+    <p class="clickable">Clickable: Save, Cancel (sample).</p>
+  </div>
+  <div class="option" data-opt="a">
+    <div class="option-header"><h2>A: compact list</h2><p>Sample: a tight list with inline actions.</p></div>
+    <div class="option-box"><button type="button">Open</button><button type="button">Archive</button><div class="filler"></div></div>
+    <p class="clickable">Clickable: Open, Archive (sample).</p>
+  </div>
+  <div class="option" data-opt="b">
+    <div class="option-header"><h2>B: card grid</h2><p>Sample: cards with a large primary action.</p></div>
+    <div class="option-box"><button type="button">Start</button><button type="button">Skip</button><div class="filler"></div></div>
+    <p class="clickable">Clickable: Start, Skip (sample).</p>
+  </div>
+  <div class="option" data-opt="c">
+    <div class="option-header"><h2>C: step by step</h2><p>Sample: one question per screen.</p></div>
+    <div class="option-box"><button type="button">Next</button><button type="button">Back</button><div class="filler"></div></div>
+    <p class="clickable">Clickable: Next, Back (sample).</p>
+  </div>
+</div>
+
+<section class="outro">
+  <p>Sample content below the options, so the page itself can scroll past them.</p>
+</section>
+
+<script>
+  document.querySelectorAll('.option-box button').forEach(function (b) {
+    b.addEventListener('click', function () { b.classList.toggle('on'); });
+  });
+  document.getElementById('jump-bar').addEventListener('click', function (e) {
+    var t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.jump === 'top') { window.scrollTo(0, 0); return; }
+    var opt = document.querySelector('.option[data-opt="' + t.dataset.jump + '"]');
+    if (opt) opt.scrollIntoView({block: 'start', inline: 'start', behavior: 'instant'});
+  });
+</script>
+</body>
+</html>

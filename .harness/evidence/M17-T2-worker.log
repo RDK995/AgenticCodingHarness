@@ -1,0 +1,42 @@
+test_narrow_bar_shown_with_buttons_in_order (__main__.DesignOptionsPage.test_narrow_bar_shown_with_buttons_in_order) ... ok
+test_narrow_bar_stays_in_view_after_scrolling_box_and_page (__main__.DesignOptionsPage.test_narrow_bar_stays_in_view_after_scrolling_box_and_page) ... ok
+test_narrow_each_option_button_shows_header_below_bar (__main__.DesignOptionsPage.test_narrow_each_option_button_shows_header_below_bar) ... ok
+test_narrow_scrolling_boxes_shorter_than_screen_minus_bar (__main__.DesignOptionsPage.test_narrow_scrolling_boxes_shorter_than_screen_minus_bar) ... ok
+test_narrow_top_returns_to_zero (__main__.DesignOptionsPage.test_narrow_top_returns_to_zero) ... ok
+test_probes_ran_without_error (__main__.DesignOptionsPage.test_probes_ran_without_error) ... ok
+test_wide_no_bar_and_options_side_by_side (__main__.DesignOptionsPage.test_wide_no_bar_and_options_side_by_side) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.287s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+exit 0
+test_narrow_bar_shown_with_buttons_in_order (__main__.DesignOptionsPage.test_narrow_bar_shown_with_buttons_in_order) ... ok
+test_narrow_bar_stays_in_view_after_scrolling_box_and_page (__main__.DesignOptionsPage.test_narrow_bar_stays_in_view_after_scrolling_box_and_page) ... ok
+test_narrow_each_option_button_shows_header_below_bar (__main__.DesignOptionsPage.test_narrow_each_option_button_shows_header_below_bar) ... ok
+test_narrow_scrolling_boxes_shorter_than_screen_minus_bar (__main__.DesignOptionsPage.test_narrow_scrolling_boxes_shorter_than_screen_minus_bar) ... ok
+test_narrow_top_returns_to_zero (__main__.DesignOptionsPage.test_narrow_top_returns_to_zero) ... ok
+test_probes_ran_without_error (__main__.DesignOptionsPage.test_probes_ran_without_error) ... ok
+test_wide_no_bar_and_options_side_by_side (__main__.DesignOptionsPage.test_wide_no_bar_and_options_side_by_side) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.231s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+exit 0
+test_narrow_bar_shown_with_buttons_in_order (__main__.DesignOptionsPage.test_narrow_bar_shown_with_buttons_in_order) ... ok
+test_narrow_bar_stays_in_view_after_scrolling_box_and_page (__main__.DesignOptionsPage.test_narrow_bar_stays_in_view_after_scrolling_box_and_page) ... ok
+test_narrow_each_option_button_shows_header_below_bar (__main__.DesignOptionsPage.test_narrow_each_option_button_shows_header_below_bar) ... ok
+test_narrow_scrolling_boxes_shorter_than_screen_minus_bar (__main__.DesignOptionsPage.test_narrow_scrolling_boxes_shorter_than_screen_minus_bar) ... ok
+test_narrow_top_returns_to_zero (__main__.DesignOptionsPage.test_narrow_top_returns_to_zero) ... ok
+test_probes_ran_without_error (__main__.DesignOptionsPage.test_probes_ran_without_error) ... ok
+test_wide_no_bar_and_options_side_by_side (__main__.DesignOptionsPage.test_wide_no_bar_and_options_side_by_side) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.206s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+exit 0

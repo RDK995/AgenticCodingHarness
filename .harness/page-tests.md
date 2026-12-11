@@ -15,4 +15,4 @@ One entry per page:
 
 ## Pages
 
-- None yet. (Scanned 2026-12-07: this repository has no browser tests.)
+- design options sample page — files: .harness-dev/fixtures/design-options-page/ — tests: .harness-dev/test-design-options-page.py

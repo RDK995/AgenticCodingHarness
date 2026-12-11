@@ -29,6 +29,15 @@ feature worktree or on a combined branch now commit straight to that branch, and
 the combine skill shows a feature branch left behind and offers, on the owner's
 yes, to catch it up. Source: `.harness-dev/notes/2026-12-10-feature-branch-left-behind.md`.
 
+Later batch (11 Dec 2026): the `/harness:design` options page is hard to use on a
+phone. Each option is a phone-sized box that scrolls on its own and fills the whole
+screen, so every swipe scrolls inside the box and the owner cannot get back up to
+an option's name, description and "what can be clicked" notes (seen repeatedly on
+Fives, e.g. `~/Projects/FootballGame/.harness/design/press-article/index.html`:
+`.phone{height:800px;overflow-y:auto}` inside a sideways `.row`). On a narrow
+screen the page gains a pinned jump bar and shorter option boxes, and the skill
+checks the page at phone width before handing it over. Wide screens are unchanged.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -272,6 +281,32 @@ yes, to catch it up. Source: `.harness-dev/notes/2026-12-10-feature-branch-left-
   milestone branch"), `skills/combine-features/SKILL.md` and `README.md` describe
   the FR36–FR42 behaviour.
 
+
+### Design options page on a phone: `/harness:design`
+
+- [FR44] On a narrow screen (viewport 600 px wide or less), the step 6 options
+  page shows a bar pinned to the top of the screen that stays visible however far
+  the page or any option has been scrolled. It holds the buttons `Top`, `Current`
+  (only when the page shows a Current screen), `A`, `B` and `C`. `Top` scrolls the
+  page back to its very top. Each other button brings that option into view (also
+  scrolling a sideways row when the page uses one) with its letter, name and
+  one-line description visible just below the bar, not hidden under it.
+- [FR45] On a narrow screen, any option box that scrolls on its own is shorter than
+  the visible screen height minus the bar, so part of the page outside the box is
+  always on screen to scroll the page itself. The box still scrolls inside and keeps
+  its designed width and clickability (step 6's existing rule).
+- [FR46] On a wide screen (over 600 px) the page has no jump bar and its layout is
+  as today.
+- [FR47] Before the step 7 handover, the skill opens the page at phone size
+  (390 x 844) and checks, for each option: after scrolling to the bottom of the
+  option's box, the bar is still visible; `Top` returns the page to its top; and
+  the option's button lands on its letter, name and description. Any failure is
+  fixed before handover. If the skill cannot run this check, the handover message
+  says in one plain line that the page was not checked at phone size.
+- [FR48] `skills/design/SKILL.md` (steps 6 and 7) states FR44–FR47, and
+  `README.md`'s `/harness:design` entry says the options page has a jump bar on a
+  phone.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -357,6 +392,16 @@ yes, to catch it up. Source: `.harness-dev/notes/2026-12-10-feature-branch-left-
   and README show the rule and the catch-up. The existing
   `.harness-dev/test-*.py` suite still passes.
 
+- AC18 (FR44–FR48): text assertions on `skills/design/SKILL.md` show the narrow-
+  screen bar and its buttons, the shorter boxes, the unchanged wide layout and the
+  phone-size check (including the "not checked" line); `README.md` mentions the
+  jump bar. A sample options page built to the new step 6 (Current plus A, B, C,
+  each a box that scrolls inside) is opened in a headless browser at 390 x 844:
+  after scrolling to the bottom of option B's box the bar is visible, `Top`
+  brings the page scroll to 0, and each button puts its option's header just
+  below the bar; at 1280 px wide no bar is shown. The existing
+  `.harness-dev/test-*.py` suite still passes.
+
 ## Constraints
 
 - Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
@@ -390,6 +435,11 @@ yes, to catch it up. Source: `.harness-dev/notes/2026-12-10-feature-branch-left-
   stops; only the combine skill catches up, on the owner's yes).
 - Detecting a combined branch already stuck behind an `m<n>-*` branch: in the main
   checkout a milestone branch is normal, so it gets no special handling.
+
+- Redoing design pages already made in projects (e.g. Fives' existing pages); the
+  change applies to pages the design skill makes from now on.
+- Changing how options are picked, revised, recorded or turned into requirements.
+- Changing the options page on a wide screen.
 
 ## Edge Cases
 
@@ -432,6 +482,12 @@ yes, to catch it up. Source: `.harness-dev/notes/2026-12-10-feature-branch-left-
 - **A feature worktree mid-milestone under the old rule** (Baseline already names an
   `m<n>-*` branch). It continues on that branch as a continuation; the next first
   phase then stops under FR38 until the owner catches the branch up.
+
+- **A new project with no Current screen**: the bar shows `Top`, `A`, `B`, `C` only.
+- **Options that do not scroll inside** (shorter than the screen): FR45 is already
+  met; the bar still appears on a narrow screen.
+- **Three new options after a rejection** (step 8): the re-presented page keeps the
+  bar and is checked again under FR47 before each handover.
 
 ## Decisions / Clarifications
 
@@ -527,6 +583,16 @@ Owner decisions, 10 Dec 2026 (feature branch left behind):
 - Claude's decisions presented with the requirements (accepted): after a
   catch-up the combine continues with its normal pre-checks; the milestone branch
   is kept; detached `HEAD` counts as "not on the feature branch".
+
+Owner decisions, 11 Dec 2026 (design page on a phone):
+
+- Fix chosen: a pinned `Top · Current · A · B · C` bar plus option boxes shorter
+  than the screen, still scrolling inside. Declined: one option at a time on a
+  phone; full-length options with no inner scroll.
+- Phone only; the wide-screen page is unchanged.
+- Claude's decisions presented with the requirements (accepted): applies to new
+  pages only; the skill checks the page at 390 x 844 before each handover and says
+  so plainly when it cannot; "narrow" means 600 px wide or less.
 
 ## Open Questions
 

@@ -249,3 +249,41 @@ Cycle 1 — Mid (sonnet; T1, T2 Mid-routed, T3 Cheap-routed), whole milestone d3
 
 ### Follow-ups
 - README's 'combined branch commits to that branch' and 'wrong branch stops the build' points are pinned only by phrases that also appear elsewhere in README.md, and no assertion covers the README's description of the listing marker; tighten TestCatchUpText if this text matters (T3 verifier note).
+
+## M17 — On a phone, a /harness:design options page has a pinned jump bar and option boxes shorter than the screen, and the skill checks the page at phone size before handing it over
+
+Status: TODO
+
+### Outcome
+`skills/design/SKILL.md` step 6 tells the skill to build the options page so that, on a screen 600 px wide or less, a bar pinned to the top holds `Top`, `Current` (only when a Current screen is shown), `A`, `B` and `C`, each button bringing its option's letter, name and description into view just below the bar (scrolling a sideways row too), and every option box that scrolls on its own is shorter than the screen minus the bar; over 600 px the page is as today with no bar. Step 7 tells it to open the page at 390 x 844 before each handover, check the bar, `Top` and every option button, fix any failure, and say in one plain line when it could not run the check. `README.md`'s `/harness:design` entry mentions the jump bar. A sample options page built to the new step 6 lives under `.harness-dev/fixtures/` and is checked in a headless browser at 390 x 844 and at 1280 wide. Applies to pages made from now on; existing project pages are not redone. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M17-AC1: Skill text: `skills/design/SKILL.md` step 6 says that on a narrow screen (600 px wide or less) the page shows a bar pinned to the top that stays visible however far the page or an option is scrolled, holding `Top`, `Current` (only when the page shows a Current screen), `A`, `B` and `C`; that `Top` scrolls the page to its very top and each other button brings its option into view, scrolling a sideways row too, with its letter, name and one-line description just below the bar, not under it; that any option box that scrolls on its own is shorter than the screen height minus the bar and still scrolls inside at its designed width and stays clickable; and that on a wide screen (over 600 px) there is no bar and the layout is as before. Step 7 says that before handover the skill opens the page at 390 x 844 and checks, for each option, that the bar is still visible after scrolling to the bottom of the option's box, that `Top` returns the page to its top, and that the option's button lands on its letter, name and description; that any failure is fixed before handover; and that if the check cannot be run the handover message says in one plain line that the page was not checked at phone size. Text assertions in `.harness-dev/test-design-skill.py` (FR44, FR45, FR46, FR47, FR48, AC18).
+- [ ] M17-AC2: README text: `README.md`'s `/harness:design` entry says the options page has a jump bar on a phone. Text assertion in `.harness-dev/test-design-skill.py` (FR48, AC18).
+- [ ] M17-AC3: Phone-size check of a sample page: a sample options page built to the new step 6 (Current plus A, B and C in a sideways row, each a box that scrolls inside), saved under `.harness-dev/fixtures/design-options-page/`, is opened in a headless browser at 390 x 844 by a test in `.harness-dev/`: the bar is shown; every option box that scrolls inside is shorter than 844 px minus the bar's height; after option B's box is scrolled to its bottom the bar is still fully within the viewport; `Top` brings the page scroll to 0; and each of `Current`, `A`, `B` and `C` puts that option's header (letter, name and description) fully inside the viewport, with its top at or below the bar's bottom edge and no more than 40 px below it (FR44, FR45, AC18).
+- [ ] M17-AC4: Wide screen unchanged: the same sample page opened at 1280 px wide shows no bar (not displayed, or zero size), and Current, A, B and C sit side by side with their headers at the same top position. Same test (FR46, AC18).
+- [ ] M17-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), with the browser test of M17-AC3 and M17-AC4 recorded as run, not skipped (AC18).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: headless browser for M17-AC3/AC4. No existing `.harness-dev/test-*.py` drives a browser, and no Python or Node browser package is installed (no `playwright` module, no `package.json`); Google Chrome 159 is installed at `/Applications/Google Chrome.app`. The test uses that Chrome through Python's standard library only (`--headless`, `--window-size`, a probe script added to a temporary copy of the sample page, results read back from `--dump-dom`), so no dependency is added. It finds Chrome from a `CHROME` environment variable, the macOS application path, or `google-chrome`/`chromium` on PATH, and skips with a printed reason when none exists, so the suite still passes elsewhere; M17-AC5 requires the recorded run not to have skipped. Owner may revert.
+- Planning: AC18's "just below the bar" is made checkable in M17-AC3 as "top at or below the bar's bottom edge and no more than 40 px below it", with the header fully inside the viewport (a tightening, not a loosening); M17-AC3 also checks FR45's box height, which AC18's list did not name. Owner may revert.
+- Planning: the task that adds the browser test adds the sample page to `.harness/page-tests.md` (page, its files, its test file).
+
+### Follow-ups

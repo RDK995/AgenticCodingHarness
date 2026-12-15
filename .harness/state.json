@@ -2926,7 +2926,7 @@
     },
     "M21": {
       "outcome": "`scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -2941,33 +2941,43 @@
       "criteria": [
         {
           "id": "M21-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every part, nothing cut: on fixture projects a `.harness-dev/` test builds as temporary git repositories, `python3 scripts/phase-brief.py <milestone>` exits 0 and prints, for an implementation-phase milestone with accepted tasks, task packets and a `### Handoff` block: the phase; the milestone's `milestones.md` section byte-identical to the file; its `state.json` record with the history fields the script names as bulky left out; each owned requirement's full text byte-identical to `.harness/requirements.md`; the branch, `HEAD`, the baseline commit and the uncommitted changes; the accepted and remaining tasks; the task packet paths; and that `### Handoff` block. For a milestone at `REVIEW` with a review report recorded, it prints the fix-cycle phase and the report path (FR56, AC22).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
         },
         {
           "id": "M21-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Read-only: after each run every file in the fixture project is byte-identical (hashed before and after) and `git status --porcelain` is unchanged. Same test (FR56, AC22).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
         },
         {
           "id": "M21-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Refusals: fixtures with requirement ids that differ between `state.json` and `milestones.md`, with an owned id missing from `.harness/requirements.md`, and with an unknown milestone id each make the script exit non-zero with one plain message on stderr and nothing on stdout. Same test (FR57, AC22).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
         },
         {
           "id": "M21-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Older and id-less milestones: a milestone recorded before this batch (no `### Handoff` block, task records in the older shapes found in this repository's own `.harness/state.json`) still prints a brief that says there is no handoff; a milestone owning no requirement ids (e.g. a fix milestone) prints a brief that says it owns none and exits 0, since matching empty sets is not a mismatch. Same test (FR56, FR57).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
         },
         {
           "id": "M21-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC22).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
         }
       ],
       "tasks": [
@@ -2995,7 +3005,18 @@
           "verifier": "PASS: test-phase-brief 12 OK exit 0; files in scope; tests weakened NO; real-repo M20/M22 briefs exit 0, M20 section and FR55 bullet byte-identical in stdout, porcelain unchanged"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "9bbe8ec..2bcf036",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {

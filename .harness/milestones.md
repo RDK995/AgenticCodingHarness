@@ -118,48 +118,11 @@ Detail: `.harness/archive/M19.md`
 
 Status: DONE
 
-### Outcome
-The closing (hand-back) messages of `/harness:roast-requirements`, `/harness:plan`, `/harness:design`, `/harness:combine-features` and `/harness:full-suite` each tell the owner to `/clear` before running the next step, so the next step starts in a fresh context. Only the five `SKILL.md` files and a `.harness-dev/` test change. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M20-AC1: `/clear` line: in each of `skills/roast-requirements/SKILL.md`, `skills/plan/SKILL.md`, `skills/design/SKILL.md`, `skills/combine-features/SKILL.md` and `skills/full-suite/SKILL.md`, the text of the skill's closing message to the owner includes a line telling the owner to run `/clear` before the next step. Text assertions in a `.harness-dev/` test, one per skill, each locating the closing message rather than matching `/clear` anywhere in the file (FR55, AC21).
-- [x] M20-AC2: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC21).
-
-### Baseline
-20a2f71182182339370287d27235bf25405522fe on m20-clear-before-next-step
-
-### Evidence
-- T1 — /clear line in five skills' closing messages + `.harness-dev/test-clear-line.py`: Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS. Verifier: packet Tests exit 0 (clear-line 5, plan-skill 35, design-skill 22, full-suite-skill 6, full-suite-question 9, combine-features 135 incl. guard test); files in scope; tests weakened NO; mutation check confirms each test locates the closing message. Artifacts: `.harness/evidence/M20-T1-verifier.log`, `.harness/evidence/M20-T1-worker.log`, `.harness/evidence/M20-T1-worker-combine.log`.
-- T2 — plan and combine-features closing sections name the right next step after a refusal (`/harness:plan` / `/harness:combine-features` again): Cheap (BOUNDED_LOW_RISK), attempt 1, PASS. Verifier: test-clear-line 5, plan-skill 35, full-suite-question 9, guard TestNoFeatureProject 3, exit 0; files in scope; tests weakened NO. Artifacts: `.harness/evidence/M20-T2-verifier.log`, `.harness/evidence/M20-T2-worker.log`.
-
-### Validation
-- M20-AC1 focused: `python3 .harness-dev/test-clear-line.py`
-- M20-AC2 milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 20a2f71..fee4ea5, whole milestone. Verdict PASS: AC1-AC2 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). The reviewer's suite run used `|| break` and logged only the tail, so the implement session re-ran the exact AC2 command: all 35 test files ok, exit 0.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: a skill with more than one closing message (e.g. a stop on refusal and a stop on success) gets the `/clear` line on each message that hands control back to the owner at the end of the skill.
-- T1: a message that waits for the owner's reply so the same skill can continue (design step 7/8 handover, plan's feature-split question, full-suite step 7 question) is not a closing message and gets no `/clear` line; where a skill ends with a question it records itself (plan's per-batch full-suite question, full-suite step 7), the owner answers first, then runs `/clear`. Design's "started from roast-requirements" hand-back returns to the running roast and gets no `/clear`; the owner-direct closing shows the step 12 requirement text and tells the owner to `/clear` then run `/harness:roast-requirements` with it.
-- T1: plan, combine-features and full-suite carry the rule in one `## Closing message` section naming every stop, rather than inline at each stop.
-
-### Follow-ups
-- test-clear-line.py checks that the plan/combine-features closing sections name the rerun step after a refusal by phrase presence, not per-stop mapping (verifier T2 observation).
-- plan's closing section first sentence still says "before the next step (`/harness:implement`)" ahead of the per-stop next steps; a possible wording tidy.
+Detail: `.harness/archive/M20.md`
 
 ## M21 — `scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A new read-only `scripts/phase-brief.py <milestone>`, run from a project root, prints: the phase (from the milestone's status), the milestone's `milestones.md` section verbatim, its `state.json` record without bulky history, the full text of each requirement it owns, baseline git facts (branch, `HEAD`, baseline commit, uncommitted changes), accepted and remaining tasks, task packet paths, the review report path in a fix cycle, and the latest `### Handoff` block if any. It never truncates the milestone section or requirement text. It exits non-zero with a plain message and no brief when the milestone is not found, when the requirement ids it owns differ between `state.json` and `milestones.md`, or when an owned id is missing from `.harness/requirements.md`. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
@@ -171,11 +134,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M21-AC1: Every part, nothing cut: on fixture projects a `.harness-dev/` test builds as temporary git repositories, `python3 scripts/phase-brief.py <milestone>` exits 0 and prints, for an implementation-phase milestone with accepted tasks, task packets and a `### Handoff` block: the phase; the milestone's `milestones.md` section byte-identical to the file; its `state.json` record with the history fields the script names as bulky left out; each owned requirement's full text byte-identical to `.harness/requirements.md`; the branch, `HEAD`, the baseline commit and the uncommitted changes; the accepted and remaining tasks; the task packet paths; and that `### Handoff` block. For a milestone at `REVIEW` with a review report recorded, it prints the fix-cycle phase and the report path (FR56, AC22).
-- [ ] M21-AC2: Read-only: after each run every file in the fixture project is byte-identical (hashed before and after) and `git status --porcelain` is unchanged. Same test (FR56, AC22).
-- [ ] M21-AC3: Refusals: fixtures with requirement ids that differ between `state.json` and `milestones.md`, with an owned id missing from `.harness/requirements.md`, and with an unknown milestone id each make the script exit non-zero with one plain message on stderr and nothing on stdout. Same test (FR57, AC22).
-- [ ] M21-AC4: Older and id-less milestones: a milestone recorded before this batch (no `### Handoff` block, task records in the older shapes found in this repository's own `.harness/state.json`) still prints a brief that says there is no handoff; a milestone owning no requirement ids (e.g. a fix milestone) prints a brief that says it owns none and exits 0, since matching empty sets is not a mismatch. Same test (FR56, FR57).
-- [ ] M21-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC22).
+- [x] M21-AC1: Every part, nothing cut: on fixture projects a `.harness-dev/` test builds as temporary git repositories, `python3 scripts/phase-brief.py <milestone>` exits 0 and prints, for an implementation-phase milestone with accepted tasks, task packets and a `### Handoff` block: the phase; the milestone's `milestones.md` section byte-identical to the file; its `state.json` record with the history fields the script names as bulky left out; each owned requirement's full text byte-identical to `.harness/requirements.md`; the branch, `HEAD`, the baseline commit and the uncommitted changes; the accepted and remaining tasks; the task packet paths; and that `### Handoff` block. For a milestone at `REVIEW` with a review report recorded, it prints the fix-cycle phase and the report path (FR56, AC22).
+- [x] M21-AC2: Read-only: after each run every file in the fixture project is byte-identical (hashed before and after) and `git status --porcelain` is unchanged. Same test (FR56, AC22).
+- [x] M21-AC3: Refusals: fixtures with requirement ids that differ between `state.json` and `milestones.md`, with an owned id missing from `.harness/requirements.md`, and with an unknown milestone id each make the script exit non-zero with one plain message on stderr and nothing on stdout. Same test (FR57, AC22).
+- [x] M21-AC4: Older and id-less milestones: a milestone recorded before this batch (no `### Handoff` block, task records in the older shapes found in this repository's own `.harness/state.json`) still prints a brief that says there is no handoff; a milestone owning no requirement ids (e.g. a fix milestone) prints a brief that says it owns none and exits 0, since matching empty sets is not a mismatch. Same test (FR56, FR57).
+- [x] M21-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC22).
 
 ### Baseline
 9bbe8ecee63828952423fd9cae1295eb3c80a3cd on m21-phase-brief
@@ -187,6 +150,7 @@ N/A (no architecture.md)
 - Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M21-AC5).
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 9bbe8ec..2bcf036, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Full `.harness-dev/test-*.py` loop exit 0; log `.harness/evidence/M21-review.log`.
 
 ### Review Cycles
 0

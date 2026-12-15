@@ -167,7 +167,7 @@ N/A (no architecture.md)
 
 ## M22 — `scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A new `scripts/state.py` with one command each for status changes, accepted tasks, evidence, baseline and the handoff block. Each command writes `.harness/state.json` and `.harness/milestones.md` together and then validates them as `scripts/check-state.py` does; if validation fails, both files are left exactly as they were and it exits non-zero. The handoff command writes a `### Handoff` block (accepted tasks, remaining tasks, the next action, the baseline) into the milestone's section, and `skills/implement/references/milestones-template.md` names that block. It accepts milestones recorded by hand before this batch. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
@@ -186,6 +186,7 @@ N/A (no architecture.md)
 - [ ] M22-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including `.harness-dev/test-state.py` (AC23).
 
 ### Baseline
+b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
 
 ### Evidence
 

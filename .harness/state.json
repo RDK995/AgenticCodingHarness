@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": null,
+  "current_milestone": "M22",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -3032,12 +3032,12 @@
     },
     "M22": {
       "outcome": "`scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "b6a099f3de7e1fe6478e814c5ed2e3afebce2d55",
+        "branch": "m22-state-py"
       },
       "as_built": {
         "artifact": null,

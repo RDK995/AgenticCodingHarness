@@ -1,0 +1,33 @@
+commit: 2108aec2982197275e64dad51922b66dec4a0ec2 (working tree uncommitted)
+command: python3 .harness-dev/test-phase-brief-opening.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-agent-guards.py && python3 .harness-dev/test-combine-features.py && python3 .harness-dev/test-phase-brief.py && python3 .harness-dev/test-state-cli.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.112s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 266.185s
+
+OK
+............
+----------------------------------------------------------------------
+Ran 12 tests in 2.421s
+
+OK
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.616s
+
+OK
+exit status: 0

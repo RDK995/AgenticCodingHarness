@@ -41,8 +41,11 @@ All milestones DONE          →  not yours. The skill performs its mechanical
                                 completion report and stops
 ```
 
-**Read the one reference your phase names, and only that one**, under
-`${CLAUDE_PLUGIN_ROOT}/skills/implement/references/`.
+**Every phase starts with one `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/phase-brief.py <milestone>`
+call**, in place of hand-written state probes. **Then read the one reference your
+phase names, and only that one**, under `${CLAUDE_PLUGIN_ROOT}/skills/implement/references/`.
+A continuation (a phase re-invoked after `CONTINUE`) reads no reference file: it
+starts from `phase-brief.py` alone.
 
 **Generating milestones** (owner-run, only through `/harness:plan`). Read `references/milestone-generation.md`, inspect the repository,
 write the complete plan and structured state, validate them, then return.
@@ -236,16 +239,9 @@ a single command whose answer you need to decide the very next thing you say, an
 anything under `.harness/` small enough that locating it costs more than reading
 it.
 
-Invoke the **navigator** subagent (Cheap, pinned). At the opening of a phase, ask
-it for:
-
-```
-State file line count
-Baseline: is this a git repository, the current branch, git rev-parse HEAD,
-  git status --porcelain, and the last few commit messages (for their convention)
-Line range of this milestone's section in milestones.md
-Line ranges of the requirements and acceptance criteria it cites
-```
+Invoke the **navigator** subagent (Cheap, pinned). A phase opens with one
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/phase-brief.py <milestone>` call, in place of
+hand-written state probes; the navigator is not asked for an opening state brief.
 
 Do not ask it to run the whole test suite at baseline (see "Implementation loop").
 
@@ -511,9 +507,9 @@ milestone validation before `DONE`.
 
 **A milestone runs on one branch — its own, or the feature or combined branch it opened on — and every accepted task is a commit on it.**
 
-**At the open of an implementation phase, before any task runs.** The navigator's
-brief carries the baseline line (branch, `git status --porcelain`, git repository
-or not). If `### Baseline` is empty, this is the milestone's first phase:
+**At the open of an implementation phase, before any task runs.** The phase
+brief's `== Git ==` section carries the baseline line (branch, `git status --porcelain`,
+git repository or not). If `### Baseline` is empty, this is the milestone's first phase:
 
 1. **Choose the branch: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/milestone-branch.py
    <id> <slug>` first, before any task**, `<slug>` being a few words from the
@@ -531,7 +527,8 @@ or not). If `### Baseline` is empty, this is the milestone's first phase:
    authority to claim their work. Only when the change is clearly owned and in
    scope, commit its explicit paths as `harness: baseline for M<n>`. It is not the
    milestone's work; folding it into the first task makes the diff wrong undetectably.
-3. **Record `### Baseline` as `<sha> on <branch>`**, `<sha>` being `git rev-parse
+3. **Record the baseline with `state.py baseline <id> <sha> <branch>`** (shown as
+   `<sha> on <branch>`), `<sha>` being `git rev-parse
    HEAD` *after* that commit — or the existing `HEAD`, if the tree was already
    clean. Reading back the sha of a commit you made is the narrow exception the
    navigation rule allows, since it decides the next thing you write. The
@@ -584,8 +581,7 @@ point it is either an artefact or work that escaped a task.
 uses. Reading the last few commit messages before writing the first one is a
 navigator question, not yours.
 
-**If the target is not a git repository**, record `### Baseline: not a git
-repository` and run the milestone without any of this. Recording it once there is
+**If the target is not a git repository**, record it with `state.py baseline <id> --not-git` and run the milestone without any of this. Recording it once there is
 what stops the review cycle hunting for a diff that cannot exist; it reads the
 milestone whole instead. Do not `git init` a repository the human did not ask for.
 
@@ -654,10 +650,11 @@ code it touches, its tests) is read in full.
 
 **Count your turns. At 20, stop taking on new work and hand off.** Count across
 the whole invocation: being woken does not reset it. Finish the task
-in flight, record what you have completed in `.harness/milestones.md` exactly as
-you would at a phase boundary — accepted tasks and their evidence, what remains,
-the baseline — and return `CONTINUE`. The implement skill invokes a fresh
-orchestrator for the same phase, which reads that record and carries on.
+in flight, then write the handoff through `state.py`:
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/state.py handoff <id> --accepted ... --remaining ... --next ... --baseline ...`
+(a `### Handoff` block with accepted tasks, remaining tasks, the next action and
+the baseline), and return `CONTINUE`. The implement skill invokes a fresh
+orchestrator for the same phase, which starts from `phase-brief.py` alone and reads no reference file.
 
 **Which phases may hand off, because a handoff only works where the skill can
 resume it:**
@@ -682,10 +679,14 @@ state, and repeated handoffs do not replace splitting an oversized milestone.
 
 ## Recording completion evidence
 
-Update `.harness/state.json` and `.harness/milestones.md` together: status,
-criteria, architecture/as-built paths, baseline, evidence, validation, review,
-cycle count and follow-ups. Keep detail in structured entries or artifact paths,
-not duplicated narrative. Record `Baseline` before any task runs. Before
+Status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`
+(`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/state.py`: `status`, `task`, `evidence`,
+`baseline`, `handoff`); each writes both files and validates. Hand edits are
+allowed only for free-text notes (decisions, follow-ups). `### Validation` lines
+and the `### Review Cycles` count have no `state.py` command: write them to both
+`.harness/state.json` and `.harness/milestones.md`. Keep detail in structured
+entries or artifact paths, not duplicated narrative. Record the baseline
+(`state.py baseline <id> <sha> <branch>`, or `--not-git`) before any task runs. Before
 returning, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
 --milestones .harness/milestones.md --requirements .harness/requirements.md`.
 

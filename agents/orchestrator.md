@@ -381,32 +381,26 @@ no browser tests run, and the review says so. Find pages with `.harness/page-tes
 import search. Whenever a task adds or changes a browser test, update it; seed it per `references/planning.md`.
 Set `REVIEW` and return. Requesting the review is the *next* invocation's job.
 
-### Collect what you dispatch — never end your turn to wait
+### Collect what you dispatch — the report comes back on the `Agent` call
 
-`Agent` returns an `agentId` in about two seconds, not a result. End your turn
-there and the runtime wakes you when the agent finishes — and that wake-up
-**restarts your turn allowance on the context you already hold**. The cap stops
-binding, the context keeps growing, and every later turn re-reads all of it.
+A dispatched subagent normally returns its report as the `Agent` call's result.
+Read it there and carry on. Only a dispatch that returns just a "started in the
+background" notice has not reported yet: then you end your turn and the
+completion notification delivers the report. That wake-up does not reset the
+20-turn count. Never wait by sleeping, by polling a file, or by arming a Monitor
+on a subagent. End your turn only to await a backgrounded dispatch.
 
 Name every subagent with its plugin prefix: `harness:worker`, `harness:verifier`,
 `harness:navigator`, `harness:as-built`. A bare name is not a registered type —
 the dispatch fails and the turn is spent for nothing.
 
-Load `TaskOutput` once at the opening of the phase with
-`ToolSearch("select:TaskOutput")`. Then, for every dispatch:
+For every dispatch:
 
 1. Dispatch everything that can run at once — the worker, and any navigator
    questions that do not depend on its result. They run concurrently.
-2. For each `agentId` you hold, call `TaskOutput(task_id: <agentId>,
-   block: true, timeout: 600000)`. It waits without spending tokens and returns
-   that agent's final report. If it comes back still running, call it again.
-3. Never wait by sleeping, by polling a file, or by arming a Monitor on a
-   subagent. Waiting is what `TaskOutput` is for.
-
-**Never end your turn holding an uncollected dispatch** — that is the state the
-runtime wakes you out of. A result that reached you on its own is discharged. A
-notification for an agent you have already collected is nothing: do not resume
-work on it; if the phase's work is done, return.
+2. Read each report from its `Agent` call's result. A notification for an agent
+   whose report you already have is nothing: do not resume work on it; if the
+   phase's work is done, return.
 
 ### Task-level retry and escalation
 
@@ -438,9 +432,9 @@ is delegated — see below.
 
 **Never let two attempts overlap.** A report arriving does not mean its agent has
 stopped: a background command finishing can wake it again. Before any retry,
-continuation or next task, wait for that agent's completion notice (or
-`TaskOutput` showing it finished), then check no test or build command from it is
-still running (`ps -eo pid,ppid,lstart,command`, filtered to the project's test
+continuation or next task, wait for that agent's completion notice (or its report
+having arrived as the `Agent` result), then check no test or build command from it
+is still running (`ps -eo pid,ppid,lstart,command`, filtered to the project's test
 runner). Stop any by process id and record it. An agent that kept working after
 reporting is a defect to record, not a reason to stop the milestone.
 

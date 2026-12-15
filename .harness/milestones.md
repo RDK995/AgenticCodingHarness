@@ -151,7 +151,7 @@ ff7b9bdb0c1d6922b62f7882a5546f762127ed09 on m17-design-phone-jump-bar
 
 ## M18 — The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `agents/orchestrator.md`'s "Collect what you dispatch" section and its overlap rule are rewritten: no `TaskOutput`, no `ToolSearch`. A dispatched subagent normally returns its report as the `Agent` call's result. If a dispatch instead returns only a "started in the background" notice, the orchestrator ends its turn and the completion notification delivers the report; that wake-up does not reset the 20-turn count. Waiting by sleeping, polling a file or arming a Monitor stays forbidden, and ending a turn is allowed only to await such a backgrounded dispatch. Overlapping attempts are prevented by the completion notice or the report having arrived. `.harness-dev/test-dispatch-collect.py` is rewritten to these rules. Operational-complexity signals: none.
@@ -169,6 +169,7 @@ N/A (no architecture.md)
 - [ ] M18-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the rewritten `.harness-dev/test-dispatch-collect.py` and the 720-line cap checks on `agents/orchestrator.md` (AC19).
 
 ### Baseline
+73f98209ad78f2bbd2eeff7ce5d62226deedbb08 on m18-orchestrator-direct-report
 
 ### Evidence
 

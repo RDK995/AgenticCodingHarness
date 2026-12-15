@@ -2593,12 +2593,12 @@
     },
     "M18": {
       "outcome": "The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "73f98209ad78f2bbd2eeff7ce5d62226deedbb08",
+        "branch": "m18-orchestrator-direct-report"
       },
       "as_built": {
         "artifact": null,

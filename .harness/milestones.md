@@ -189,6 +189,7 @@ N/A (no architecture.md)
 b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
 
 ### Evidence
+- T1 — `scripts/state.py` + `.harness-dev/test-state-cli.py`: Mid (sonnet), attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: `python3 .harness-dev/test-state-cli.py` 11 OK, exit 0; `python3 .harness-dev/test-state.py` 13 OK; `python3 .harness-dev/test-phase-brief.py` 12 OK; files in scope; tests weakened NO; `validate` imported from `check-state.py` via importlib, not copied. AC1 `CommandTests.test_status`, `test_task`, `test_evidence`, `test_baseline`, `test_handoff_replaces_earlier` (each followed by check-state exit 0); AC2 `RefusalTests.test_unknown_status`, `test_unknown_milestone`, `test_task_without_routing`, `test_validation_failure_restores` (sha256 before/after equal); AC3 handoff half `test_handoff_replaces_earlier`; AC4 `RealRepositoryTests.test_older_records_accepted` (verifier gap: does not pin which line changed; tightened in T2). Logs: `.harness/evidence/M22-T1-worker.log`, `.harness/evidence/M22-T1-verifier.log`.
 
 ### Validation
 

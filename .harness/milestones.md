@@ -193,7 +193,7 @@ Baseline: 3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
 
 ## M25 — A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A new dev-only `.harness-dev/measure-spend.py`, referenced by no skill or agent, reports token spend for given project directories (including their feature worktrees) and a date range. It prices each record by the model id the record names, with separate 5-minute and 1-hour cache-write prices, from one dated price table, and deduplicates by message id. It reports the total, the split by role and model, milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker, and the continuation share. Records from a model missing from the table are counted and named, not priced silently. Python standard library only. Operational-complexity signals: none.
@@ -212,8 +212,15 @@ N/A (no architecture.md)
 - [ ] M25-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).
 
 ### Baseline
+7fa341e26fdfefa395e6e1bf8227101519dab793 on m25-measure-spend
 
 ### Evidence
+- T1 — measure-spend.py, fixtures and test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M25-T1-verifier.log. Logs: `.harness/evidence/M25-T1-worker.log`.
+- M25-AC1: test-measure-spend.py::test_hand_computed_report asserts total_usd 16.992, by_role, by_model, calls 13; repeated message id A priced once (6.00); verifier recomputed 16.992 from fixture tokens x PRICES (.harness/evidence/M25-T1-verifier.log)
+- M25-AC2: test_cache_write_prices_differ: sonnet 5m write 1M = 2.50, 1h write 1M = 4.00, worker role 8.0 (would be 6.50 if both 5m); test_price_table_is_one_dated_dict checks PRICES['date']
+- M25-AC3: test_unknown_model_named_and_not_priced: unknown_models == {claude-mystery-1: 1}, absent from by_model, total unchanged 16.992; test_text_report_names_unknown_model
+- M25-AC4: test_hand_computed_report: milestones [M25, M26a], by_milestone M25 7.492 / M26a 1.5, cache rebuilds 1, calls before first worker runs [2] median 2, continuation_share 0.2/0.992; worktree -tmp-demo-features-x haiku 1.50 included; 2026-12-12 call and -tmp-demo2/-tmp-other excluded
+- M25-AC5: verifier ran every .harness-dev/test-*.py exit 0; test_no_skill_or_agent_names_the_script passes (.harness/evidence/M25-T1-verifier.log)
 
 ### Validation
 

@@ -136,52 +136,11 @@ Detail: `.harness/archive/M22.md`
 
 Status: DONE
 
-### Outcome
-`agents/references/planning.md` and `agents/references/fix-cycle.md` move to `skills/implement/references/`, and `agents/references/` is removed, so Claude Code no longer loads them as `harness:references:*` agent types. `planning.md` is split: the implementation-phase file keeps reconnaissance, the guard-test and page-test seeding and the slicing and sizing rules used at pick-up; a new `skills/implement/references/milestone-generation.md` holds "Generating milestones", "Adding a batch", "Every criterion checked before the plan is written" and "Full browser suite: ask once per batch", read only for those jobs. Every path to them in `agents/`, `skills/`, `scripts/`, `.harness-dev/test-*.py`, `docs/`, `fixtures/` and `README.md` is updated. Operational-complexity signals: none (about seven production files, most of them a path change).
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M23-AC1: Nothing under `agents/` but agents: `agents/references/` no longer exists, and every file under `agents/` begins with agent frontmatter naming `name` and `description`. Assertion in a `.harness-dev/` test (FR63, AC25).
-- [x] M23-AC2: No stale path: no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` contains `agents/references/`; and every reference-file path named in `agents/orchestrator.md` and `skills/plan/SKILL.md` resolves to an existing file. Assertions in the same test (FR63, AC25).
-- [x] M23-AC3: Implementation phase reads only its own material: the implementation-phase planning reference contains no "Generating milestones", "Adding a batch", "Every criterion checked before the plan is written" or "Full browser suite: ask once per batch" section, and `skills/implement/references/milestone-generation.md` contains each of them; `agents/orchestrator.md`'s dispatch table sends milestone generation and adding a batch to the generation file and the implementation phase to the implementation-phase file only; `skills/plan/SKILL.md`'s "Adding a batch" pointer names the generation file. Assertions in the same test (FR62, AC25).
-- [x] M23-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); existing tests that read `agents/references/*.md` now read the moved files, and none of their assertions is removed (AC25).
-
-### Baseline
-a9e1092d0a7f0337870a37ada9db29d821dcb002 on m23-references-out-of-agents
-
-### Evidence
-- T1 — move references to skills/implement/references, split planning.md, update paths, add layout test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 12 targeted test files exit 0 (test-reference-layout 7 OK; test-combine-features 135 OK); orchestrator.md 714 lines; no agents/references/ match; Tests Weakened NO. Logs: `.harness/evidence/M23-T1-verifier.log`.
-- M23-AC1: test-reference-layout.py::AgentsDirHoldsOnlyAgents passes (verifier, .harness/evidence/M23-T1-verifier.log); ls agents/ shows no references/
-- M23-AC2: test-reference-layout.py::NoStalePaths passes; grep -rn agents/references/ over agents skills scripts docs fixtures README.md .harness-dev/test-*.py returns no match (verifier log)
-- M23-AC3: test-reference-layout.py::SplitPlanning (headings moved, dispatch-table rows, plan-skill pointer) passes (verifier log)
-- M23-AC4: nine moved-path tests pass with only path/read-helper changes plus the plan-skill phrase the packet names, verifier diff review: Tests Weakened NO (verifier log); full suite loop left to the reviewer
-
-### Validation
-- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M23-AC4).
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff a9e1092..c16ebcb, whole milestone. Verdict PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Full `.harness-dev/test-*.py` loop exit 0, 38 files (run by reviewer; `.harness/evidence/M23-review.log`).
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: destination `skills/implement/references/`, beside `milestones-template.md` and `engineering-practices.md` that the orchestrator already reads; skill `references/` folders are not loaded as agents or skills. Owner may revert.
-- Reworded AC25: "no file in the repository refers to `agents/references/`" → "no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` refers to `agents/references/`" — reason: as written it cannot hold, because `.harness/requirements.md` itself (AC25's own text) and historical records (`.harness/evidence/*.log`, `.harness/tasks/M1-T*.md`, `.harness-dev/progress.md`, `.harness-dev/token-efficiency-plan.md`, archives and notes) quote the path, and rewriting evidence is not allowed; the reworded check covers every live file FR63 names (agents, skills, scripts, tests, README) plus docs and fixtures; owner may revert.
-- Planning: the orchestrator's 720-line cap guard tests go under each task packet's Files Allowed To Change; path changes must not grow `agents/orchestrator.md`.
-- T1: "Screens with an agreed design" moved to `milestone-generation.md` with the four named sections, since it is a criterion-writing rule used only at generation; `milestone-generation.md` tells generation to also apply the reconnaissance, slicing and sizing rules in `planning.md`. Owner may revert.
-
-### Follow-ups
-- The installed plugin copy at /Users/ryankenny/Tools/AgenticCodingHarness still carries agents/references/ (and so still loads harness:references:* agent types) until it is re-synced from this repository; outside M23's diff.
+Detail: `.harness/archive/M23.md`
 
 ## M24 — An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` start every phase with one `scripts/phase-brief.py <milestone>` call in place of hand-written state probes (the navigator's opening state brief is no longer asked for), and record status, accepted tasks, evidence, baseline and handoff only through `scripts/state.py`; hand edits are allowed only for free-text notes (decisions, follow-ups). On `CONTINUE` the orchestrator writes a structured `### Handoff` block through `state.py` (accepted tasks, remaining tasks, next action, baseline), and a continuation starts from `phase-brief.py` alone and reads no reference file. The 20-turn hand-off rule and `maxTurns: 30` are unchanged, and the file stays within its 720-line cap. Builds on M21, M22 and M23. Operational-complexity signals: none.
@@ -193,11 +152,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M24-AC1: Phase-brief opening: `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` each say a phase starts with one `phase-brief.py <milestone>` call, in place of hand-written state probes, and the orchestrator no longer asks the navigator for the opening state brief. Text assertions in a `.harness-dev/` test (FR59, AC24).
-- [ ] M24-AC2: `state.py` only: both files say that status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`, and that hand edits are allowed only for free-text notes (decisions, follow-ups). Text assertions in the same test (FR59, AC24).
-- [ ] M24-AC3: Handoff and continuation: `agents/orchestrator.md` says that on `CONTINUE` it writes a `### Handoff` block through `state.py` with accepted tasks, remaining tasks, the next action and the baseline, and that a continuation starts from `phase-brief.py` alone and reads no reference file. Text assertions; and on a fixture project, a handoff written by `scripts/state.py` appears verbatim in the next `scripts/phase-brief.py` output. Same test (FR60, AC24).
-- [ ] M24-AC4: Unchanged turn rule: `agents/orchestrator.md` keeps the "At 20" hand-off rule and `maxTurns: 30`, and stays at or under 720 lines; the existing checks in `.harness-dev/test-agent-guards.py`, `test-orchestrator-inventory.py` and the 720-line cap tests pass (FR61, AC24).
-- [ ] M24-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC24).
+- [x] M24-AC1: Phase-brief opening: `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` each say a phase starts with one `phase-brief.py <milestone>` call, in place of hand-written state probes, and the orchestrator no longer asks the navigator for the opening state brief. Text assertions in a `.harness-dev/` test (FR59, AC24).
+- [x] M24-AC2: `state.py` only: both files say that status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`, and that hand edits are allowed only for free-text notes (decisions, follow-ups). Text assertions in the same test (FR59, AC24).
+- [x] M24-AC3: Handoff and continuation: `agents/orchestrator.md` says that on `CONTINUE` it writes a `### Handoff` block through `state.py` with accepted tasks, remaining tasks, the next action and the baseline, and that a continuation starts from `phase-brief.py` alone and reads no reference file. Text assertions; and on a fixture project, a handoff written by `scripts/state.py` appears verbatim in the next `scripts/phase-brief.py` output. Same test (FR60, AC24).
+- [x] M24-AC4: Unchanged turn rule: `agents/orchestrator.md` keeps the "At 20" hand-off rule and `maxTurns: 30`, and stays at or under 720 lines; the existing checks in `.harness-dev/test-agent-guards.py`, `test-orchestrator-inventory.py` and the 720-line cap tests pass (FR61, AC24).
+- [x] M24-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC24).
 
 ### Baseline
 3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
@@ -208,12 +167,13 @@ N/A (no architecture.md)
 - M24-AC2: test-phase-brief-opening.py Text.test_ac2_recording_through_state_py OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log
 - M24-AC3: test-phase-brief-opening.py Text.test_ac3_continue_handoff_text + Handoff.test_handoff_appears_in_next_brief (fixture: state.py handoff appears verbatim under == Handoff == in phase-brief.py output) OK — .harness/evidence/M24-T1-verifier.log
 - M24-AC4: Text.test_ac4_guards_kept OK; test-orchestrator-inventory.py (3 OK), test-agent-guards.py (3 OK), test-combine-features.py incl. 720 cap (135 OK); orchestrator.md 715 lines — .harness/evidence/M24-T1-verifier.log
-- M24-AC5: Not run at task level; reviewer runs the milestone validation command (all .harness-dev/test-*.py)
+- M24-AC5: reviewer cycle 1 ran the full `.harness-dev/test-*.py` loop: exit 0, 39 files — .harness/evidence/M24-review.log
 
 ### Validation
-- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M24-AC5).
+- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M24-AC5). Result: PASS (reviewer: all 39 test files exit 0; `.harness/evidence/M24-review.log`).
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 3e51c1f..da68939, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS).
 
 ### Review Cycles
 0

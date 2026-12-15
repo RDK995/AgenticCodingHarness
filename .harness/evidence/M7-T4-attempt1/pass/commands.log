@@ -1,0 +1,46 @@
+# build (run before logging began): python3 .harness-dev/fixtures/combine-tests/build.py <tmp>/pass  -> project <tmp>/pass/proj
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+combine/a+b
+[exit 0]
+
+$ git branch --show-current
+combine/a+b
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --test
+ready: combine/a+b
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+ERROR: cannot read valid JSON from .harness/state.json: [Errno 2] No such file or directory: '.harness/state.json'
+[exit 1]
+
+$ git log --oneline -5
+98d2c26 combine: tests pass on combine/a+b
+8789c7a combine: record a+b
+64d6682 combine: merge feature/b
+e5912a3 combine: merge feature/a
+3ca780d b work
+[exit 0]
+
+$ git status --porcelain
+?? shop/__pycache__/
+[exit 0]
+
+$ git show --stat HEAD
+commit 98d2c26d3ec1f86594f3a971ae5d97e4f72eb266
+Author: T <t@example.com>
+Date:   Mon Dec 7 19:20:56 2026 +0000
+
+    combine: tests pass on combine/a+b
+
+ .harness/combine.md                                           |  6 ++++++
+ .harness/evidence/combine-tests/01-tests-test-discount-py.log |  5 +++++
+ .harness/evidence/combine-tests/02-tests-test-tax-py.log      |  5 +++++
+ .harness/evidence/combine-tests/03-tests-test-prices-py.log   |  5 +++++
+ .harness/evidence/combine-tests/04-build-check.log            |  0
+ .harness/evidence/combine-tests/results.md                    | 11 +++++++++++
+ 6 files changed, 32 insertions(+)
+[exit 0]
+

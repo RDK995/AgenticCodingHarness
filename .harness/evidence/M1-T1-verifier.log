@@ -1,8 +1,17 @@
-Commit: 880e031f8712a7756bfa37a65d6cf4c06f9b8a61
-Command: python3 .harness-dev/test-design-skill.py
-......
+== verifier run: HEAD=3d05155 date=Mon Dec  7 15:49:36 GMT 2026
+== command: python3 .harness-dev/test-implement-loop.py
+.........................................................................................................
 ----------------------------------------------------------------------
-Ran 6 tests in 0.001s
+Ran 105 tests in 86.083s
 
 OK
-EXIT_STATUS=0
+== exit status: 0
+test_builder_returns_locked_down_command (__main__.ImplementLoopTests.test_builder_returns_locked_down_command) ... ok
+test_check_session_is_built_like_a_step_session (__main__.ImplementLoopTests.test_check_session_is_built_like_a_step_session) ... ok
+test_check_subcommand_reports_without_starting (__main__.ImplementLoopTests.test_check_subcommand_reports_without_starting) ... ok
+test_loop_announces_each_milestone_start_and_finish_once_in_order (__main__.ImplementLoopTests.test_loop_announces_each_milestone_start_and_finish_once_in_order) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.448s
+
+OK

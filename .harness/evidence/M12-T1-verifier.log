@@ -1,0 +1,70 @@
+commit: 92069915b35e3ac5986b2e698ca55f515e843ed9
+=== python3 .harness-dev/test-archive-milestones.py ===
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 1.485s
+
+OK
+EXIT=0
+=== python3 .harness-dev/test-commit-discipline.py ===
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+EXIT=0
+=== REVERTED SKILL.md (HEAD copy) ===
+.........FFF.......
+======================================================================
+FAIL: test_m12_ac1_done_step_archives_previous_settled (__main__.ArchiveTests.test_m12_ac1_done_step_archives_previous_settled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 448, in test_m12_ac1_done_step_archives_previous_settled
+    self.check_done_step("DONE")
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 432, in check_done_step
+    done = self.run_skill_command()
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 420, in run_skill_command
+    self.skill_command(), cwd=self.root, text=True, capture_output=True,
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 407, in skill_command
+    self.assertEqual(len(commands), 1, commands)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : []
+
+======================================================================
+FAIL: test_m12_ac1_done_step_with_deferred_milestone (__main__.ArchiveTests.test_m12_ac1_done_step_with_deferred_milestone)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 451, in test_m12_ac1_done_step_with_deferred_milestone
+    self.check_done_step("DEFERRED")
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 432, in check_done_step
+    done = self.run_skill_command()
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 420, in run_skill_command
+    self.skill_command(), cwd=self.root, text=True, capture_output=True,
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 407, in skill_command
+    self.assertEqual(len(commands), 1, commands)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : []
+
+======================================================================
+FAIL: test_m12_ac2_first_settled_milestone_archives_nothing (__main__.ArchiveTests.test_m12_ac2_first_settled_milestone_archives_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 458, in test_m12_ac2_first_settled_milestone_archives_nothing
+    done = self.run_skill_command()
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 420, in run_skill_command
+    self.skill_command(), cwd=self.root, text=True, capture_output=True,
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/3aa50255-d3cd-4771-8870-403b1bad3fa4/scratchpad/revert-check/.harness-dev/test-archive-milestones.py", line 407, in skill_command
+    self.assertEqual(len(commands), 1, commands)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : []
+
+----------------------------------------------------------------------
+Ran 19 tests in 1.259s
+
+FAILED (failures=3)
+EXIT=1

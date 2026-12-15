@@ -1,0 +1,110 @@
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.646s
+
+OK
+......................................................................................................................
+----------------------------------------------------------------------
+Ran 118 tests in 268.820s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 10.976s
+
+OK
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+
+OK
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+OK
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.053s
+
+OK
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.366s
+
+OK
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.940s
+
+OK
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.915s
+
+OK
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+.......................................E.......................................................................
+======================================================================
+ERROR: test_fully_planned_requirements_start (__main__.ImplementLoopTests.test_fully_planned_requirements_start)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 976, in cleanup
+    self._rmtree(self.name, ignore_errors=self._ignore_cleanup_errors)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 956, in _rmtree
+    _shutil.rmtree(name, onexc=onexc)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/shutil.py", line 852, in rmtree
+    _rmtree_impl(path, dir_fd, onexc)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/shutil.py", line 721, in _rmtree_safe_fd
+    _rmtree_safe_fd_step(stack, onexc)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/shutil.py", line 802, in _rmtree_safe_fd_step
+    onexc(func, path, err)
+    ~~~~~^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/shutil.py", line 753, in _rmtree_safe_fd_step
+    os.rmdir(name, dir_fd=dirfd)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 66] Directory not empty: '/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp8r_n59im/project/.harness/loop'
+
+----------------------------------------------------------------------
+Ran 111 tests in 89.636s
+
+FAILED (errors=1)
+FAIL .harness-dev/test-implement-loop.py

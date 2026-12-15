@@ -1,0 +1,43 @@
+commit: 4e0179002cb571826940fa73e2fe9cf3d8c49d7b
+command: python3 .harness-dev/test-tidy.py
+Wed  9 Dec 2026 21:36:13 GMT
+test_ac1_listing (__main__.ListingTests.test_ac1_listing) ... ok
+test_ac2_changes_nothing (__main__.ListingTests.test_ac2_changes_nothing) ... ok
+test_ac2_missing_folder_listed_and_not_pruned (__main__.ListingTests.test_ac2_missing_folder_listed_and_not_pruned) ... ok
+test_ac2_no_linked_worktrees (__main__.ListingTests.test_ac2_no_linked_worktrees) ... ok
+test_ac2_run_from_linked_worktree_keeps_it (__main__.ListingTests.test_ac2_run_from_linked_worktree_keeps_it) ... ok
+test_ac3_git_failure_reported_and_rest_removed (__main__.RemovalTests.test_ac3_git_failure_reported_and_rest_removed) ... ok
+test_ac3_no_paths_removes_nothing (__main__.RemovalTests.test_ac3_no_paths_removes_nothing) ... ok
+test_ac3_refuses_held_back_main_and_current (__main__.RemovalTests.test_ac3_refuses_held_back_main_and_current) ... ok
+test_ac3_refuses_path_that_is_not_a_worktree (__main__.RemovalTests.test_ac3_refuses_path_that_is_not_a_worktree) ... ok
+test_ac3_removes_branched_worktree_with_ignored_files (__main__.RemovalTests.test_ac3_removes_branched_worktree_with_ignored_files) ... ok
+test_ac3_removes_detached_copy (__main__.RemovalTests.test_ac3_removes_detached_copy) ... ok
+test_ac3_source_never_forces_or_touches_branches (__main__.RemovalTests.test_ac3_source_never_forces_or_touches_branches) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 5.175s
+
+OK
+exit: 0
+
+=== red check: git show 4e01790:scripts/tidy.py swapped in temporarily (restored byte-identical) ===
+command: python3 .harness-dev/test-tidy.py -v   (with T1 tidy.py)
+test_ac1_listing (__main__.ListingTests.test_ac1_listing) ... ok
+test_ac2_changes_nothing (__main__.ListingTests.test_ac2_changes_nothing) ... ok
+test_ac2_missing_folder_listed_and_not_pruned (__main__.ListingTests.test_ac2_missing_folder_listed_and_not_pruned) ... ok
+test_ac2_no_linked_worktrees (__main__.ListingTests.test_ac2_no_linked_worktrees) ... ok
+test_ac2_run_from_linked_worktree_keeps_it (__main__.ListingTests.test_ac2_run_from_linked_worktree_keeps_it) ... ok
+test_ac3_git_failure_reported_and_rest_removed (__main__.RemovalTests.test_ac3_git_failure_reported_and_rest_removed) ... FAIL
+test_ac3_no_paths_removes_nothing (__main__.RemovalTests.test_ac3_no_paths_removes_nothing) ... FAIL
+test_ac3_refuses_held_back_main_and_current (__main__.RemovalTests.test_ac3_refuses_held_back_main_and_current) ... FAIL
+test_ac3_refuses_path_that_is_not_a_worktree (__main__.RemovalTests.test_ac3_refuses_path_that_is_not_a_worktree) ... FAIL
+test_ac3_removes_branched_worktree_with_ignored_files (__main__.RemovalTests.test_ac3_removes_branched_worktree_with_ignored_files) ... FAIL
+test_ac3_removes_detached_copy (__main__.RemovalTests.test_ac3_removes_detached_copy) ... FAIL
+test_ac3_source_never_forces_or_touches_branches (__main__.RemovalTests.test_ac3_source_never_forces_or_touches_branches) ... ok
+Ran 12 tests in 4.332s
+FAILED (failures=6)
+=== mutants (scratch copies only, repo untouched) ===
+command: python3 <scratch>/.harness-dev/test-tidy.py -k source  (scratch scripts/tidy.py with --force / -f inserted into worktree remove)
+--force mutant: FAIL test_ac3_source_never_forces_or_touches_branches ('--force' unexpectedly found)
+-f mutant: FAIL test_ac3_source_never_forces_or_touches_branches ('-f' unexpectedly found)
+real file: -k source Ran 1 test OK

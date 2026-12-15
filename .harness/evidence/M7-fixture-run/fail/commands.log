@@ -1,0 +1,28 @@
+$ python3 .harness-dev/fixtures/combine-tests/build.py /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.Toh8ZcQcdE/fail --break
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.Toh8ZcQcdE/fail/proj
+[exit 0]
+
+$ cd /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.Toh8ZcQcdE/fail/proj && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+combine/a+b
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --test
+fix milestone: M1
+failing: `tests/test_discount.py` passes (from feature `a`)
+[exit 5]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+
+$ git log --oneline -5
+502dea2 combine: tests fail on combine/a+b; fix milestone M1
+dc3f9e2 combine: record a+b
+942ef2d combine: merge feature/b
+a827e09 combine: merge feature/a
+3d4c64e b work
+[exit 0]
+
+$ git status --porcelain
+[exit 0]
+

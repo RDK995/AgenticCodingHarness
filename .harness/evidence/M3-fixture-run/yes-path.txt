@@ -1,0 +1,146 @@
+YES PATH — fixture /tmp/m3-fixture-run.1o2r/yes/independent (fresh build), owner answered yes to the split in split-shown.md.
+Pre-split main commit: 969963072a3fb1d708bb893eabd01b1eb49eb628
+Planning inside each worktree was done by the task worker standing in for a harness:orchestrator invocation (no agent spawned).
+
+=== BEFORE the answer ===
+## YES PATH — split shown (split-shown.md); state BEFORE any answer
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent branch --list 'feature/*'
+[exit 0]
+
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent worktree list
+/private/tmp/m3-fixture-run.1o2r/yes/independent 9699630 [main]
+[exit 0]
+
+$ ls -la /tmp/m3-fixture-run.1o2r/yes/independent.features
+ls: /tmp/m3-fixture-run.1o2r/yes/independent.features: No such file or directory
+[exit 1]
+
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent status --porcelain; git -C /tmp/m3-fixture-run.1o2r/yes/independent log --oneline --all
+9699630 fixture: agreed requirements
+[exit 0]
+
+=== AFTER yes ===
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent log --oneline --all --graph
+* dc2505a plan slugs: milestones
+* 037426a start slugs: requirements for this feature
+| * f0c38ae plan temperature: milestones
+| * fa04ab7 start temperature: requirements for this feature
+|/  
+| * ef8837b split: requirements filed to features temperature, slugs
+|/  
+* 9699630 fixture: agreed requirements
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent log --oneline feature/temperature
+f0c38ae plan temperature: milestones
+fa04ab7 start temperature: requirements for this feature
+9699630 fixture: agreed requirements
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent log --oneline feature/slugs
+dc2505a plan slugs: milestones
+037426a start slugs: requirements for this feature
+9699630 fixture: agreed requirements
+[exit 0]
+$ echo merge-base=$(git -C /tmp/m3-fixture-run.1o2r/yes/independent merge-base feature/temperature main) pre-split=969963072a3fb1d708bb893eabd01b1eb49eb628; [ $(git -C /tmp/m3-fixture-run.1o2r/yes/independent merge-base feature/temperature main) = 969963072a3fb1d708bb893eabd01b1eb49eb628 ] && echo SAME
+merge-base=969963072a3fb1d708bb893eabd01b1eb49eb628 pre-split=969963072a3fb1d708bb893eabd01b1eb49eb628
+SAME
+[exit 0]
+$ echo merge-base=$(git -C /tmp/m3-fixture-run.1o2r/yes/independent merge-base feature/slugs main) pre-split=969963072a3fb1d708bb893eabd01b1eb49eb628; [ $(git -C /tmp/m3-fixture-run.1o2r/yes/independent merge-base feature/slugs main) = 969963072a3fb1d708bb893eabd01b1eb49eb628 ] && echo SAME
+merge-base=969963072a3fb1d708bb893eabd01b1eb49eb628 pre-split=969963072a3fb1d708bb893eabd01b1eb49eb628
+SAME
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent rev-list --max-parents=0 --reverse feature/temperature | head -1; git -C /tmp/m3-fixture-run.1o2r/yes/independent log --format=%H -1 feature/temperature~2
+969963072a3fb1d708bb893eabd01b1eb49eb628
+969963072a3fb1d708bb893eabd01b1eb49eb628
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent rev-list --max-parents=0 --reverse feature/slugs | head -1; git -C /tmp/m3-fixture-run.1o2r/yes/independent log --format=%H -1 feature/slugs~2
+969963072a3fb1d708bb893eabd01b1eb49eb628
+969963072a3fb1d708bb893eabd01b1eb49eb628
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent worktree list
+/private/tmp/m3-fixture-run.1o2r/yes/independent                      ef8837b [main]
+/private/tmp/m3-fixture-run.1o2r/yes/independent.features/slugs       dc2505a [feature/slugs]
+/private/tmp/m3-fixture-run.1o2r/yes/independent.features/temperature f0c38ae [feature/temperature]
+[exit 0]
+$ grep -oE '^- (\[FR[0-9]+\]|AC[0-9]+)' /tmp/m3-fixture-run.1o2r/yes/independent.features/temperature/.harness/requirements.md
+- [FR1]
+- [FR2]
+- AC1
+[exit 0]
+$ grep -oE '^- (\[FR[0-9]+\]|AC[0-9]+)' /tmp/m3-fixture-run.1o2r/yes/independent.features/slugs/.harness/requirements.md
+- [FR3]
+- AC2
+[exit 0]
+$ cd /tmp/m3-fixture-run.1o2r/yes/independent.features/temperature && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+$ cd /tmp/m3-fixture-run.1o2r/yes/independent.features/slugs && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent.features/temperature status --porcelain; git -C /tmp/m3-fixture-run.1o2r/yes/independent.features/temperature show --name-status --format='%h %s' HEAD
+f0c38ae plan temperature: milestones
+
+A	.harness/milestones.md
+A	.harness/state.json
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent.features/slugs status --porcelain; git -C /tmp/m3-fixture-run.1o2r/yes/independent.features/slugs show --name-status --format='%h %s' HEAD
+dc2505a plan slugs: milestones
+
+A	.harness/milestones.md
+A	.harness/state.json
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent show --name-status HEAD
+commit ef8837b1687d2cdddce886181997c7b072e19f0d
+Author: Fixture <fixture@example.com>
+Date:   Mon Dec 7 16:17:18 2026 +0000
+
+    split: requirements filed to features temperature, slugs
+
+A	.harness/archive/feature-split/feature-split.md
+R100	.harness/requirements.md	.harness/archive/feature-split/requirements.md
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent status --porcelain
+
+[exit 0]
+$ cat /tmp/m3-fixture-run.1o2r/yes/independent/.harness/archive/feature-split/feature-split.md
+# Feature split
+
+- FR1 → temperature
+- FR2 → temperature
+- FR3 → slugs
+- AC1 → temperature
+- AC2 → slugs
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent diff --stat 969963072a3fb1d708bb893eabd01b1eb49eb628 HEAD
+ .harness/archive/feature-split/feature-split.md      | 7 +++++++
+ .harness/{ => archive/feature-split}/requirements.md | 0
+ 2 files changed, 7 insertions(+)
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/independent diff -M --name-status 969963072a3fb1d708bb893eabd01b1eb49eb628 HEAD
+A	.harness/archive/feature-split/feature-split.md
+R100	.harness/requirements.md	.harness/archive/feature-split/requirements.md
+[exit 0]
+$ ls -A /tmp/m3-fixture-run.1o2r/yes/independent /tmp/m3-fixture-run.1o2r/yes/independent/.harness
+/tmp/m3-fixture-run.1o2r/yes/independent:
+.git
+.harness
+app.py
+
+/tmp/m3-fixture-run.1o2r/yes/independent/.harness:
+archive
+[exit 0]
+
+=== Template headings check (plan skill: 'every template heading is present') ===
+$ python3 /tmp/m3-tools/headings.py /tmp/m3-fixture-run.1o2r/yes/independent.features/temperature/.harness/milestones.md
+M1: headings match template
+[exit 0]
+$ python3 /tmp/m3-tools/headings.py /tmp/m3-fixture-run.1o2r/yes/independent.features/slugs/.harness/milestones.md
+M1: headings match template
+[exit 0]
+
+=== Full-suite question per feature (asked, NOT answered; no 'Full suite:' line written) ===
+temperature: For the temperature feature (branch feature/temperature): when its last milestone, M1, is reviewed, do you want the project's whole browser test suite run once as well, or only the tests for the pages that changed? Say yes to run the whole suite there.
+slugs: For the slugs feature (branch feature/slugs): when its last milestone, M1, is reviewed, do you want the project's whole browser test suite run once as well, or only the tests for the pages that changed? Say yes to run the whole suite there.
+$ grep -c 'Full suite:' /tmp/m3-fixture-run.1o2r/yes/independent.features/temperature/.harness/milestones.md /tmp/m3-fixture-run.1o2r/yes/independent.features/slugs/.harness/milestones.md
+/tmp/m3-fixture-run.1o2r/yes/independent.features/slugs/.harness/milestones.md:0
+/tmp/m3-fixture-run.1o2r/yes/independent.features/temperature/.harness/milestones.md:0
+[exit 1]

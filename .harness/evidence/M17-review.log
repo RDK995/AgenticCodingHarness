@@ -1,0 +1,251 @@
+== test-design-skill.py
+test_loop_skill_never_runs_design (__main__.LoopNeverRunsDesign.test_loop_skill_never_runs_design) ... ok
+test_orchestrator_never_runs_design (__main__.LoopNeverRunsDesign.test_orchestrator_never_runs_design) ... ok
+test_readme_lists_design (__main__.LoopNeverRunsDesign.test_readme_lists_design) ... ok
+test_skill_is_interactive_only (__main__.LoopNeverRunsDesign.test_skill_is_interactive_only) ... ok
+test_check_comes_before_handover_message (__main__.PhoneJumpBar.test_check_comes_before_handover_message) ... ok
+test_readme_names_the_jump_bar (__main__.PhoneJumpBar.test_readme_names_the_jump_bar) ... ok
+test_step6_narrow_screen_bar (__main__.PhoneJumpBar.test_step6_narrow_screen_bar) ... ok
+test_step7_phone_size_check (__main__.PhoneJumpBar.test_step7_phone_size_check) ... ok
+test_offers_design_skill (__main__.RoastOffersDesign.test_offers_design_skill) ... ok
+test_choose_question_carries_the_link (__main__.SkillText.test_choose_question_carries_the_link) ... ok
+test_existing_screen_is_the_starting_point (__main__.SkillText.test_existing_screen_is_the_starting_point) ... ok
+test_frontmatter_and_entry_point (__main__.SkillText.test_frontmatter_and_entry_point) ... ok
+test_input_theme_and_three_options (__main__.SkillText.test_input_theme_and_three_options) ... ok
+test_into_requirements_through_roasting (__main__.SkillText.test_into_requirements_through_roasting) ... ok
+test_no_recorded_theme (__main__.SkillText.test_no_recorded_theme) ... ok
+test_options_are_clickable (__main__.SkillText.test_options_are_clickable) ... ok
+test_presentation (__main__.SkillText.test_presentation) ... ok
+test_readme_entry (__main__.SkillText.test_readme_entry) ... ok
+test_reference_image (__main__.SkillText.test_reference_image) ... ok
+test_requirement_text (__main__.SkillText.test_requirement_text) ... ok
+test_revise_loop (__main__.SkillText.test_revise_loop) ... ok
+test_stack_agnostic_and_scope (__main__.SkillText.test_stack_agnostic_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+exit=0
+== test-design-options-page.py
+test_narrow_bar_shown_with_buttons_in_order (__main__.DesignOptionsPage.test_narrow_bar_shown_with_buttons_in_order) ... ok
+test_narrow_bar_stays_in_view_after_scrolling_box_and_page (__main__.DesignOptionsPage.test_narrow_bar_stays_in_view_after_scrolling_box_and_page) ... ok
+test_narrow_each_option_button_shows_header_below_bar (__main__.DesignOptionsPage.test_narrow_each_option_button_shows_header_below_bar) ... ok
+test_narrow_scrolling_boxes_shorter_than_screen_minus_bar (__main__.DesignOptionsPage.test_narrow_scrolling_boxes_shorter_than_screen_minus_bar) ... ok
+test_narrow_top_returns_to_zero (__main__.DesignOptionsPage.test_narrow_top_returns_to_zero) ... ok
+test_probes_ran_without_error (__main__.DesignOptionsPage.test_probes_ran_without_error) ... ok
+test_wide_no_bar_and_options_side_by_side (__main__.DesignOptionsPage.test_wide_no_bar_and_options_side_by_side) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.286s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+exit=0
+== full suite: for f in .harness-dev/test-*.py; do python3 $f || exit 1; done
+--- .harness-dev/test-agent-guards.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+--- .harness-dev/test-archive-milestones.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.521s
+
+OK
+--- .harness-dev/test-combine-features.py
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 269.551s
+
+OK
+--- .harness-dev/test-combine-tests-fixture.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 10.056s
+
+OK
+--- .harness-dev/test-commit-discipline.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+--- .harness-dev/test-compact-returns.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+--- .harness-dev/test-criterion-rewording.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+--- .harness-dev/test-design-options-page.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.213s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+--- .harness-dev/test-design-skill.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+--- .harness-dev/test-dispatch-collect.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+
+OK
+--- .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+OK
+--- .harness-dev/test-full-suite-skill.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.051s
+
+OK
+--- .harness-dev/test-full-suite.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.324s
+
+OK
+--- .harness-dev/test-guard-after-handback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.852s
+
+OK
+--- .harness-dev/test-guard-bash.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.853s
+
+OK
+--- .harness-dev/test-guard-tests.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+--- .harness-dev/test-implement-loop-skill.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+--- .harness-dev/test-implement-loop.py
+...............................................................................................................
+----------------------------------------------------------------------
+Ran 111 tests in 87.251s
+
+OK
+--- .harness-dev/test-interrupted-review.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+--- .harness-dev/test-long-commands.py
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+--- .harness-dev/test-measure-context.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.032s
+
+OK
+--- .harness-dev/test-milestone-branch.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 3.613s
+
+OK
+--- .harness-dev/test-milestone-complexity.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+--- .harness-dev/test-model-routing.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+--- .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+--- .harness-dev/test-orchestrator-inventory.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+--- .harness-dev/test-page-tests.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+--- .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+--- .harness-dev/test-rereview-tests.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+--- .harness-dev/test-rewording-record.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.049s
+
+OK
+--- .harness-dev/test-start-features.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 9.367s
+
+OK
+--- .harness-dev/test-state.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.920s
+
+OK
+--- .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.615s
+
+OK
+--- .harness-dev/test-validation-ownership.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+SUITE PASS

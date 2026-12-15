@@ -1,0 +1,153 @@
+DEPENDENT — fixture /tmp/m3-fixture-run.1o2r/yes/dependent (fresh build, untouched by the other paths).
+Planning in place was done by the task worker standing in for a harness:orchestrator invocation (no agent spawned).
+
+$ cat /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/requirements.md
+# Requirements
+
+## Goal
+
+Add a tiny CSV totaller to `app.py`.
+
+## Functional Requirements
+
+- [FR1] Provide `parse_rows(text)` returning a list of `(name, amount)` tuples
+  from `name,amount` lines, `amount` as an int.
+- [FR2] Provide `total(text)` that calls `parse_rows(text)` and returns the sum
+  of the amounts it produced.
+
+## Acceptance Criteria
+
+- AC1 (FR1-FR2): `total("a,2\nb,3")` returns `5`, and `parse_rows("a,2")`
+  returns `[("a", 2)]`, shown by a unit test.
+
+## Constraints
+
+- Python 3, standard library only.
+
+## Non-Goals
+
+- No command-line interface.
+
+## Decisions / Clarifications
+
+- D1: functions live in `app.py`; tests use `unittest`.
+
+## Open Questions
+
+None
+[exit 0]
+$ ls /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/architecture.md /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/state.json /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/milestones.md
+ls: /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/architecture.md: No such file or directory
+ls: /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/milestones.md: No such file or directory
+ls: /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/state.json: No such file or directory
+[exit 1]
+--- Deciding on a feature split ---
+Rule 1: can the requirements form two or more groups that can each be built and
+tested without another group's unmerged work? No. FR2 (`total`) "calls
+`parse_rows(text)`", so FR2 cannot be built or tested without FR1's unmerged
+work: FR1 and FR2 are one group.
+Rule 2 (also applies): AC1 (FR1-FR2) spans both requirements, so they are kept
+together in one feature; keeping them together leaves one feature, and one
+feature is no split.
+Result: plan as one piece, without asking. No split suggestion was shown to the
+owner (nothing to answer), and nothing was created by the decision.
+$ git -C /tmp/m3-fixture-run.1o2r/yes/dependent branch --list 'feature/*'; git -C /tmp/m3-fixture-run.1o2r/yes/dependent worktree list; ls /tmp/m3-fixture-run.1o2r/yes/dependent.features
+/private/tmp/m3-fixture-run.1o2r/yes/dependent a85bc49 [main]
+ls: /tmp/m3-fixture-run.1o2r/yes/dependent.features: No such file or directory
+[exit 1]
+$ cd /tmp/m3-fixture-run.1o2r/yes/dependent && python3 /tmp/m3-tools/plan.py /tmp/m3-fixture-run.1o2r/yes/dependent '[{"outcome":"CSV rows can be parsed and totalled","detail":"`parse_rows` turns `name,amount` lines into tuples and `total` sums what it produced, proven by a unittest.","reqs":["FR1","FR2"],"criteria":[["total(\"a,2\\nb,3\") returns 5 and parse_rows(\"a,2\") returns [(\"a\", 2)], shown by a unit test (python3 -m unittest)","AC1"]]}]' && cat .harness/milestones.md .harness/state.json
+# Milestones
+
+## M1 — CSV rows can be parsed and totalled
+
+Status: TODO
+
+### Outcome
+
+`parse_rows` turns `name,amount` lines into tuples and `total` sums what it produced, proven by a unittest. Covers FR1, FR2.
+
+### Architecture
+
+N/A
+
+### As-Built
+
+### Acceptance Criteria
+- [ ] M1-AC1 (AC1): total("a,2\nb,3") returns 5 and parse_rows("a,2") returns [("a", 2)], shown by a unit test (python3 -m unittest)
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+
+### Follow-ups
+{
+  "schema_version": 1,
+  "current_milestone": "M1",
+  "requirements": {
+    "FR1": "M1",
+    "FR2": "M1"
+  },
+  "milestones": {
+    "M1": {
+      "outcome": "CSV rows can be parsed and totalled",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "PENDING"
+      },
+      "criteria": [
+        {
+          "id": "M1-AC1",
+          "status": "PENDING",
+          "text": "total(\"a,2\\nb,3\") returns 5 and parse_rows(\"a,2\") returns [(\"a\", 2)], shown by a unit test (python3 -m unittest)",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    }
+  }
+}
+[exit 0]
+$ cd /tmp/m3-fixture-run.1o2r/yes/dependent && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+$ python3 /tmp/m3-tools/headings.py /tmp/m3-fixture-run.1o2r/yes/dependent/.harness/milestones.md
+M1: headings match template
+[exit 0]
+Full-suite question (asked, NOT answered; no 'Full suite:' line written): when the last milestone of this batch, M1, is reviewed, do you want the project's whole browser test suite run once as well, or only the tests for the pages that changed? Say yes to run the whole suite there.
+--- resulting state ---
+$ git -C /tmp/m3-fixture-run.1o2r/yes/dependent branch --list 'feature/*'
+
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/dependent worktree list
+/private/tmp/m3-fixture-run.1o2r/yes/dependent a85bc49 [main]
+[exit 0]
+$ ls /tmp/m3-fixture-run.1o2r/yes/dependent.features
+ls: /tmp/m3-fixture-run.1o2r/yes/dependent.features: No such file or directory
+[exit 1]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/dependent log --oneline --all --graph
+* a85bc49 fixture: agreed requirements
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/yes/dependent status --porcelain
+?? .harness/milestones.md
+?? .harness/state.json
+[exit 0]

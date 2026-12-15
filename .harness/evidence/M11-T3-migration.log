@@ -1,0 +1,95 @@
+# M11-T3 migration log
+
+Commit at run start: 1363ef613ba7cc83e6c7cf9ec866f08acb524024
+
+## Commands run
+1. cp .harness/milestones.md "$SCRATCH/milestones.before.md"; wc -l .harness/milestones.md .harness/archive/*.md; shasum .harness/state.json
+2. python3 scripts/archive-milestones.py   (stdout/stderr/exit captured; first attempt failed on a shell redirect to an unset SCRATCH path before python ran, file unchanged, then re-run with the saved scratch dir)
+3. python3 .harness/evidence/M11-T3-line-check.py "$SCRATCH/milestones.before.md"
+4. python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+5. wc -l .harness/milestones.md .harness/archive/*.md; shasum .harness/state.json
+
+SCRATCH=/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.cUK3K883fY
+
+## Before wc -l and state.json shasum
+```
+     473 /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.cUK3K883fY/milestones.before.md
+473 .harness/milestones.md (pre-run, verified identical to before copy)
+59 .harness/archive/M1.md
+52 .harness/archive/M2.md
+81 .harness/archive/M3.md
+96f4aff271d115fbd6626b62a0972fd490f4c910  .harness/state.json (before)
+```
+
+## Script stdout
+```
+shrank stub M1
+shrank stub M2
+shrank stub M3
+archived M4 -> .harness/archive/M4.md
+archived M5 -> .harness/archive/M5.md
+archived M6 -> .harness/archive/M6.md
+archived M7 -> .harness/archive/M7.md
+archived M8 -> .harness/archive/M8.md
+archived M9 -> .harness/archive/M9.md
+.harness/milestones.md: 473 -> 175 lines (wc -l)
+.harness/archive/M4.md: 55 lines (wc -l)
+.harness/archive/M5.md: 53 lines (wc -l)
+.harness/archive/M6.md: 59 lines (wc -l)
+.harness/archive/M7.md: 58 lines (wc -l)
+.harness/archive/M8.md: 53 lines (wc -l)
+.harness/archive/M9.md: 47 lines (wc -l)
+```
+
+## Script stderr
+```
+```
+
+## Script exit status
+0
+
+## Line check output (exit 0)
+```
+per-milestone removed lines (non-blank, present in before section but not after):
+  M1: removed=2 present_in_archive=2
+  M2: removed=2 present_in_archive=2
+  M3: removed=2 present_in_archive=2
+  M4: removed=39 present_in_archive=39
+  M5: removed=37 present_in_archive=37
+  M6: removed=43 present_in_archive=43
+  M7: removed=43 present_in_archive=43
+  M8: removed=38 present_in_archive=38
+  M9: removed=32 present_in_archive=32
+total removed non-blank lines: 238
+LINE CHECK PASS
+```
+
+## check-state output (exit 0)
+```
+OK: 12 milestone(s), state schema v1
+```
+
+## After wc -l
+```
+     175 .harness/milestones.md
+      59 .harness/archive/M1.md
+      52 .harness/archive/M2.md
+      81 .harness/archive/M3.md
+      55 .harness/archive/M4.md
+      53 .harness/archive/M5.md
+      59 .harness/archive/M6.md
+      58 .harness/archive/M7.md
+      53 .harness/archive/M8.md
+      47 .harness/archive/M9.md
+     692 total
+```
+
+## state.json shasum after
+```
+96f4aff271d115fbd6626b62a0972fd490f4c910  .harness/state.json
+```
+
+## state.json shasum comparison
+before: 96f4aff271d115fbd6626b62a0972fd490f4c910
+after:  96f4aff271d115fbd6626b62a0972fd490f4c910
+Result: MATCH

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "current_milestone": "M1",
+  "requirements": {
+    "FR1": "M1"
+  },
+  "milestones": {
+    "M1": {
+      "outcome": "The combined features' tests pass together",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "criteria": [
+        {
+          "id": "M1-AC1",
+          "status": "PENDING",
+          "text": "`tests/test_discount.py` passes (from feature `a`)",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    }
+  }
+}

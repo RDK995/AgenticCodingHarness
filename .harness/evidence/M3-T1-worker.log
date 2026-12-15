@@ -1,28 +1,19 @@
-test_loop_skill_never_runs_design (__main__.LoopNeverRunsDesign.test_loop_skill_never_runs_design) ... ok
-test_orchestrator_never_runs_design (__main__.LoopNeverRunsDesign.test_orchestrator_never_runs_design) ... ok
-test_readme_lists_design (__main__.LoopNeverRunsDesign.test_readme_lists_design) ... ok
-test_skill_is_interactive_only (__main__.LoopNeverRunsDesign.test_skill_is_interactive_only) ... ok
-test_offers_design_skill (__main__.RoastOffersDesign.test_offers_design_skill) ... ok
-test_frontmatter_and_entry_point (__main__.SkillText.test_frontmatter_and_entry_point) ... ok
-test_input_theme_and_three_options (__main__.SkillText.test_input_theme_and_three_options) ... ok
-test_into_requirements_through_roasting (__main__.SkillText.test_into_requirements_through_roasting) ... ok
-test_no_recorded_theme (__main__.SkillText.test_no_recorded_theme) ... ok
-test_presentation (__main__.SkillText.test_presentation) ... ok
-test_readme_entry (__main__.SkillText.test_readme_entry) ... ok
-test_reference_image (__main__.SkillText.test_reference_image) ... ok
-test_requirement_text (__main__.SkillText.test_requirement_text) ... ok
-test_revise_loop (__main__.SkillText.test_revise_loop) ... ok
-test_stack_agnostic_and_scope (__main__.SkillText.test_stack_agnostic_and_scope) ... ok
+277263570eca4b1b9e8294890ef8acd6c0ac6ce7
+test_branches_worktrees_and_requirements (__main__.TestAC1.test_branches_worktrees_and_requirements) ... ok
+test_earlier_batch_state_archived (__main__.TestAC2.test_earlier_batch_state_archived) ... ok
+test_bad_name (__main__.TestAC3.test_bad_name) ... ok
+test_branch_exists (__main__.TestAC3.test_branch_exists) ... ok
+test_id_to_no_feature (__main__.TestAC3.test_id_to_no_feature) ... ok
+test_id_to_two_features (__main__.TestAC3.test_id_to_two_features) ... ok
+test_parent_not_writable (__main__.TestAC3.test_parent_not_writable) ... ok
+test_single_feature_is_no_split (__main__.TestAC3.test_single_feature_is_no_split) ... ok
+test_worktree_path_exists (__main__.TestAC3.test_worktree_path_exists) ... ok
+test_existing_archive_directory_not_overwritten (__main__.TestM3AC3.test_existing_archive_directory_not_overwritten) ... ok
+test_requirements_archived_with_note (__main__.TestM3AC3.test_requirements_archived_with_note) ... ok
+test_untracked_requirements_archived (__main__.TestM3AC3.test_untracked_requirements_archived) ... ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 0.002s
+Ran 12 tests in 6.638s
 
 OK
-test_behavioral_seams_remain (__main__.OrchestratorInventoryTests.test_behavioral_seams_remain) ... ok
-test_core_stays_compact (__main__.OrchestratorInventoryTests.test_core_stays_compact) ... ok
-test_historical_measurement_narrative_is_not_runtime_prompt (__main__.OrchestratorInventoryTests.test_historical_measurement_narrative_is_not_runtime_prompt) ... ok
-
-----------------------------------------------------------------------
-Ran 3 tests in 0.000s
-
-OK
+exit 0

@@ -1,0 +1,18 @@
+commit: d35a767c269534e32a631933a631fd7bef33e0ae
+command: python3 .harness-dev/test-combine-features.py TestLeftBehindListing TestListing TestNoForbiddenCommands
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 7.407s
+
+OK
+exit: 0
+
+=== related: listing with no names (TestNoFeatureProject) ===
+commit: d35a767c269534e32a631933a631fd7bef33e0ae
+command: python3 .harness-dev/test-combine-features.py TestNoFeatureProject
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.368s
+
+OK
+exit: 0

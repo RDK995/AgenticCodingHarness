@@ -1,156 +1,140 @@
-== .harness-dev/test-agent-guards.py
 ...
 ----------------------------------------------------------------------
-Ran 3 tests in 0.002s
+Ran 3 tests in 0.003s
 
 OK
-== .harness-dev/test-commit-discipline.py
 ......
 ----------------------------------------------------------------------
 Ran 6 tests in 0.001s
 
 OK
-== .harness-dev/test-compact-returns.py
 .....
 ----------------------------------------------------------------------
 Ran 5 tests in 0.000s
 
 OK
-== .harness-dev/test-criterion-rewording.py
 .......
 ----------------------------------------------------------------------
 Ran 7 tests in 0.002s
 
 OK
-== .harness-dev/test-design-skill.py
 ...............
 ----------------------------------------------------------------------
-Ran 15 tests in 0.001s
+Ran 15 tests in 0.003s
 
 OK
-== .harness-dev/test-dispatch-collect.py
 ........
 ----------------------------------------------------------------------
 Ran 8 tests in 0.000s
 
 OK
-== .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.009s
+
+OK
 ......
 ----------------------------------------------------------------------
-Ran 6 tests in 0.007s
+Ran 6 tests in 0.058s
 
 OK
-== .harness-dev/test-full-suite-skill.py
-.....
-----------------------------------------------------------------------
-Ran 5 tests in 0.051s
-
-OK
-== .harness-dev/test-full-suite.py
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.335s
+Ran 9 tests in 0.354s
 
 OK
-== .harness-dev/test-guard-after-handback.py
 .......
 ----------------------------------------------------------------------
-Ran 7 tests in 0.878s
+Ran 7 tests in 1.006s
 
 OK
-== .harness-dev/test-guard-bash.py
 ..........
 ----------------------------------------------------------------------
-Ran 10 tests in 0.857s
+Ran 10 tests in 0.958s
 
 OK
-== .harness-dev/test-guard-tests.py
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.001s
+Ran 9 tests in 0.002s
 
 OK
-== .harness-dev/test-implement-loop-skill.py
 ...
 ----------------------------------------------------------------------
 Ran 3 tests in 0.000s
 
 OK
-== .harness-dev/test-implement-loop.py
-....................................................................................................
+.........................................................................................................
 ----------------------------------------------------------------------
-Ran 100 tests in 84.928s
+Ran 105 tests in 85.733s
 
 OK
-== .harness-dev/test-interrupted-review.py
 ......................
 ----------------------------------------------------------------------
-Ran 22 tests in 0.002s
+Ran 22 tests in 0.003s
 
 OK
-== .harness-dev/test-long-commands.py
 ..
 ----------------------------------------------------------------------
 Ran 2 tests in 0.001s
 
 OK
-== .harness-dev/test-measure-context.py
 .........
 ----------------------------------------------------------------------
-Ran 9 tests in 0.015s
+Ran 9 tests in 0.019s
 
 OK
-== .harness-dev/test-milestone-complexity.py
 .....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.001s
+Ran 5 tests in 0.002s
 
 OK
-== .harness-dev/test-model-routing.py
 ....
 ----------------------------------------------------------------------
 Ran 4 tests in 0.005s
 
 OK
-== .harness-dev/test-no-project-review.py
 ....
 ----------------------------------------------------------------------
-Ran 4 tests in 0.001s
+Ran 4 tests in 0.003s
 
 OK
-== .harness-dev/test-orchestrator-inventory.py
 ...
 ----------------------------------------------------------------------
-Ran 3 tests in 0.000s
+Ran 3 tests in 0.001s
 
 OK
-== .harness-dev/test-page-tests.py
 ..........
 ----------------------------------------------------------------------
 Ran 10 tests in 0.002s
 
 OK
-== .harness-dev/test-rereview-tests.py
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.004s
+
+OK
 ....
 ----------------------------------------------------------------------
 Ran 4 tests in 0.001s
 
 OK
-== .harness-dev/test-rewording-record.py
 ....
 ----------------------------------------------------------------------
-Ran 4 tests in 0.053s
+Ran 4 tests in 0.056s
 
 OK
-== .harness-dev/test-state.py
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 8.882s
+
+OK
 .............
 ----------------------------------------------------------------------
-Ran 13 tests in 0.965s
+Ran 13 tests in 1.029s
 
 OK
-== .harness-dev/test-validation-ownership.py
 .....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.000s
+Ran 5 tests in 0.001s
 
 OK

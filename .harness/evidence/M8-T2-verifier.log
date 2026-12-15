@@ -1,0 +1,17 @@
+# M8-T2 verifier log
+commit: adfaab7d56b9add0b7cd67b747d2bfcf2dd14909
+command: python3 .harness-dev/test-combine-features.py
+.........................................................................................
+----------------------------------------------------------------------
+Ran 89 tests in 172.328s
+
+OK
+exit: 0
+# related: python3 .harness-dev/test-combine-tests-fixture.py
+(eval):1: command not found: timeout
+# related: python3 .harness-dev/test-combine-tests-fixture.py (exit 0)
+...
+----------------------------------------------------------------------
+Ran 3 tests in 8.479s
+
+OK

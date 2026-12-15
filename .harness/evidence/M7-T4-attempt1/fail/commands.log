@@ -1,0 +1,31 @@
+# build (run before logging began): python3 .harness-dev/fixtures/combine-tests/build.py <tmp>/fail --break -> project <tmp>/fail/proj
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+combine/a+b
+[exit 0]
+
+$ git branch --show-current
+combine/a+b
+[exit 0]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --test
+fix milestone: M1
+failing: `tests/test_discount.py` passes (from feature `a`)
+[exit 5]
+
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+
+$ git log --oneline -5
+148a32a combine: tests fail on combine/a+b; fix milestone M1
+cb93ad8 combine: record a+b
+910f8af combine: merge feature/b
+56a9028 combine: merge feature/a
+9d0404a b work
+[exit 0]
+
+$ git status --porcelain
+?? shop/__pycache__/
+[exit 0]
+

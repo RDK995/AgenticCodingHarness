@@ -53,15 +53,44 @@ class SkillText(unittest.TestCase):
         self.assertIn("three distinct overall themes", text)
         self.assertIn("write the chosen one to `## Theme`", text)
 
+    def test_existing_screen_is_the_starting_point(self):
+        text = " ".join(skill_text().split())
+        self.assertIn("Check whether the screen already exists in the project.", text)
+        self.assertIn("capture it as it is now, at the main width, to `.harness/design/<short-name>/current.png`", text)
+        self.assertIn("ask the owner for a screenshot of it, and draw nothing until you have one", text)
+        self.assertIn("Start every option from a faithful copy of the existing screen", text)
+        self.assertIn("its real layout, components, styles and content, at the same fidelity as the live screen", text)
+        self.assertIn("Change only what the enhancement asks for; everything else stays as it is.", text)
+        self.assertIn("Never redraw an existing screen as a wireframe or low-fidelity sketch.", text)
+        self.assertIn("Show the current screen, labelled Current, next to the three options", text)
+        self.assertIn("says what it changes from the current screen", text)
+        # The existing-screen check comes before the options are drawn.
+        raw = skill_text()
+        self.assertLess(raw.index("Check whether the screen already exists"), raw.index("Design exactly three options"))
+
     def test_presentation(self):
         text = skill_text()
         self.assertIn("side by side", text)
-        self.assertIn("private claude.ai design canvas", text)
-        self.assertIn("always save the source files under `.harness/design/<short-name>/`, whether or not the canvas worked", text)
-        self.assertIn("single local HTML page", text)
-        self.assertIn("showing the three options side by side", text)
-        self.assertIn("give the owner its path", text)
+        self.assertIn("Publish that page as one private claude.ai artifact (a plain HTML page, not the Design canvas, whose artboards are not clickable)", text)
+        self.assertIn("Always save the page and its source files under `.harness/design/<short-name>/`, whether or not publishing worked.", text)
+        self.assertIn("Build a single HTML page that shows Current (when there is one) and A, B and C next to each other", text)
+        self.assertIn("Re-publish the same artifact after each revision, so the link stays the same.", text)
+        self.assertIn("give the owner the local page's full path instead", text)
         self.assertIn("do not stop for this alone", text)
+
+    def test_choose_question_carries_the_link(self):
+        text = " ".join(skill_text().split())
+        self.assertIn("End your turn with a short plain message: the artifact link (or the local page's full path) on its own line", text)
+        self.assertIn("Include the link in every such message, including after each revision.", text)
+        self.assertIn("Do not use a pop-up question or multiple-choice prompt (such as AskUserQuestion) for this step", text)
+
+    def test_options_are_clickable(self):
+        text = " ".join(skill_text().split())
+        self.assertIn("Make each option clickable, not a still picture", text)
+        self.assertIn("respond when the owner clicks or types, showing what happens next", text)
+        self.assertIn("Fake the data with the sample content; build no real back end.", text)
+        self.assertIn("reachable by clicking", text)
+        self.assertIn("list in one or two lines what can be clicked and what it does", text)
 
     def test_revise_loop(self):
         text = skill_text()
@@ -88,7 +117,7 @@ class SkillText(unittest.TestCase):
         self.assertIn("Add an entry to `.harness/design/README.md`, or update the existing entry for the same screen (never duplicate it)", text)
         self.assertIn("status CHOSEN", text)
         self.assertIn("the owner and the date", text)
-        self.assertIn("the canvas link (or the local page path when there was no canvas)", text)
+        self.assertIn("the artifact link (or the local page path when there was none)", text)
         self.assertIn("the chosen file", text)
         self.assertIn('the other options marked "kept for reference only"', text)
         self.assertIn("which earlier pick it replaces, if it supersedes one for the same screen (the earlier one stays for reference)", text)
@@ -97,11 +126,11 @@ class SkillText(unittest.TestCase):
         text = skill_text()
         self.assertIn("Prepare requirement text in this form:", text)
         # Each part is asserted as its whole bullet line (marker and terminator
-        # included), so it can only match step 11 and removing it fails.
+        # included), so it can only match step 12 and removing it fails.
         for line in (
             "    - which option the owner picked;\n",
             "    - the date of the pick;\n",
-            "    - the canvas link and artboard;\n",
+            "    - the artifact link and which option on it;\n",
             "    - the local copy;\n",
             "    - the reference image and its width;\n",
             "    - which earlier pick it replaces, if any;\n",
@@ -166,6 +195,51 @@ class LoopNeverRunsDesign(unittest.TestCase):
         raw = README.read_text()
         self.assertGreater(raw.index("`/harness:design`"), raw.index("## Workflow"))
         self.assertLess(raw.index("`/harness:design`"), raw.index("## What it does to your repository"))
+
+
+class PhoneJumpBar(unittest.TestCase):
+    def test_step6_narrow_screen_bar(self):
+        text = " ".join(skill_text().split())
+        # FR44: the narrow-screen rule and the bar it shows.
+        self.assertIn("On a narrow screen (a phone), the options stack or scroll sideways; each stays at its designed width and stays clickable.", text)
+        self.assertIn("Narrow means 600 px wide or less.", text)
+        self.assertIn("the page shows a bar pinned to the top of the screen", text)
+        self.assertIn("It stays visible however far the page or an option has been scrolled.", text)
+        self.assertIn("The bar holds these buttons: `Top`, `Current` (only when the page shows a Current screen), `A`, `B` and `C`.", text)
+        self.assertIn("`Top` scrolls the page to its very top.", text)
+        self.assertIn("Each other button brings its option into view, scrolling a sideways row too if the page uses one", text)
+        self.assertIn("with the option's letter, name and one-line description just below the bar, not under it", text)
+        # FR45: an option box that scrolls on its own stays shorter than the screen.
+        self.assertIn("Any option box that scrolls on its own is shorter than the visible screen height minus the bar", text)
+        self.assertIn("so part of the page outside the box stays on screen to scroll the page itself", text)
+        self.assertIn("The box still scrolls inside at its designed width and stays clickable.", text)
+        # FR46: wide screens have no bar.
+        self.assertIn("On a wide screen (over 600 px) there is no bar and the layout is as before.", text)
+
+    def test_step7_phone_size_check(self):
+        text = " ".join(skill_text().split())
+        # FR47: the check runs before every handover.
+        self.assertIn("Before every handover (including after each revision in step 8), open the page at phone size (390 x 844) and check, for each option:", text)
+        self.assertIn("that the bar is still visible after scrolling to the bottom of the option's box;", text)
+        self.assertIn("that `Top` returns the page to its top;", text)
+        self.assertIn("that the option's button lands on its letter, name and description.", text)
+        self.assertIn("Any failure is fixed before handover.", text)
+        self.assertIn("If the check cannot be run, the handover message says in one plain line that the page was not checked at phone size.", text)
+
+    def test_check_comes_before_handover_message(self):
+        raw = skill_text()
+        self.assertLess(
+            raw.index("open the page at phone size (390 x 844)"),
+            raw.index("End your turn with a short plain message"),
+        )
+
+    def test_readme_names_the_jump_bar(self):
+        text = " ".join(README.read_text().split())
+        self.assertIn("jump bar", text)
+        self.assertIn("phone", text)
+        # The sentence sits inside the /harness:design mention, not elsewhere in the README.
+        self.assertGreater(text.index("jump bar"), text.index("`/harness:design`"))
+        self.assertLess(text.index("jump bar"), text.index("3. For a **new** project"))
 
 
 if __name__ == "__main__":

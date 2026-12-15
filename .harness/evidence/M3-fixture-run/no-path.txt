@@ -1,0 +1,184 @@
+NO PATH — fixture /tmp/m3-fixture-run.1o2r/no/independent (second fresh build). Same Algorithm checks, same split shown (split-shown.md), owner answered no.
+Planning in place was done by the task worker standing in for a harness:orchestrator invocation (no agent spawned).
+
+$ sed -n '/^## Open Questions/,$p' /tmp/m3-fixture-run.1o2r/no/independent/.harness/requirements.md
+## Open Questions
+
+None
+[exit 0]
+$ ls /tmp/m3-fixture-run.1o2r/no/independent/.harness/architecture.md /tmp/m3-fixture-run.1o2r/no/independent/.harness/state.json /tmp/m3-fixture-run.1o2r/no/independent/.harness/milestones.md
+ls: /tmp/m3-fixture-run.1o2r/no/independent/.harness/architecture.md: No such file or directory
+ls: /tmp/m3-fixture-run.1o2r/no/independent/.harness/milestones.md: No such file or directory
+ls: /tmp/m3-fixture-run.1o2r/no/independent/.harness/state.json: No such file or directory
+[exit 1]
+$ cmp /tmp/m3-fixture-run.1o2r/no/independent/.harness/requirements.md /tmp/m3-fixture-run.1o2r/yes/independent/.harness/archive/feature-split/requirements.md && echo same requirements as yes-path fixture, so the same split is shown
+same requirements as yes-path fixture, so the same split is shown
+[exit 0]
+--- split shown (split-shown.md); state BEFORE the answer ---
+$ git -C /tmp/m3-fixture-run.1o2r/no/independent branch --list 'feature/*'; git -C /tmp/m3-fixture-run.1o2r/no/independent worktree list; ls /tmp/m3-fixture-run.1o2r/no/independent.features
+/private/tmp/m3-fixture-run.1o2r/no/independent 8353229 [main]
+ls: /tmp/m3-fixture-run.1o2r/no/independent.features: No such file or directory
+[exit 1]
+--- owner answer: no -> plan everything as one piece in the current checkout ---
+$ cd /tmp/m3-fixture-run.1o2r/no/independent && python3 /tmp/m3-tools/plan.py /tmp/m3-fixture-run.1o2r/no/independent '[{"outcome":"Temperature conversions between Celsius and Fahrenheit are available","detail":"`c_to_f` and `f_to_c` exist in `app.py` and return correct floats, proven by a unittest.","reqs":["FR1","FR2"],"criteria":[["c_to_f(100) returns 212.0 and f_to_c(32) returns 0.0, shown by a unit test (python3 -m unittest)","AC1"]]},{"outcome":"Titles can be turned into URL slugs","detail":"`slugify` exists in `app.py` and lower-cases, hyphenates and trims, proven by a unittest.","reqs":["FR3"],"criteria":[["slugify(\"Hello, World!\") returns \"hello-world\", shown by a unit test (python3 -m unittest)","AC2"]]}]' && cat .harness/milestones.md .harness/state.json
+# Milestones
+
+## M1 — Temperature conversions between Celsius and Fahrenheit are available
+
+Status: TODO
+
+### Outcome
+
+`c_to_f` and `f_to_c` exist in `app.py` and return correct floats, proven by a unittest. Covers FR1, FR2.
+
+### Architecture
+
+N/A
+
+### As-Built
+
+### Acceptance Criteria
+- [ ] M1-AC1 (AC1): c_to_f(100) returns 212.0 and f_to_c(32) returns 0.0, shown by a unit test (python3 -m unittest)
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+
+### Follow-ups
+
+## M2 — Titles can be turned into URL slugs
+
+Status: TODO
+
+### Outcome
+
+`slugify` exists in `app.py` and lower-cases, hyphenates and trims, proven by a unittest. Covers FR3.
+
+### Architecture
+
+N/A
+
+### As-Built
+
+### Acceptance Criteria
+- [ ] M2-AC1 (AC2): slugify("Hello, World!") returns "hello-world", shown by a unit test (python3 -m unittest)
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+
+### Follow-ups
+{
+  "schema_version": 1,
+  "current_milestone": "M1",
+  "requirements": {
+    "FR1": "M1",
+    "FR2": "M1",
+    "FR3": "M2"
+  },
+  "milestones": {
+    "M1": {
+      "outcome": "Temperature conversions between Celsius and Fahrenheit are available",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "PENDING"
+      },
+      "criteria": [
+        {
+          "id": "M1-AC1",
+          "status": "PENDING",
+          "text": "c_to_f(100) returns 212.0 and f_to_c(32) returns 0.0, shown by a unit test (python3 -m unittest)",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M2": {
+      "outcome": "Titles can be turned into URL slugs",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "PENDING"
+      },
+      "criteria": [
+        {
+          "id": "M2-AC1",
+          "status": "PENDING",
+          "text": "slugify(\"Hello, World!\") returns \"hello-world\", shown by a unit test (python3 -m unittest)",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    }
+  }
+}
+[exit 0]
+$ cd /tmp/m3-fixture-run.1o2r/no/independent && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 2 milestone(s), state schema v1
+[exit 0]
+$ python3 /tmp/m3-tools/headings.py /tmp/m3-fixture-run.1o2r/no/independent/.harness/milestones.md
+M1: headings match template
+M2: headings match template
+[exit 0]
+Full-suite question (asked, NOT answered; no 'Full suite:' line written): when the last milestone of this batch, M2, is reviewed, do you want the project's whole browser test suite run once as well, or only the tests for the pages that changed? Say yes to run the whole suite there.
+--- resulting state ---
+$ git -C /tmp/m3-fixture-run.1o2r/no/independent branch --list 'feature/*'
+
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/no/independent worktree list
+/private/tmp/m3-fixture-run.1o2r/no/independent 8353229 [main]
+[exit 0]
+$ ls /tmp/m3-fixture-run.1o2r/no/independent.features
+ls: /tmp/m3-fixture-run.1o2r/no/independent.features: No such file or directory
+[exit 1]
+$ git -C /tmp/m3-fixture-run.1o2r/no/independent log --oneline --all --graph
+* 8353229 fixture: agreed requirements
+[exit 0]
+$ git -C /tmp/m3-fixture-run.1o2r/no/independent status --porcelain
+?? .harness/milestones.md
+?? .harness/state.json
+[exit 0]
+$ ls -A /tmp/m3-fixture-run.1o2r/no/independent/.harness
+milestones.md
+requirements.md
+state.json
+[exit 0]

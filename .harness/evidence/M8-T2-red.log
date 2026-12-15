@@ -1,0 +1,121 @@
+FFF.FFFFF.F
+======================================================================
+FAIL: test_conflict_abort_leaves_branch_as_it_was (__main__.TestUpdate.test_conflict_abort_leaves_branch_as_it_was)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1381, in test_conflict_abort_leaves_branch_as_it_was
+    self.assertEqual(fx.run("a", "b", "--update").returncode, 4)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 4
+
+======================================================================
+FAIL: test_conflict_stops_then_record_and_continue_finish_the_update (__main__.TestUpdate.test_conflict_stops_then_record_and_continue_finish_the_update)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1358, in test_conflict_stops_then_record_and_continue_finish_the_update
+    self.assertEqual(r.returncode, 4, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 4 : usage: combine-features.py [-h] [--root ROOT] [--yes] [--record-conflict]
+                           [--continue] [--abort] [--test] [--fresh]
+                           [--full-suite] [--file FILE] [--ours OURS]
+                           [--theirs THEIRS] [--resolution RESOLUTION]
+                           [--decided-by DECIDED_BY]
+                           [names ...]
+combine-features.py: error: unrecognized arguments: --update
+
+
+======================================================================
+FAIL: test_dirty_main_checkout_refuses (__main__.TestUpdate.test_dirty_main_checkout_refuses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1351, in test_dirty_main_checkout_refuses
+    self.assertEqual(r.returncode, 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_new_commit_arrives_and_is_recorded (__main__.TestUpdate.test_new_commit_arrives_and_is_recorded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1269, in test_new_commit_arrives_and_is_recorded
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : usage: combine-features.py [-h] [--root ROOT] [--yes] [--record-conflict]
+                           [--continue] [--abort] [--test] [--fresh]
+                           [--full-suite] [--file FILE] [--ours OURS]
+                           [--theirs THEIRS] [--resolution RESOLUTION]
+                           [--decided-by DECIDED_BY]
+                           [names ...]
+combine-features.py: error: unrecognized arguments: --update
+
+
+======================================================================
+FAIL: test_second_update_appends_and_keeps_conflicts (__main__.TestUpdate.test_second_update_appends_and_keeps_conflicts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1288, in test_second_update_appends_and_keeps_conflicts
+    self.assertEqual(fx.run("a", "b", "--update").returncode, 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_targets_the_highest_numbered_branch (__main__.TestUpdate.test_targets_the_highest_numbered_branch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1331, in test_targets_the_highest_numbered_branch
+    self.assertEqual(r.returncode, 0, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : usage: combine-features.py [-h] [--root ROOT] [--yes] [--record-conflict]
+                           [--continue] [--abort] [--test] [--fresh]
+                           [--full-suite] [--file FILE] [--ours OURS]
+                           [--theirs THEIRS] [--resolution RESOLUTION]
+                           [--decided-by DECIDED_BY]
+                           [names ...]
+combine-features.py: error: unrecognized arguments: --update
+
+
+======================================================================
+FAIL: test_test_step_runs_on_the_updated_branch (__main__.TestUpdate.test_test_step_runs_on_the_updated_branch)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1398, in test_test_step_runs_on_the_updated_branch
+    self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : usage: combine-features.py [-h] [--root ROOT] [--yes] [--record-conflict]
+                           [--continue] [--abort] [--test] [--fresh]
+                           [--full-suite] [--file FILE] [--ours OURS]
+                           [--theirs THEIRS] [--resolution RESOLUTION]
+                           [--decided-by DECIDED_BY]
+                           [names ...]
+combine-features.py: error: unrecognized arguments: --update
+
+
+======================================================================
+FAIL: test_unfinished_milestones_still_need_yes (__main__.TestUpdate.test_unfinished_milestones_still_need_yes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1343, in test_unfinished_milestones_still_need_yes
+    self.assertEqual(r.returncode, 3, r.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 3 : usage: combine-features.py [-h] [--root ROOT] [--yes] [--record-conflict]
+                           [--continue] [--abort] [--test] [--fresh]
+                           [--full-suite] [--file FILE] [--ours OURS]
+                           [--theirs THEIRS] [--resolution RESOLUTION]
+                           [--decided-by DECIDED_BY]
+                           [names ...]
+combine-features.py: error: unrecognized arguments: --update
+
+
+======================================================================
+FAIL: test_without_existing_branch_refuses (__main__.TestUpdate.test_without_existing_branch_refuses)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-combine-features.py", line 1311, in test_without_existing_branch_refuses
+    self.assertEqual(r.returncode, 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 1
+
+----------------------------------------------------------------------
+Ran 11 tests in 43.864s
+
+FAILED (failures=9)

@@ -1,0 +1,48 @@
+== commit: 01087ec89c15e7552e96dc2cd7e1f1d44888fa29
+== command: python3 .harness-dev/test-plan-skill.py
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.003s
+
+OK
+== exit: 0
+== RED check: new tests against HEAD SKILL.md in /tmp/m3t2-red.TdrOfx
+ERROR: setUpClass (__main__.ImplementNoLongerPlans)
+ERROR: test_loop_skill_says_planning_is_owner_run (__main__.LoopAndOrchestratorOwnerRun.test_loop_skill_says_planning_is_owner_run)
+ERROR: test_orchestrator_says_planning_is_owner_run (__main__.LoopAndOrchestratorOwnerRun.test_orchestrator_says_planning_is_owner_run)
+ERROR: test_planning_hand_back_names_plan_skill (__main__.PlanningReferenceOwnerRun.test_planning_hand_back_names_plan_skill)
+ERROR: setUpClass (__main__.RoastClosingMessage)
+FAIL: test_algorithm_decides_before_each_orchestrator_invocation (__main__.FeatureSplitDecision.test_algorithm_decides_before_each_orchestrator_invocation)
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='**yes**')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase="after the owner's yes to a feature split")
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='**no**')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='as one piece in the current checkout')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='**adjust**')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='move ids')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='rename')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='merge two')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='show the new split again')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='another answer')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='no answer')
+FAIL: test_answers_yes_no_adjust (__main__.FeatureSplitDecision.test_answers_yes_no_adjust) (phrase='create nothing and STOP')
+FAIL: test_creates_nothing_before_the_answer (__main__.FeatureSplitDecision.test_creates_nothing_before_the_answer) (phrase='no branch, no worktree, no file, no commit')
+FAIL: test_creates_nothing_before_the_answer (__main__.FeatureSplitDecision.test_creates_nothing_before_the_answer) (phrase='before the answer')
+FAIL: test_new_batch_splits_only_its_own_requirements (__main__.FeatureSplitDecision.test_new_batch_splits_only_its_own_requirements)
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='two or more groups')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule="built and tested without another group's unmerged work")
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='without asking')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='only one feature')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='no split')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='an acceptance criterion spans')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='kept together in one feature')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='before anything is created')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='lowercase letters, digits and hyphens')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='exactly one feature')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='one line on why')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='Goal, Constraints, Non-Goals and Decisions')
+FAIL: test_rules_present_in_order (__main__.FeatureSplitDecision.test_rules_present_in_order) (rule='copied to every feature')
+FAIL: test_section_sits_between_algorithm_and_yes_section (__main__.FeatureSplitDecision.test_section_sits_between_algorithm_and_yes_section)
+FAIL: test_yes_section_files_requirements_archive (__main__.FeatureSplitDecision.test_yes_section_files_requirements_archive)
+Ran 18 tests in 0.005s
+FAILED (failures=31, errors=5)
+== exit: 

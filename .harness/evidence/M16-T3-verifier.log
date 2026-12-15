@@ -1,0 +1,19 @@
+commit: fcccdba99acf8ad967f37897da33ee20632479e7
+=== git status ===
+ M .harness-dev/test-combine-features.py
+ M README.md
+ M skills/combine-features/SKILL.md
+?? .harness-dev/notes/2026-12-10-feature-branch-left-behind.md
+?? .harness/evidence/M16-T3-verifier.log
+=== packet Tests ===
++ python3 .harness-dev/test-combine-features.py TestCatchUpText TestRerunText TestOwnerOnlyText TestNoFeatureProject TestConflictText TestCombineTestText
+.............................
+----------------------------------------------------------------------
+Ran 29 tests in 0.410s
+
+OK
+exit=0
+=== related: full combine-features file ===
++ python3 .harness-dev/test-combine-features.py
+.......................................................................................................................
+[verifier] full combine-features run (pids 57806/57807) stopped by verifier before completion; remaining suites not run.

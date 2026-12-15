@@ -1,0 +1,15 @@
+== commit: c2b16af5f36319d186d437a00451a8502b00ec2c
+== cmd: python3 .harness-dev/test-plan-skill.py
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.004s
+
+OK
+== exit: 0
+== cmd: python3 .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.010s
+
+OK
+== exit: 0

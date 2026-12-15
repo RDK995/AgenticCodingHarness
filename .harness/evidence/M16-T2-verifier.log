@@ -1,0 +1,26 @@
+commit: fd74b65ec87a7be870cb7d089350a2d1d52d92fe (working tree on top)
+command: python3 .harness-dev/test-combine-features.py TestCatchUp TestLeftBehindListing TestNoForbiddenCommands
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 19.164s
+
+OK
+exit status: 0
+=== group 2 ===
+commit: fd74b65ec87a7be870cb7d089350a2d1d52d92fe (working tree on top)
+command: python3 .harness-dev/test-combine-features.py TestRefusals TestUnfinished TestAC1
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 33.108s
+
+OK
+exit status: 0
+=== group 3 (related) ===
+commit: fd74b65ec87a7be870cb7d089350a2d1d52d92fe (working tree on top)
+command: python3 .harness-dev/test-combine-features.py TestFresh TestUpdate
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 103.242s
+
+OK
+exit status: 0

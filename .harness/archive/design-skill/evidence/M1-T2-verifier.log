@@ -1,0 +1,117 @@
+# VERIFIER RUN 2026-12-06T15:27:37Z
+# commit: 7201a2a4eb84fe153ddc5f2af83f758eebb2bc1c
+=== COMMAND 1 ===
+claude plugin validate .
+Validating plugin manifest: /Users/ryankenny/Tools/harness-in-dev/.claude-plugin/plugin.json
+
+⚠ Found 1 warning:
+
+  ❯ author: No author information provided. Consider adding author details for plugin attribution
+
+Validating plugin: /Users/ryankenny/Tools/harness-in-dev/CLAUDE.md
+
+⚠ Found 1 warning:
+
+  ❯ root: CLAUDE.md at the plugin root is not loaded as project context. To ship context with your plugin, use a skill (skills/<name>/SKILL.md) instead.
+
+Validating agent: /Users/ryankenny/Tools/harness-in-dev/agents/references/planning.md
+
+⚠ Found 1 warning:
+
+  ❯ frontmatter: No frontmatter block found. Add YAML frontmatter between --- delimiters at the top of the file to set description and other metadata.
+
+Validating agent: /Users/ryankenny/Tools/harness-in-dev/agents/references/fix-cycle.md
+
+⚠ Found 1 warning:
+
+  ❯ frontmatter: No frontmatter block found. Add YAML frontmatter between --- delimiters at the top of the file to set description and other metadata.
+
+Provides:
+
+  ❯ hooks: PreToolUse Bash command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-bash.py\""
+  ❯ hooks: PreToolUse Bash|Edit|Write|MultiEdit|NotebookEdit command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
+  ❯ hooks: PostToolUse SubagentHandback command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
+  ❯ hooks: SubagentStop ^(harness:)?(worker|verifier)$ command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
+  ❯ skills: harness:architect
+  ❯ skills: harness:design
+  ❯ skills: harness:full-suite
+  ❯ skills: harness:implement
+  ❯ skills: harness:implement-loop
+  ❯ skills: harness:roast-requirements
+  ❯ skills: harness:scope-mvp
+  ❯ agents: harness:as-built
+  ❯ agents: harness:navigator
+  ❯ agents: harness:orchestrator
+  ❯ agents: harness:references:fix-cycle
+  ❯ agents: harness:references:planning
+  ❯ agents: harness:reviewer
+  ❯ agents: harness:verifier
+  ❯ agents: harness:worker
+
+Hosts not read for: hooks (3), skills (7)
+Hosts not declared: list what these parts reach under "network.hosts" in plugin.json
+
+Plugin directory checks for /Users/ryankenny/Tools/harness-in-dev. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+✘ Found 1 problem the plugin directory refuses a submission for:
+
+  ❯ LICENSE: License missing (LICENSE_MISSING). This plugin has no LICENSE file and plugin.json has no `license`. The directory requires one of them.
+    Fix: Add a LICENSE file to the plugin folder, or set `license` (an SPDX id) in plugin.json. A LICENSE at the repository root also counts for a plugin in a sub-folder.
+
+⚠ Found 1 plugin directory warning:
+
+  ❯ .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+    Fix: Add a square PNG to the plugin folder at .claude-plugin/icon.png, or set `icon` in plugin.json to the path of a square PNG or JPEG in the plugin: 512 to 2048 px on each side, under 2 MB. SVG and WebP are not accepted. That file may become the listing icon only once: the first time the plugin is saved or submitted in the developer portal. Adding or changing it later does not change the icon.
+
+These plugin directory checks do not change the result below. To fail on problems the directory refuses a submission for, run this command with --profile directory.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+ℹ Advice (does not change the verdict):
+
+  ❯ /Users/ryankenny/Tools/harness-in-dev/README.md: This README has no line that installs "harness" from a marketplace. Add the install line, which works in one step on Claude Code 2.1.275 or later. Validate the folder that holds its marketplace.json to have <owner>/<repo> filled in, and the name its marketplace lists it under.
+      /plugin install harness --marketplace <owner>/<repo>
+
+✔ Validation passed with warnings
+EXIT_STATUS=0
+
+=== COMMAND 2 ===
+claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev -p "List every skill available to you, one per line, formatted exactly as SKILL:<name>. Then print one line PLUGIN_ERRORS: followed by none, or by any plugin load errors you can see. Use no tools."
+Warning: this sign-in ends between 2026-12-11 and 2026-12-14 (in 5 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.
+SKILL:harness:architect
+SKILL:harness:design
+SKILL:harness:full-suite
+SKILL:harness:implement
+SKILL:harness:implement-loop
+SKILL:harness:roast-requirements
+SKILL:harness:scope-mvp
+SKILL:dataviz
+SKILL:update-config
+SKILL:keybindings-help
+SKILL:code-review
+SKILL:simplify
+SKILL:fewer-permission-prompts
+SKILL:claude-approvals
+SKILL:loop
+SKILL:schedule
+SKILL:claude-api
+SKILL:workflow-authoring
+SKILL:run
+SKILL:plugin-authoring
+SKILL:init
+SKILL:security-review
+SKILL:anthropic-skills:built-in-browser
+SKILL:anthropic-skills:chrome-browser
+SKILL:anthropic-skills:computer-use
+SKILL:anthropic-skills:deep-research
+SKILL:anthropic-skills:docs
+SKILL:anthropic-skills:docx
+SKILL:anthropic-skills:google-workspace
+SKILL:anthropic-skills:import-memory
+SKILL:anthropic-skills:morning
+SKILL:anthropic-skills:pdf
+SKILL:anthropic-skills:pptx
+SKILL:anthropic-skills:skill-creator
+SKILL:anthropic-skills:xlsx
+PLUGIN_ERRORS: none
+EXIT_STATUS=0

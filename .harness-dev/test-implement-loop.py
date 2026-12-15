@@ -190,6 +190,7 @@ class ImplementLoopTests(unittest.TestCase):
         (self.project / ".harness").mkdir()
         (self.project / ".harness" / "state.json").write_text(json.dumps(STATE, indent=2))
         (self.project / ".harness" / "requirements.md").write_text("## Open Questions\n\nNone\n")
+        (self.project / ".harness" / "milestones.md").write_text("# milestones\n")  # planned
         (self.project / "README.md").write_text("fixture\n")
         self.git("init", "-q")
         self.git("add", "-A")
@@ -768,11 +769,13 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(outcome, "stopped for the human: milestone M2 is BLOCKED")
 
     def test_first_session_planning_milestones_is_a_human_stop(self):
-        self.assertFalse((self.project / ".harness" / "milestones.md").exists())
-        self.assert_one_run_stop(
-            [{"notes": "# milestones\n", "statuses": {"M1": "TODO", "M2": "TODO"}}],
-            "stopped for the human: milestones planned; review the plan",
-        )
+        # Planning is owner-run, so `start` refuses before any session; a session that
+        # plans anyway still stops the loop (the judge's safety net).
+        judge = load_script().judge_step
+        before = {"statuses": {}, "current": None, "notes": None, "owned": []}
+        after = {"statuses": {"M1": "TODO", "M2": "TODO"}, "current": "M1", "notes": "x", "owned": ["FR1"]}
+        self.assertEqual(judge(before, after, 0, False),
+                         "stopped for the human: milestones planned; review the plan")
 
     def test_human_marker_stops_even_when_state_progressed(self):
         self.write_state({"M1": "TODO", "M2": "TODO"})
@@ -1142,6 +1145,44 @@ class ImplementLoopTests(unittest.TestCase):
     def test_open_questions_refuse_start(self):
         (self.project / ".harness" / "requirements.md").write_text("## Open Questions\n\n- Which colour?\n")
         self.assert_refused(self.try_start(), "open questions")
+
+    def assert_not_planned_refusal(self):
+        result = self.try_start()
+        self.assert_refused(result, "/harness:plan")
+        self.assertEqual(len(result.stderr.strip().splitlines()), 1, result.stderr)
+        self.assertIn("not planned", result.stderr)
+        self.assertFalse(self.loop.exists(), "loop state was written")
+
+    def test_agreed_requirements_without_milestones_refuse_start(self):
+        (self.project / ".harness" / "requirements.md").write_text(
+            "## Functional Requirements\n\n- [FR1] a thing\n\n## Open Questions\n\nNone\n"
+        )
+        (self.project / ".harness" / "milestones.md").unlink(missing_ok=True)
+        self.assert_not_planned_refusal()
+
+    def test_requirement_without_owning_milestone_refuses_start(self):
+        (self.project / ".harness" / "requirements.md").write_text(
+            "## Functional Requirements\n\n- [FR1] a thing\n\n## Open Questions\n\nNone\n"
+        )
+        (self.project / ".harness" / "milestones.md").write_text("# milestones\n")
+        self.assert_not_planned_refusal()
+
+    def test_fully_planned_requirements_start(self):
+        (self.project / ".harness" / "requirements.md").write_text(
+            "## Functional Requirements\n\n- [FR1] a thing\n\n## Open Questions\n\nNone\n"
+        )
+        (self.project / ".harness" / "milestones.md").write_text("# milestones\n")
+        state = json.loads(json.dumps(STATE))
+        state["requirements"] = {"FR1": {"milestones": ["M1"]}}
+        (self.project / ".harness" / "state.json").write_text(json.dumps(state))
+        result = self.try_start()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("cannot start", result.stderr)
+
+    def test_result_instruction_says_planning_is_owner_run(self):
+        instruction = load_script().RESULT_INSTRUCTION
+        self.assertIn("/harness:plan", instruction)
+        self.assertIn("Planning is owner-run", instruction)
 
     def test_architecture_must_be_agreed(self):
         architecture = self.project / ".harness" / "architecture.md"
@@ -1618,23 +1659,22 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertNotIn("M2 starting —", runs[1]["sink"])
         self.assertIn("M2 starting —", runs[2]["sink"])  # announced before the step that runs M2
 
-    def test_milestone_planned_and_begun_in_one_session_is_announced_after_that_session(self):
-        plan = [{"state": self.announce_state({"M1": "IN_PROGRESS"}), "notes": self.NOTES}]
-        notes = self.run_announced(plan, notes=False, state=False)
+    def test_milestone_begun_in_one_session_is_announced_once_before_that_session(self):
+        plan = [{"state": self.announce_state({"M1": "IN_PROGRESS"}),
+                 "print": "HARNESS_LOOP_RESULT: HUMAN \u2014 decide on M1"}]
+        notes = self.run_announced(plan)
         self.assertEqual(len(notes), 2, notes)
         self.assertIn("M1 starting — Alpha thing", notes[0])
         self.assertIn("Alpha works.", notes[0])
-        self.assertIn("implement loop stopped: ", notes[1])  # planning stops for the human, after the start
+        self.assertIn("implement loop stopped: ", notes[1])
         runs = self.recorded_runs()
         self.assertEqual(len(runs), 1)
-        self.assertEqual(runs[0]["sink"], "")  # nothing was sent before the planning session
-        at_end = (self.tools / "sink-at-end-1.txt").read_text()
-        self.assertNotIn("M1 starting", at_end)  # nor while it ran: the start was sent after it ended
+        self.assertIn("M1 starting", runs[0]["sink"])  # a planned milestone is announced before its session
         self.assertEqual(len([n for n in notes if "M1 starting" in n]), 1)
 
-    def test_milestone_planned_and_finished_in_one_session_gets_start_then_finish(self):
-        plan = [{"state": self.announce_state({"M1": "DONE"}), "notes": self.NOTES}]
-        notes = self.run_announced(plan, notes=False, state=False)
+    def test_milestone_finished_in_one_session_gets_start_then_finish(self):
+        plan = [{"state": self.announce_state({"M1": "DONE"})}]
+        notes = self.run_announced(plan)
         self.assertEqual(len(notes), 3, notes)
         self.assertIn("M1 starting — Alpha thing", notes[0])
         self.assertIn("M1 DONE — Alpha thing — 2 tasks: 1 Cheap, 1 Mid, 0 Top; reviewed by Top.", notes[1])
@@ -1923,6 +1963,200 @@ class ImplementLoopTests(unittest.TestCase):
                 self.assertIsInstance(finish, str)
                 self.assertTrue(start.startswith("M1 starting — First thing\n"), start)
                 self.assertEqual(finish, "M1 UNKNOWN — First thing — 0 tasks: 0 Cheap, 0 Mid, 0 Top; no review recorded.")
+
+
+class FeatureWorktreeLabelTests(unittest.TestCase):
+    """M9: a notification from a feature worktree is labelled [<project> / <feature>]."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name).resolve()
+        self.base = base
+        self.main = base / "FootballGame"
+        self.main.mkdir()
+        (self.main / "README.md").write_text("fixture\n")
+        self.git(self.main, "init", "-q")
+        self.git(self.main, "add", "-A")
+        self.git(self.main, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
+        self.feature = base / "FootballGame.features" / "auction-v2"
+        self.git(self.main, "worktree", "add", "-q", "-b", "feature/auction-v2", str(self.feature))
+
+    def git(self, cwd, *args):
+        return subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True, check=True).stdout
+
+    def test_feature_worktree_label_names_project_and_feature(self):
+        module = load_script()
+        self.assertEqual(module.prepare_message(self.feature, "hi"), "[FootballGame / auction-v2] hi")
+
+    def test_label_holds_while_a_milestone_branch_is_checked_out(self):
+        module = load_script()
+        self.git(self.feature, "checkout", "-q", "-b", "m1-x")
+        self.assertEqual(module.prepare_message(self.feature, "hi"), "[FootballGame / auction-v2] hi")
+
+    def test_main_checkout_keeps_the_project_label(self):
+        module = load_script()
+        self.assertEqual(module.prepare_message(self.main, "hi"), "[FootballGame] hi")
+
+    def test_worktree_outside_the_features_directory_keeps_its_own_name(self):
+        module = load_script()
+        other = self.base / "elsewhere" / "scratch"
+        self.git(self.main, "worktree", "add", "-q", "-b", "scratch", str(other))
+        self.assertEqual(module.prepare_message(other, "hi"), "[scratch] hi")
+
+    def test_refused_start_in_a_feature_worktree_names_the_feature(self):
+        (self.feature / ".harness").mkdir()
+        notify = self.base / "notes.txt"
+        env = os.environ.copy()
+        env.pop("HARNESS_LOOP_CLAUDE", None)
+        env["HARNESS_LOOP_ALERT_CONFIG"] = str(self.base / "alert.json")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "start", "--project", str(self.feature), "--notify-file", str(notify)],
+            text=True, capture_output=True, env=env, timeout=60, check=False,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(
+            "[FootballGame / auction-v2] loop did not start: requirements are missing", notify.read_text()
+        )
+
+
+class ParallelFeatureLoopTests(unittest.TestCase):
+    """M9: loops in two feature worktrees of one repository run at the same time."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name).resolve()
+        self.tools = base / "tools"
+        self.tools.mkdir()
+        self.alert = self.tools / "alert.json"  # never the owner's alert config
+        self.main = base / "FootballGame"
+        self.main.mkdir()
+        harness = self.main / ".harness"
+        harness.mkdir()
+        (harness / "state.json").write_text(json.dumps(STATE, indent=2))
+        (harness / "requirements.md").write_text("## Open Questions\n\nNone\n")
+        (harness / "milestones.md").write_text("# milestones\n")  # planned
+        (self.main / "README.md").write_text("fixture\n")
+        self.git(self.main, "init", "-q")
+        self.git(self.main, "add", "-A")
+        self.git(self.main, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
+        # Worktrees are created from the commit, so each one gets its own planned .harness/.
+        self.features = {}
+        for name in ("auction-v2", "trade-rules"):
+            path = base / "FootballGame.features" / name
+            self.git(self.main, "worktree", "add", "-q", "-b", f"feature/{name}", str(path))
+            self.features[name] = path
+        self.pids = []
+        self.groups = []
+        self.addCleanup(self.kill_started)
+
+    def kill_started(self):
+        for pgid in self.groups:
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+        for pid in self.pids:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+    def git(self, cwd, *args):
+        return subprocess.run(
+            ["git", *args], cwd=cwd, text=True, capture_output=True, check=True
+        ).stdout
+
+    def fake_claude(self, name):
+        path = self.tools / f"claude-{name}"
+        path.write_text(SLEEPING_CLAUDE.format(args=self.tools / f"args-{name}.txt"))
+        path.chmod(0o755)
+        return path
+
+    def run_loop(self, project, command, *extra):
+        env = os.environ.copy()
+        env.pop("HARNESS_LOOP_CLAUDE", None)
+        env["HARNESS_LOOP_ALERT_CONFIG"] = str(self.alert)
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), command, "--project", str(project), *extra],
+            text=True,
+            capture_output=True,
+            env=env,
+            timeout=60,
+            check=False,
+        )
+
+    def start(self, project, name):
+        return self.run_loop(
+            project, "start", "--claude", str(self.fake_claude(name)),
+            "--notify-file", str(self.tools / f"notifications-{name}.txt"),
+        )
+
+    def driver_pid(self, project):
+        pid_file = project / ".harness" / "loop" / "driver.pid"
+        self.assertTrue(wait_for(pid_file.exists), f"no driver.pid in {project}")
+        pid = int(pid_file.read_text().strip())
+        if pid not in self.pids:
+            self.pids.append(pid)
+        return pid
+
+    def track_step(self, project):
+        path = project / ".harness" / "loop" / "current-step.json"
+
+        def read():
+            try:
+                return json.loads(path.read_text())
+            except (OSError, json.JSONDecodeError):
+                return None
+
+        step = wait_for(read)
+        self.assertIsNotNone(step, f"current-step.json never appeared in {project}")
+        if step["pid"] not in self.groups:
+            self.groups.append(step["pid"])
+        return step
+
+    def test_two_feature_worktrees_run_loops_at_the_same_time(self):
+        a = self.features["auction-v2"]
+        b = self.features["trade-rules"]
+
+        started_a = self.start(a, "a")
+        self.assertEqual(started_a.returncode, 0, started_a.stdout + started_a.stderr)
+        started_b = self.start(b, "b")
+        self.assertEqual(started_b.returncode, 0, started_b.stdout + started_b.stderr)
+
+        pid_a = self.driver_pid(a)
+        pid_b = self.driver_pid(b)
+        self.assertNotEqual(pid_a, pid_b, "each worktree must have its own driver")
+        self.assertTrue(alive(pid_a), "driver in auction-v2 is not running")
+        self.assertTrue(alive(pid_b), "driver in trade-rules is not running")
+        self.track_step(a)
+        self.track_step(b)
+        self.assertTrue(wait_for((self.tools / "args-a.txt").exists), "step in auction-v2 never ran")
+        self.assertTrue(wait_for((self.tools / "args-b.txt").exists), "step in trade-rules never ran")
+
+        for project, pid in ((a, pid_a), (b, pid_b)):
+            status = self.run_loop(project, "status")
+            self.assertEqual(status.returncode, 0, status.stderr)
+            self.assertIn("running", status.stdout)
+            self.assertNotIn("not running", status.stdout)
+            self.assertRegex(status.stdout, rf"\b{pid}\b")
+
+        refused = self.start(a, "a")
+        self.assertNotEqual(refused.returncode, 0, refused.stdout + refused.stderr)
+        self.assertIn(
+            f"a driver is already running (pid {pid_a})", refused.stdout + refused.stderr
+        )
+        self.assertTrue(alive(pid_a), "refused start disturbed the driver in auction-v2")
+        self.assertTrue(alive(pid_b), "refused start in auction-v2 disturbed the driver in trade-rules")
+
+        for project in (a, b):
+            stop = self.run_loop(project, "stop")
+            self.assertEqual(stop.returncode, 0, stop.stdout + stop.stderr)
+        self.assertTrue(wait_for(lambda: not alive(pid_a), 10), "driver in auction-v2 still alive after stop")
+        self.assertTrue(wait_for(lambda: not alive(pid_b), 10), "driver in trade-rules still alive after stop")
+        self.assertFalse((a / ".harness" / "loop" / "driver.pid").exists())
+        self.assertFalse((b / ".harness" / "loop" / "driver.pid").exists())
 
 
 if __name__ == "__main__":

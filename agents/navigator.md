@@ -45,7 +45,7 @@ one range-read; a confident guess costs a milestone judged against fiction.
 The orchestrator names the items it wants. Typically:
 
 ```
-State file line count, and whether archiving is due (threshold ~400 lines)
+State file line count
 Baseline commit and branch
 Working tree status
 Line range of a named milestone's section
@@ -68,7 +68,7 @@ Return exactly this, one line per item, `NOT FOUND` where you could not answer:
 BRIEF
 
 State file:
-<path> — <n> lines — archiving due: YES | NO
+<path> — <n> lines
 
 Baseline:
 <sha> on <branch> — working tree: clean | <n> modified

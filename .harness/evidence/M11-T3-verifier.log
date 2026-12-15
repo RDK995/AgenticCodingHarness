@@ -1,0 +1,113 @@
+# M11-T3 verifier log
+Commit: 1363ef613ba7cc83e6c7cf9ec866f08acb524024
+Date: Wed  9 Dec 2026 15:06:21 GMT
+
+== $ sh -c git status --porcelain
+ M .harness/milestones.md
+?? .harness/archive/M4.md
+?? .harness/archive/M5.md
+?? .harness/archive/M6.md
+?? .harness/archive/M7.md
+?? .harness/archive/M8.md
+?? .harness/archive/M9.md
+?? .harness/evidence/M11-T3-line-check.py
+?? .harness/evidence/M11-T3-migration.log
+?? .harness/evidence/M11-T3-verifier.log
+== exit 0
+
+== $ sh -c git diff --name-only 1363ef6 ; git ls-files --others --exclude-standard
+.harness/milestones.md
+.harness/archive/M4.md
+.harness/archive/M5.md
+.harness/archive/M6.md
+.harness/archive/M7.md
+.harness/archive/M8.md
+.harness/archive/M9.md
+.harness/evidence/M11-T3-line-check.py
+.harness/evidence/M11-T3-migration.log
+.harness/evidence/M11-T3-verifier.log
+== exit 0
+
+== $ git diff --quiet 1363ef6 -- .harness/archive/M1.md .harness/archive/M2.md .harness/archive/M3.md .harness/state.json
+== exit 0
+
+== $ python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 12 milestone(s), state schema v1
+== exit 0
+
+== $ python3 .harness/evidence/M11-T3-line-check.py /private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/9aab94e5-93fc-4caf-b605-fe53ef9d7181/scratchpad/v/milestones.before.md
+per-milestone removed lines (non-blank, present in before section but not after):
+  M1: removed=2 present_in_archive=2
+  M2: removed=2 present_in_archive=2
+  M3: removed=2 present_in_archive=2
+  M4: removed=39 present_in_archive=39
+  M5: removed=37 present_in_archive=37
+  M6: removed=43 present_in_archive=43
+  M7: removed=43 present_in_archive=43
+  M8: removed=38 present_in_archive=38
+  M9: removed=32 present_in_archive=32
+total removed non-blank lines: 238
+LINE CHECK PASS
+== exit 0
+
+== $ sh -c wc -l .harness/milestones.md .harness/archive/*.md
+     175 .harness/milestones.md
+      59 .harness/archive/M1.md
+      52 .harness/archive/M2.md
+      81 .harness/archive/M3.md
+      55 .harness/archive/M4.md
+      53 .harness/archive/M5.md
+      59 .harness/archive/M6.md
+      58 .harness/archive/M7.md
+      53 .harness/archive/M8.md
+      47 .harness/archive/M9.md
+     692 total
+== exit 0
+
+== $ shasum .harness/state.json
+96f4aff271d115fbd6626b62a0972fd490f4c910  .harness/state.json
+== exit 0
+
+== $ sh -c cmp .harness/milestones.md .harness/milestones.md && git show 1363ef6:.harness/milestones.md | wc -l
+     473
+== exit 0
+
+== idempotence: $ python3 scripts/archive-milestones.py --root <scratch copy of .harness parent> (repo script, read-only use)
+nothing to archive
+.harness/milestones.md: 175 -> 175 lines (wc -l)
+== exit 0
+== diff -r scratch copy before vs after rerun
+IDENTICAL (no changes)
+== diff exit 0
+-- control-no-mutation: exit=0 | LINE CHECK PASS
+Traceback (most recent call last):
+  File "<stdin>", line 29, in <module>
+  File "<stdin>", line 10, in case
+  File "<stdin>", line 19, in drop_removed_from_archive
+StopIteration
+
+== mutation checks, attempt 2 (attempt 1 above crashed in my own mutation driver's target selection, not in the check; fixed and rerun)
+-- control-no-mutation: exit=0 | LINE CHECK PASS
+   deleted from archive M5: "With no feature names the skill lists every feature worktree with its name, path, branch, milestones DONE out of total and whether a loop runs there, changing nothing. Before creating anything it refuses unsafe combines (too few names, missing feature, running loop, dirty feature worktree, dirty main checkout) in one plain sentence each, and asks before combining a feature with unfinished milestones. The skill says it is owner-only, and the loop's instructions and the orchestrator say they never run it. `agents/orchestrator.md` is at its 720-line cap (`.harness-dev/test-orchestrator-inventory.py`), so its rule must extend an existing line (the `/harness:design` rule) rather than add lines. Operational-complexity signals: none (script and skill extended, two instruction files get one rule each, tests)."
+-- drop-removed-line-from-archive: exit=1 | LINE CHECK FAIL: M5: removed line not present in .harness/archive/M5.md: "With no feature names the skill lists every feature worktree with its name, path, branch, milestones DONE out of total and whether a loop runs there, changing nothing. Before creating anything it refuses unsafe combines (too few names, missing feature, running loop, dirty feature worktree, dirty main checkout) in one plain sentence each, and asks before combining a feature with unfinished milestones. The skill says it is owner-only, and the loop's instructions and the orchestrator say they never run it. `agents/orchestrator.md` is at its 720-line cap (`.harness-dev/test-orchestrator-inventory.py`), so its rule must extend an existing line (the `/harness:design` rule) rather than add lines. Operational-complexity signals: none (script and skill extended, two instruction files get one rule each, tests)."
+-- edit-M10-section: exit=1 | LINE CHECK FAIL: M10: lost lines but is outside M1-M9: '## M10 — The README documents planning, features and combining, and projects without features work as before'
+-- extra-line-in-M6-stub: exit=1 | LINE CHECK FAIL: M6: section is not exactly heading, Status: DONE, Detail stub: ['## M6 — Combining settles mechanical conflicts itself and stops on real ones with plain options, recording each', 'Status: DONE', 'Extra line', 'Detail: `.harness/archive/M6.md`']
+
+== $ grep -n -A3 '^## M11' (before file, status of active milestone)
+/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/9aab94e5-93fc-4caf-b605-fe53ef9d7181/scratchpad/v/milestones.before.md: Status: IN_PROGRESS
+== current:
+Status: DONE
+
+== $ git status --porcelain (final)
+ M .harness/milestones.md
+?? .harness/archive/M4.md
+?? .harness/archive/M5.md
+?? .harness/archive/M6.md
+?? .harness/archive/M7.md
+?? .harness/archive/M8.md
+?? .harness/archive/M9.md
+?? .harness/evidence/M11-T3-line-check.py
+?? .harness/evidence/M11-T3-migration.log
+?? .harness/evidence/M11-T3-verifier.log
+== stray tmp files:
+ls: .harness/milestones.md.tmp: No such file or directory

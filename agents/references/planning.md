@@ -96,7 +96,7 @@ question below, not a criterion written as it stands.
 ### Full browser suite: ask once per batch
 
 The milestones one generation pass adds are a batch. The generation return, which
-is the planning hand-back the loop and the implement skill both stop on (so it
+is the planning hand-back that `/harness:plan` stops on (so it
 adds no extra stop),
 ends with one question to the owner, in plain words: whether to run the project's
 full browser suite once, in the review of the batch's last milestone, naming that
@@ -105,7 +105,7 @@ milestone's id.
 Generation never writes the line itself. Only an explicit yes from the owner is
 recorded, as the first line of that milestone's `### Validation`: `Full suite:
 runs here (end of batch) — owner chose on <date>`, `<date>` being the day of the
-answer. Whoever receives the yes writes it: the implement skill, or the owner
+answer. Whoever receives the yes writes it: the plan skill (`/harness:plan`), or the owner
 editing the file. No answer, or anything other than an explicit yes, means no full
 run: nothing is written and the batch stays page-level. Restarting the loop
 without answering is no answer.

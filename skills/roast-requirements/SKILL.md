@@ -35,6 +35,9 @@ Scan for:
 
 Ask only questions whose answers could materially affect the implementation.
 Prefer grouped questions over one-at-a-time.
+Ask with the multiple-choice question tool (AskUserQuestion), up to four
+questions per call, each with 2–4 options and the recommended one first.
+Use plain text only when the tool is unavailable.
 
 Do not ask implementation-detail questions you can reasonably decide later
 (naming, internal data structure choice, private helper structure, etc.).
@@ -108,3 +111,9 @@ Open Questions != None
 or while the implementing agent believes a material ambiguity remains, even if
 not yet written down.
 Minor technical decisions the human wasn't asked about do not block this gate.
+
+## Closing message
+
+Once the requirements gate has passed and `.harness/requirements.md` is written,
+end by telling the owner, in plain words: the requirements are agreed, and the
+next step is to run `/harness:plan`. Do not plan the work here.

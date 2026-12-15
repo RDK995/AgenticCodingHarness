@@ -1,0 +1,8 @@
+commit: 01dd65b293e2e48353a772e50f2595ada92535a5
+command: python3 .harness-dev/test-combine-features.py
+.....................................
+----------------------------------------------------------------------
+Ran 37 tests in 57.651s
+
+OK
+exit: 0

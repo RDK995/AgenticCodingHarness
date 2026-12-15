@@ -1,0 +1,144 @@
+=== M5-T2 verifier (attempt 2) ===
+commit: a2f1932 (working tree on top of a2f1932 diff)
+date: Mon Dec  7 18:29:22 GMT 2026
+command: python3 .harness-dev/test-combine-features.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-implement-loop.py && python3 .harness-dev/test-design-skill.py
+--- run 1 (packet Tests command) ---
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 40.875s
+
+OK
+[exit combine-features=0]
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+[exit orchestrator-inventory=0]
+.........................................................................................................
+----------------------------------------------------------------------
+Ran 105 tests in 84.436s
+
+OK
+[exit implement-loop=0]
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.002s
+
+OK
+[exit design-skill=0]
+packet-chain statuses: 0 0 0 0
+
+--- run 2 (related tests, reading changed non-test files; the 4 packet tests above already ran) ---
+=== python3 .harness-dev/test-agent-guards.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+[exit test-agent-guards=0]
+=== python3 .harness-dev/test-commit-discipline.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+[exit test-commit-discipline=0]
+=== python3 .harness-dev/test-criterion-rewording.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+[exit test-criterion-rewording=0]
+=== python3 .harness-dev/test-dispatch-collect.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+
+OK
+[exit test-dispatch-collect=0]
+=== python3 .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.008s
+
+OK
+[exit test-full-suite-question=0]
+=== python3 .harness-dev/test-full-suite-skill.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.053s
+
+OK
+[exit test-full-suite-skill=0]
+=== python3 .harness-dev/test-guard-tests.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+[exit test-guard-tests=0]
+=== python3 .harness-dev/test-implement-loop-skill.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+[exit test-implement-loop-skill=0]
+=== python3 .harness-dev/test-milestone-complexity.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+[exit test-milestone-complexity=0]
+=== python3 .harness-dev/test-model-routing.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.005s
+
+OK
+[exit test-model-routing=0]
+=== python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+[exit test-no-project-review=0]
+=== python3 .harness-dev/test-page-tests.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+[exit test-page-tests=0]
+=== python3 .harness-dev/test-plan-skill.py
+.........................
+----------------------------------------------------------------------
+Ran 25 tests in 0.003s
+
+OK
+[exit test-plan-skill=0]
+=== python3 .harness-dev/test-rewording-record.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.049s
+
+OK
+[exit test-rewording-record=0]
+=== python3 .harness-dev/test-validation-ownership.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+[exit test-validation-ownership=0]
+=== python3 .harness-dev/test-state.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.903s
+
+OK
+[exit test-state=0]

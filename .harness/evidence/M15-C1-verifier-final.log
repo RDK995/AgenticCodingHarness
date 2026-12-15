@@ -1,0 +1,21 @@
+commit: 63b68a4af6ee42818705fb2cc377341addd12008 (working tree diff on top)
+=== CMD: python3 .harness-dev/test-combine-features.py TestNoFeatureProject -v
+test_everyday_skills_and_agents_do_not_require_features (__main__.TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features) ... ok
+test_listing_without_features_changes_nothing (__main__.TestNoFeatureProject.test_listing_without_features_changes_nothing) ... ok
+test_plan_skill_no_split_creates_nothing (__main__.TestNoFeatureProject.test_plan_skill_no_split_creates_nothing) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.356s
+
+OK
+EXIT 0
+=== CMD: python3 .harness-dev/test-combine-features.py
+(eval):1: command not found: timeout
+EXIT 127
+=== CMD (rerun, no 'timeout' binary on macOS): python3 .harness-dev/test-combine-features.py
+......................................................................................................................
+----------------------------------------------------------------------
+Ran 118 tests in 272.357s
+
+OK
+EXIT 0

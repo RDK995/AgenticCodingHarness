@@ -1,0 +1,22 @@
+# M6-T2 verifier run
+commit: d32734ad4da478799affa3dd680ede930131b5b4
+date: 2026-12-07T18:44:23Z
+## run 1: packet Tests command
+command: python3 .harness-dev/test-combine-features.py TestConflictText TestOwnerOnlyText
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.019s
+
+OK
+exit status: 0
+## run 2: whole changed test file
+command: python3 .harness-dev/test-combine-features.py
+.........................................
+----------------------------------------------------------------------
+Ran 41 tests in 58.020s
+
+OK
+exit status: 0
+## run 3: SKILL.md line count
+command: wc -l skills/combine-features/SKILL.md
+      28 skills/combine-features/SKILL.md

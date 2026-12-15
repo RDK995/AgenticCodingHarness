@@ -1,0 +1,27 @@
+commit: c527dbb581693b3ad715022c4c18e73a3485ee35
+command: python3 .harness-dev/test-milestone-branch.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 4.494s
+
+OK
+exit: 0
+
+=== RED REPRODUCTION (scratch copy: HEAD scripts/milestone-branch.py + working-tree test file) ===
+commit: c527dbb581693b3ad715022c4c18e73a3485ee35 (HEAD script copied to scratch; test file = working tree copy)
+command: python3 /private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/36408c4e-37d8-453d-b7b9-ffe203c3bb46/scratchpad/red/.harness-dev/test-milestone-branch.py TestBranchChoice.test_missing_feature_branch_stops
+F
+======================================================================
+FAIL: test_missing_feature_branch_stops (__main__.TestBranchChoice.test_missing_feature_branch_stops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/36408c4e-37d8-453d-b7b9-ffe203c3bb46/scratchpad/red/.harness-dev/test-milestone-branch.py", line 151, in test_missing_feature_branch_stops
+    self.assertNotIn("/harness:combine-features", r.stdout)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '/harness:combine-features' unexpectedly found in 'This feature worktree is on other, but feature/squad does not exist, so /harness:combine-features can catch it up.\n'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.328s
+
+FAILED (failures=1)
+exit: 1

@@ -1,0 +1,120 @@
+# M7-T4 verifier log
+repo commit: 44df6ad6c91b5fa97060c753f8f28220261e86a1
+date: Mon Dec  7 19:26:15 GMT 2026
+fresh temp dir (removed at end): /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.2ljUsYmzzG
+
+## 1. packet Tests
+$ python3 .harness-dev/test-combine-tests-fixture.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 8.228s
+
+OK
+[exit 0]
+
+## 2. fail run reproduction
+$ python3 .harness-dev/fixtures/combine-tests/build.py /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.2ljUsYmzzG/fail --break
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.2ljUsYmzzG/fail/proj
+[exit 0]
+project dir exists: yes
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+combine/a+b
+[exit 0]
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --test
+fix milestone: M1
+failing: `tests/test_discount.py` passes (from feature `a`)
+[exit 5]
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+OK: 1 milestone(s), state schema v1
+[exit 0]
+$ git log --oneline -5
+634c8f9 combine: tests fail on combine/a+b; fix milestone M1
+636b2b7 combine: record a+b
+c14c724 combine: merge feature/b
+2d29bb3 combine: merge feature/a
+4a9c25b b work
+[exit 0]
+$ git status --porcelain
+[exit 0]
+
+## 3. pass run reproduction
+$ python3 .harness-dev/fixtures/combine-tests/build.py /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.2ljUsYmzzG/pass
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.2ljUsYmzzG/pass/proj
+[exit 0]
+project dir exists: yes
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py a b
+combine/a+b
+[exit 0]
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/combine-features.py --test
+ready: combine/a+b
+[exit 0]
+$ python3 /Users/ryankenny/Tools/harness-in-dev/scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md
+ERROR: cannot read valid JSON from .harness/state.json: [Errno 2] No such file or directory: '.harness/state.json'
+[exit 1]
+$ git log --oneline -5
+70a01d9 combine: tests pass on combine/a+b
+f64406c combine: record a+b
+8eafc7a combine: merge feature/b
+052a181 combine: merge feature/a
+a10036f b work
+[exit 0]
+$ git status --porcelain
+[exit 0]
+$ git show --stat HEAD
+commit 70a01d943448b61508ff64d3795135adfa1135b5
+Author: T <t@example.com>
+Date:   Mon Dec 7 19:26:31 2026 +0000
+
+    combine: tests pass on combine/a+b
+
+ .harness/combine.md                                           |  6 ++++++
+ .harness/evidence/combine-tests/01-tests-test-discount-py.log |  5 +++++
+ .harness/evidence/combine-tests/02-tests-test-tax-py.log      |  5 +++++
+ .harness/evidence/combine-tests/03-tests-test-prices-py.log   |  5 +++++
+ .harness/evidence/combine-tests/04-build-check.log            |  0
+ .harness/evidence/combine-tests/results.md                    | 11 +++++++++++
+ 6 files changed, 32 insertions(+)
+[exit 0]
+
+## 4. cleanup
+removed: yes
+
+## 5. verifier report (M7-T4)
+
+Command:
+PYTHONDONTWRITEBYTECODE=1 python3 .harness-dev/test-combine-tests-fixture.py (plus fresh-temp-dir reproduction of the fail and pass runs, sections 2 and 3 above)
+
+Exit Status:
+0
+
+Output:
+Ran 3 tests in 8.228s / OK / [exit 0]
+fail: combine [exit 0], --test "fix milestone: M1" + "failing: `tests/test_discount.py` passes (from feature `a`)" [exit 5], check-state "OK: 1 milestone(s), state schema v1" [exit 0], porcelain empty [exit 0]
+pass: combine [exit 0], --test "ready: combine/a+b" [exit 0], check-state "ERROR: cannot read valid JSON from .harness/state.json" [exit 1], porcelain empty [exit 0], git show --stat HEAD lists .harness/combine.md and .harness/evidence/combine-tests/ [exit 0]
+Reproduction matches recorded commands.log files (exit codes, output lines, git log subjects; commit hashes and temp paths differ).
+
+Validation Artifact:
+.harness/evidence/M7-T4-verifier.log
+
+Files Changed:
+- .harness/evidence/M7-fixture-run/ (untracked, allowed)
+- .harness/evidence/M7-T4-verifier.log (verifier artifact, allowed)
+- no other path differs from HEAD 44df6ad; no test file differs; no combine/* branch exists in the repository
+
+Tests Weakened:
+NO
+
+Criteria Exercised:
+- M7-AC3: fail/commands.log `--test` exit 5 with `fix milestone: M1` and `failing: tests/test_discount.py ... (from feature a)`; fail/milestones.md holds exactly one milestone M1 with criterion M1-AC1 naming the test; fail/state.json holds one milestone; check-state exit 0 (reproduced); fail/stop-message.md names M1, tests/test_discount.py from feature a, and `/harness:implement` and `/harness:implement-loop`. Not checked by me: whether the milestone layout matches skills/full-suite/SKILL.md.
+- M7-AC4: pass/commands.log `--test` exit 0 with `ready: combine/a+b`; pass/commands.log `git status --porcelain` exit 0 empty; `git show --stat HEAD` (pass/commands.log, reproduced) shows .harness/combine.md and .harness/evidence/combine-tests/.
+- AC5: fail/full-suite-question.md and pass/full-suite-question.md record the question and stand-in "no"; neither commands.log contains --full-suite. The stand-in is a recorded file, not a real owner answer.
+
+Result:
+PASS
+
+Discrepancies With The Worker's Claim:
+- Every claim reproduced: fail run (combine 0, --test 5, one fix milestone M1, tests/test_discount.py from feature a, check-state 0, porcelain empty) and pass run (combine 0, --test 0, ready line, porcelain empty, HEAD commit stat). The 3 packet tests pass.
+- Packet literal gap: the packet says pass/ must contain the same list as fail/, which includes copies of milestones.md and state.json. Neither copy exists in pass/. The worker's README says the fixture has no state.json (confirmed by reproduction, check-state exit 1). I did not directly confirm the absence of milestones.md in the pass fixture. The orchestrator should decide whether this omission is acceptable.
+- The --test line in both commands.log files is shown without a cd. My reproduction runs it inside the project directory. Outcomes are identical.
+- The worker's aborted first attempt is not in commands.log (disclosed in README). I found no leftover combine branch, no change to HEAD and no working-tree change outside the evidence directory, so I could not attribute any repository effect to it.
+- Both temp directories were removed (verified by ls of the temp root).

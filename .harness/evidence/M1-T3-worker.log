@@ -1,8 +1,29 @@
-$ python3 .harness-dev/test-design-skill.py
-......
+# commit: 3f39ecad32e664ab33b0ddc66ab66e006c647d41 (uncommitted worktree changes)
+== python3 .harness-dev/test-plan-skill.py
+.............
 ----------------------------------------------------------------------
-Ran 6 tests in 0.000s
+Ran 13 tests in 0.002s
 
 OK
-exit=0
-commit: 7201a2a4eb84fe153ddc5f2af83f758eebb2bc1c
+exit 0
+== python3 .harness-dev/test-orchestrator-inventory.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+exit 0
+== python3 .harness-dev/test-design-skill.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.001s
+
+OK
+exit 0
+== python3 .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.005s
+
+OK
+exit 0

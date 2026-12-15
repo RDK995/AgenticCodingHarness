@@ -1,0 +1,29 @@
+commit: 8d83512469710c91d332d4439bfa49486a3d3e03
+date: Mon Dec  7 20:35:57 GMT 2026
+=== CMD1: python3 .harness-dev/test-combine-features.py
+..................................................................................................
+----------------------------------------------------------------------
+Ran 98 tests in 167.250s
+
+OK
+exit=0
+=== CMD2: python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.007s
+
+OK
+exit=0
+=== CMD4: python3 .harness-dev/test-combine-features.py TestNoFeatureProject -v
+test_everyday_skills_and_agents_do_not_require_features (__main__.TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features) ... ok
+test_listing_without_features_changes_nothing (__main__.TestNoFeatureProject.test_listing_without_features_changes_nothing) ... ok
+test_plan_skill_no_split_creates_nothing (__main__.TestNoFeatureProject.test_plan_skill_no_split_creates_nothing) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.330s
+
+OK
+exit=0
+=== CMD5: HEAD SKILL.md contains test-2 sentence? (red check, normalised)
+sentence_in_HEAD= False
+exit=0

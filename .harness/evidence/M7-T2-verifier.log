@@ -1,0 +1,35 @@
+# M7-T2 verifier log
+commit: 5121834a1e05388bd24fc84606378d2e7c944117
+command: python3 .harness-dev/test-combine-features.py
+Mon Dec  7 19:12:24 GMT 2026
+............................................................
+----------------------------------------------------------------------
+Ran 60 tests in 87.379s
+
+OK
+EXIT=0
+
+## Red-phase check (new test file vs HEAD-of-task base 5121834 script)
+run: python3 .harness-dev/test-combine-features.py in a git-archive copy of 5121834 with the new test file
+Ran 60 tests in 71.488s
+FAILED (failures=15)
+RED_EXIT=1
+FAIL: test_build_failure_and_both_features_and_main (__main__.TestTestStepFailure.test_build_failure_and_both_features_and_main)
+FAIL: test_failure_adds_one_fix_milestone (__main__.TestTestStepFailure.test_failure_adds_one_fix_milestone)
+FAIL: test_placement_with_existing_done_milestone (__main__.TestTestStepFailure.test_placement_with_existing_done_milestone)
+FAIL: test_rerun_refused_while_fix_milestone_open (__main__.TestTestStepFailure.test_rerun_refused_while_fix_milestone_open)
+FAIL: test_rerun_updates_the_same_todo_milestone (__main__.TestTestStepFailure.test_rerun_updates_the_same_todo_milestone)
+FAIL: test_flag_runs_and_records_full_suite (__main__.TestTestStepFullSuite.test_flag_runs_and_records_full_suite)
+FAIL: test_without_flag_never_runs_full_suite (__main__.TestTestStepFullSuite.test_without_flag_never_runs_full_suite)
+FAIL: test_all_pass_is_ready_and_committed (__main__.TestTestStepPass.test_all_pass_is_ready_and_committed)
+FAIL: test_rerun_replaces_tests_section (__main__.TestTestStepPass.test_rerun_replaces_tests_section)
+FAIL: test_dirty_tree (__main__.TestTestStepRefusals.test_dirty_tree)
+FAIL: test_merge_in_progress (__main__.TestTestStepRefusals.test_merge_in_progress)
+FAIL: test_no_base_line (__main__.TestTestStepRefusals.test_no_base_line)
+FAIL: test_not_a_combine_branch (__main__.TestTestStepRefusals.test_not_a_combine_branch)
+FAIL: test_feature_tests_guard_and_build_run_and_are_recorded (__main__.TestTestStepRuns.test_feature_tests_guard_and_build_run_and_are_recorded)
+FAIL: test_typecheck_runs_when_configured (__main__.TestTestStepRuns.test_typecheck_runs_when_configured)
+## Status of changed files
+ M .harness-dev/test-combine-features.py
+ M scripts/combine-features.py
+## Test file removed-line check: none (git diff of test file contains no '-' test lines)

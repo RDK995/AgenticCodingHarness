@@ -1,0 +1,10 @@
+commit: 680a3a549dc5e6f59875efc08854c550a31b6876
+$ python3 .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.005s
+
+OK
+exit=0
+$ frontmatter regex check
+exit=0

@@ -1,0 +1,48 @@
+== commit: 57b3c1f2c3d4c3d9cdb5f667abde1c6bb882a2ea
+== cmd: python3 .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 5.100s
+
+OK
+== exit: 0
+== commit: 57b3c1f2c3d4c3d9cdb5f667abde1c6bb882a2ea
+== cmd: python3 .harness-dev/test-design-skill.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+== exit: 0
+== commit: 57b3c1f2c3d4c3d9cdb5f667abde1c6bb882a2ea
+== cmd: python3 .harness-dev/test-full-suite.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.332s
+
+OK
+== exit: 0
+== commit: 57b3c1f2c3d4c3d9cdb5f667abde1c6bb882a2ea
+== cmd: python3 .harness-dev/test-archive-milestones.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.495s
+
+OK
+== exit: 0
+== commit: 57b3c1f2c3d4c3d9cdb5f667abde1c6bb882a2ea
+== cmd: python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+== exit: 0
+== commit: 57b3c1f2c3d4c3d9cdb5f667abde1c6bb882a2ea
+== cmd: python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+== exit: 0

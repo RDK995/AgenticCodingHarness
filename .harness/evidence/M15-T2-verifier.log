@@ -1,0 +1,41 @@
+commit: 1149db2287a5c6803562f51c74adb09b13f6332d  (working tree uncommitted on top)
+date: Thu 10 Dec 2026 19:31:32 GMT
+=== CMD: python3 .harness-dev/test-milestone-branch.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-commit-discipline.py && python3 .harness-dev/test-combine-features.py TestOwnerOnlyText
+=== [1] test-milestone-branch.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 4.241s
+
+OK
+=== EXIT: 0
+=== [2] test-orchestrator-inventory.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+=== EXIT: 0
+=== [3] test-commit-discipline.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+=== EXIT: 0
+=== [4] test-combine-features.py TestOwnerOnlyText
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.022s
+
+OK
+=== EXIT: 0
+
+=== VERIFIER CHECKS (appended after the four runs above)
+Files outside .harness/ (git status --porcelain):
+  M .harness-dev/test-milestone-branch.py   (allowed: test file, classes added)
+  M agents/orchestrator.md                  (allowed)
+  M skills/implement/SKILL.md               (allowed)
+  ?? .harness-dev/notes/2026-12-10-feature-branch-left-behind.md (not task output, excluded per instruction)
+orchestrator.md: 720 lines (cap 720). Diff hunk: only @@ -515,36 +515,36 @@ (inside "## Git discipline in the target repository", 516-597). No phase-summary line changed.
+Rule lines intact at 550 ("A milestone gets one branch."), 576 ("Never push."), 577 ("Never merge ... rebase it, or delete it."), 581 ("Never rewrite history you did not create").
+test-milestone-branch.py: diff has 0 deleted lines; changes start at line 148, so TestBranchChoice is unmodified.

@@ -1,0 +1,99 @@
+== verifier run 2026-12-07T18:48:47Z
+commit: c109009 M6: T3 packet
+command: python3 .harness-dev/test-combine-features.py TestConflictFixture
+..
+----------------------------------------------------------------------
+Ran 2 tests in 6.808s
+
+OK
+exit status: 0
+
+== SAMPLE BUILD (verifier, temp dir /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.giNSIoRwWJ)
+
+== sample build: python3 .harness-dev/fixtures/combine-conflicts/build.py /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.giNSIoRwWJ/fx
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.giNSIoRwWJ/fx/proj
+build exit status: 0
+[note: the 'bad substitution' line in the first sample attempt was a zsh quoting error in my loop; the redo below uses cat-file and is the authoritative branch view]
+
+== (redo, zsh-safe) contents of shop files on each branch
+--- feature/a:shop/methods.py
+METHODS = [
+    "cash",
+    "card",
+]
+--- feature/a:shop/fees.py
+def fee(amount):
+    return amount * 2 // 100
+--- feature/b:shop/methods.py
+METHODS = [
+    "cash",
+    "voucher",
+]
+--- feature/b:shop/fees.py
+def fee(amount):
+    return amount * 5 // 100
+--- main:shop/methods.py
+METHODS = [
+    "cash",
+]
+--- main:shop/fees.py
+def fee(amount):
+    return 0
+== worktree a status
+[end a]
+== worktree b status
+[end b]
+== combine: python3 scripts/combine-features.py --root <proj> a b
+conflict: shop/fees.py
+conflict: shop/methods.py
+settle each file, record it with --record-conflict, then run --continue; or run --abort.
+combine exit status: 4
+== status during merge
+A  .harness/archive/features/b/requirements.md
+A  .harness/archive/features/b/state.json
+UU shop/fees.py
+UU shop/methods.py
+A  tests/test_b.py
+[end]
+== conflict-marked shop/methods.py
+METHODS = [
+    "cash",
+<<<<<<< HEAD
+    "card",
+=======
+    "voucher",
+>>>>>>> feature/b
+]
+== conflict-marked shop/fees.py
+def fee(amount):
+<<<<<<< HEAD
+    return amount * 2 // 100
+=======
+    return amount * 5 // 100
+>>>>>>> feature/b
+== abort merge to leave tree tidy
+abandoned the merge of feature/b; combine/a+b keeps the merges already committed.
+abort exit status: 0
+== git -C proj log --oneline --all | head
+66b212a combine: merge feature/a
+991081d a work
+222c693 b work
+fa74ad4 split: requirements filed to features a, b
+eb2a0ab start b: requirements for this feature
+40972e8 start a: requirements for this feature
+5cf5faf base
+
+== re-run refusal check in fresh mktemp dir /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.aArPjwBR01
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.aArPjwBR01/fx/proj
+build 1 exit status: 0
+refusing: /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.aArPjwBR01/fx already exists
+build 2 exit status: 1
+temp removed: yes
+
+== full changed test file: python3 .harness-dev/test-combine-features.py
+...........................................
+----------------------------------------------------------------------
+Ran 43 tests in 67.588s
+
+OK
+exit status: 0

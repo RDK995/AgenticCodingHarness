@@ -1,0 +1,83 @@
+# M13-T1 verifier log
+commit: 0f6e2a7366561054a2d12551ce07c72326acb9b1
+cwd: /Users/ryankenny/Tools/harness-in-dev
+date: Wed  9 Dec 2026 21:34:52 GMT
+
+$ python3 .harness-dev/test-tidy.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 2.618s
+
+OK
+exit=0
+
+$ git worktree list --porcelain  (inspection)
+worktree /Users/ryankenny/Tools/AgenticCodingHarness
+HEAD 3f82469e9abd2677f4162016e228485d84f2b5bb
+detached
+
+worktree /Users/ryankenny/Tools/harness-in-dev
+HEAD 0f6e2a7366561054a2d12551ce07c72326acb9b1
+branch refs/heads/m13-tidy
+
+
+$ python3 scripts/tidy.py  (listing, from main checkout)
+/Users/ryankenny/Tools/harness-in-dev  m13-tidy  kept: this is the copy tidy is running from
+exit=0
+# RED RUN: scripts/tidy.py moved away
+$ python3 .harness-dev/test-tidy.py
+FFFFF
+======================================================================
+FAIL: test_ac1_listing (__main__.ListingTests.test_ac1_listing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-tidy.py", line 97, in test_ac1_listing
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/ryankenny/Tools/harness-in-dev/scripts/tidy.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_ac2_changes_nothing (__main__.ListingTests.test_ac2_changes_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-tidy.py", line 117, in test_ac2_changes_nothing
+    self.assertEqual(self.fx.run().returncode, 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0
+
+======================================================================
+FAIL: test_ac2_missing_folder_listed_and_not_pruned (__main__.ListingTests.test_ac2_missing_folder_listed_and_not_pruned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-tidy.py", line 125, in test_ac2_missing_folder_listed_and_not_pruned
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/ryankenny/Tools/harness-in-dev/scripts/tidy.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_ac2_no_linked_worktrees (__main__.ListingTests.test_ac2_no_linked_worktrees)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-tidy.py", line 143, in test_ac2_no_linked_worktrees
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/ryankenny/Tools/harness-in-dev/scripts/tidy.py': [Errno 2] No such file or directory
+
+
+======================================================================
+FAIL: test_ac2_run_from_linked_worktree_keeps_it (__main__.ListingTests.test_ac2_run_from_linked_worktree_keeps_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-tidy.py", line 135, in test_ac2_run_from_linked_worktree_keeps_it
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 2 != 0 : /opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python: can't open file '/Users/ryankenny/Tools/harness-in-dev/scripts/tidy.py': [Errno 2] No such file or directory
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.624s
+
+FAILED (failures=5)
+exit=1

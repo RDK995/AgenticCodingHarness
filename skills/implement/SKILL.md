@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Primary workflow entry point — reads agreed requirements, plans milestones, and drives each milestone through implementation, testing, and fresh milestone review until its acceptance criteria are proven. Use when the user asks to implement, build, or continue work on agreed requirements via the harness.
+description: Primary workflow entry point — reads agreed requirements and a plan made by /harness:plan, and drives each milestone through implementation, testing, and fresh milestone review until its acceptance criteria are proven. Use when the user asks to implement, build, or continue work on agreed requirements via the harness.
 ---
 
 Drive `.harness/requirements.md` to a fully implemented, reviewed, evidence-backed
@@ -63,40 +63,15 @@ IF `.harness/state.json` is missing but `.harness/milestones.md` exists:
 
 Read .harness/milestones.md
 
+IF missing:
+    STOP — tell the owner in one plain line to run /harness:plan first. Planning
+    is not done here.
+
 IF present: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
 .harness/state.json --milestones .harness/milestones.md --requirements
 .harness/requirements.md`. If it reports `requirements missing milestone
-ownership`, agreed requirements have no milestone yet: they are a new batch.
-Invoke harness:orchestrator to generate milestones for those requirements only
-(`references/planning.md` "Adding a batch"), then handle its return exactly as
-for a missing plan below, from BLOCKED through the planning-boundary STOP.
-
-IF missing:
-    invoke harness:orchestrator to do reconnaissance and generate milestones
-
-    IF it returns BLOCKED: STOP and report to the human. Generation does not
-    hand off — a milestones.md covering half the requirements is
-    indistinguishable downstream from a complete one, so the orchestrator
-    writes the plan in full or writes nothing. BLOCKED here means it could
-    not, and the recon it recorded is what the next attempt starts from.
-
-    The orchestrator's return ends with the per-batch full-browser-suite
-    question. Put that question, in plain words, in what you report to the
-    human. Record `Full suite: runs here (end of batch) — owner chose on <date>`
-    as the first line of the named milestone's `### Validation` only on the
-    human's explicit yes; no answer, or anything else, records nothing and means
-    no full run.
-
-    Confirm both files exist, every template heading is present, and
-    `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
-    --milestones .harness/milestones.md --requirements .harness/requirements.md`
-    passes.
-
-    Then STOP at the planning boundary: report the plan and the full-suite
-    question, and do not enter the LOOP in this run. The answer must be able to
-    reach the batch's last review, which in a one-milestone batch is the very
-    next one. The next run finds every requirement owned and enters the LOOP;
-    record any yes before it does.
+ownership`, agreed requirements have no milestone yet:
+    STOP — tell the owner in one plain line to run /harness:plan first.
 
 LOOP:
     find the first milestone that is not DONE
@@ -127,11 +102,17 @@ LOOP:
         Red→Green→Refactor, focused validation, evidence recording — see
         ${CLAUDE_PLUGIN_ROOT}/agents/orchestrator.md for what it does)
 
-        it returns the milestone at REVIEW, or SPLIT, or CONTINUE, or BLOCKED
+        it returns the milestone at REVIEW, or SPLIT, or CONTINUE, or BLOCKED,
+        or STOPPED
 
         IF SPLIT: continue the LOOP — it found the milestone oversized, split
         it in milestones.md, and implemented nothing. The loop now picks up
         the first part.
+
+        IF STOPPED: the first phase stopped because a feature worktree is not on
+        its `feature/<name>` branch. Nothing was changed and no Baseline was
+        written. Report the orchestrator's sentence to the owner as it is and STOP;
+        the milestone stays as it was.
 
         IF CONTINUE: the phase is unfinished and the orchestrator handed off
         at its context ceiling, having recorded what it completed in
@@ -385,18 +366,27 @@ record-only correction:
    both `.harness/state.json` and the milestone's `### As-Built` field without
    reading the artifact. If it returns `BLOCKED`, record that result and carry
    on; this record is evidence, not another completion gate.
-2. Set the milestone to `DONE` in both state views and run the normal
-   `check-state.py` consistency check with `--requirements
+2. Set the milestone to `DONE` in both state views.
+3. From the project root, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/archive-milestones.py`.
+   It moves the previously settled milestone's whole section into
+   `.harness/archive/M<n>.md` unchanged and leaves its three-line stub, keeps
+   this milestone in full, archives nothing when this is the first milestone to
+   settle, and never touches an active or `BLOCKED` milestone. A non-zero exit
+   changed no file: stop and report it rather than commit.
+4. Run the normal `check-state.py` consistency check with `--requirements
    .harness/requirements.md`.
-3. Close the milestone branch as described below. The closing commit therefore
-   includes the as-built artifact, structured state and human milestone update
-   together. There must be no `.harness/` write after this commit.
-4. Stop this invocation.
+5. Close the milestone branch as described below. The closing commit therefore
+   includes the as-built artifact, structured state, human milestone update and
+   archive move together. There must be no `.harness/` write after this commit.
+6. Stop this invocation.
 
 ## Closing the milestone branch
 
 A milestone runs on the branch the implementation phase opened, with every
-accepted task and correction committed to it. When the milestone reaches `DONE`:
+accepted task and correction committed to it. In a feature worktree those
+commits are on `feature/<name>`, and on a combined branch they are on
+`combine/<...>`; no `m<n>-<slug>` branch is made there. Elsewhere the milestone
+keeps its own `m<n>-<slug>` branch. When the milestone reaches `DONE`:
 
 **Commit the milestone record you just updated** — `git add .harness && git
 commit -m "M<n> DONE: <outcome>"`. By path, not `git add -A`: a review run leaves

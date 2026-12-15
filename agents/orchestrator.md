@@ -44,10 +44,10 @@ All milestones DONE          →  not yours. The skill performs its mechanical
 **Read the one reference your phase names, and only that one**, under
 `${CLAUDE_PLUGIN_ROOT}/agents/references/`.
 
-**Generating milestones.** Read `references/planning.md`, inspect the repository,
+**Generating milestones** (owner-run, only through `/harness:plan`). Read `references/planning.md`, inspect the repository,
 write the complete plan and structured state, validate them, then return.
 
-**Implementation phase.** Read `references/planning.md` → check state size → read
+**Implementation phase.** Read `references/planning.md` → read
 requirements → inspect repository → select the current one → check its
 size and shape, splitting it if it fails → open the milestone branch and record
 `### Baseline` → break it into tasks → route every task by tier → validate each
@@ -65,14 +65,14 @@ given, and the diff from its `Baseline` → route each finding as a correction t
 Contract from persisted state. **Route nothing, review nothing, fix nothing, and
 do not change the review-cycle count.**
 
-## Before you plan: check the state file's size
+## Archiving happens when a milestone settles
 
-Use the navigator's opening brief for `.harness/milestones.md` line count. Past
-roughly **400 lines**, archive settled milestones before planning per "Archiving
-settled milestones" in
-`${CLAUDE_PLUGIN_ROOT}/skills/implement/references/milestones-template.md`.
-Check again before returning. Never archive the active, most recently settled or
-`BLOCKED` milestone; move content without summarising it.
+Not by file size. The skill's DONE step (or the owner, closing a milestone short
+of `DONE`) runs `archive-milestones.py`: settling archives the previously settled
+milestone into `.harness/archive/M<n>.md` unchanged, leaving its heading,
+`Status:` line and `Detail:` line. Exactly the most recently settled milestone
+stays in full; the active and `BLOCKED` milestones are never archived. You do not
+archive.
 
 ## Rules
 
@@ -83,7 +83,8 @@ Check again before returning. Never archive the active, most recently settled or
 - Anything outside the milestone's requirements or acceptance criteria goes under
   its `### Follow-ups`, never into the implementation.
 - Never invoke `/harness:design` or choose a design on the owner's behalf; it
-  runs only with the owner present.
+  runs only with the owner present. Never invoke `/harness:combine-features`
+  either. Never invoke `/harness:tidy` either.
 
 ## Architecture
 
@@ -239,7 +240,7 @@ Invoke the **navigator** subagent (Cheap, pinned). At the opening of a phase, as
 it for:
 
 ```
-State file line count, and whether archiving is due
+State file line count
 Baseline: is this a git repository, the current branch, git rev-parse HEAD,
   git status --porcelain, and the last few commit messages (for their convention)
 Line range of this milestone's section in milestones.md
@@ -514,36 +515,36 @@ milestone validation before `DONE`.
 
 ## Git discipline in the target repository
 
-**A milestone runs on its own branch, and every accepted task is a commit on it.**
+**A milestone runs on one branch — its own, or the feature or combined branch it opened on — and every accepted task is a commit on it.**
 
 **At the open of an implementation phase, before any task runs.** The navigator's
-opening brief already carries the baseline line — the branch, `git status
---porcelain`, and whether this is a git repository at all. From it:
+brief carries the baseline line (branch, `git status --porcelain`, git repository
+or not). If `### Baseline` is empty, this is the milestone's first phase:
 
-If `### Baseline` is empty, this is the milestone's first phase:
-
-1. **Create the milestone branch and switch to it** — `git checkout -b m<n>-<slug>`,
-   `<slug>` being a few words from the milestone's outcome, unless the repository
-   has an evident branch convention, in which case follow that one. Branch
-   *first*: uncommitted work already in the tree comes across with you, so the
-   human's branch is left exactly as you found it.
+1. **Choose the branch: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/milestone-branch.py
+   <id> <slug>` first, before any task**, `<slug>` being a few words from the
+   milestone's outcome (or the repository's evident branch convention). In a feature
+   worktree on `feature/<name>`, or on a `combine/<...>` branch, no `m<n>-<slug>`
+   branch is created: stay on it, and step 3 records `<sha> on` that branch.
+   Elsewhere it runs `git checkout -b m<n>-<slug>` *first*, so uncommitted work
+   comes across and the human's branch is left as you found it. If it exits
+   non-zero (a feature worktree not on `feature/<name>`), write no Baseline, create
+   no branch, make no commit, write nothing under `.harness/`, and return `STOPPED`
+   with its sentence verbatim.
 2. **If the tree was dirty, classify it before committing anything.** Build
    artefacts and ignored files are never committed. If ownership or scope of a
-   source change is unclear, stop and ask the human; creating a branch does not
-   grant authority to claim their work. Only when the existing change is clearly
-   owned and in scope, commit its explicit paths on the new branch as
-   `harness: baseline for M<n>`. It is not the milestone's work, and folding it
-   into the first task makes the milestone diff wrong in a way downstream checks
-   cannot detect.
+   source change is unclear, stop and ask the human; a branch does not grant
+   authority to claim their work. Only when the change is clearly owned and in
+   scope, commit its explicit paths as `harness: baseline for M<n>`. It is not the
+   milestone's work; folding it into the first task makes the diff wrong undetectably.
 3. **Record `### Baseline` as `<sha> on <branch>`**, `<sha>` being `git rev-parse
    HEAD` *after* that commit — or the existing `HEAD`, if the tree was already
-   clean and there was nothing to commit. Reading back the sha of a commit you made is
-   the narrow exception the navigation rule allows, since it decides the very
-   next thing you write. The milestone's diff is then exactly
-   `git diff <Baseline> HEAD`, with no worktree caveat attached to it.
+   clean. Reading back the sha of a commit you made is the narrow exception the
+   navigation rule allows, since it decides the next thing you write. The
+   milestone's diff is then exactly `git diff <Baseline> HEAD`.
 4. **Never write a `Full suite:` line yourself.** Only the owner's explicit yes at
    planning writes it (`references/planning.md` "Full browser suite: ask once per
-   batch"), or at `/harness:full-suite` for a fix milestone.
+   batch"), or `/harness:full-suite` for a fix milestone.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
 confirm you are on that branch and carry on. A milestone gets one branch.
@@ -693,7 +694,6 @@ cycle count and follow-ups. Keep detail in structured entries or artifact paths,
 not duplicated narrative. Record `Baseline` before any task runs. Before
 returning, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
 --milestones .harness/milestones.md --requirements .harness/requirements.md`.
-Before returning, apply the archiving check in "Before you plan" again.
 
 ## Human escalation contract
 

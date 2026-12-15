@@ -1,0 +1,16 @@
+# commit: 1e6d507cfabadde7d0e9e94e410d23886a25c37a
+$ python3 .harness-dev/test-combine-features.py TestRerunText TestCombineTestText TestConflictText TestOwnerOnlyText
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 0.021s
+
+OK
+exit=0
+
+$ python3 .harness-dev/test-combine-features.py
+...............................................................................................
+----------------------------------------------------------------------
+Ran 95 tests in 173.203s
+
+OK
+exit=0

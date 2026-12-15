@@ -1,0 +1,8 @@
+commit: c208dd685bde77a7cb44789d91943bfea6207bfb (uncommitted working tree)
+$ python3 .harness-dev/test-combine-features.py TestCombineTestText TestConflictText TestOwnerOnlyText
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.019s
+
+OK
+exit=0

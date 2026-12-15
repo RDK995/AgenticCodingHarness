@@ -1,0 +1,28 @@
+test_loop_skill_never_runs_design (__main__.LoopNeverRunsDesign.test_loop_skill_never_runs_design) ... ok
+test_orchestrator_never_runs_design (__main__.LoopNeverRunsDesign.test_orchestrator_never_runs_design) ... ok
+test_readme_lists_design (__main__.LoopNeverRunsDesign.test_readme_lists_design) ... ok
+test_skill_is_interactive_only (__main__.LoopNeverRunsDesign.test_skill_is_interactive_only) ... ok
+test_offers_design_skill (__main__.RoastOffersDesign.test_offers_design_skill) ... ok
+test_frontmatter_and_entry_point (__main__.SkillText.test_frontmatter_and_entry_point) ... ok
+test_input_theme_and_three_options (__main__.SkillText.test_input_theme_and_three_options) ... ok
+test_into_requirements_through_roasting (__main__.SkillText.test_into_requirements_through_roasting) ... ok
+test_no_recorded_theme (__main__.SkillText.test_no_recorded_theme) ... ok
+test_presentation (__main__.SkillText.test_presentation) ... ok
+test_readme_entry (__main__.SkillText.test_readme_entry) ... ok
+test_reference_image (__main__.SkillText.test_reference_image) ... ok
+test_requirement_text (__main__.SkillText.test_requirement_text) ... ok
+test_revise_loop (__main__.SkillText.test_revise_loop) ... ok
+test_stack_agnostic_and_scope (__main__.SkillText.test_stack_agnostic_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.002s
+
+OK
+test_behavioral_seams_remain (__main__.OrchestratorInventoryTests.test_behavioral_seams_remain) ... ok
+test_core_stays_compact (__main__.OrchestratorInventoryTests.test_core_stays_compact) ... ok
+test_historical_measurement_narrative_is_not_runtime_prompt (__main__.OrchestratorInventoryTests.test_historical_measurement_narrative_is_not_runtime_prompt) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

@@ -2819,7 +2819,7 @@
     },
     "M20": {
       "outcome": "The closing messages of five owner-run skills tell the owner to `/clear` before the next step",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -2834,15 +2834,21 @@
       "criteria": [
         {
           "id": "M20-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`/clear` line: in each of `skills/roast-requirements/SKILL.md`, `skills/plan/SKILL.md`, `skills/design/SKILL.md`, `skills/combine-features/SKILL.md` and `skills/full-suite/SKILL.md`, the text of the skill's closing message to the owner includes a line telling the owner to run `/clear` before the next step. Text assertions in a `.harness-dev/` test, one per skill, each locating the closing message rather than matching `/clear` anywhere in the file (FR55, AC21).",
-          "evidence": []
+          "evidence": [
+            "T1/T2: .harness-dev/test-clear-line.py, 5 tests, one per skill locating the closing message (M20-T1-verifier.log, M20-T2-verifier.log)",
+            "reviewer cycle 1 PASS: ran test-clear-line.py, 5 tests OK"
+          ]
         },
         {
           "id": "M20-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC21).",
-          "evidence": []
+          "evidence": [
+            "reviewer cycle 1 PASS: full suite, 35 files, exit 0 (M20-review.log, tail only)",
+            "implement session re-ran the exact AC2 command: all 35 test files ok, EXIT 0"
+          ]
         }
       ],
       "tasks": [
@@ -2894,7 +2900,18 @@
           "verifier": "PASS: test-clear-line 5 OK, test-plan-skill 35 OK, test-full-suite-question 9 OK, guard TestNoFeatureProject 3 OK; exit 0; files in scope; tests weakened NO (zero removed lines)"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "20a2f71..fee4ea5",
+          "verdict": "PASS (AC1-AC2 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {

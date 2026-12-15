@@ -112,58 +112,11 @@ Detail: `.harness/archive/M18.md`
 
 Status: DONE
 
-### Outcome
-`scripts/implement-loop.py`: when a step stops on a usage limit whose reset time can be read and is no more than 12 hours away, the loop waits until 2 minutes after the reset (only the 2-minute margin if the reset is already past) and starts the next step by itself; the wait is not a failure or a human stop. When the wait begins it sends one notification naming the reset time; `status` reports "waiting for the usage limit to reset at <time>" during the wait; `stop` ends the wait at once. With no readable reset, or one more than 12 hours away, the loop stops exactly as today, with today's message. `skills/implement-loop/SKILL.md` and `README.md` describe this. Operational-complexity signals: CONCURRENCY_LIFECYCLE (the driver gains a waiting state that `stop` and `status` must see). Seam check: the wait, its notification, `status` and `stop` are one outcome on one driver state, and splitting `stop`-during-wait from the wait would leave a wait that cannot be stopped; no smaller seam.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M19-AC1: Wait and resume: in a loop test in `.harness-dev/test-implement-loop.py` with a fake `claude` and the test clock, a first step that stops on a usage limit with a reset 1 minute ahead of the test clock leads to exactly one notification naming the reset time, no failure or human-stop notification for the wait, and the next step starting at or after reset plus 2 minutes of test-clock time and not before. A second case with the reset already in the past when read waits only the 2-minute margin, then starts the next step (FR51, FR52, AC20).
-- [x] M19-AC2: Status and stop during the wait: while the loop is waiting, `implement-loop.py status` reports "waiting for the usage limit to reset at <time>" with the reset time, and `implement-loop.py stop` ends the wait promptly (the driver is gone within 10 seconds of real time) with no further step started. Same test file (FR52, AC20).
-- [x] M19-AC3: Unchanged stop: a usage-limit stop with no readable reset time, and one whose reset is 13 hours ahead of the test clock, each end the loop after that one step with today's outcome text and today's stop notification, and no wait. Same test file (FR53, AC20).
-- [x] M19-AC4: Docs: `skills/implement-loop/SKILL.md` and `README.md` each say that after a usage-limit stop the loop waits for the reset when it is at most 12 hours away, then 2 minutes more, and carries on by itself; that it sends one notification naming the reset time; that `status` shows the wait and `stop` ends it; and that otherwise it stops as before. Text assertions in a `.harness-dev/` test (FR54, AC20).
-- [x] M19-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); the existing usage-limit tests (the `resets 3pm (Europe/London)`, `|<epoch>` and bare `Usage limit reached` cases) still pass with the test clock pinned so their reset is unreadable or more than 12 hours away (AC20).
-
-### Baseline
-fdd855f85d02960c740931e99a7b5f43acb304e4 on m19-usage-limit-wait
-
-### Evidence
-- T1 — usage-limit wait, test clock, status/stop during wait   Mid (ORDINARY_IMPLEMENTATION: waiting state seen by stop and status), attempt 3, PASS — commit 3e3b728; `.harness/evidence/M19-T1-verifier.log`
-- T2 — docs in SKILL.md and README.md + text assertions         Cheap, attempt 1, PASS — commit 2b193df; `.harness/evidence/M19-T2-verifier.log`
-- M19-AC1: `test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step`, `test_usage_limit_with_a_past_reset_waits_only_the_margin` (Red on baseline reproduced)
-- M19-AC2: `test_status_reports_the_wait_and_stop_ends_it`
-- M19-AC3: `test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait` (no reset, `resets whenever`, epoch 13 h ahead)
-- M19-AC4: `test_skill_describes_usage_limit_wait`, `test_readme_describes_usage_limit_wait` in `.harness-dev/test-implement-loop-skill.py`
-- M19-AC5: existing usage-limit tests pinned via `HARNESS_LOOP_TEST_NOW`, expected texts unchanged; whole-suite loop left for the reviewer
-
-### Validation
-- `python3 .harness-dev/test-implement-loop.py` — PASS (115 OK), verifier T1
-- `python3 .harness-dev/test-implement-loop-skill.py && python3 .harness-dev/test-combine-features.py` — PASS (5 OK, 135 OK), verifier T2
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — PASS, run by harness:reviewer cycle 1 (every file passed; output not saved)
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff fdd855f..6aec30e, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS).
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: "the test clock" is a seam read only by `scripts/implement-loop.py` and set only by tests, in the style of the existing `HARNESS_LOOP_CLAUDE` override (an environment variable naming a fake current time and/or a time scale), so a test can show a 1-minute reset plus a 2-minute margin without waiting 3 real minutes. It is a test seam, not a new setting. Owner may revert.
-- Planning: a reset time counts as readable when it is the `|<epoch>` suffix, or a clock time after `resets` / `resets at` (e.g. `3pm`, `3:30pm`, `15:00`) with an optional `(Area/City)` zone read with the standard library's `zoneinfo`, taken as its next occurrence. Anything else takes the FR53 path. Owner may revert.
-- Planning: the existing tests that expect a usage-limit stop (around `.harness-dev/test-implement-loop.py` lines 822-835 and 913) change only by pinning the test clock so FR53 applies; their expected outcome text is unchanged. That is a behaviour change required by FR51, not a weakened test.
-- Planning: guard tests that pin `scripts/implement-loop.py` notification texts and the step-session command (`test_builder_returns_locked_down_command`, `test_check_session_is_built_like_a_step_session`, the notification label assertions) go under each task packet's Files Allowed To Change; the deny-list is unchanged by constraint.
-
-### Follow-ups
-- The AC3 test checks the stop notification by count, with outcome and ask texts pinned in outcome.json; it does not compare the notification's full text (verifier T1 observation).
-- `now()` (log and record timestamps) stays on the real clock; only the wait logic and `current-step.json` `clock` use the test clock.
+Detail: `.harness/archive/M19.md`
 
 ## M20 — The closing messages of five owner-run skills tell the owner to `/clear` before the next step
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The closing (hand-back) messages of `/harness:roast-requirements`, `/harness:plan`, `/harness:design`, `/harness:combine-features` and `/harness:full-suite` each tell the owner to `/clear` before running the next step, so the next step starts in a fresh context. Only the five `SKILL.md` files and a `.harness-dev/` test change. Operational-complexity signals: none.
@@ -175,8 +128,8 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M20-AC1: `/clear` line: in each of `skills/roast-requirements/SKILL.md`, `skills/plan/SKILL.md`, `skills/design/SKILL.md`, `skills/combine-features/SKILL.md` and `skills/full-suite/SKILL.md`, the text of the skill's closing message to the owner includes a line telling the owner to run `/clear` before the next step. Text assertions in a `.harness-dev/` test, one per skill, each locating the closing message rather than matching `/clear` anywhere in the file (FR55, AC21).
-- [ ] M20-AC2: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC21).
+- [x] M20-AC1: `/clear` line: in each of `skills/roast-requirements/SKILL.md`, `skills/plan/SKILL.md`, `skills/design/SKILL.md`, `skills/combine-features/SKILL.md` and `skills/full-suite/SKILL.md`, the text of the skill's closing message to the owner includes a line telling the owner to run `/clear` before the next step. Text assertions in a `.harness-dev/` test, one per skill, each locating the closing message rather than matching `/clear` anywhere in the file (FR55, AC21).
+- [x] M20-AC2: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC21).
 
 ### Baseline
 20a2f71182182339370287d27235bf25405522fe on m20-clear-before-next-step
@@ -190,6 +143,7 @@ N/A (no architecture.md)
 - M20-AC2 milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 20a2f71..fee4ea5, whole milestone. Verdict PASS: AC1-AC2 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). The reviewer's suite run used `|| break` and logged only the tail, so the implement session re-ran the exact AC2 command: all 35 test files ok, exit 0.
 
 ### Review Cycles
 0

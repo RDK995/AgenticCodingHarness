@@ -3162,7 +3162,7 @@
     },
     "M23": {
       "outcome": "The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3235,8 +3235,16 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
+      "follow_ups": [
+        "The installed plugin copy at /Users/ryankenny/Tools/AgenticCodingHarness still carries agents/references/ (and so still loads harness:references:* agent types) until it is re-synced from this repository; outside M23's diff."
+      ]
     },
     "M24": {
       "outcome": "An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone",

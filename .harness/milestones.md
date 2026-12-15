@@ -173,7 +173,7 @@ b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
 
 ## M23 — The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `agents/references/planning.md` and `agents/references/fix-cycle.md` move to `skills/implement/references/`, and `agents/references/` is removed, so Claude Code no longer loads them as `harness:references:*` agent types. `planning.md` is split: the implementation-phase file keeps reconnaissance, the guard-test and page-test seeding and the slicing and sizing rules used at pick-up; a new `skills/implement/references/milestone-generation.md` holds "Generating milestones", "Adding a batch", "Every criterion checked before the plan is written" and "Full browser suite: ask once per batch", read only for those jobs. Every path to them in `agents/`, `skills/`, `scripts/`, `.harness-dev/test-*.py`, `docs/`, `fixtures/` and `README.md` is updated. Operational-complexity signals: none (about seven production files, most of them a path change).
@@ -201,6 +201,7 @@ a9e1092d0a7f0337870a37ada9db29d821dcb002 on m23-references-out-of-agents
 - M23-AC4: nine moved-path tests pass with only path/read-helper changes plus the plan-skill phrase the packet names, verifier diff review: Tests Weakened NO (verifier log); full suite loop left to the reviewer
 
 ### Validation
+- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M23-AC4).
 
 ### Review
 
@@ -211,8 +212,10 @@ a9e1092d0a7f0337870a37ada9db29d821dcb002 on m23-references-out-of-agents
 - Planning: destination `skills/implement/references/`, beside `milestones-template.md` and `engineering-practices.md` that the orchestrator already reads; skill `references/` folders are not loaded as agents or skills. Owner may revert.
 - Reworded AC25: "no file in the repository refers to `agents/references/`" → "no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` refers to `agents/references/`" — reason: as written it cannot hold, because `.harness/requirements.md` itself (AC25's own text) and historical records (`.harness/evidence/*.log`, `.harness/tasks/M1-T*.md`, `.harness-dev/progress.md`, `.harness-dev/token-efficiency-plan.md`, archives and notes) quote the path, and rewriting evidence is not allowed; the reworded check covers every live file FR63 names (agents, skills, scripts, tests, README) plus docs and fixtures; owner may revert.
 - Planning: the orchestrator's 720-line cap guard tests go under each task packet's Files Allowed To Change; path changes must not grow `agents/orchestrator.md`.
+- T1: "Screens with an agreed design" moved to `milestone-generation.md` with the four named sections, since it is a criterion-writing rule used only at generation; `milestone-generation.md` tells generation to also apply the reconnaissance, slicing and sizing rules in `planning.md`. Owner may revert.
 
 ### Follow-ups
+- The installed plugin copy at /Users/ryankenny/Tools/AgenticCodingHarness still carries agents/references/ (and so still loads harness:references:* agent types) until it is re-synced from this repository; outside M23's diff.
 
 ## M24 — An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone
 

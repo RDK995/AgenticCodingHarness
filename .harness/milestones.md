@@ -106,52 +106,11 @@ Detail: `.harness/archive/M17.md`
 
 Status: DONE
 
-### Outcome
-`agents/orchestrator.md`'s "Collect what you dispatch" section and its overlap rule are rewritten: no `TaskOutput`, no `ToolSearch`. A dispatched subagent normally returns its report as the `Agent` call's result. If a dispatch instead returns only a "started in the background" notice, the orchestrator ends its turn and the completion notification delivers the report; that wake-up does not reset the 20-turn count. Waiting by sleeping, polling a file or arming a Monitor stays forbidden, and ending a turn is allowed only to await such a backgrounded dispatch. Overlapping attempts are prevented by the completion notice or the report having arrived. `.harness-dev/test-dispatch-collect.py` is rewritten to these rules. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M18-AC1: No `TaskOutput`, no `ToolSearch`: `agents/orchestrator.md` contains neither string. Text assertion in the rewritten `.harness-dev/test-dispatch-collect.py` (FR49, AC19).
-- [x] M18-AC2: Direct report and background fallback: `agents/orchestrator.md` states that a dispatched subagent normally returns its report as the `Agent` call's result; that when a dispatch returns only a "started in the background" notice the orchestrator ends its turn and the completion notification delivers the report; that this wake-up does not reset the 20-turn count; that waiting by sleeping, polling a file or arming a Monitor stays forbidden; and that ending a turn is allowed only to await such a backgrounded dispatch. Text assertions in `.harness-dev/test-dispatch-collect.py` (FR49, AC19).
-- [x] M18-AC3: No overlapping attempts: the orchestrator's rule against overlapping attempts names the completion notice, or the report having arrived, as what shows the earlier agent finished, and does not name `TaskOutput`. Text assertion in `.harness-dev/test-dispatch-collect.py` (FR50, AC19).
-- [x] M18-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the rewritten `.harness-dev/test-dispatch-collect.py` and the 720-line cap checks on `agents/orchestrator.md` (AC19).
-
-### Baseline
-73f98209ad78f2bbd2eeff7ce5d62226deedbb08 on m18-orchestrator-direct-report
-
-### Evidence
-- T1 — orchestrator collect section, overlap rule and test-dispatch-collect.py rewrite (AC1-AC3)   Cheap (haiku, BOUNDED_LOW_RISK), attempt 1, PASS; commit 50bad8f; `.harness/tasks/M18-T1.md`; verifier 13 OK, Red reproduced on baseline orchestrator.md (7 test methods fail); guard tests inventory, validation-ownership, archive-milestones, milestone-branch, tidy, plan-skill, combine-features TestOwnerOnlyText and TestNoFeatureProject OK; orchestrator.md 720 → 714 lines (`.harness/evidence/M18-T1-verifier.log`)
-- M18-AC1: test_no_taskoutput_or_toolsearch
-- M18-AC2: test_a_dispatch_returns_its_report_as_the_agent_result, test_a_background_notice_means_ending_the_turn, test_the_wake_up_does_not_reset_the_turn_count, test_waiting_by_sleeping_or_polling_is_forbidden, test_ending_the_turn_only_awaits_a_backgrounded_dispatch
-- M18-AC3: test_the_overlap_rule_waits_for_notice_or_report, test_the_overlap_rule_does_not_use_taskoutput
-- M18-AC4: reviewer cycle 1 whole-suite run, all 34 files OK (`.harness/evidence/M18-review.log`)
-
-### Validation
-- `python3 .harness-dev/test-dispatch-collect.py` — PASS, 13 OK (T1 verifier)
-- Milestone validation for the reviewer (M18-AC4): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — test-combine-features.py alone runs past 180 s, so run it in class groups if a foreground limit applies
-
-### Review
-- Cycle 1 — Mid (sonnet), reason REVIEW_FLOOR (only task T1 Cheap/haiku); diff 73f9820..2e54a8e, whole milestone. Verdict PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS).
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: guard tests that pin `agents/orchestrator.md` (`.harness-dev/test-orchestrator-inventory.py`, the 720-line cap in `test-archive-milestones.py` and `test-combine-features.py`, `TestOwnerOnlyText.test_orchestrator_never_invokes_combine`) go under each task packet's Files Allowed To Change; the file is at its 720-line cap, so the rewrite must not grow it.
-- Planning: the rewritten `test-dispatch-collect.py` keeps its existing assertions that are not about `TaskOutput` (parallel dispatch, plugin-prefixed agent names, the skill and orchestrator agreeing on prefixes, the no-sleep/no-poll rule, the turn count surviving a wake-up).
-
-### Follow-ups
-- test_the_overlap_rule_waits_for_notice_or_report also passes on the baseline text (the old sentence already named the completion notice and a report); M18-AC3's discriminating check is test_the_overlap_rule_does_not_use_taskoutput.
-- The baseline commit 73f9820's message says "FR49-FR68"; the planning record it commits covers FR49-FR64.
+Detail: `.harness/archive/M18.md`
 
 ## M19 — When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `scripts/implement-loop.py`: when a step stops on a usage limit whose reset time can be read and is no more than 12 hours away, the loop waits until 2 minutes after the reset (only the 2-minute margin if the reset is already past) and starts the next step by itself; the wait is not a failure or a human stop. When the wait begins it sends one notification naming the reset time; `status` reports "waiting for the usage limit to reset at <time>" during the wait; `stop` ends the wait at once. With no readable reset, or one more than 12 hours away, the loop stops exactly as today, with today's message. `skills/implement-loop/SKILL.md` and `README.md` describe this. Operational-complexity signals: CONCURRENCY_LIFECYCLE (the driver gains a waiting state that `stop` and `status` must see). Seam check: the wait, its notification, `status` and `stop` are one outcome on one driver state, and splitting `stop`-during-wait from the wait would leave a wait that cannot be stopped; no smaller seam.
@@ -163,11 +122,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M19-AC1: Wait and resume: in a loop test in `.harness-dev/test-implement-loop.py` with a fake `claude` and the test clock, a first step that stops on a usage limit with a reset 1 minute ahead of the test clock leads to exactly one notification naming the reset time, no failure or human-stop notification for the wait, and the next step starting at or after reset plus 2 minutes of test-clock time and not before. A second case with the reset already in the past when read waits only the 2-minute margin, then starts the next step (FR51, FR52, AC20).
-- [ ] M19-AC2: Status and stop during the wait: while the loop is waiting, `implement-loop.py status` reports "waiting for the usage limit to reset at <time>" with the reset time, and `implement-loop.py stop` ends the wait promptly (the driver is gone within 10 seconds of real time) with no further step started. Same test file (FR52, AC20).
-- [ ] M19-AC3: Unchanged stop: a usage-limit stop with no readable reset time, and one whose reset is 13 hours ahead of the test clock, each end the loop after that one step with today's outcome text and today's stop notification, and no wait. Same test file (FR53, AC20).
-- [ ] M19-AC4: Docs: `skills/implement-loop/SKILL.md` and `README.md` each say that after a usage-limit stop the loop waits for the reset when it is at most 12 hours away, then 2 minutes more, and carries on by itself; that it sends one notification naming the reset time; that `status` shows the wait and `stop` ends it; and that otherwise it stops as before. Text assertions in a `.harness-dev/` test (FR54, AC20).
-- [ ] M19-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); the existing usage-limit tests (the `resets 3pm (Europe/London)`, `|<epoch>` and bare `Usage limit reached` cases) still pass with the test clock pinned so their reset is unreadable or more than 12 hours away (AC20).
+- [x] M19-AC1: Wait and resume: in a loop test in `.harness-dev/test-implement-loop.py` with a fake `claude` and the test clock, a first step that stops on a usage limit with a reset 1 minute ahead of the test clock leads to exactly one notification naming the reset time, no failure or human-stop notification for the wait, and the next step starting at or after reset plus 2 minutes of test-clock time and not before. A second case with the reset already in the past when read waits only the 2-minute margin, then starts the next step (FR51, FR52, AC20).
+- [x] M19-AC2: Status and stop during the wait: while the loop is waiting, `implement-loop.py status` reports "waiting for the usage limit to reset at <time>" with the reset time, and `implement-loop.py stop` ends the wait promptly (the driver is gone within 10 seconds of real time) with no further step started. Same test file (FR52, AC20).
+- [x] M19-AC3: Unchanged stop: a usage-limit stop with no readable reset time, and one whose reset is 13 hours ahead of the test clock, each end the loop after that one step with today's outcome text and today's stop notification, and no wait. Same test file (FR53, AC20).
+- [x] M19-AC4: Docs: `skills/implement-loop/SKILL.md` and `README.md` each say that after a usage-limit stop the loop waits for the reset when it is at most 12 hours away, then 2 minutes more, and carries on by itself; that it sends one notification naming the reset time; that `status` shows the wait and `stop` ends it; and that otherwise it stops as before. Text assertions in a `.harness-dev/` test (FR54, AC20).
+- [x] M19-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); the existing usage-limit tests (the `resets 3pm (Europe/London)`, `|<epoch>` and bare `Usage limit reached` cases) still pass with the test clock pinned so their reset is unreadable or more than 12 hours away (AC20).
 
 ### Baseline
 fdd855f85d02960c740931e99a7b5f43acb304e4 on m19-usage-limit-wait
@@ -184,9 +143,10 @@ fdd855f85d02960c740931e99a7b5f43acb304e4 on m19-usage-limit-wait
 ### Validation
 - `python3 .harness-dev/test-implement-loop.py` — PASS (115 OK), verifier T1
 - `python3 .harness-dev/test-implement-loop-skill.py && python3 .harness-dev/test-combine-features.py` — PASS (5 OK, 135 OK), verifier T2
-- Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — PASS, run by harness:reviewer cycle 1 (every file passed; output not saved)
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff fdd855f..6aec30e, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS).
 
 ### Review Cycles
 0

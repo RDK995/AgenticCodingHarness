@@ -2689,7 +2689,7 @@
     },
     "M19": {
       "outcome": "When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -2706,42 +2706,47 @@
       "criteria": [
         {
           "id": "M19-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Wait and resume: in a loop test in `.harness-dev/test-implement-loop.py` with a fake `claude` and the test clock, a first step that stops on a usage limit with a reset 1 minute ahead of the test clock leads to exactly one notification naming the reset time, no failure or human-stop notification for the wait, and the next step starting at or after reset plus 2 minutes of test-clock time and not before. A second case with the reset already in the past when read waits only the 2-minute margin, then starts the next step (FR51, FR52, AC20).",
           "evidence": [
-            "T1: test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step, test_usage_limit_with_a_past_reset_waits_only_the_margin (M19-T1-verifier.log)"
+            "T1: test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step, test_usage_limit_with_a_past_reset_waits_only_the_margin (M19-T1-verifier.log)",
+            "reviewer cycle 1 PASS: wait_for_reset + run continue branch; near/past-reset tests"
           ]
         },
         {
           "id": "M19-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Status and stop during the wait: while the loop is waiting, `implement-loop.py status` reports \"waiting for the usage limit to reset at <time>\" with the reset time, and `implement-loop.py stop` ends the wait promptly (the driver is gone within 10 seconds of real time) with no further step started. Same test file (FR52, AC20).",
           "evidence": [
-            "T1: test_status_reports_the_wait_and_stop_ends_it (M19-T1-verifier.log)"
+            "T1: test_status_reports_the_wait_and_stop_ends_it (M19-T1-verifier.log)",
+            "reviewer cycle 1 PASS: command_status reads waiting.json; stop_requested ends wait; test_status_reports_the_wait_and_stop_ends_it"
           ]
         },
         {
           "id": "M19-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Unchanged stop: a usage-limit stop with no readable reset time, and one whose reset is 13 hours ahead of the test clock, each end the loop after that one step with today's outcome text and today's stop notification, and no wait. Same test file (FR53, AC20).",
           "evidence": [
-            "T1: test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait (M19-T1-verifier.log)"
+            "T1: test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait (M19-T1-verifier.log)",
+            "reviewer cycle 1 PASS: wait_for_reset returns False when unreadable or > WAIT_LIMIT; no-wait test"
           ]
         },
         {
           "id": "M19-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Docs: `skills/implement-loop/SKILL.md` and `README.md` each say that after a usage-limit stop the loop waits for the reset when it is at most 12 hours away, then 2 minutes more, and carries on by itself; that it sends one notification naming the reset time; that `status` shows the wait and `stop` ends it; and that otherwise it stops as before. Text assertions in a `.harness-dev/` test (FR54, AC20).",
           "evidence": [
-            "T2: test_skill_describes_usage_limit_wait, test_readme_describes_usage_limit_wait (M19-T2-verifier.log)"
+            "T2: test_skill_describes_usage_limit_wait, test_readme_describes_usage_limit_wait (M19-T2-verifier.log)",
+            "reviewer cycle 1 PASS: SKILL.md and README.md paragraphs; skill/readme text tests"
           ]
         },
         {
           "id": "M19-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); the existing usage-limit tests (the `resets 3pm (Europe/London)`, `|<epoch>` and bare `Usage limit reached` cases) still pass with the test clock pinned so their reset is unreadable or more than 12 hours away (AC20).",
           "evidence": [
-            "T1: existing usage-limit tests pinned with HARNESS_LOOP_TEST_NOW, expected texts unchanged; full-suite loop pending reviewer"
+            "T1: existing usage-limit tests pinned with HARNESS_LOOP_TEST_NOW, expected texts unchanged; full-suite loop pending reviewer",
+            "reviewer cycle 1 PASS: whole .harness-dev/test-*.py loop passed, existing usage-limit tests pinned via HARNESS_LOOP_TEST_NOW"
           ]
         }
       ],
@@ -2777,7 +2782,18 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "fdd855f..6aec30e",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -2794,8 +2810,8 @@
         },
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
-          "status": "PENDING",
-          "note": "milestone validation for the reviewer to run once (M19-AC5)",
+          "status": "PASS",
+          "note": "run by harness:reviewer cycle 1: every file passed (output not saved)",
           "artifact": null
         }
       ],

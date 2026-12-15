@@ -181,7 +181,7 @@ a9e1092d0a7f0337870a37ada9db29d821dcb002 on m23-references-out-of-agents
 
 ## M24 — An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` start every phase with one `scripts/phase-brief.py <milestone>` call in place of hand-written state probes (the navigator's opening state brief is no longer asked for), and record status, accepted tasks, evidence, baseline and handoff only through `scripts/state.py`; hand edits are allowed only for free-text notes (decisions, follow-ups). On `CONTINUE` the orchestrator writes a structured `### Handoff` block through `state.py` (accepted tasks, remaining tasks, next action, baseline), and a continuation starts from `phase-brief.py` alone and reads no reference file. The 20-turn hand-off rule and `maxTurns: 30` are unchanged, and the file stays within its 720-line cap. Builds on M21, M22 and M23. Operational-complexity signals: none.
@@ -200,6 +200,7 @@ N/A (no architecture.md)
 - [ ] M24-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC24).
 
 ### Baseline
+3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
 
 ### Evidence
 
@@ -210,10 +211,18 @@ N/A (no architecture.md)
 ### Review Cycles
 0
 
+### Handoff
+Accepted: none (T1 worker PASS at Mid/sonnet, attempt 3; uncommitted, awaiting verifier)
+Remaining: T1 verify+commit; then record AC evidence, validation command, set REVIEW
+Next: Judge T1: the background verifier was still running test-combine-features.py and writing .harness/evidence/M24-T1-verifier.log. If that log ends with all six test files OK, check git status shows only agents/orchestrator.md, skills/implement/references/fix-cycle.md, .harness-dev/test-phase-brief-opening.py outside .harness/; otherwise re-dispatch harness:verifier in the foreground with .harness/tasks/M24-T1.md. Then commit T1 by path (plus .harness), record task/evidence via state.py, Validation line, status REVIEW. The diff was already read and judged sound by the prior orchestrator.
+Baseline: 3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
+
 ### Decisions
 - Planning: the orchestrator is at its 720-line cap; the text that the phase brief and `state.py` replace (the navigator opening-brief list, hand-recording instructions) is removed in the same edit, so the file does not grow. The cap guard tests go under each packet's Files Allowed To Change.
+- T1: `state.py` has no command for `### Validation` or `### Review Cycles`, so both files say those two are still written to both state files and checked with `check-state.py`, beside the rule that hand edits are only for free-text notes. Owner may revert.
 
 ### Follow-ups
+- `scripts/state.py` has no `validation` or `review-cycles` command; adding them would let FR59's "hand edits only for free-text notes" hold without the exception recorded under Decisions.
 
 ## M25 — A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model
 

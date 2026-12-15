@@ -3259,12 +3259,12 @@
     },
     "M24": {
       "outcome": "An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0",
+        "branch": "m24-phase-brief-opening"
       },
       "as_built": {
         "artifact": null,
@@ -3307,7 +3307,23 @@
       "reviews": [],
       "findings": [],
       "validation": [],
-      "follow_ups": []
+      "follow_ups": [
+        "scripts/state.py has no validation or review-cycles command; adding them would let FR59's \"hand edits only for free-text notes\" hold without the exception recorded under Decisions."
+      ],
+      "handoff": {
+        "accepted": [
+          "none (T1 worker PASS at Mid/sonnet",
+          "attempt 3; uncommitted",
+          "awaiting verifier)"
+        ],
+        "remaining": [
+          "T1 verify+commit; then record AC evidence",
+          "validation command",
+          "set REVIEW"
+        ],
+        "next": "Judge T1: the background verifier was still running test-combine-features.py and writing .harness/evidence/M24-T1-verifier.log. If that log ends with all six test files OK, check git status shows only agents/orchestrator.md, skills/implement/references/fix-cycle.md, .harness-dev/test-phase-brief-opening.py outside .harness/; otherwise re-dispatch harness:verifier in the foreground with .harness/tasks/M24-T1.md. Then commit T1 by path (plus .harness), record task/evidence via state.py, Validation line, status REVIEW. The diff was already read and judged sound by the prior orchestrator.",
+        "baseline": "3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening"
+      }
     },
     "M25": {
       "outcome": "A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model",

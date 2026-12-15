@@ -2974,20 +2974,40 @@
         {
           "id": "T1",
           "packet": ".harness/tasks/M21-T1.md",
-          "status": "IN_PROGRESS",
+          "status": "ACCEPTED",
           "routing": {
             "tier": "Mid",
             "model": "sonnet",
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": "new stdlib CLI script parsing state.json, milestones.md, requirements.md and git, plus a fixture-repository test; ordinary implementation with clear test oracle"
           },
-          "attempts": []
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M21-T1-worker.log",
+            ".harness/evidence/M21-T1-verifier.log"
+          ],
+          "verifier": "PASS: test-phase-brief 12 OK exit 0; files in scope; tests weakened NO; real-repo M20/M22 briefs exit 0, M20 section and FR55 bullet byte-identical in stdout, porcelain unchanged"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
+      "follow_ups": [
+        "phase-brief.py reads state[\"requirements\"].items() outside its refusal handling; a non-object requirements map gives a traceback instead of a one-line refusal (verifier T1 note).",
+        "test-phase-brief.py state-record assertion checks bulky markers are absent but not that every non-bulky key is present (verifier T1 note)."
+      ]
     },
     "M22": {
       "outcome": "`scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither",

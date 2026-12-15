@@ -181,8 +181,10 @@ N/A (no architecture.md)
 9bbe8ecee63828952423fd9cae1295eb3c80a3cd on m21-phase-brief
 
 ### Evidence
+- T1 — `scripts/phase-brief.py` + `.harness-dev/test-phase-brief.py`: Mid (sonnet), attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: `python3 .harness-dev/test-phase-brief.py` 12 OK, exit 0; files in scope; tests weakened NO. AC1 `test_implementation_brief_every_part`, `test_review_with_report_is_fix_cycle`; AC2 `Fixture.run` hashes every fixture file incl. `.git/` and compares porcelain on every run; AC3 `test_refuse_owned_id_not_cited`, `test_refuse_cited_id_mapped_nowhere`, `test_refuse_owned_id_missing_from_requirements`, `test_refuse_unknown_milestone`; AC4 `test_older_shapes_and_no_handoff`, `test_no_owned_ids`. Real repo: M20 and M22 briefs exit 0, M20 section and FR55 bullet byte-identical in stdout. Logs: `.harness/evidence/M21-T1-worker.log`, `.harness/evidence/M21-T1-verifier.log`.
 
 ### Validation
+- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M21-AC5).
 
 ### Review
 
@@ -192,8 +194,12 @@ N/A (no architecture.md)
 ### Decisions
 - Planning: "accepted and remaining tasks" come from the milestone's `state.json` `tasks` (an accepted task has `status: ACCEPTED` or a recorded commit, the older shapes in this repository included) and from the latest `### Handoff` block's remaining tasks; task packet paths are those recorded in `tasks[].packet` plus any `.harness/tasks/<milestone>-*.md` on disk. Owner may revert.
 - Planning: the phase is derived as the orchestrator's dispatch table does: `TODO`/`IN_PROGRESS` → implementation; `REVIEW` with a review report recorded for the latest cycle → fix cycle; `REVIEW` without one → review (not an orchestrator phase); `DONE`/`BLOCKED` printed as they are.
+- T1: owned ids on the `milestones.md` side are the `FR` ids cited in the section (or in the archive file an archive stub names). A mismatch is an id `state.json` says the milestone owns that the section does not cite, or a cited id `state.json` maps to no milestone; a cited id owned by another milestone is a cross-reference (M22 cites FR60, owned by M24). Owner may revert.
+- T1: the fix-cycle report path is the latest `reviews` entry's `artifact` when it is under `.harness/reviews/`; the bulky fields left out of the printed record are `tasks`, `reviews`, `findings`, `validation` (tasks are printed separately as accepted/remaining); the `### Handoff` block is read as `Accepted:`/`Remaining:`/`Next:`/`Baseline:` lines, which M22's writer must follow.
 
 ### Follow-ups
+- phase-brief.py reads `state["requirements"].items()` outside its refusal handling; a non-object requirements map gives a traceback instead of a one-line refusal (verifier T1 note).
+- test-phase-brief.py's state-record assertion checks the bulky markers are absent but not that every non-bulky key is present (verifier T1 note).
 
 ## M22 — `scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither
 

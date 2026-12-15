@@ -151,7 +151,7 @@ ff7b9bdb0c1d6922b62f7882a5546f762127ed09 on m17-design-phone-jump-bar
 
 ## M18 — The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `agents/orchestrator.md`'s "Collect what you dispatch" section and its overlap rule are rewritten: no `TaskOutput`, no `ToolSearch`. A dispatched subagent normally returns its report as the `Agent` call's result. If a dispatch instead returns only a "started in the background" notice, the orchestrator ends its turn and the completion notification delivers the report; that wake-up does not reset the 20-turn count. Waiting by sleeping, polling a file or arming a Monitor stays forbidden, and ending a turn is allowed only to await such a backgrounded dispatch. Overlapping attempts are prevented by the completion notice or the report having arrived. `.harness-dev/test-dispatch-collect.py` is rewritten to these rules. Operational-complexity signals: none.
@@ -172,8 +172,15 @@ N/A (no architecture.md)
 73f98209ad78f2bbd2eeff7ce5d62226deedbb08 on m18-orchestrator-direct-report
 
 ### Evidence
+- T1 — orchestrator collect section, overlap rule and test-dispatch-collect.py rewrite (AC1-AC3)   Cheap (haiku, BOUNDED_LOW_RISK), attempt 1, PASS; commit 50bad8f; `.harness/tasks/M18-T1.md`; verifier 13 OK, Red reproduced on baseline orchestrator.md (7 test methods fail); guard tests inventory, validation-ownership, archive-milestones, milestone-branch, tidy, plan-skill, combine-features TestOwnerOnlyText and TestNoFeatureProject OK; orchestrator.md 720 → 714 lines (`.harness/evidence/M18-T1-verifier.log`)
+- M18-AC1: test_no_taskoutput_or_toolsearch
+- M18-AC2: test_a_dispatch_returns_its_report_as_the_agent_result, test_a_background_notice_means_ending_the_turn, test_the_wake_up_does_not_reset_the_turn_count, test_waiting_by_sleeping_or_polling_is_forbidden, test_ending_the_turn_only_awaits_a_backgrounded_dispatch
+- M18-AC3: test_the_overlap_rule_waits_for_notice_or_report, test_the_overlap_rule_does_not_use_taskoutput
+- M18-AC4: pending the reviewer's whole-suite run
 
 ### Validation
+- `python3 .harness-dev/test-dispatch-collect.py` — PASS, 13 OK (T1 verifier)
+- Milestone validation for the reviewer (M18-AC4): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — test-combine-features.py alone runs past 180 s, so run it in class groups if a foreground limit applies
 
 ### Review
 
@@ -185,6 +192,8 @@ N/A (no architecture.md)
 - Planning: the rewritten `test-dispatch-collect.py` keeps its existing assertions that are not about `TaskOutput` (parallel dispatch, plugin-prefixed agent names, the skill and orchestrator agreeing on prefixes, the no-sleep/no-poll rule, the turn count surviving a wake-up).
 
 ### Follow-ups
+- test_the_overlap_rule_waits_for_notice_or_report also passes on the baseline text (the old sentence already named the completion notice and a report); M18-AC3's discriminating check is test_the_overlap_rule_does_not_use_taskoutput.
+- The baseline commit 73f9820's message says "FR49-FR68"; the planning record it commits covers FR49-FR64.
 
 ## M19 — When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself
 

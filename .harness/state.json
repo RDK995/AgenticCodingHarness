@@ -2593,7 +2593,7 @@
     },
     "M18": {
       "outcome": "The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -2610,32 +2610,71 @@
           "id": "M18-AC1",
           "status": "PENDING",
           "text": "No `TaskOutput`, no `ToolSearch`: `agents/orchestrator.md` contains neither string. Text assertion in the rewritten `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
-          "evidence": []
+          "evidence": [
+            "test-dispatch-collect.py test_no_taskoutput_or_toolsearch (fails on baseline text, passes at 50bad8f)"
+          ]
         },
         {
           "id": "M18-AC2",
           "status": "PENDING",
           "text": "Direct report and background fallback: `agents/orchestrator.md` states that a dispatched subagent normally returns its report as the `Agent` call's result; that when a dispatch returns only a \"started in the background\" notice the orchestrator ends its turn and the completion notification delivers the report; that this wake-up does not reset the 20-turn count; that waiting by sleeping, polling a file or arming a Monitor stays forbidden; and that ending a turn is allowed only to await such a backgrounded dispatch. Text assertions in `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
-          "evidence": []
+          "evidence": [
+            "test-dispatch-collect.py test_a_dispatch_returns_its_report_as_the_agent_result, test_a_background_notice_means_ending_the_turn, test_the_wake_up_does_not_reset_the_turn_count, test_waiting_by_sleeping_or_polling_is_forbidden, test_ending_the_turn_only_awaits_a_backgrounded_dispatch"
+          ]
         },
         {
           "id": "M18-AC3",
           "status": "PENDING",
           "text": "No overlapping attempts: the orchestrator's rule against overlapping attempts names the completion notice, or the report having arrived, as what shows the earlier agent finished, and does not name `TaskOutput`. Text assertion in `.harness-dev/test-dispatch-collect.py` (FR50, AC19).",
-          "evidence": []
+          "evidence": [
+            "test-dispatch-collect.py test_the_overlap_rule_waits_for_notice_or_report, test_the_overlap_rule_does_not_use_taskoutput"
+          ]
         },
         {
           "id": "M18-AC4",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the rewritten `.harness-dev/test-dispatch-collect.py` and the 720-line cap checks on `agents/orchestrator.md` (AC19).",
-          "evidence": []
+          "evidence": [
+            "pending reviewer whole-suite run; T1 guard tests green, orchestrator.md 714 lines"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Rewrite orchestrator collect-what-you-dispatch section and overlap rule; rewrite test-dispatch-collect.py (AC1-AC3)",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text rewrite with stated text assertions; guard tests pin constraints"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (test-dispatch-collect.py 13 OK; Red reproduced by verifier on baseline orchestrator.md: 7 test methods fail; guard tests inventory/validation-ownership/archive-milestones/milestone-branch/tidy/plan-skill/combine-features TestOwnerOnlyText+TestNoFeatureProject OK; orchestrator.md 714 lines; M18-T1-verifier.log)"
+          ],
+          "commit": "50bad8f",
+          "status": "ACCEPTED"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-dispatch-collect.py",
+          "status": "PASS",
+          "note": "harness:verifier at T1: 13 OK; Red on baseline text reproduced",
+          "artifact": ".harness/evidence/M18-T1-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PENDING",
+          "note": "milestone validation (M18-AC4) for the reviewer to run once",
+          "artifact": null
+        }
+      ],
+      "follow_ups": [
+        "test_the_overlap_rule_waits_for_notice_or_report also passes on the baseline text (the old sentence already named the completion notice and a report); M18-AC3's discriminating check is test_the_overlap_rule_does_not_use_taskoutput."
+      ]
     },
     "M19": {
       "outcome": "When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself",

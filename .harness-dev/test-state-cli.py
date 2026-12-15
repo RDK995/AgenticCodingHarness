@@ -244,6 +244,16 @@ class RefusalTests(Base):
         self.assertIn("is DONE but M1-AC1 is not PASS", done.stderr)
 
 
+class TemplateTests(unittest.TestCase):
+    def test_template_names_handoff(self):
+        text = (ROOT / "skills/implement/references/milestones-template.md").read_text()
+        self.assertIn("### Handoff", text)
+        self.assertIn("scripts/state.py", text)
+        self.assertIn("optional", text)
+        collapsed = re.sub(r"\s+", " ", text)
+        self.assertIn("optional `### Handoff` block, which only `scripts/state.py` writes", collapsed)
+
+
 class RealRepositoryTests(unittest.TestCase):
     def test_older_records_accepted(self):
         real = ROOT / ".harness"
@@ -267,6 +277,18 @@ class RealRepositoryTests(unittest.TestCase):
                 self.assertEqual(len(old), len(new))
                 diff = [(a, b) for a, b in zip(old, new) if a != b]
                 self.assertEqual(len(diff), 1, (f, diff))
+                index = [i for i, (a, b) in enumerate(zip(old, new)) if a != b][0]
+                if f == "milestones.md":
+                    self.assertEqual(diff[0], ("Status: TODO", "Status: IN_PROGRESS"))
+                    start = next(i for i, line in enumerate(old) if line.startswith(f"## {target} — "))
+                    end = next((i for i in range(start + 1, len(old)) if old[i].startswith("## ")), len(old))
+                    self.assertTrue(start < index < end, (index, start, end))
+                else:
+                    self.assertEqual(diff[0][0].strip(), '"status": "TODO",')
+                    self.assertEqual(diff[0][1].strip(), '"status": "IN_PROGRESS",')
+                    expected = json.loads(orig[f].decode())
+                    expected["milestones"][target]["status"] = "IN_PROGRESS"
+                    self.assertEqual(json.loads((root / ".harness" / f).read_text()), expected)
             for f in files:
                 (root / ".harness" / f).write_bytes(orig[f])
             done = run("status", "M3", "DONE")

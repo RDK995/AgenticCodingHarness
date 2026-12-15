@@ -3032,7 +3032,7 @@
     },
     "M22": {
       "outcome": "`scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3099,12 +3099,45 @@
             ".harness/evidence/M22-T1-verifier.log"
           ],
           "verifier": "PASS: test-state-cli 11 OK exit 0; test-state 13 OK; test-phase-brief 12 OK; files in scope; tests weakened NO; imports check-state validate via importlib; restore exercised by DONE-with-PENDING; gap: AC4 test does not assert the changed line is the target's status line (routed to T2)"
+        },
+        {
+          "id": "T2",
+          "packet": ".harness/tasks/M22-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "template paragraph plus two test assertions stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M22-T2-worker.log",
+            ".harness/evidence/M22-T2-verifier.log"
+          ],
+          "verifier": "PASS: test-state-cli 12 OK; test-rewording-record 4 OK; test-archive-milestones 22 OK; test-no-project-review 4 OK; template paragraph verbatim, fenced block unchanged; 0 deletions in tests; tests weakened NO"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
+      "follow_ups": [
+        "test-combine-features.py full run errored once (1 error in 135, unidentified) and passed on rerun during M22-T2 verification; diff did not touch its area. Possible flaky test (verifier T2 note).",
+        "state.py writes routing.detail as \"\" when --detail is omitted, and baseline/evidence refuse when the section lacks a ### Baseline/### Evidence subsection rather than creating one (worker T1 note).",
+        "test-state-cli.py's phase-brief cross-check in test_handoff_replaces_earlier is conditional on phase-brief exit 0 (optional per packet; M24-AC3 will test it properly)."
+      ]
     },
     "M23": {
       "outcome": "The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material",

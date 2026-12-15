@@ -167,7 +167,7 @@ N/A (no architecture.md)
 
 ## M22 — `scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 A new `scripts/state.py` with one command each for status changes, accepted tasks, evidence, baseline and the handoff block. Each command writes `.harness/state.json` and `.harness/milestones.md` together and then validates them as `scripts/check-state.py` does; if validation fails, both files are left exactly as they were and it exits non-zero. The handoff command writes a `### Handoff` block (accepted tasks, remaining tasks, the next action, the baseline) into the milestone's section, and `skills/implement/references/milestones-template.md` names that block. It accepts milestones recorded by hand before this batch. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
@@ -190,8 +190,10 @@ b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
 
 ### Evidence
 - T1 — `scripts/state.py` + `.harness-dev/test-state-cli.py`: Mid (sonnet), attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: `python3 .harness-dev/test-state-cli.py` 11 OK, exit 0; `python3 .harness-dev/test-state.py` 13 OK; `python3 .harness-dev/test-phase-brief.py` 12 OK; files in scope; tests weakened NO; `validate` imported from `check-state.py` via importlib, not copied. AC1 `CommandTests.test_status`, `test_task`, `test_evidence`, `test_baseline`, `test_handoff_replaces_earlier` (each followed by check-state exit 0); AC2 `RefusalTests.test_unknown_status`, `test_unknown_milestone`, `test_task_without_routing`, `test_validation_failure_restores` (sha256 before/after equal); AC3 handoff half `test_handoff_replaces_earlier`; AC4 `RealRepositoryTests.test_older_records_accepted` (verifier gap: does not pin which line changed; tightened in T2). Logs: `.harness/evidence/M22-T1-worker.log`, `.harness/evidence/M22-T1-verifier.log`.
+- T2 — template names `### Handoff`; template assertion; AC4 test pins the changed line: Cheap (haiku), attempt 1, PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: `python3 .harness-dev/test-state-cli.py` 12 OK, exit 0; `test-rewording-record.py` 4 OK, `test-archive-milestones.py` 22 OK, `test-no-project-review.py` 4 OK; files in scope; tests weakened NO (28 insertions, 0 deletions). AC3 template half `TemplateTests.test_template_names_handoff`; AC4 `RealRepositoryTests.test_older_records_accepted` now asserts the one changed line is the target's `Status:` line inside its section and the parsed state differs only in `milestones[target].status`. Logs: `.harness/evidence/M22-T2-worker.log`, `.harness/evidence/M22-T2-verifier.log`.
 
 ### Validation
+- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M22-AC5).
 
 ### Review
 
@@ -203,6 +205,9 @@ b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
 - Planning: `.harness-dev/test-state.py` (a guard test on `check-state.py` and the `state.json` shape) goes under the packet's Files Allowed To Change for any task that touches `check-state.py`.
 
 ### Follow-ups
+- test-combine-features.py full run errored once (1 error in 135, unidentified) and passed on rerun during M22-T2 verification; diff did not touch its area. Possible flaky test (verifier T2 note).
+- state.py writes routing.detail as "" when --detail is omitted, and baseline/evidence refuse when the section lacks a ### Baseline/### Evidence subsection rather than creating one (worker T1 note).
+- test-state-cli.py's phase-brief cross-check in test_handoff_replaces_earlier is conditional on phase-brief exit 0 (optional per packet; M24-AC3 will test it properly).
 
 ## M23 — The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material
 

@@ -193,7 +193,7 @@ Baseline: 3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
 
 ## M25 — A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 A new dev-only `.harness-dev/measure-spend.py`, referenced by no skill or agent, reports token spend for given project directories (including their feature worktrees) and a date range. It prices each record by the model id the record names, with separate 5-minute and 1-hour cache-write prices, from one dated price table, and deduplicates by message id. It reports the total, the split by role and model, milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker, and the continuation share. Records from a model missing from the table are counted and named, not priced silently. Python standard library only. Operational-complexity signals: none.
@@ -223,6 +223,8 @@ N/A (no architecture.md)
 - M25-AC5: verifier ran every .harness-dev/test-*.py exit 0; test_no_skill_or_agent_names_the_script passes (.harness/evidence/M25-T1-verifier.log)
 
 ### Validation
+- Task T1: `python3 .harness-dev/test-measure-spend.py` — PASS (worker and verifier: 6 tests OK, exit 0; `.harness/evidence/M25-T1-verifier.log`)
+- Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -230,7 +232,10 @@ N/A (no architecture.md)
 0
 
 ### Decisions
+- T1: `calls` in the report counts every in-range call, unknown-model ones included; dollar figures exclude unknown models. Prices seeded from the 2026-12-11 review notes (`platform_levers.md` price table), since `agg.py` holds only ratios. Owner may revert.
 - Planning: the script reads transcripts from a root it is given (defaulting to `~/.claude/projects/`) so the test never reads the owner's real transcripts; a project's feature worktrees are found by the transcript folder names Claude Code derives from the worktree paths. Owner may revert.
 - Planning: each derived figure (milestone touched, cache rebuild, call before the first worker, continuation) is defined in the script's docstring and the fixture is built so each value can be counted by hand; the price table may be seeded from `.harness-dev/notes/2026-12-11-token-spend-review/scripts/agg.py` (an uncommitted note) and is dated where it is defined.
 
 ### Follow-ups
+- test-measure-spend.py has a tautological assertNotEqual(2.5 * 2, 2.5 + 4.0) under the AC2 test; the real check is the worker-role 8.0 sum. Remove or replace in a later tidy.
+- Haiku 5.5's >100k-prompt price tier is not modelled in PRICES (documented in a comment).

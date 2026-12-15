@@ -3376,7 +3376,7 @@
     },
     "M25": {
       "outcome": "A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3457,8 +3457,22 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-measure-spend.py",
+          "scope": "task T1",
+          "result": "PASS (worker and verifier: 6 tests OK, exit 0; .harness/evidence/M25-T1-verifier.log)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "pending review (verifier saw all exit 0 for AC5)"
+        }
+      ],
+      "follow_ups": [
+        "test-measure-spend.py has a tautological assertNotEqual(2.5 * 2, 2.5 + 4.0) under the AC2 test; the real check is the worker-role 8.0 sum. Remove or replace in a later tidy.",
+        "Haiku 5.5's >100k-prompt price tier is not modelled in PRICES (documented in a comment)."
+      ]
     }
   }
 }

@@ -145,3 +145,8 @@ question. Do not implement.
 
 STOP. Report the plan and the full-suite question. Do not implement anything and
 do not run `/harness:implement` from this session.
+
+## Closing message
+
+Every STOP above that hands control back to the owner at the end of this skill (the planning boundary, a refusal, a failed check, no answer to the split question, and the final report) ends with one more line: tell the owner to run `/clear` before the next step (`/harness:implement`), so it starts in a fresh context.
+When the report includes a per-batch full-suite question, the owner answers that question first, so this session can record the yes. Only after that answer does the owner run `/clear` and then `/harness:implement`. Do not tell the owner to clear before answering. Do not add the `/clear` line to the feature-split question itself, which this skill still needs the answer to.

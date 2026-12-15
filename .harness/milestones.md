@@ -163,7 +163,7 @@ fdd855f85d02960c740931e99a7b5f43acb304e4 on m19-usage-limit-wait
 
 ## M20 — The closing messages of five owner-run skills tell the owner to `/clear` before the next step
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The closing (hand-back) messages of `/harness:roast-requirements`, `/harness:plan`, `/harness:design`, `/harness:combine-features` and `/harness:full-suite` each tell the owner to `/clear` before running the next step, so the next step starts in a fresh context. Only the five `SKILL.md` files and a `.harness-dev/` test change. Operational-complexity signals: none.
@@ -179,8 +179,10 @@ N/A (no architecture.md)
 - [ ] M20-AC2: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC21).
 
 ### Baseline
+20a2f71182182339370287d27235bf25405522fe on m20-clear-before-next-step
 
 ### Evidence
+- T1 — /clear line in five skills' closing messages + `.harness-dev/test-clear-line.py`: Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS. Verifier: packet Tests exit 0 (clear-line 5, plan-skill 35, design-skill 22, full-suite-skill 6, full-suite-question 9, combine-features 135 incl. guard test); files in scope; tests weakened NO; mutation check confirms each test locates the closing message. Artifacts: `.harness/evidence/M20-T1-verifier.log`, `.harness/evidence/M20-T1-worker.log`, `.harness/evidence/M20-T1-worker-combine.log`.
 
 ### Validation
 

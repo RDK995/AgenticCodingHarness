@@ -117,3 +117,4 @@ Minor technical decisions the human wasn't asked about do not block this gate.
 Once the requirements gate has passed and `.harness/requirements.md` is written,
 end by telling the owner, in plain words: the requirements are agreed, and the
 next step is to run `/harness:plan`. Do not plan the work here.
+Tell the owner to run `/clear` before that next step (`/harness:plan`), so it starts in a fresh context.

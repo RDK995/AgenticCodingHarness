@@ -75,7 +75,7 @@ them with the owner until the owner picks one. Write no code for the screen itse
     - an acceptance criterion that compares a screenshot of the built screen at that width with the reference image, with every visible difference fixed or approved by the owner.
 13. Hand the requirement text over. Never write `.harness/requirements.md` yourself: the pick reaches the requirements only through roast-requirements.
     - started from roast-requirements: hand the record back to that roast, which writes it;
-    - started by the owner directly: pass the record through the roast-requirements process (`/harness:roast-requirements`), so the owner agrees the requirement wording and the requirements gate applies as usual.
+    - started by the owner directly: pass the record through the roast-requirements process (`/harness:roast-requirements`), so the owner agrees the requirement wording and the requirements gate applies as usual. Your closing message shows the requirement text from step 12 in full (it lives only in this conversation; the pick is also recorded in `.harness/design/README.md`) and tells the owner to run `/clear`, then run `/harness:roast-requirements` and give it that text, so the next step starts in a fresh context.
 
 ## Rules
 

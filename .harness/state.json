@@ -2819,12 +2819,12 @@
     },
     "M20": {
       "outcome": "The closing messages of five owner-run skills tell the owner to `/clear` before the next step",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "20a2f71182182339370287d27235bf25405522fe",
+        "branch": "m20-clear-before-next-step"
       },
       "as_built": {
         "artifact": null,
@@ -2845,7 +2845,32 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "packet": ".harness/tasks/M20-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "prompt-text change across five skills needing judgement about which messages end each skill, plus a new text-assertion test"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M20-T1-worker.log",
+            ".harness/evidence/M20-T1-worker-combine.log",
+            ".harness/evidence/M20-T1-verifier.log"
+          ],
+          "verifier": "PASS: test-clear-line 5 OK, test-plan-skill 35 OK, test-design-skill 22 OK, test-full-suite-skill 6 OK, test-full-suite-question 9 OK, test-combine-features 135 OK; exit 0; files in scope; tests weakened NO; mutation check: /clear moved outside each closing section fails each per-skill test"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

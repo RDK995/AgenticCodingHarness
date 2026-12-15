@@ -2593,7 +2593,7 @@
     },
     "M18": {
       "outcome": "The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -2608,7 +2608,7 @@
       "criteria": [
         {
           "id": "M18-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "No `TaskOutput`, no `ToolSearch`: `agents/orchestrator.md` contains neither string. Text assertion in the rewritten `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
           "evidence": [
             "test-dispatch-collect.py test_no_taskoutput_or_toolsearch (fails on baseline text, passes at 50bad8f)"
@@ -2616,7 +2616,7 @@
         },
         {
           "id": "M18-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Direct report and background fallback: `agents/orchestrator.md` states that a dispatched subagent normally returns its report as the `Agent` call's result; that when a dispatch returns only a \"started in the background\" notice the orchestrator ends its turn and the completion notification delivers the report; that this wake-up does not reset the 20-turn count; that waiting by sleeping, polling a file or arming a Monitor stays forbidden; and that ending a turn is allowed only to await such a backgrounded dispatch. Text assertions in `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
           "evidence": [
             "test-dispatch-collect.py test_a_dispatch_returns_its_report_as_the_agent_result, test_a_background_notice_means_ending_the_turn, test_the_wake_up_does_not_reset_the_turn_count, test_waiting_by_sleeping_or_polling_is_forbidden, test_ending_the_turn_only_awaits_a_backgrounded_dispatch"
@@ -2624,7 +2624,7 @@
         },
         {
           "id": "M18-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "No overlapping attempts: the orchestrator's rule against overlapping attempts names the completion notice, or the report having arrived, as what shows the earlier agent finished, and does not name `TaskOutput`. Text assertion in `.harness-dev/test-dispatch-collect.py` (FR50, AC19).",
           "evidence": [
             "test-dispatch-collect.py test_the_overlap_rule_waits_for_notice_or_report, test_the_overlap_rule_does_not_use_taskoutput"
@@ -2632,10 +2632,10 @@
         },
         {
           "id": "M18-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the rewritten `.harness-dev/test-dispatch-collect.py` and the 720-line cap checks on `agents/orchestrator.md` (AC19).",
           "evidence": [
-            "pending reviewer whole-suite run; T1 guard tests green, orchestrator.md 714 lines"
+            "reviewer cycle 1 whole-suite run: all 34 .harness-dev/test-*.py files OK (.harness/evidence/M18-review.log); orchestrator.md 714 lines"
           ]
         }
       ],
@@ -2656,7 +2656,18 @@
           "status": "ACCEPTED"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "REVIEW_FLOOR",
+          "detail": "cycle-1 review; only task T1 Cheap (haiku); whole milestone",
+          "diff_range": "73f9820..2e54a8e",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -2667,9 +2678,9 @@
         },
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
-          "status": "PENDING",
-          "note": "milestone validation (M18-AC4) for the reviewer to run once",
-          "artifact": null
+          "status": "PASS",
+          "note": "reviewer cycle 1: all 34 files OK, no FAIL/Error",
+          "artifact": ".harness/evidence/M18-review.log"
         }
       ],
       "follow_ups": [

@@ -142,58 +142,11 @@ Detail: `.harness/archive/M23.md`
 
 Status: DONE
 
-### Outcome
-`agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` start every phase with one `scripts/phase-brief.py <milestone>` call in place of hand-written state probes (the navigator's opening state brief is no longer asked for), and record status, accepted tasks, evidence, baseline and handoff only through `scripts/state.py`; hand edits are allowed only for free-text notes (decisions, follow-ups). On `CONTINUE` the orchestrator writes a structured `### Handoff` block through `state.py` (accepted tasks, remaining tasks, next action, baseline), and a continuation starts from `phase-brief.py` alone and reads no reference file. The 20-turn hand-off rule and `maxTurns: 30` are unchanged, and the file stays within its 720-line cap. Builds on M21, M22 and M23. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M24-AC1: Phase-brief opening: `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` each say a phase starts with one `phase-brief.py <milestone>` call, in place of hand-written state probes, and the orchestrator no longer asks the navigator for the opening state brief. Text assertions in a `.harness-dev/` test (FR59, AC24).
-- [x] M24-AC2: `state.py` only: both files say that status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`, and that hand edits are allowed only for free-text notes (decisions, follow-ups). Text assertions in the same test (FR59, AC24).
-- [x] M24-AC3: Handoff and continuation: `agents/orchestrator.md` says that on `CONTINUE` it writes a `### Handoff` block through `state.py` with accepted tasks, remaining tasks, the next action and the baseline, and that a continuation starts from `phase-brief.py` alone and reads no reference file. Text assertions; and on a fixture project, a handoff written by `scripts/state.py` appears verbatim in the next `scripts/phase-brief.py` output. Same test (FR60, AC24).
-- [x] M24-AC4: Unchanged turn rule: `agents/orchestrator.md` keeps the "At 20" hand-off rule and `maxTurns: 30`, and stays at or under 720 lines; the existing checks in `.harness-dev/test-agent-guards.py`, `test-orchestrator-inventory.py` and the 720-line cap tests pass (FR61, AC24).
-- [x] M24-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC24).
-
-### Baseline
-3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
-
-### Evidence
-- T1 — phase-brief opening, state.py recording, handoff continuation + test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS, exit 0, 6 test files OK; commit 80f9b51. Logs: `.harness/evidence/M24-T1-verifier.log`.
-- M24-AC1: test-phase-brief-opening.py Text.test_ac1_opening_call OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log
-- M24-AC2: test-phase-brief-opening.py Text.test_ac2_recording_through_state_py OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log
-- M24-AC3: test-phase-brief-opening.py Text.test_ac3_continue_handoff_text + Handoff.test_handoff_appears_in_next_brief (fixture: state.py handoff appears verbatim under == Handoff == in phase-brief.py output) OK — .harness/evidence/M24-T1-verifier.log
-- M24-AC4: Text.test_ac4_guards_kept OK; test-orchestrator-inventory.py (3 OK), test-agent-guards.py (3 OK), test-combine-features.py incl. 720 cap (135 OK); orchestrator.md 715 lines — .harness/evidence/M24-T1-verifier.log
-- M24-AC5: reviewer cycle 1 ran the full `.harness-dev/test-*.py` loop: exit 0, 39 files — .harness/evidence/M24-review.log
-
-### Validation
-- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M24-AC5). Result: PASS (reviewer: all 39 test files exit 0; `.harness/evidence/M24-review.log`).
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 3e51c1f..da68939, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS).
-
-### Review Cycles
-0
-
-### Handoff
-Accepted: T1 (Mid/sonnet attempt 3 PASS, verifier PASS exit 0, commit 80f9b51)
-Remaining: none — implementation complete
-Next: Status REVIEW: the skill invokes the reviewer; reviewer runs the milestone validation command (M24-AC5)
-Baseline: 3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
-
-### Decisions
-- Planning: the orchestrator is at its 720-line cap; the text that the phase brief and `state.py` replace (the navigator opening-brief list, hand-recording instructions) is removed in the same edit, so the file does not grow. The cap guard tests go under each packet's Files Allowed To Change.
-- T1: `state.py` has no command for `### Validation` or `### Review Cycles`, so both files say those two are still written to both state files and checked with `check-state.py`, beside the rule that hand edits are only for free-text notes. Owner may revert.
-
-### Follow-ups
-- `scripts/state.py` has no `validation` or `review-cycles` command; adding them would let FR59's "hand edits only for free-text notes" hold without the exception recorded under Decisions.
+Detail: `.harness/archive/M24.md`
 
 ## M25 — A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A new dev-only `.harness-dev/measure-spend.py`, referenced by no skill or agent, reports token spend for given project directories (including their feature worktrees) and a date range. It prices each record by the model id the record names, with separate 5-minute and 1-hour cache-write prices, from one dated price table, and deduplicates by message id. It reports the total, the split by role and model, milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker, and the continuation share. Records from a model missing from the table are counted and named, not priced silently. Python standard library only. Operational-complexity signals: none.
@@ -205,11 +158,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M25-AC1: Hand-computed totals: on a small fixture set of transcripts under `.harness-dev/fixtures/`, a `.harness-dev/` test runs `measure-spend.py` and gets the dollar totals written by hand in the test (overall, and by role and by model), with a message id repeated across records counted once (FR64, AC26).
-- [ ] M25-AC2: Two cache-write prices: in the same fixtures, a 1-hour cache write and a 5-minute cache write of the same size for the same model are priced at the table's two different prices; the table is one dict carrying the date its prices were taken. Same test (FR64, AC26).
-- [ ] M25-AC3: Unknown model named: records from a model id absent from the table are counted and the model id is named in the report, and they are not added to any dollar total. Same test (FR64, AC26).
-- [ ] M25-AC4: The rest of the report: on the fixtures the report gives the milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker and the continuation share, each equal to the value the test states; records from a feature worktree of a given project are included; records outside the date range are excluded. Same test (FR64).
-- [ ] M25-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).
+- [x] M25-AC1: Hand-computed totals: on a small fixture set of transcripts under `.harness-dev/fixtures/`, a `.harness-dev/` test runs `measure-spend.py` and gets the dollar totals written by hand in the test (overall, and by role and by model), with a message id repeated across records counted once (FR64, AC26).
+- [x] M25-AC2: Two cache-write prices: in the same fixtures, a 1-hour cache write and a 5-minute cache write of the same size for the same model are priced at the table's two different prices; the table is one dict carrying the date its prices were taken. Same test (FR64, AC26).
+- [x] M25-AC3: Unknown model named: records from a model id absent from the table are counted and the model id is named in the report, and they are not added to any dollar total. Same test (FR64, AC26).
+- [x] M25-AC4: The rest of the report: on the fixtures the report gives the milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker and the continuation share, each equal to the value the test states; records from a feature worktree of a given project are included; records outside the date range are excluded. Same test (FR64).
+- [x] M25-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).
 
 ### Baseline
 7fa341e26fdfefa395e6e1bf8227101519dab793 on m25-measure-spend
@@ -224,9 +177,10 @@ N/A (no architecture.md)
 
 ### Validation
 - Task T1: `python3 .harness-dev/test-measure-spend.py` — PASS (worker and verifier: 6 tests OK, exit 0; `.harness/evidence/M25-T1-verifier.log`)
-- Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
+- Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — PASS (reviewer cycle 1: full loop, no FAIL; test-measure-spend.py 6 tests OK)
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 7fa341e..18e3b36, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS).
 
 ### Review Cycles
 0

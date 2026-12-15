@@ -3376,7 +3376,7 @@
     },
     "M25": {
       "outcome": "A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3391,7 +3391,7 @@
       "criteria": [
         {
           "id": "M25-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Hand-computed totals: on a small fixture set of transcripts under `.harness-dev/fixtures/`, a `.harness-dev/` test runs `measure-spend.py` and gets the dollar totals written by hand in the test (overall, and by role and by model), with a message id repeated across records counted once (FR64, AC26).",
           "evidence": [
             "test-measure-spend.py::test_hand_computed_report asserts total_usd 16.992, by_role, by_model, calls 13; repeated message id A priced once (6.00); verifier recomputed 16.992 from fixture tokens x PRICES (.harness/evidence/M25-T1-verifier.log)"
@@ -3399,7 +3399,7 @@
         },
         {
           "id": "M25-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Two cache-write prices: in the same fixtures, a 1-hour cache write and a 5-minute cache write of the same size for the same model are priced at the table's two different prices; the table is one dict carrying the date its prices were taken. Same test (FR64, AC26).",
           "evidence": [
             "test_cache_write_prices_differ: sonnet 5m write 1M = 2.50, 1h write 1M = 4.00, worker role 8.0 (would be 6.50 if both 5m); test_price_table_is_one_dated_dict checks PRICES['date']"
@@ -3407,7 +3407,7 @@
         },
         {
           "id": "M25-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Unknown model named: records from a model id absent from the table are counted and the model id is named in the report, and they are not added to any dollar total. Same test (FR64, AC26).",
           "evidence": [
             "test_unknown_model_named_and_not_priced: unknown_models == {claude-mystery-1: 1}, absent from by_model, total unchanged 16.992; test_text_report_names_unknown_model"
@@ -3415,7 +3415,7 @@
         },
         {
           "id": "M25-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The rest of the report: on the fixtures the report gives the milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker and the continuation share, each equal to the value the test states; records from a feature worktree of a given project are included; records outside the date range are excluded. Same test (FR64).",
           "evidence": [
             "test_hand_computed_report: milestones [M25, M26a], by_milestone M25 7.492 / M26a 1.5, cache rebuilds 1, calls before first worker runs [2] median 2, continuation_share 0.2/0.992; worktree -tmp-demo-features-x haiku 1.50 included; 2026-12-12 call and -tmp-demo2/-tmp-other excluded"
@@ -3423,7 +3423,7 @@
         },
         {
           "id": "M25-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).",
           "evidence": [
             "verifier ran every .harness-dev/test-*.py exit 0; test_no_skill_or_agent_names_the_script passes (.harness/evidence/M25-T1-verifier.log)"
@@ -3455,7 +3455,18 @@
           "verifier": ".harness/evidence/M25-T1-verifier.log"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "7fa341e..18e3b36",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -3466,7 +3477,7 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "pending review (verifier saw all exit 0 for AC5)"
+          "result": "PASS (reviewer cycle 1 re-ran the full .harness-dev/test-*.py loop: no FAIL; test-measure-spend.py 6 tests OK)"
         }
       ],
       "follow_ups": [

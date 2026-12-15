@@ -38,6 +38,17 @@ Fives, e.g. `~/Projects/FootballGame/.harness/design/press-article/index.html`:
 screen the page gains a pinned jump bar and shorter option boxes, and the skill
 checks the page at phone width before handing it over. Wide screens are unchanged.
 
+Later batch (15 Dec 2026): cut token spend with low-risk changes, per
+`.harness-dev/notes/2026-12-11-token-spend-review/reports/` (the deep dive and the
+15 Dec assessment). Opus is ~88% of spend and the orchestrator ~40%; nearly half of
+each orchestrator run's cost is spent before its first worker is dispatched,
+rediscovering state by hand. This batch removes the dead `TaskOutput` waiting
+procedure, gives the orchestrator a one-call phase brief and a state-writing
+script, splits the planning reference and moves the reference files out of
+`agents/`, has the loop resume by itself after a usage-limit reset, tells the owner
+to `/clear` when an interactive skill finishes, and adds a dev-only script that
+measures cost per milestone so the saving can be checked.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -307,6 +318,73 @@ checks the page at phone width before handing it over. Wide screens are unchange
   `README.md`'s `/harness:design` entry says the options page has a jump bar on a
   phone.
 
+### Lower token spend (15 Dec 2026)
+
+- [FR49] `agents/orchestrator.md` no longer mentions `TaskOutput` or loading it
+  with `ToolSearch`. It states that a dispatched subagent normally returns its
+  report as the `Agent` call's result. If a dispatch instead returns only a
+  "started in the background" notice, the orchestrator ends its turn and the
+  completion notification delivers the report; that wake-up does not reset the
+  20-turn count. Waiting by sleeping, polling a file or arming a Monitor stays
+  forbidden, and ending a turn is allowed only to await such a backgrounded
+  dispatch.
+- [FR50] The rule against overlapping attempts relies on the completion notice
+  (or the report having arrived), not on `TaskOutput`.
+- [FR51] When a loop step stops on a usage limit whose reset time can be read
+  and is no more than 12 hours away, the loop waits until 2 minutes after the
+  reset and then starts the next step by itself. The wait is not a failure or a
+  human stop.
+- [FR52] When such a wait begins, the loop sends one notification naming the
+  reset time. `status` reports "waiting for the usage limit to reset at <time>"
+  during the wait, and `stop` ends the wait at once.
+- [FR53] When the reset time cannot be read, or is more than 12 hours away, the
+  loop stops exactly as it does today, with today's message.
+- [FR54] `skills/implement-loop/SKILL.md` and `README.md` describe FR51–FR53.
+- [FR55] The closing messages of `/harness:roast-requirements`, `/harness:plan`,
+  `/harness:design`, `/harness:combine-features` and `/harness:full-suite` tell the
+  owner to `/clear` before running the next step.
+- [FR56] A read-only `scripts/phase-brief.py <milestone>` prints, in one call,
+  everything a phase needs to start: the phase (from the milestone's status), the
+  milestone's `milestones.md` section verbatim, its `state.json` record without
+  bulky history, the full text of each requirement it owns, baseline git facts
+  (branch, `HEAD`, baseline commit, uncommitted changes), accepted and remaining
+  tasks, task packet paths, the review report path in a fix cycle, and the latest
+  `### Handoff` block if any. It never truncates the milestone section or
+  requirement text.
+- [FR57] `phase-brief.py` exits non-zero with a plain message, printing no brief,
+  when the milestone is not found, when the requirement ids it owns differ between
+  `state.json` and `milestones.md`, or when an owned id is missing from
+  `.harness/requirements.md`.
+- [FR58] `scripts/state.py` records status changes, accepted tasks, evidence,
+  baseline and the handoff block. Each command writes `state.json` and
+  `milestones.md` together and then validates them as `check-state.py` does; if
+  validation fails, both files are left exactly as they were and it exits
+  non-zero.
+- [FR59] `agents/orchestrator.md` and the fix-cycle reference start every phase
+  with one `phase-brief.py` call in place of hand-written state probes, and record
+  status, accepted tasks, evidence, baseline and handoff only through `state.py`.
+  Hand edits are allowed only for free-text notes (decisions, follow-ups).
+- [FR60] On `CONTINUE`, the orchestrator writes a structured `### Handoff` block
+  through `state.py`: accepted tasks, remaining tasks, the next action and the
+  baseline. A continuation starts from `phase-brief.py` alone and reads no
+  reference file.
+- [FR61] The 20-turn hand-off rule and `maxTurns: 30` are unchanged.
+- [FR62] `planning.md` is split so the implementation phase reads only the
+  material it uses. Milestone generation and "Adding a batch" material sit in a
+  file read only for those jobs.
+- [FR63] The orchestrator's reference files move out of `agents/`, so Claude Code
+  no longer loads them as `harness:references:*` agent types. Every path to them
+  in agents, skills, scripts, tests and `README.md` is updated.
+- [FR64] A dev-only `.harness-dev/measure-spend.py` (referenced by no skill or
+  agent) reports token spend for given project directories (including their
+  feature worktrees) and a date range. It prices each record by the model id the
+  record names, with separate 5-minute and 1-hour cache-write prices, from one
+  dated price table, and deduplicates by message id. It reports the total, the
+  split by role and model, milestones touched, cost per milestone, orchestrator
+  cache rebuilds, orchestrator calls before the first worker, and the
+  continuation share. Records from a model missing from the table are counted and
+  named, not priced silently.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -402,6 +480,38 @@ checks the page at phone width before handing it over. Wide screens are unchange
   below the bar; at 1280 px wide no bar is shown. The existing
   `.harness-dev/test-*.py` suite still passes.
 
+- AC19 (FR49, FR50): text assertions show `agents/orchestrator.md` has no
+  `TaskOutput` or `ToolSearch` and states the direct-report rule, the
+  background fallback and the unchanged turn count. `.harness-dev/test-dispatch-collect.py`
+  is rewritten to these rules and passes.
+- AC20 (FR51–FR54): a loop test with a fake `claude` and a controllable clock
+  shows that a usage-limit stop with a reset 1 minute ahead leads to one
+  notification, `status` reporting the wait, and the next step starting after
+  reset plus 2 minutes. `stop` during the wait ends it promptly. A stop with no
+  readable reset, or one 13 hours away, ends the loop with today's message. Text
+  assertions cover the skill and the README.
+- AC21 (FR55): text assertions show the `/clear` line in each of the five closing
+  messages.
+- AC22 (FR56, FR57): on a fixture project, `phase-brief.py` prints every FR56 part,
+  with the milestone section byte-identical and each owned requirement's full
+  text, and leaves every file byte-identical. Fixtures with mismatched ids, a
+  missing requirement and an unknown milestone each exit non-zero with no brief.
+- AC23 (FR58): each `state.py` command updates both files and `check-state.py`
+  passes afterwards. A command that would make the state invalid exits non-zero
+  and leaves both files byte-identical.
+- AC24 (FR59–FR61): text assertions show the phase-brief opening, `state.py` as
+  the only route for the FR59 fields, the handoff block, the continuation reading
+  no reference, and the unchanged turn rule and `maxTurns: 30`. The orchestrator
+  line-cap check passes. A fixture handoff written by `state.py` appears in the
+  next `phase-brief.py` output.
+- AC25 (FR62, FR63): no file under `agents/` lacks agent frontmatter, and no file
+  in the repository refers to `agents/references/`. The implementation-phase
+  reference contains no milestone-generation or batch section. The existing
+  `.harness-dev/test-*.py` suite passes.
+- AC26 (FR64): on a small fixture set of transcripts, `measure-spend.py` reproduces
+  hand-computed dollar totals, prices 1-hour and 5-minute writes differently, and
+  names an unknown model instead of pricing it.
+
 ## Constraints
 
 - Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
@@ -413,6 +523,10 @@ checks the page at phone width before handing it over. Wide screens are unchange
   worktree or branch (template rule).
 - Existing requirement-id rules are unchanged. Feature ids are per-feature
   documents and are not renumbered when combined. They are archived, not merged.
+
+- Token-spend batch (FR49–FR64): new scripts use the Python standard library
+  only. No new runtime infrastructure, settings or hooks. The loop's deny-list is
+  unchanged.
 
 ## Non-Goals
 
@@ -440,6 +554,18 @@ checks the page at phone width before handing it over. Wide screens are unchange
   change applies to pages the design skill makes from now on.
 - Changing how options are picked, revised, recorded or turned into requirements.
 - Changing the options page on a wide screen.
+
+- Token-spend batch: the 1-hour subagent cache, a Sonnet orchestrator or loop
+  driver, a scripted verifier, changes to worker routing, explicit `effort:` on
+  helper agents, a pause between milestones or a cap per window, a context-size
+  warning hook, and changing the 20-turn rule.
+- Graphify (a code knowledge graph) as part of the harness. Measured on
+  FootballGame (27 Nov–15 Dec), reading project code is about $35–40 of about
+  $1,900 (~2%), so even a 70% cut saves ~1.5%. That would come at the cost of
+  rebuilding the graph after every milestone and the risk of agents trusting a
+  stale map.
+- Token savings themselves are not an acceptance gate. They are measured with
+  FR64 after about 10 milestones.
 
 ## Edge Cases
 
@@ -488,6 +614,20 @@ checks the page at phone width before handing it over. Wide screens are unchange
   met; the bar still appears on a narrow screen.
 - **Three new options after a rejection** (step 8): the re-presented page keeps the
   bar and is checked again under FR47 before each handover.
+
+- **Usage limit hit mid-milestone.** The cut-off step is treated like any
+  interrupted step today; after the wait, the next step resumes from the
+  recorded state.
+- **Reset time already in the past when read.** The loop waits only the 2-minute
+  margin, then continues.
+- **A milestone recorded by hand before this batch** (no `### Handoff` block).
+  `phase-brief.py` still prints it. `state.py` accepts the existing files and the
+  continuation reads the record as today.
+- **A milestone that owns no requirement ids** (e.g. a fix milestone). The brief
+  says so; matching empty sets is not a mismatch.
+- **A dispatch backgrounded by the runtime although the orchestrator did not ask.**
+  This was seen in about 1 in 6 worker and verifier launches; FR49's fallback
+  covers it.
 
 ## Decisions / Clarifications
 
@@ -593,6 +733,21 @@ Owner decisions, 11 Dec 2026 (design page on a phone):
 - Claude's decisions presented with the requirements (accepted): applies to new
   pages only; the skill checks the page at 390 x 844 before each handover and says
   so plainly when it cannot; "narrow" means 600 px wide or less.
+
+Owner decisions, 15 Dec 2026 (token spend):
+
+- Loop pacing: resume automatically after the usage limit resets. A pause
+  between milestones and a cap per window were not chosen.
+- Include a dev-only measuring script.
+- `state.py` is required for status, accepted tasks, evidence, baseline and
+  handoff; hand edits only for free-text notes.
+- Graphify was asked about and is left out on the evidence above.
+- Claude's decisions presented with the requirements (accepted): wait at most 12
+  hours (longer means the weekly limit), with a 2-minute margin; no size-warning
+  hook; `effort:` on helper agents dropped, because Claude Code docs show helpers
+  on another model do not inherit the session's effort, so pinning it saves
+  almost nothing; the background-dispatch fallback in FR49; the reference files
+  leave `agents/` because the docs confirm subfolders load as agent types.
 
 ## Open Questions
 

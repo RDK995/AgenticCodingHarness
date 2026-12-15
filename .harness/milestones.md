@@ -82,173 +82,19 @@ Detail: `.harness/archive/M13.md`
 
 Status: DONE
 
-### Outcome
-`README.md` gets a `/harness:tidy` section — what it lists, when a copy can be removed (work already in main, no uncommitted or untracked changes, no loop running, not locked), that each removal needs the owner's yes, and that branches are kept — and its Workflow skill list names it as owner-only beside `/harness:combine-features`. The step session's appended prompt (`RESULT_INSTRUCTION` in `scripts/implement-loop.py`) and `skills/implement-loop/SKILL.md` say the loop never runs `/harness:tidy`; `agents/orchestrator.md` says never invoke it, by extending the existing "Never invoke `/harness:combine-features` either." sentence, since the file is at 719 of its 720-line cap. `skills/tidy/SKILL.md` (built in M13) says in its frontmatter description and body that it runs only when the owner invokes it. `/harness:combine-features` is unchanged across the batch. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M14-AC1: The step session the loop builds carries the never-run rule: the `--append-system-prompt` value of the session command built by `scripts/implement-loop.py` (as the `test_check_session_is_built_like_a_step_session` guard test reads it) and `skills/implement-loop/SKILL.md` both say `/harness:tidy` is never run by the loop; `agents/orchestrator.md` says never invoke `/harness:tidy` and stays within 720 lines (`.harness-dev/test-orchestrator-inventory.py` passes); and `skills/tidy/SKILL.md`'s frontmatter description and body say it runs only when the owner invokes it — assertions in `.harness-dev/test-tidy.py` (FR29, AC13).
-- [x] M14-AC2: `README.md` has a `/harness:tidy` section stating what it lists, when a copy can be removed, that each removal needs a yes, and that branches are kept, and its Workflow list names `/harness:tidy` as owner-only — text assertions in `.harness-dev/test-tidy.py` (FR35, AC13).
-- [x] M14-AC3: `/harness:combine-features` is unchanged by this batch: `git diff <M13 Baseline> HEAD -- skills/combine-features/ scripts/combine-features.py` prints nothing — recorded command and output under this milestone's Evidence (FR29, AC13).
-- [x] M14-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `RESULT_INSTRUCTION` and `agents/orchestrator.md` (AC13).
-
-### Baseline
-be5df500054c51426630eaaf57658eafe85609da on m14-tidy-docs
-
-### Evidence
-- T1 — loop prompt, implement-loop skill, orchestrator never run /harness:tidy (AC1)   Cheap, attempt 1, PASS; commit 57b3c1f; `.harness/tasks/M14-T1.md`; verifier 17/111/3 OK, red 3/4 new tests on HEAD files (tidy SKILL.md owner-only text already present from M13), orchestrator.md 719 lines (`.harness/evidence/M14-T1-verifier.log`)
-- T2 — README `/harness:tidy` section and owner-only Workflow item (AC2)   Cheap, attempt 1, PASS; commit b0e6be2; `.harness/tasks/M14-T2.md`; verifier 19 OK, red 2/2 on HEAD README, README-reading suites OK (`.harness/evidence/M14-T2-verifier.log`)
-- M14-AC1: TestNeverRunByLoopOrOrchestrator (4 tests); after C1 orchestrator.md carries "Never invoke `/harness:combine-features` either." and "Never invoke `/harness:tidy` either." as separate sentences (M14-C1-verifier.log)
-- C1 — F1 orchestrator sentence split + test-tidy assertion   Cheap, attempt 1, PASS; commit bf5e9e4
-- C2 — F2 README paragraph rewrap   Cheap, attempt 1, PASS; commit c37af50
-- M14-AC2: TestReadme (2 tests)
-- M14-AC3: `git diff 0f6e2a7366561054a2d12551ce07c72326acb9b1 HEAD -- skills/combine-features/ scripts/combine-features.py` at b0e6be2 printed nothing (0 bytes)
-- M14-AC4: whole suite left to the reviewer
-
-### Validation
-- PASS `python3 .harness-dev/test-tidy.py` (19 OK, M14-T2-verifier.log)
-- PASS `python3 .harness-dev/test-tidy.py && python3 .harness-dev/test-combine-features.py TestOwnerOnlyText && python3 .harness-dev/test-orchestrator-inventory.py` (19/4/3 OK, M14-C1-verifier.log)
-- PASS guard tests `python3 .harness-dev/test-implement-loop.py` (111 OK) and `python3 .harness-dev/test-orchestrator-inventory.py` (3 OK) (M14-T1-verifier.log)
-- Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
-
-### Review
-Cycle 1 — Mid (sonnet), report `.harness/reviews/M14-cycle1.md` — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC3 PASS, AC4 FAIL; F1 BLOCKER (orchestrator.md rewrote the "Never invoke `/harness:combine-features` either." sentence, so `.harness-dev/test-combine-features.py` `TestOwnerOnlyText.test_orchestrator_never_invokes_combine` fails and the milestone command exits 1); F2 OPTIONAL (README tidy paragraph line past wrap width).
-Pre-correction: 9386288d59b60aa94c7a2c94fb19739b97ee5283
-Corrections: F1 → M14-C1 (packet `.harness/tasks/M14-C1.md`), Cheap (haiku, BOUNDED_LOW_RISK: exact text in packet) attempt 1 PASS, verifier `.harness/evidence/M14-C1-verifier.log` (`python3 .harness-dev/test-tidy.py` 19 OK, `python3 .harness-dev/test-combine-features.py TestOwnerOnlyText` 4 OK, `python3 .harness-dev/test-orchestrator-inventory.py` 3 OK; red reproduced against HEAD orchestrator.md; orchestrator.md now 720 lines; combine-features files 0-byte diff) — bf5e9e4. F2 → M14-C2 (packet `.harness/tasks/M14-C2.md`), Cheap (haiku, BOUNDED_LOW_RISK: line breaks only) attempt 1 PASS, verifier `.harness/evidence/M14-C2-verifier.log` (whitespace-collapsed README identical to HEAD; paragraph lines <= 80; test-tidy 19, archive-milestones 22, design-skill 18, full-suite 9, no-project-review 4, plan-skill 35, implement-loop 111 all OK) — c37af50. `.harness-dev/test-combine-features.py` not edited. Added `TestOwnerOnlyText.test_orchestrator_never_invokes_combine` to `.harness/guard-tests.md`.
-Whole dev suite not re-run in this cycle; the reviewer's milestone command settles M14-AC4.
-Files changed by corrections (`git diff --name-only 9386288 HEAD`, excluding `.harness/`): `.harness-dev/test-tidy.py` (F1), `agents/orchestrator.md` (F1), `README.md` (F2). No changed file outside the findings.
-Failed last cycle: `.harness-dev/test-combine-features.py` (TestOwnerOnlyText.test_orchestrator_never_invokes_combine)
-Cycle 2 — Mid (sonnet), correction diff `9386288..656ff1a`, all criteria graded — PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. AC4: reviewer ran the whole-suite loop; first run hit a teardown flake in `test-implement-loop.py` (OSError, Directory not empty), that file reran 111 OK, and the full 32-file loop then passed.
-
-### Review Cycles
-1
-
-### Decisions
-- Cycle 1 F1: the tidy rule is a separate sentence after "Never invoke `/harness:combine-features` either." rather than an extension of it (the Outcome's "by extending" wording), because M12's test pins that sentence verbatim. `agents/orchestrator.md` is now at its 720-line cap.
-
-### Follow-ups
-- Other README lines outside the tidy paragraph exceed 80 columns (e.g. 24, 32, 48, 61; longest 92); cosmetic, pre-existing.
-- `test-implement-loop.py` can fail once in tempdir rmtree teardown (OSError: Directory not empty) inside the full-suite loop; passes on rerun. Test-cleanup race, not caused by M14.
+Detail: `.harness/archive/M14.md`
 
 ## M15 — A milestone run inside a feature worktree or on a combined branch commits to that branch, and one opened in a feature worktree on the wrong branch stops and says so
 
 Status: DONE
 
-### Outcome
-A new script, `scripts/milestone-branch.py <milestone-id> <slug>`, decides the branch at the open of a milestone's first phase and is what `agents/orchestrator.md` step 1 of "Git discipline in the target repository" runs instead of an unconditional `git checkout -b m<n>-<slug>`. In a feature worktree (a linked worktree whose parent directory is the main checkout's `<main>.features`, the same test `project_label()` in `scripts/implement-loop.py` uses) on `feature/<name>`, or on a `combine/<...>` branch, it creates nothing and names the current branch, so the milestone's Baseline is `<sha> on feature/<name>` (or `combine/<...>`) and every task commit lands there. In a feature worktree not on `feature/<name>` (another branch or detached `HEAD`) it changes nothing and prints one plain sentence: the branch it is on, how many commits `feature/<name>` is behind (or that they have diverged), and that `/harness:combine-features` can catch it up; the orchestrator then writes no Baseline, creates no branch, makes no commit and hands that sentence back, and the implement skill passes it to the owner and stops. Everywhere else it creates and switches to `m<n>-<slug>` exactly as today. `agents/orchestrator.md` must stay within its 720-line cap (it is at 720), so the step is rewritten rather than extended. Continuations and fix cycles, and the never push, merge, rebase, delete or rewrite rules, are unchanged. Operational-complexity signals: none (one new script, two instruction files; no lifecycle or concurrency change).
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M15-AC1: Branch kept: in a git fixture with a main checkout and a feature worktree at `<main>.features/<name>` on `feature/<name>`, `python3 scripts/milestone-branch.py M1 demo` run in the worktree exits 0, names `feature/<name>`, and creates no branch; after a commit there, `feature/<name>` points at that commit and no `m*` branch exists. Run in the main checkout on a `combine/a+b` branch, it likewise exits 0, names `combine/a+b`, and creates no branch. Run in the main checkout on `main`, and in a linked worktree outside `<main>.features`, it creates and switches to `m1-demo` as today. Tests in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR39, AC14).
-- [x] M15-AC2: Wrong branch stops: in the same fixture, with the feature worktree on another branch that is 2 commits ahead of `feature/<name>`, then on a branch diverged from it, then in detached `HEAD`, `python3 scripts/milestone-branch.py M1 demo` exits non-zero and prints one sentence naming the branch it is on (or detached `HEAD`), `2 behind` or that they have diverged, and `/harness:combine-features`; `git for-each-ref refs/heads`, `git worktree list --porcelain`, the worktree's `HEAD` and its `git status --porcelain` are unchanged by the run. Tests in `.harness-dev/test-milestone-branch.py` (FR38, AC15).
-- [x] M15-AC3: Orchestrator text: `agents/orchestrator.md` says a first phase runs `scripts/milestone-branch.py` before any task; that in a feature worktree on `feature/<name>` or on a `combine/<...>` branch no `m<n>-<slug>` branch is created and Baseline is recorded `<sha> on` that branch; that on the script's stop it writes no Baseline, creates no branch, makes no commit and hands back the script's sentence; and that elsewhere it creates `m<n>-<slug>`. It keeps "A milestone gets one branch" and the never push, merge, rebase, delete, rewrite-history rules, stays within 720 lines, and `.harness-dev/test-orchestrator-inventory.py`, `.harness-dev/test-commit-discipline.py` and `.harness-dev/test-combine-features.py TestOwnerOnlyText` pass. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).
-- [x] M15-AC4: Implement skill text: `skills/implement/SKILL.md` "Closing the milestone branch" says that in a feature worktree the milestone's commits are on `feature/<name>`, on a combined branch they are on `combine/<...>`, and no `m<n>-<slug>` branch is made there, while elsewhere the milestone keeps its own `m<n>-<slug>` branch; and the skill says that when a first phase stops because a feature worktree is not on `feature/<name>`, it reports that sentence to the owner and stops. Text assertions in `.harness-dev/test-milestone-branch.py` (FR36, FR37, FR38, FR39, AC14, AC15, AC17).
-- [x] M15-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the `.harness/guard-tests.md` entries covering `agents/orchestrator.md` (AC17).
-
-### Baseline
-e83d722a16d2ff159a162ed32432d7db0b5f3597 on m15-feature-branch-commits
-
-### Evidence
-- T1 — scripts/milestone-branch.py and git-fixture tests (AC1, AC2)   Mid (ORDINARY_IMPLEMENTATION: new script with git edge cases), attempt 3, PASS; commit 1149db2; `.harness/tasks/M15-T1.md`; verifier 11 OK, stop path runs read-only git only (`.harness/evidence/M15-T1-verifier.log`)
-- T2 — orchestrator first-phase step, implement skill `STOPPED` and closing text, text assertions (AC3, AC4)   Mid (ORDINARY_IMPLEMENTATION: rewrite under the 720-line guard cap), attempt 3, PASS; commit dbaf048; `.harness/tasks/M15-T2.md`; verifier 21/3/6/4 OK, orchestrator.md 720 lines, diff confined to "Git discipline" section (`.harness/evidence/M15-T2-verifier.log`)
-- C2 — F2: stop sentence for a missing `feature/<name>` (no catch-up offer)   Cheap (haiku, BOUNDED_LOW_RISK), attempt 1, PASS; commit 336287b; `.harness/tasks/M15-C2.md`; verifier 21 OK (`.harness/evidence/M15-C2-verifier.log`)
-- C1 — F1: everyday-files test lets implement skill and orchestrator name `feature/`   Cheap (haiku, BOUNDED_LOW_RISK), attempt 1, PASS; commit 7164d97; `.harness/tasks/M15-C1.md`; five verifier dispatches interrupted by the 180 s foreground limit (not failed attempts); sixth verifier ran the file as 4 class groups covering all 29 classes, 56+12+25+25 = 118 OK, exit 0 each (`.harness/evidence/M15-C1-verifier-g1.log`..`-g4.log`, `-focused.log`; corroboration `-wholefile.log` Ran 118 OK)
-- M15-AC1: TestBranchChoice test_feature_branch_kept, test_combine_branch_kept, test_main_checkout_creates_branch, test_non_feature_worktree_creates_branch (no-`m*` check uses `m[0-9]*`, since `main` matches `m*`)
-- M15-AC2: TestBranchChoice test_ahead_branch_stops (`2 behind`), test_diverged_branch_stops, test_detached_head_stops; refs, worktree list, HEAD and status snapshots unchanged
-- M15-AC3: TestOrchestratorText (5 tests); test-orchestrator-inventory 3 OK, test-commit-discipline 6 OK, test-combine-features TestOwnerOnlyText 4 OK
-- M15-AC4: TestImplementSkillText (4 tests)
-- M15-AC5: whole suite left to the reviewer
-
-### Validation
-- PASS `python3 .harness-dev/test-milestone-branch.py` (11 OK, M15-T1-verifier.log)
-- PASS `python3 .harness-dev/test-milestone-branch.py && python3 .harness-dev/test-orchestrator-inventory.py && python3 .harness-dev/test-commit-discipline.py && python3 .harness-dev/test-combine-features.py TestOwnerOnlyText` (21/3/6/4 OK, M15-T2-verifier.log)
-- PASS `python3 .harness-dev/test-combine-features.py` as 4 class groups covering all 29 classes (118 OK, M15-C1-verifier-g1..g4.log)
-- Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
-
-### Review
-Cycle 1 — Mid (sonnet), report `.harness/reviews/M15-cycle1.md` (log `.harness/evidence/M15-review.log`) — CHANGES REQUIRED, Scope SUBSTANTIVE: AC1-AC4 PASS, AC5 FAIL; F1 BLOCKER (`.harness-dev/test-combine-features.py` `TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features` fails: `skills/implement/SKILL.md` and `agents/orchestrator.md` now contain `feature/`); F2 OPTIONAL (stop sentence for a missing `feature/<name>` says `/harness:combine-features` can catch it up).
-Pre-correction: feea574ae7c2d22daaa426509ca06c79a2b70f83
-Corrections (cycle 1): F1 → M15-C1 (Cheap, attempt 1, PASS, 7164d97); F2 → M15-C2 (Cheap, attempt 1, PASS, 336287b). Added `TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features` to `.harness/guard-tests.md`. C1 needed four continuations only because its verifier could not finish a ~300 s run in one foreground command; settled by a class-grouped run.
-Correction files: `.harness-dev/test-milestone-branch.py`, `scripts/milestone-branch.py`, `.harness-dev/test-combine-features.py`
-Not named by a finding: `.harness-dev/test-milestone-branch.py` (the test for F2's change to `scripts/milestone-branch.py`)
-Failed last cycle: `.harness-dev/test-combine-features.py::TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features`
-Cycle 2 — Mid (sonnet; corrections Cheap-routed, review floor), whole milestone e83d722..b852f7e (widened: correction touched `.harness-dev/test-milestone-branch.py`, not named by a finding) — PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. Reviewer ran all 33 `.harness-dev/test-*.py` at HEAD (test-combine-features.py as two class groups, 58 + 60 = 118 OK). No report file (PASS).
-
-### Review Cycles
-1
-
-### Decisions
-- T2: the orchestrator's stop is a new return value, `STOPPED` (not `BLOCKED`, which writes an escalation contract into `.harness/`); the implement skill reports its sentence to the owner and stops with the milestone unchanged; owner may revert.
-- Planning: the branch choice is made by a new script, `scripts/milestone-branch.py`, rather than by orchestrator prose alone, so AC14 and AC15's git fixtures exercise real behaviour without running a model, and so the orchestrator step fits its 720-line cap; owner may revert.
-- Planning: the stop (FR38) leaves `.harness/` unwritten as well as git untouched; the step session reports it through the existing `HUMAN — <sentence>` result line, so `RESULT_INSTRUCTION` in `scripts/implement-loop.py` needs no change; owner may revert.
-- Cycle 1 (F1): `TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features` no longer forbids `feature/` in `skills/implement/SKILL.md` and `agents/orchestrator.md`, which M15 requires to name `feature/<name>`; `.features/` stays forbidden in all seven files and `feature/` in the other five; owner may revert.
-
-### Follow-ups
-- `agents/orchestrator.md` "Git discipline" lead sentence is one line past 80 columns; cosmetic.
+Detail: `.harness/archive/M15.md`
 
 ## M16 — /harness:combine-features lists a feature left behind on another branch and, on the owner's yes, fast-forwards it and carries on
 
 Status: DONE
 
-### Outcome
-`scripts/combine-features.py` with no names also lists a worktree at `<main>.features/<name>` for which a `feature/<name>` branch exists but is not checked out there, marked with the branch it is on (or detached `HEAD`) and how far `feature/<name>` is behind it, e.g. `on m223b-numbers-swipe, feature/squad-fixed-names 18 behind`, or that they have diverged; listing still changes nothing. Naming such a feature stops before anything is created: without the owner's yes, or when the branches have diverged, the worktree has uncommitted changes outside `.harness/loop/`, or its loop is running, it refuses with exit 1 and one plain `refused:` sentence naming the feature and the reason, moving nothing. With the owner's yes, passed as a new `--catch-up` flag (separate from `--yes`, which stays the unfinished-milestones consent), it fast-forwards `feature/<name>` to the worktree's `HEAD`, switches the worktree back onto it, keeps the branch it was on, and continues with the normal pre-checks and combine. This is the one exception to FR16's never-move rule. `skills/combine-features/SKILL.md` shows the marker, asks the owner, reruns with `--catch-up` only on an explicit yes, and states the exception; `README.md` describes both the M15 branch rule and the catch-up. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M16-AC1: Listing: in a git fixture with one feature worktree on `feature/<name>`, one at `<main>.features/<other>` on a milestone branch 3 commits ahead of `feature/<other>`, one diverged from its feature branch and one in detached `HEAD`, `python3 scripts/combine-features.py` with no names prints the existing line for the first unchanged, and one line each for the others marked `on <branch>, feature/<other> 3 behind`, diverged, or detached `HEAD`; refs, `git worktree list --porcelain` and every worktree's `HEAD` are unchanged. Test in `.harness-dev/test-combine-features.py` (FR40, AC16).
-- [x] M16-AC2: No yes, no move: naming the left-behind feature with another ready feature and without `--catch-up` exits 1 with one `refused:` sentence naming the feature, the branch it is on, and that it can be caught up; no `combine/` branch or archive folder is created, `feature/<other>` and the worktree's branch and `HEAD` are unchanged. With `--catch-up`, the same is true, each with a reason naming the condition, when the branches have diverged, when the worktree has an uncommitted change outside `.harness/loop/`, and when its loop is running (faked as the existing tests do). Tests in `.harness-dev/test-combine-features.py` (FR41, FR42, AC16).
-- [x] M16-AC3: Catch-up on yes: with `--catch-up`, `feature/<other>` is fast-forwarded to the worktree's `HEAD`, the worktree is checked out on `feature/<other>`, the milestone branch still exists at the same commit, and the combine then runs its normal pre-checks and completes, creating the combined branch with both features merged. Test in `.harness-dev/test-combine-features.py` (FR41, FR42, AC16).
-- [x] M16-AC4: Skill and README text: `skills/combine-features/SKILL.md` says the no-name listing marks a feature not on its branch, that on that refusal it explains in plain words and asks the owner whether to catch the branch up, reruns with `--catch-up` only on an explicit yes, and that this fast-forward is the one exception to never moving a feature branch, while its never-list stays one sentence (`TestRerunText` passes); `README.md` says milestones in a feature worktree or on a combined branch commit to that branch, a feature worktree on the wrong branch stops the build, and `/harness:combine-features` can catch it up on the owner's yes. Text assertions in `.harness-dev/test-combine-features.py` (FR40, FR41, FR42, FR43, AC17).
-- [x] M16-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC16, AC17).
-
-### Baseline
-d35a767c269534e32a631933a631fd7bef33e0ae on m16-combine-catch-up
-
-### Evidence
-- T1 — no-name listing marks left-behind feature worktrees (AC1)   Mid (ORDINARY_IMPLEMENTATION: new git-state detection plus fixture tests), attempt 3, PASS; commit fd74b65; `.harness/tasks/M16-T1.md`; verifier 7 OK, listing path runs read-only git only (`.harness/evidence/M16-T1-verifier.log`)
-- T2 — `--catch-up` refusal and owner-approved fast-forward (AC2, AC3)   Mid (ORDINARY_IMPLEMENTATION: the one branch-moving path, refusal ordering), attempt 3, PASS; commit fcccdba; `.harness/tasks/M16-T2.md`; verifier 10+18 OK packet tests, related TestFresh TestUpdate 18 OK; catch-up is only `checkout feature/<name>` + `merge --ff-only` and runs after every pre-check (`.harness/evidence/M16-T2-verifier.log`)
-- T3 — combine skill and README text, TestCatchUpText (AC4)   Cheap (haiku, BOUNDED_LOW_RISK), attempt 1, PASS; commit 7a688cc; `.harness/tasks/M16-T3.md`; verifier 29 OK, Red 9/9 fail on baseline text, no forbidden commands in skill body; related README-reading suites not completed by the verifier (180 s foreground limit), left to the AC5 whole-suite run (`.harness/evidence/M16-T3-verifier.log`)
-- M16-AC1: TestLeftBehindListing.test_lists_left_behind_worktrees_and_changes_nothing (`3 behind`, `has diverged`, `detached HEAD`, first lines unchanged, full snapshot unchanged)
-- M16-AC2: TestCatchUp test_no_catch_up_refuses, test_catch_up_refused_when_diverged, _when_dirty, _when_loop_running
-- M16-AC3: TestCatchUp test_catch_up_fast_forwards_and_combines, test_later_refusal_moves_nothing
-- M16-AC4: TestCatchUpText (9 tests) and TestRerunText; verifier notes the README "on a combined branch commits to it" and "stops the build" wording is only weakly pinned by assertions ("combined branch", "wrong branch")
-- M16-AC5: whole suite left to the reviewer
-
-### Validation
-- `python3 .harness-dev/test-combine-features.py TestLeftBehindListing TestListing TestNoForbiddenCommands` — PASS, 7 OK (T1 verifier)
-- `python3 .harness-dev/test-combine-features.py TestCatchUp TestLeftBehindListing TestNoForbiddenCommands` / `TestRefusals TestUnfinished TestAC1` / `TestFresh TestUpdate` — PASS, 10/18/18 OK (T2 verifier)
-- `python3 .harness-dev/test-combine-features.py TestCatchUpText TestRerunText TestOwnerOnlyText TestNoFeatureProject TestConflictText TestCombineTestText` — PASS, 29 OK (T3 verifier)
-- Milestone validation for the reviewer (M16-AC5): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — test-combine-features.py alone runs past 180 s; run it in class groups if a foreground limit applies
-
-### Review
-Cycle 1 — Mid (sonnet; T1, T2 Mid-routed, T3 Cheap-routed), whole milestone d35a767..acd74a4 — PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. Reviewer ran every `.harness-dev/test-*.py` at HEAD (test-combine-features.py 135 OK in 276 s); log `.harness/evidence/M16-review.log`. No report file (PASS).
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: the owner's catch-up yes is a new `--catch-up` flag on `scripts/combine-features.py`, separate from `--yes`, so agreeing to combine unfinished milestones never also moves a branch; owner may revert.
-- Planning: FR43 is owned here; the orchestrator and implement-skill text it requires is written and asserted in M15 (M15-AC3, M15-AC4), and this milestone adds the combine skill and README text.
-
-- Implementation: the catch-up runs only after every pre-check (including the exit-3 unfinished-milestones stop) has passed, so a later refusal never leaves a feature branch moved; FR41's "then continues with the pre-checks" is met because the move changes nothing those checks inspect.
-
-### Follow-ups
-- README's 'combined branch commits to that branch' and 'wrong branch stops the build' points are pinned only by phrases that also appear elsewhere in README.md, and no assertion covers the README's description of the listing marker; tighten TestCatchUpText if this text matters (T3 verifier note).
+Detail: `.harness/archive/M16.md`
 
 ## M17 — On a phone, a /harness:design options page has a pinned jump bar and option boxes shorter than the screen, and the skill checks the page at phone size before handing it over
 
@@ -302,3 +148,295 @@ ff7b9bdb0c1d6922b62f7882a5546f762127ed09 on m17-design-phone-jump-bar
 - T2 measures the sample page inside an exact-size iframe rather than with device emulation; media queries and 100vh follow the frame size.
 - Review OPTIONAL: the box-height test cannot fail for the sample page — its boxes are 420 px even on a wide screen, so removing the phone-size height limit still passes; make a sample box taller than 844 px (e.g. 900 px) so only the limit keeps it under 844 minus the bar (.harness-dev/fixtures/design-options-page/index.html, test_narrow_scrolling_boxes_shorter_than_screen_minus_bar).
 - Review OPTIONAL: the six new step 6 bullets in skills/design/SKILL.md (lines 36-41) are indented 4 spaces where the surrounding bullets use 3; re-indent to match.
+
+## M18 — The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`
+
+Status: TODO
+
+### Outcome
+`agents/orchestrator.md`'s "Collect what you dispatch" section and its overlap rule are rewritten: no `TaskOutput`, no `ToolSearch`. A dispatched subagent normally returns its report as the `Agent` call's result. If a dispatch instead returns only a "started in the background" notice, the orchestrator ends its turn and the completion notification delivers the report; that wake-up does not reset the 20-turn count. Waiting by sleeping, polling a file or arming a Monitor stays forbidden, and ending a turn is allowed only to await such a backgrounded dispatch. Overlapping attempts are prevented by the completion notice or the report having arrived. `.harness-dev/test-dispatch-collect.py` is rewritten to these rules. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M18-AC1: No `TaskOutput`, no `ToolSearch`: `agents/orchestrator.md` contains neither string. Text assertion in the rewritten `.harness-dev/test-dispatch-collect.py` (FR49, AC19).
+- [ ] M18-AC2: Direct report and background fallback: `agents/orchestrator.md` states that a dispatched subagent normally returns its report as the `Agent` call's result; that when a dispatch returns only a "started in the background" notice the orchestrator ends its turn and the completion notification delivers the report; that this wake-up does not reset the 20-turn count; that waiting by sleeping, polling a file or arming a Monitor stays forbidden; and that ending a turn is allowed only to await such a backgrounded dispatch. Text assertions in `.harness-dev/test-dispatch-collect.py` (FR49, AC19).
+- [ ] M18-AC3: No overlapping attempts: the orchestrator's rule against overlapping attempts names the completion notice, or the report having arrived, as what shows the earlier agent finished, and does not name `TaskOutput`. Text assertion in `.harness-dev/test-dispatch-collect.py` (FR50, AC19).
+- [ ] M18-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including the rewritten `.harness-dev/test-dispatch-collect.py` and the 720-line cap checks on `agents/orchestrator.md` (AC19).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: guard tests that pin `agents/orchestrator.md` (`.harness-dev/test-orchestrator-inventory.py`, the 720-line cap in `test-archive-milestones.py` and `test-combine-features.py`, `TestOwnerOnlyText.test_orchestrator_never_invokes_combine`) go under each task packet's Files Allowed To Change; the file is at its 720-line cap, so the rewrite must not grow it.
+- Planning: the rewritten `test-dispatch-collect.py` keeps its existing assertions that are not about `TaskOutput` (parallel dispatch, plugin-prefixed agent names, the skill and orchestrator agreeing on prefixes, the no-sleep/no-poll rule, the turn count surviving a wake-up).
+
+### Follow-ups
+
+## M19 — When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself
+
+Status: TODO
+
+### Outcome
+`scripts/implement-loop.py`: when a step stops on a usage limit whose reset time can be read and is no more than 12 hours away, the loop waits until 2 minutes after the reset (only the 2-minute margin if the reset is already past) and starts the next step by itself; the wait is not a failure or a human stop. When the wait begins it sends one notification naming the reset time; `status` reports "waiting for the usage limit to reset at <time>" during the wait; `stop` ends the wait at once. With no readable reset, or one more than 12 hours away, the loop stops exactly as today, with today's message. `skills/implement-loop/SKILL.md` and `README.md` describe this. Operational-complexity signals: CONCURRENCY_LIFECYCLE (the driver gains a waiting state that `stop` and `status` must see). Seam check: the wait, its notification, `status` and `stop` are one outcome on one driver state, and splitting `stop`-during-wait from the wait would leave a wait that cannot be stopped; no smaller seam.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M19-AC1: Wait and resume: in a loop test in `.harness-dev/test-implement-loop.py` with a fake `claude` and the test clock, a first step that stops on a usage limit with a reset 1 minute ahead of the test clock leads to exactly one notification naming the reset time, no failure or human-stop notification for the wait, and the next step starting at or after reset plus 2 minutes of test-clock time and not before. A second case with the reset already in the past when read waits only the 2-minute margin, then starts the next step (FR51, FR52, AC20).
+- [ ] M19-AC2: Status and stop during the wait: while the loop is waiting, `implement-loop.py status` reports "waiting for the usage limit to reset at <time>" with the reset time, and `implement-loop.py stop` ends the wait promptly (the driver is gone within 10 seconds of real time) with no further step started. Same test file (FR52, AC20).
+- [ ] M19-AC3: Unchanged stop: a usage-limit stop with no readable reset time, and one whose reset is 13 hours ahead of the test clock, each end the loop after that one step with today's outcome text and today's stop notification, and no wait. Same test file (FR53, AC20).
+- [ ] M19-AC4: Docs: `skills/implement-loop/SKILL.md` and `README.md` each say that after a usage-limit stop the loop waits for the reset when it is at most 12 hours away, then 2 minutes more, and carries on by itself; that it sends one notification naming the reset time; that `status` shows the wait and `stop` ends it; and that otherwise it stops as before. Text assertions in a `.harness-dev/` test (FR54, AC20).
+- [ ] M19-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); the existing usage-limit tests (the `resets 3pm (Europe/London)`, `|<epoch>` and bare `Usage limit reached` cases) still pass with the test clock pinned so their reset is unreadable or more than 12 hours away (AC20).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: "the test clock" is a seam read only by `scripts/implement-loop.py` and set only by tests, in the style of the existing `HARNESS_LOOP_CLAUDE` override (an environment variable naming a fake current time and/or a time scale), so a test can show a 1-minute reset plus a 2-minute margin without waiting 3 real minutes. It is a test seam, not a new setting. Owner may revert.
+- Planning: a reset time counts as readable when it is the `|<epoch>` suffix, or a clock time after `resets` / `resets at` (e.g. `3pm`, `3:30pm`, `15:00`) with an optional `(Area/City)` zone read with the standard library's `zoneinfo`, taken as its next occurrence. Anything else takes the FR53 path. Owner may revert.
+- Planning: the existing tests that expect a usage-limit stop (around `.harness-dev/test-implement-loop.py` lines 822-835 and 913) change only by pinning the test clock so FR53 applies; their expected outcome text is unchanged. That is a behaviour change required by FR51, not a weakened test.
+- Planning: guard tests that pin `scripts/implement-loop.py` notification texts and the step-session command (`test_builder_returns_locked_down_command`, `test_check_session_is_built_like_a_step_session`, the notification label assertions) go under each task packet's Files Allowed To Change; the deny-list is unchanged by constraint.
+
+### Follow-ups
+
+## M20 — The closing messages of five owner-run skills tell the owner to `/clear` before the next step
+
+Status: TODO
+
+### Outcome
+The closing (hand-back) messages of `/harness:roast-requirements`, `/harness:plan`, `/harness:design`, `/harness:combine-features` and `/harness:full-suite` each tell the owner to `/clear` before running the next step, so the next step starts in a fresh context. Only the five `SKILL.md` files and a `.harness-dev/` test change. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M20-AC1: `/clear` line: in each of `skills/roast-requirements/SKILL.md`, `skills/plan/SKILL.md`, `skills/design/SKILL.md`, `skills/combine-features/SKILL.md` and `skills/full-suite/SKILL.md`, the text of the skill's closing message to the owner includes a line telling the owner to run `/clear` before the next step. Text assertions in a `.harness-dev/` test, one per skill, each locating the closing message rather than matching `/clear` anywhere in the file (FR55, AC21).
+- [ ] M20-AC2: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC21).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: a skill with more than one closing message (e.g. a stop on refusal and a stop on success) gets the `/clear` line on each message that hands control back to the owner at the end of the skill.
+
+### Follow-ups
+
+## M21 — `scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message
+
+Status: TODO
+
+### Outcome
+A new read-only `scripts/phase-brief.py <milestone>`, run from a project root, prints: the phase (from the milestone's status), the milestone's `milestones.md` section verbatim, its `state.json` record without bulky history, the full text of each requirement it owns, baseline git facts (branch, `HEAD`, baseline commit, uncommitted changes), accepted and remaining tasks, task packet paths, the review report path in a fix cycle, and the latest `### Handoff` block if any. It never truncates the milestone section or requirement text. It exits non-zero with a plain message and no brief when the milestone is not found, when the requirement ids it owns differ between `state.json` and `milestones.md`, or when an owned id is missing from `.harness/requirements.md`. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M21-AC1: Every part, nothing cut: on fixture projects a `.harness-dev/` test builds as temporary git repositories, `python3 scripts/phase-brief.py <milestone>` exits 0 and prints, for an implementation-phase milestone with accepted tasks, task packets and a `### Handoff` block: the phase; the milestone's `milestones.md` section byte-identical to the file; its `state.json` record with the history fields the script names as bulky left out; each owned requirement's full text byte-identical to `.harness/requirements.md`; the branch, `HEAD`, the baseline commit and the uncommitted changes; the accepted and remaining tasks; the task packet paths; and that `### Handoff` block. For a milestone at `REVIEW` with a review report recorded, it prints the fix-cycle phase and the report path (FR56, AC22).
+- [ ] M21-AC2: Read-only: after each run every file in the fixture project is byte-identical (hashed before and after) and `git status --porcelain` is unchanged. Same test (FR56, AC22).
+- [ ] M21-AC3: Refusals: fixtures with requirement ids that differ between `state.json` and `milestones.md`, with an owned id missing from `.harness/requirements.md`, and with an unknown milestone id each make the script exit non-zero with one plain message on stderr and nothing on stdout. Same test (FR57, AC22).
+- [ ] M21-AC4: Older and id-less milestones: a milestone recorded before this batch (no `### Handoff` block, task records in the older shapes found in this repository's own `.harness/state.json`) still prints a brief that says there is no handoff; a milestone owning no requirement ids (e.g. a fix milestone) prints a brief that says it owns none and exits 0, since matching empty sets is not a mismatch. Same test (FR56, FR57).
+- [ ] M21-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC22).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: "accepted and remaining tasks" come from the milestone's `state.json` `tasks` (an accepted task has `status: ACCEPTED` or a recorded commit, the older shapes in this repository included) and from the latest `### Handoff` block's remaining tasks; task packet paths are those recorded in `tasks[].packet` plus any `.harness/tasks/<milestone>-*.md` on disk. Owner may revert.
+- Planning: the phase is derived as the orchestrator's dispatch table does: `TODO`/`IN_PROGRESS` → implementation; `REVIEW` with a review report recorded for the latest cycle → fix cycle; `REVIEW` without one → review (not an orchestrator phase); `DONE`/`BLOCKED` printed as they are.
+
+### Follow-ups
+
+## M22 — `scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither
+
+Status: TODO
+
+### Outcome
+A new `scripts/state.py` with one command each for status changes, accepted tasks, evidence, baseline and the handoff block. Each command writes `.harness/state.json` and `.harness/milestones.md` together and then validates them as `scripts/check-state.py` does; if validation fails, both files are left exactly as they were and it exits non-zero. The handoff command writes a `### Handoff` block (accepted tasks, remaining tasks, the next action, the baseline) into the milestone's section, and `skills/implement/references/milestones-template.md` names that block. It accepts milestones recorded by hand before this batch. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M22-AC1: Both files, then valid: in a `.harness-dev/` test, each `scripts/state.py` command (status, accepted task, evidence, baseline, handoff), run on a fixture copy of a `.harness/` directory, changes the named milestone in both `state.json` and `milestones.md` in the documented way, and `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` exits 0 afterwards (FR58, AC23).
+- [ ] M22-AC2: All or nothing: a command that would make the state invalid (an unknown status, an unknown milestone, an accepted task without structured routing, and a case where the written pair fails the `check-state.py` validation) exits non-zero with a plain message and leaves both files byte-identical (hashed before and after). Same test (FR58, AC23).
+- [ ] M22-AC3: Handoff block: the handoff command writes a `### Handoff` block holding accepted tasks, remaining tasks, the next action and the baseline into the milestone's `milestones.md` section, a later handoff replacing the earlier one, and `skills/implement/references/milestones-template.md` names `### Handoff` as the optional block only `state.py` writes. Same test, plus a text assertion on the template (FR58, FR60).
+- [ ] M22-AC4: Older records accepted: run on a copy of this repository's own `.harness/` (milestones recorded by hand, archived stubs, older task shapes), a status command changes only the targeted milestone's status line and record, and every other line of both files is unchanged. Same test (FR58).
+- [ ] M22-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including `.harness-dev/test-state.py` (AC23).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: `state.py` reuses `scripts/check-state.py`'s `validate` by import rather than copying it, so the two cannot drift; it writes each file through a temporary file and rename, and restores both originals if validation of the written pair fails.
+- Planning: `.harness-dev/test-state.py` (a guard test on `check-state.py` and the `state.json` shape) goes under the packet's Files Allowed To Change for any task that touches `check-state.py`.
+
+### Follow-ups
+
+## M23 — The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material
+
+Status: TODO
+
+### Outcome
+`agents/references/planning.md` and `agents/references/fix-cycle.md` move to `skills/implement/references/`, and `agents/references/` is removed, so Claude Code no longer loads them as `harness:references:*` agent types. `planning.md` is split: the implementation-phase file keeps reconnaissance, the guard-test and page-test seeding and the slicing and sizing rules used at pick-up; a new `skills/implement/references/milestone-generation.md` holds "Generating milestones", "Adding a batch", "Every criterion checked before the plan is written" and "Full browser suite: ask once per batch", read only for those jobs. Every path to them in `agents/`, `skills/`, `scripts/`, `.harness-dev/test-*.py`, `docs/`, `fixtures/` and `README.md` is updated. Operational-complexity signals: none (about seven production files, most of them a path change).
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M23-AC1: Nothing under `agents/` but agents: `agents/references/` no longer exists, and every file under `agents/` begins with agent frontmatter naming `name` and `description`. Assertion in a `.harness-dev/` test (FR63, AC25).
+- [ ] M23-AC2: No stale path: no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` contains `agents/references/`; and every reference-file path named in `agents/orchestrator.md` and `skills/plan/SKILL.md` resolves to an existing file. Assertions in the same test (FR63, AC25).
+- [ ] M23-AC3: Implementation phase reads only its own material: the implementation-phase planning reference contains no "Generating milestones", "Adding a batch", "Every criterion checked before the plan is written" or "Full browser suite: ask once per batch" section, and `skills/implement/references/milestone-generation.md` contains each of them; `agents/orchestrator.md`'s dispatch table sends milestone generation and adding a batch to the generation file and the implementation phase to the implementation-phase file only; `skills/plan/SKILL.md`'s "Adding a batch" pointer names the generation file. Assertions in the same test (FR62, AC25).
+- [ ] M23-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); existing tests that read `agents/references/*.md` now read the moved files, and none of their assertions is removed (AC25).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: destination `skills/implement/references/`, beside `milestones-template.md` and `engineering-practices.md` that the orchestrator already reads; skill `references/` folders are not loaded as agents or skills. Owner may revert.
+- Reworded AC25: "no file in the repository refers to `agents/references/`" → "no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` refers to `agents/references/`" — reason: as written it cannot hold, because `.harness/requirements.md` itself (AC25's own text) and historical records (`.harness/evidence/*.log`, `.harness/tasks/M1-T*.md`, `.harness-dev/progress.md`, `.harness-dev/token-efficiency-plan.md`, archives and notes) quote the path, and rewriting evidence is not allowed; the reworded check covers every live file FR63 names (agents, skills, scripts, tests, README) plus docs and fixtures; owner may revert.
+- Planning: the orchestrator's 720-line cap guard tests go under each task packet's Files Allowed To Change; path changes must not grow `agents/orchestrator.md`.
+
+### Follow-ups
+
+## M24 — An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone
+
+Status: TODO
+
+### Outcome
+`agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` start every phase with one `scripts/phase-brief.py <milestone>` call in place of hand-written state probes (the navigator's opening state brief is no longer asked for), and record status, accepted tasks, evidence, baseline and handoff only through `scripts/state.py`; hand edits are allowed only for free-text notes (decisions, follow-ups). On `CONTINUE` the orchestrator writes a structured `### Handoff` block through `state.py` (accepted tasks, remaining tasks, next action, baseline), and a continuation starts from `phase-brief.py` alone and reads no reference file. The 20-turn hand-off rule and `maxTurns: 30` are unchanged, and the file stays within its 720-line cap. Builds on M21, M22 and M23. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M24-AC1: Phase-brief opening: `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` each say a phase starts with one `phase-brief.py <milestone>` call, in place of hand-written state probes, and the orchestrator no longer asks the navigator for the opening state brief. Text assertions in a `.harness-dev/` test (FR59, AC24).
+- [ ] M24-AC2: `state.py` only: both files say that status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`, and that hand edits are allowed only for free-text notes (decisions, follow-ups). Text assertions in the same test (FR59, AC24).
+- [ ] M24-AC3: Handoff and continuation: `agents/orchestrator.md` says that on `CONTINUE` it writes a `### Handoff` block through `state.py` with accepted tasks, remaining tasks, the next action and the baseline, and that a continuation starts from `phase-brief.py` alone and reads no reference file. Text assertions; and on a fixture project, a handoff written by `scripts/state.py` appears verbatim in the next `scripts/phase-brief.py` output. Same test (FR60, AC24).
+- [ ] M24-AC4: Unchanged turn rule: `agents/orchestrator.md` keeps the "At 20" hand-off rule and `maxTurns: 30`, and stays at or under 720 lines; the existing checks in `.harness-dev/test-agent-guards.py`, `test-orchestrator-inventory.py` and the 720-line cap tests pass (FR61, AC24).
+- [ ] M24-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC24).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: the orchestrator is at its 720-line cap; the text that the phase brief and `state.py` replace (the navigator opening-brief list, hand-recording instructions) is removed in the same edit, so the file does not grow. The cap guard tests go under each packet's Files Allowed To Change.
+
+### Follow-ups
+
+## M25 — A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model
+
+Status: TODO
+
+### Outcome
+A new dev-only `.harness-dev/measure-spend.py`, referenced by no skill or agent, reports token spend for given project directories (including their feature worktrees) and a date range. It prices each record by the model id the record names, with separate 5-minute and 1-hour cache-write prices, from one dated price table, and deduplicates by message id. It reports the total, the split by role and model, milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker, and the continuation share. Records from a model missing from the table are counted and named, not priced silently. Python standard library only. Operational-complexity signals: none.
+
+### Architecture
+N/A
+
+### As-Built
+N/A (no architecture.md)
+
+### Acceptance Criteria
+- [ ] M25-AC1: Hand-computed totals: on a small fixture set of transcripts under `.harness-dev/fixtures/`, a `.harness-dev/` test runs `measure-spend.py` and gets the dollar totals written by hand in the test (overall, and by role and by model), with a message id repeated across records counted once (FR64, AC26).
+- [ ] M25-AC2: Two cache-write prices: in the same fixtures, a 1-hour cache write and a 5-minute cache write of the same size for the same model are priced at the table's two different prices; the table is one dict carrying the date its prices were taken. Same test (FR64, AC26).
+- [ ] M25-AC3: Unknown model named: records from a model id absent from the table are counted and the model id is named in the report, and they are not added to any dollar total. Same test (FR64, AC26).
+- [ ] M25-AC4: The rest of the report: on the fixtures the report gives the milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker and the continuation share, each equal to the value the test states; records from a feature worktree of a given project are included; records outside the date range are excluded. Same test (FR64).
+- [ ] M25-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).
+
+### Baseline
+
+### Evidence
+
+### Validation
+
+### Review
+
+### Review Cycles
+0
+
+### Decisions
+- Planning: the script reads transcripts from a root it is given (defaulting to `~/.claude/projects/`) so the test never reads the owner's real transcripts; a project's feature worktrees are found by the transcript folder names Claude Code derives from the worktree paths. Owner may revert.
+- Planning: each derived figure (milestone touched, cache rebuild, call before the first worker, continuation) is defined in the script's docstring and the fixture is built so each value can be counted by hand; the price table may be seeded from `.harness-dev/notes/2026-12-11-token-spend-review/scripts/agg.py` (an uncommitted note) and is dated where it is defined.
+
+### Follow-ups

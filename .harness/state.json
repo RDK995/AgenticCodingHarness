@@ -49,7 +49,23 @@
     "FR45": "M17",
     "FR46": "M17",
     "FR47": "M17",
-    "FR48": "M17"
+    "FR48": "M17",
+    "FR49": "M18",
+    "FR50": "M18",
+    "FR51": "M19",
+    "FR52": "M19",
+    "FR53": "M19",
+    "FR54": "M19",
+    "FR55": "M20",
+    "FR56": "M21",
+    "FR57": "M21",
+    "FR58": "M22",
+    "FR62": "M23",
+    "FR63": "M23",
+    "FR59": "M24",
+    "FR60": "M24",
+    "FR61": "M24",
+    "FR64": "M25"
   },
   "milestones": {
     "M1": {
@@ -2574,6 +2590,394 @@
         "Review OPTIONAL: the box-height test cannot fail for the sample page — its boxes are 420 px even on a wide screen, so removing the phone-size height limit still passes; make a sample box taller than 844 px (e.g. 900 px) so only the limit keeps it under 844 minus the bar (.harness-dev/fixtures/design-options-page/index.html, test_narrow_scrolling_boxes_shorter_than_screen_minus_bar).",
         "Review OPTIONAL: the six new step 6 bullets in skills/design/SKILL.md (lines 36-41) are indented 4 spaces where the surrounding bullets use 3; re-indent to match."
       ]
+    },
+    "M18": {
+      "outcome": "The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M18-AC1",
+          "status": "PENDING",
+          "text": "No `TaskOutput`, no `ToolSearch`: `agents/orchestrator.md` contains neither string. Text assertion in the rewritten `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
+          "evidence": []
+        },
+        {
+          "id": "M18-AC2",
+          "status": "PENDING",
+          "text": "Direct report and background fallback: `agents/orchestrator.md` states that a dispatched subagent normally returns its report as the `Agent` call's result; that when a dispatch returns only a \"started in the background\" notice the orchestrator ends its turn and the completion notification delivers the report; that this wake-up does not reset the 20-turn count; that waiting by sleeping, polling a file or arming a Monitor stays forbidden; and that ending a turn is allowed only to await such a backgrounded dispatch. Text assertions in `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
+          "evidence": []
+        },
+        {
+          "id": "M18-AC3",
+          "status": "PENDING",
+          "text": "No overlapping attempts: the orchestrator's rule against overlapping attempts names the completion notice, or the report having arrived, as what shows the earlier agent finished, and does not name `TaskOutput`. Text assertion in `.harness-dev/test-dispatch-collect.py` (FR50, AC19).",
+          "evidence": []
+        },
+        {
+          "id": "M18-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the rewritten `.harness-dev/test-dispatch-collect.py` and the 720-line cap checks on `agents/orchestrator.md` (AC19).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M19": {
+      "outcome": "When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "CONCURRENCY_LIFECYCLE"
+      ],
+      "criteria": [
+        {
+          "id": "M19-AC1",
+          "status": "PENDING",
+          "text": "Wait and resume: in a loop test in `.harness-dev/test-implement-loop.py` with a fake `claude` and the test clock, a first step that stops on a usage limit with a reset 1 minute ahead of the test clock leads to exactly one notification naming the reset time, no failure or human-stop notification for the wait, and the next step starting at or after reset plus 2 minutes of test-clock time and not before. A second case with the reset already in the past when read waits only the 2-minute margin, then starts the next step (FR51, FR52, AC20).",
+          "evidence": []
+        },
+        {
+          "id": "M19-AC2",
+          "status": "PENDING",
+          "text": "Status and stop during the wait: while the loop is waiting, `implement-loop.py status` reports \"waiting for the usage limit to reset at <time>\" with the reset time, and `implement-loop.py stop` ends the wait promptly (the driver is gone within 10 seconds of real time) with no further step started. Same test file (FR52, AC20).",
+          "evidence": []
+        },
+        {
+          "id": "M19-AC3",
+          "status": "PENDING",
+          "text": "Unchanged stop: a usage-limit stop with no readable reset time, and one whose reset is 13 hours ahead of the test clock, each end the loop after that one step with today's outcome text and today's stop notification, and no wait. Same test file (FR53, AC20).",
+          "evidence": []
+        },
+        {
+          "id": "M19-AC4",
+          "status": "PENDING",
+          "text": "Docs: `skills/implement-loop/SKILL.md` and `README.md` each say that after a usage-limit stop the loop waits for the reset when it is at most 12 hours away, then 2 minutes more, and carries on by itself; that it sends one notification naming the reset time; that `status` shows the wait and `stop` ends it; and that otherwise it stops as before. Text assertions in a `.harness-dev/` test (FR54, AC20).",
+          "evidence": []
+        },
+        {
+          "id": "M19-AC5",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); the existing usage-limit tests (the `resets 3pm (Europe/London)`, `|<epoch>` and bare `Usage limit reached` cases) still pass with the test clock pinned so their reset is unreadable or more than 12 hours away (AC20).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M20": {
+      "outcome": "The closing messages of five owner-run skills tell the owner to `/clear` before the next step",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M20-AC1",
+          "status": "PENDING",
+          "text": "`/clear` line: in each of `skills/roast-requirements/SKILL.md`, `skills/plan/SKILL.md`, `skills/design/SKILL.md`, `skills/combine-features/SKILL.md` and `skills/full-suite/SKILL.md`, the text of the skill's closing message to the owner includes a line telling the owner to run `/clear` before the next step. Text assertions in a `.harness-dev/` test, one per skill, each locating the closing message rather than matching `/clear` anywhere in the file (FR55, AC21).",
+          "evidence": []
+        },
+        {
+          "id": "M20-AC2",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC21).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M21": {
+      "outcome": "`scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M21-AC1",
+          "status": "PENDING",
+          "text": "Every part, nothing cut: on fixture projects a `.harness-dev/` test builds as temporary git repositories, `python3 scripts/phase-brief.py <milestone>` exits 0 and prints, for an implementation-phase milestone with accepted tasks, task packets and a `### Handoff` block: the phase; the milestone's `milestones.md` section byte-identical to the file; its `state.json` record with the history fields the script names as bulky left out; each owned requirement's full text byte-identical to `.harness/requirements.md`; the branch, `HEAD`, the baseline commit and the uncommitted changes; the accepted and remaining tasks; the task packet paths; and that `### Handoff` block. For a milestone at `REVIEW` with a review report recorded, it prints the fix-cycle phase and the report path (FR56, AC22).",
+          "evidence": []
+        },
+        {
+          "id": "M21-AC2",
+          "status": "PENDING",
+          "text": "Read-only: after each run every file in the fixture project is byte-identical (hashed before and after) and `git status --porcelain` is unchanged. Same test (FR56, AC22).",
+          "evidence": []
+        },
+        {
+          "id": "M21-AC3",
+          "status": "PENDING",
+          "text": "Refusals: fixtures with requirement ids that differ between `state.json` and `milestones.md`, with an owned id missing from `.harness/requirements.md`, and with an unknown milestone id each make the script exit non-zero with one plain message on stderr and nothing on stdout. Same test (FR57, AC22).",
+          "evidence": []
+        },
+        {
+          "id": "M21-AC4",
+          "status": "PENDING",
+          "text": "Older and id-less milestones: a milestone recorded before this batch (no `### Handoff` block, task records in the older shapes found in this repository's own `.harness/state.json`) still prints a brief that says there is no handoff; a milestone owning no requirement ids (e.g. a fix milestone) prints a brief that says it owns none and exits 0, since matching empty sets is not a mismatch. Same test (FR56, FR57).",
+          "evidence": []
+        },
+        {
+          "id": "M21-AC5",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC22).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M22": {
+      "outcome": "`scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M22-AC1",
+          "status": "PENDING",
+          "text": "Both files, then valid: in a `.harness-dev/` test, each `scripts/state.py` command (status, accepted task, evidence, baseline, handoff), run on a fixture copy of a `.harness/` directory, changes the named milestone in both `state.json` and `milestones.md` in the documented way, and `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` exits 0 afterwards (FR58, AC23).",
+          "evidence": []
+        },
+        {
+          "id": "M22-AC2",
+          "status": "PENDING",
+          "text": "All or nothing: a command that would make the state invalid (an unknown status, an unknown milestone, an accepted task without structured routing, and a case where the written pair fails the `check-state.py` validation) exits non-zero with a plain message and leaves both files byte-identical (hashed before and after). Same test (FR58, AC23).",
+          "evidence": []
+        },
+        {
+          "id": "M22-AC3",
+          "status": "PENDING",
+          "text": "Handoff block: the handoff command writes a `### Handoff` block holding accepted tasks, remaining tasks, the next action and the baseline into the milestone's `milestones.md` section, a later handoff replacing the earlier one, and `skills/implement/references/milestones-template.md` names `### Handoff` as the optional block only `state.py` writes. Same test, plus a text assertion on the template (FR58, FR60).",
+          "evidence": []
+        },
+        {
+          "id": "M22-AC4",
+          "status": "PENDING",
+          "text": "Older records accepted: run on a copy of this repository's own `.harness/` (milestones recorded by hand, archived stubs, older task shapes), a status command changes only the targeted milestone's status line and record, and every other line of both files is unchanged. Same test (FR58).",
+          "evidence": []
+        },
+        {
+          "id": "M22-AC5",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including `.harness-dev/test-state.py` (AC23).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M23": {
+      "outcome": "The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M23-AC1",
+          "status": "PENDING",
+          "text": "Nothing under `agents/` but agents: `agents/references/` no longer exists, and every file under `agents/` begins with agent frontmatter naming `name` and `description`. Assertion in a `.harness-dev/` test (FR63, AC25).",
+          "evidence": []
+        },
+        {
+          "id": "M23-AC2",
+          "status": "PENDING",
+          "text": "No stale path: no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` contains `agents/references/`; and every reference-file path named in `agents/orchestrator.md` and `skills/plan/SKILL.md` resolves to an existing file. Assertions in the same test (FR63, AC25).",
+          "evidence": []
+        },
+        {
+          "id": "M23-AC3",
+          "status": "PENDING",
+          "text": "Implementation phase reads only its own material: the implementation-phase planning reference contains no \"Generating milestones\", \"Adding a batch\", \"Every criterion checked before the plan is written\" or \"Full browser suite: ask once per batch\" section, and `skills/implement/references/milestone-generation.md` contains each of them; `agents/orchestrator.md`'s dispatch table sends milestone generation and adding a batch to the generation file and the implementation phase to the implementation-phase file only; `skills/plan/SKILL.md`'s \"Adding a batch\" pointer names the generation file. Assertions in the same test (FR62, AC25).",
+          "evidence": []
+        },
+        {
+          "id": "M23-AC4",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); existing tests that read `agents/references/*.md` now read the moved files, and none of their assertions is removed (AC25).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M24": {
+      "outcome": "An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M24-AC1",
+          "status": "PENDING",
+          "text": "Phase-brief opening: `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` each say a phase starts with one `phase-brief.py <milestone>` call, in place of hand-written state probes, and the orchestrator no longer asks the navigator for the opening state brief. Text assertions in a `.harness-dev/` test (FR59, AC24).",
+          "evidence": []
+        },
+        {
+          "id": "M24-AC2",
+          "status": "PENDING",
+          "text": "`state.py` only: both files say that status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`, and that hand edits are allowed only for free-text notes (decisions, follow-ups). Text assertions in the same test (FR59, AC24).",
+          "evidence": []
+        },
+        {
+          "id": "M24-AC3",
+          "status": "PENDING",
+          "text": "Handoff and continuation: `agents/orchestrator.md` says that on `CONTINUE` it writes a `### Handoff` block through `state.py` with accepted tasks, remaining tasks, the next action and the baseline, and that a continuation starts from `phase-brief.py` alone and reads no reference file. Text assertions; and on a fixture project, a handoff written by `scripts/state.py` appears verbatim in the next `scripts/phase-brief.py` output. Same test (FR60, AC24).",
+          "evidence": []
+        },
+        {
+          "id": "M24-AC4",
+          "status": "PENDING",
+          "text": "Unchanged turn rule: `agents/orchestrator.md` keeps the \"At 20\" hand-off rule and `maxTurns: 30`, and stays at or under 720 lines; the existing checks in `.harness-dev/test-agent-guards.py`, `test-orchestrator-inventory.py` and the 720-line cap tests pass (FR61, AC24).",
+          "evidence": []
+        },
+        {
+          "id": "M24-AC5",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC24).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M25": {
+      "outcome": "A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M25-AC1",
+          "status": "PENDING",
+          "text": "Hand-computed totals: on a small fixture set of transcripts under `.harness-dev/fixtures/`, a `.harness-dev/` test runs `measure-spend.py` and gets the dollar totals written by hand in the test (overall, and by role and by model), with a message id repeated across records counted once (FR64, AC26).",
+          "evidence": []
+        },
+        {
+          "id": "M25-AC2",
+          "status": "PENDING",
+          "text": "Two cache-write prices: in the same fixtures, a 1-hour cache write and a 5-minute cache write of the same size for the same model are priced at the table's two different prices; the table is one dict carrying the date its prices were taken. Same test (FR64, AC26).",
+          "evidence": []
+        },
+        {
+          "id": "M25-AC3",
+          "status": "PENDING",
+          "text": "Unknown model named: records from a model id absent from the table are counted and the model id is named in the report, and they are not added to any dollar total. Same test (FR64, AC26).",
+          "evidence": []
+        },
+        {
+          "id": "M25-AC4",
+          "status": "PENDING",
+          "text": "The rest of the report: on the fixtures the report gives the milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker and the continuation share, each equal to the value the test states; records from a feature worktree of a given project are included; records outside the date range are excluded. Same test (FR64).",
+          "evidence": []
+        },
+        {
+          "id": "M25-AC5",
+          "status": "PENDING",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
     }
   }
 }

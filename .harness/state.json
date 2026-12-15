@@ -3259,7 +3259,7 @@
     },
     "M24": {
       "outcome": "An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3276,52 +3276,90 @@
           "id": "M24-AC1",
           "status": "PENDING",
           "text": "Phase-brief opening: `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` each say a phase starts with one `phase-brief.py <milestone>` call, in place of hand-written state probes, and the orchestrator no longer asks the navigator for the opening state brief. Text assertions in a `.harness-dev/` test (FR59, AC24).",
-          "evidence": []
+          "evidence": [
+            "test-phase-brief-opening.py Text.test_ac1_opening_call OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log"
+          ]
         },
         {
           "id": "M24-AC2",
           "status": "PENDING",
           "text": "`state.py` only: both files say that status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`, and that hand edits are allowed only for free-text notes (decisions, follow-ups). Text assertions in the same test (FR59, AC24).",
-          "evidence": []
+          "evidence": [
+            "test-phase-brief-opening.py Text.test_ac2_recording_through_state_py OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log"
+          ]
         },
         {
           "id": "M24-AC3",
           "status": "PENDING",
           "text": "Handoff and continuation: `agents/orchestrator.md` says that on `CONTINUE` it writes a `### Handoff` block through `state.py` with accepted tasks, remaining tasks, the next action and the baseline, and that a continuation starts from `phase-brief.py` alone and reads no reference file. Text assertions; and on a fixture project, a handoff written by `scripts/state.py` appears verbatim in the next `scripts/phase-brief.py` output. Same test (FR60, AC24).",
-          "evidence": []
+          "evidence": [
+            "test-phase-brief-opening.py Text.test_ac3_continue_handoff_text + Handoff.test_handoff_appears_in_next_brief (fixture: state.py handoff appears verbatim under == Handoff == in phase-brief.py output) OK — .harness/evidence/M24-T1-verifier.log"
+          ]
         },
         {
           "id": "M24-AC4",
           "status": "PENDING",
           "text": "Unchanged turn rule: `agents/orchestrator.md` keeps the \"At 20\" hand-off rule and `maxTurns: 30`, and stays at or under 720 lines; the existing checks in `.harness-dev/test-agent-guards.py`, `test-orchestrator-inventory.py` and the 720-line cap tests pass (FR61, AC24).",
-          "evidence": []
+          "evidence": [
+            "Text.test_ac4_guards_kept OK; test-orchestrator-inventory.py (3 OK), test-agent-guards.py (3 OK), test-combine-features.py incl. 720 cap (135 OK); orchestrator.md 715 lines — .harness/evidence/M24-T1-verifier.log"
+          ]
         },
         {
           "id": "M24-AC5",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC24).",
-          "evidence": []
+          "evidence": [
+            "Not run at task level; reviewer runs the milestone validation command (all .harness-dev/test-*.py)"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "phase-brief opening, state.py recording, handoff continuation + test",
+          "packet": ".harness/tasks/M24-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "rewrite of orchestrator/fix-cycle opening and recording text under the 720-line cap"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M24-T1-verifier.log"
+          ],
+          "verifier": "PASS, exit 0, 6 test files OK; commit 80f9b51"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
       "follow_ups": [
         "scripts/state.py has no validation or review-cycles command; adding them would let FR59's \"hand edits only for free-text notes\" hold without the exception recorded under Decisions."
       ],
       "handoff": {
         "accepted": [
-          "none (T1 worker PASS at Mid/sonnet",
-          "attempt 3; uncommitted",
-          "awaiting verifier)"
+          "T1 (Mid/sonnet attempt 3 PASS",
+          "verifier PASS exit 0",
+          "commit 80f9b51)"
         ],
         "remaining": [
-          "T1 verify+commit; then record AC evidence",
-          "validation command",
-          "set REVIEW"
+          "none — implementation complete"
         ],
-        "next": "Judge T1: the background verifier was still running test-combine-features.py and writing .harness/evidence/M24-T1-verifier.log. If that log ends with all six test files OK, check git status shows only agents/orchestrator.md, skills/implement/references/fix-cycle.md, .harness-dev/test-phase-brief-opening.py outside .harness/; otherwise re-dispatch harness:verifier in the foreground with .harness/tasks/M24-T1.md. Then commit T1 by path (plus .harness), record task/evidence via state.py, Validation line, status REVIEW. The diff was already read and judged sound by the prior orchestrator.",
+        "next": "Status REVIEW: the skill invokes the reviewer; reviewer runs the milestone validation command (M24-AC5)",
         "baseline": "3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening"
       }
     },

@@ -181,7 +181,7 @@ a9e1092d0a7f0337870a37ada9db29d821dcb002 on m23-references-out-of-agents
 
 ## M24 — An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` start every phase with one `scripts/phase-brief.py <milestone>` call in place of hand-written state probes (the navigator's opening state brief is no longer asked for), and record status, accepted tasks, evidence, baseline and handoff only through `scripts/state.py`; hand edits are allowed only for free-text notes (decisions, follow-ups). On `CONTINUE` the orchestrator writes a structured `### Handoff` block through `state.py` (accepted tasks, remaining tasks, next action, baseline), and a continuation starts from `phase-brief.py` alone and reads no reference file. The 20-turn hand-off rule and `maxTurns: 30` are unchanged, and the file stays within its 720-line cap. Builds on M21, M22 and M23. Operational-complexity signals: none.
@@ -203,8 +203,15 @@ N/A (no architecture.md)
 3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
 
 ### Evidence
+- T1 — phase-brief opening, state.py recording, handoff continuation + test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS, exit 0, 6 test files OK; commit 80f9b51. Logs: `.harness/evidence/M24-T1-verifier.log`.
+- M24-AC1: test-phase-brief-opening.py Text.test_ac1_opening_call OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log
+- M24-AC2: test-phase-brief-opening.py Text.test_ac2_recording_through_state_py OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log
+- M24-AC3: test-phase-brief-opening.py Text.test_ac3_continue_handoff_text + Handoff.test_handoff_appears_in_next_brief (fixture: state.py handoff appears verbatim under == Handoff == in phase-brief.py output) OK — .harness/evidence/M24-T1-verifier.log
+- M24-AC4: Text.test_ac4_guards_kept OK; test-orchestrator-inventory.py (3 OK), test-agent-guards.py (3 OK), test-combine-features.py incl. 720 cap (135 OK); orchestrator.md 715 lines — .harness/evidence/M24-T1-verifier.log
+- M24-AC5: Not run at task level; reviewer runs the milestone validation command (all .harness-dev/test-*.py)
 
 ### Validation
+- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M24-AC5).
 
 ### Review
 
@@ -212,9 +219,9 @@ N/A (no architecture.md)
 0
 
 ### Handoff
-Accepted: none (T1 worker PASS at Mid/sonnet, attempt 3; uncommitted, awaiting verifier)
-Remaining: T1 verify+commit; then record AC evidence, validation command, set REVIEW
-Next: Judge T1: the background verifier was still running test-combine-features.py and writing .harness/evidence/M24-T1-verifier.log. If that log ends with all six test files OK, check git status shows only agents/orchestrator.md, skills/implement/references/fix-cycle.md, .harness-dev/test-phase-brief-opening.py outside .harness/; otherwise re-dispatch harness:verifier in the foreground with .harness/tasks/M24-T1.md. Then commit T1 by path (plus .harness), record task/evidence via state.py, Validation line, status REVIEW. The diff was already read and judged sound by the prior orchestrator.
+Accepted: T1 (Mid/sonnet attempt 3 PASS, verifier PASS exit 0, commit 80f9b51)
+Remaining: none — implementation complete
+Next: Status REVIEW: the skill invokes the reviewer; reviewer runs the milestone validation command (M24-AC5)
 Baseline: 3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening
 
 ### Decisions

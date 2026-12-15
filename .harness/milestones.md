@@ -159,7 +159,7 @@ N/A (no architecture.md)
 
 ## M21 — `scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A new read-only `scripts/phase-brief.py <milestone>`, run from a project root, prints: the phase (from the milestone's status), the milestone's `milestones.md` section verbatim, its `state.json` record without bulky history, the full text of each requirement it owns, baseline git facts (branch, `HEAD`, baseline commit, uncommitted changes), accepted and remaining tasks, task packet paths, the review report path in a fix cycle, and the latest `### Handoff` block if any. It never truncates the milestone section or requirement text. It exits non-zero with a plain message and no brief when the milestone is not found, when the requirement ids it owns differ between `state.json` and `milestones.md`, or when an owned id is missing from `.harness/requirements.md`. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
@@ -178,6 +178,7 @@ N/A (no architecture.md)
 - [ ] M21-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC22).
 
 ### Baseline
+9bbe8ecee63828952423fd9cae1295eb3c80a3cd on m21-phase-brief
 
 ### Evidence
 

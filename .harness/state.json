@@ -2926,12 +2926,12 @@
     },
     "M21": {
       "outcome": "`scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "9bbe8ecee63828952423fd9cae1295eb3c80a3cd",
+        "branch": "m21-phase-brief"
       },
       "as_built": {
         "artifact": null,
@@ -2970,7 +2970,20 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "packet": ".harness/tasks/M21-T1.md",
+          "status": "IN_PROGRESS",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new stdlib CLI script parsing state.json, milestones.md, requirements.md and git, plus a fixture-repository test; ordinary implementation with clear test oracle"
+          },
+          "attempts": []
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

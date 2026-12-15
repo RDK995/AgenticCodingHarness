@@ -12,7 +12,7 @@ class MilestoneComplexityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.orchestrator = (ROOT / "agents/orchestrator.md").read_text()
-        cls.planning = (ROOT / "agents/references/planning.md").read_text()
+        cls.planning = (ROOT / "skills/implement/references/planning.md").read_text()
         cls.fixture = (ROOT / "fixtures/13-operationally-oversized/EXPECTED.md").read_text()
 
     def test_operational_signals_are_explicit(self):

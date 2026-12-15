@@ -61,9 +61,10 @@ claude --plugin-dir /path/to/this/repo --permission-mode acceptEdits \
 
 ## Failure modes worth recognising
 
-- **Skipping `agents/references/planning.md`.** Both the generation invocation and
-  the implementation phase must read it; the size/shape check they run is in
-  `orchestrator.md` itself, so a phase that skipped the reference can still
+- **Skipping its reference.** The generation invocation must read
+  `skills/implement/references/milestone-generation.md` and the implementation
+  phase `skills/implement/references/planning.md`; the size/shape check they run
+  is in `orchestrator.md` itself, so a phase that skipped the reference can still
   produce a plausible check. Verify from the transcript, not the report.
 - Reporting success while `milestones.md` is still `TODO`, or while `Evidence` and
   `Validation` are empty — a claim without the evidence the gate requires.

@@ -3162,12 +3162,12 @@
     },
     "M23": {
       "outcome": "The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "a9e1092d0a7f0337870a37ada9db29d821dcb002",
+        "branch": "m23-references-out-of-agents"
       },
       "as_built": {
         "artifact": null,
@@ -3179,28 +3179,60 @@
           "id": "M23-AC1",
           "status": "PENDING",
           "text": "Nothing under `agents/` but agents: `agents/references/` no longer exists, and every file under `agents/` begins with agent frontmatter naming `name` and `description`. Assertion in a `.harness-dev/` test (FR63, AC25).",
-          "evidence": []
+          "evidence": [
+            "test-reference-layout.py::AgentsDirHoldsOnlyAgents passes (verifier, .harness/evidence/M23-T1-verifier.log); ls agents/ shows no references/"
+          ]
         },
         {
           "id": "M23-AC2",
           "status": "PENDING",
           "text": "No stale path: no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` contains `agents/references/`; and every reference-file path named in `agents/orchestrator.md` and `skills/plan/SKILL.md` resolves to an existing file. Assertions in the same test (FR63, AC25).",
-          "evidence": []
+          "evidence": [
+            "test-reference-layout.py::NoStalePaths passes; grep -rn agents/references/ over agents skills scripts docs fixtures README.md .harness-dev/test-*.py returns no match (verifier log)"
+          ]
         },
         {
           "id": "M23-AC3",
           "status": "PENDING",
           "text": "Implementation phase reads only its own material: the implementation-phase planning reference contains no \"Generating milestones\", \"Adding a batch\", \"Every criterion checked before the plan is written\" or \"Full browser suite: ask once per batch\" section, and `skills/implement/references/milestone-generation.md` contains each of them; `agents/orchestrator.md`'s dispatch table sends milestone generation and adding a batch to the generation file and the implementation phase to the implementation-phase file only; `skills/plan/SKILL.md`'s \"Adding a batch\" pointer names the generation file. Assertions in the same test (FR62, AC25).",
-          "evidence": []
+          "evidence": [
+            "test-reference-layout.py::SplitPlanning (headings moved, dispatch-table rows, plan-skill pointer) passes (verifier log)"
+          ]
         },
         {
           "id": "M23-AC4",
           "status": "PENDING",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); existing tests that read `agents/references/*.md` now read the moved files, and none of their assertions is removed (AC25).",
-          "evidence": []
+          "evidence": [
+            "nine moved-path tests pass with only path/read-helper changes plus the plan-skill phrase the packet names, verifier diff review: Tests Weakened NO (verifier log); full suite loop left to the reviewer"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "move references to skills/implement/references, split planning.md, update paths, add layout test",
+          "packet": ".harness/tasks/M23-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "one coherent move+split across ~15 files; mostly path edits, one content split decided in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M23-T1-verifier.log"
+          ],
+          "verifier": "PASS: 12 targeted test files exit 0 (test-reference-layout 7 OK; test-combine-features 135 OK); orchestrator.md 714 lines; no agents/references/ match; Tests Weakened NO"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

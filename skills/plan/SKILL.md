@@ -48,7 +48,7 @@ IF present: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py
     owner's yes, continue with "after the owner's yes to a feature split" below
     instead of the rest of this branch; on no or no split, go on here. Invoke
     harness:orchestrator to generate milestones for those requirements only
-    (`references/planning.md` "Adding a batch"), then handle its return exactly
+    (`references/milestone-generation.md` "Adding a batch"), then handle its return exactly
     as for a missing plan below, from BLOCKED through the planning-boundary STOP.
 
     Any other check-state error: STOP and report it.

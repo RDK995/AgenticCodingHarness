@@ -34,7 +34,7 @@ class PlanSkill(unittest.TestCase):
             "Open Questions",
             "harness:orchestrator",
             "generate milestones",
-            "references/planning.md",
+            "references/milestone-generation.md",
             "Adding a batch",
             "requirements missing milestone ownership",
             "per-batch full-browser-suite question",
@@ -287,7 +287,7 @@ class PlanningReferenceOwnerRun(unittest.TestCase):
     """Part of M1-AC2: the planning reference names /harness:plan as the stop."""
 
     def test_planning_hand_back_names_plan_skill(self):
-        text = read("agents/references/planning.md")
+        text = read("skills/implement/references/milestone-generation.md")
         self.assertIn("/harness:plan", text)
         self.assertNotIn("the loop and the implement skill both stop on", text)
 

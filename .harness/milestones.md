@@ -173,7 +173,7 @@ b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
 
 ## M23 — The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `agents/references/planning.md` and `agents/references/fix-cycle.md` move to `skills/implement/references/`, and `agents/references/` is removed, so Claude Code no longer loads them as `harness:references:*` agent types. `planning.md` is split: the implementation-phase file keeps reconnaissance, the guard-test and page-test seeding and the slicing and sizing rules used at pick-up; a new `skills/implement/references/milestone-generation.md` holds "Generating milestones", "Adding a batch", "Every criterion checked before the plan is written" and "Full browser suite: ask once per batch", read only for those jobs. Every path to them in `agents/`, `skills/`, `scripts/`, `.harness-dev/test-*.py`, `docs/`, `fixtures/` and `README.md` is updated. Operational-complexity signals: none (about seven production files, most of them a path change).
@@ -191,8 +191,14 @@ N/A (no architecture.md)
 - [ ] M23-AC4: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); existing tests that read `agents/references/*.md` now read the moved files, and none of their assertions is removed (AC25).
 
 ### Baseline
+a9e1092d0a7f0337870a37ada9db29d821dcb002 on m23-references-out-of-agents
 
 ### Evidence
+- T1 — move references to skills/implement/references, split planning.md, update paths, add layout test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 12 targeted test files exit 0 (test-reference-layout 7 OK; test-combine-features 135 OK); orchestrator.md 714 lines; no agents/references/ match; Tests Weakened NO. Logs: `.harness/evidence/M23-T1-verifier.log`.
+- M23-AC1: test-reference-layout.py::AgentsDirHoldsOnlyAgents passes (verifier, .harness/evidence/M23-T1-verifier.log); ls agents/ shows no references/
+- M23-AC2: test-reference-layout.py::NoStalePaths passes; grep -rn agents/references/ over agents skills scripts docs fixtures README.md .harness-dev/test-*.py returns no match (verifier log)
+- M23-AC3: test-reference-layout.py::SplitPlanning (headings moved, dispatch-table rows, plan-skill pointer) passes (verifier log)
+- M23-AC4: nine moved-path tests pass with only path/read-helper changes plus the plan-skill phrase the packet names, verifier diff review: Tests Weakened NO (verifier log); full suite loop left to the reviewer
 
 ### Validation
 

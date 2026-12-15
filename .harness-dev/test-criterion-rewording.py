@@ -30,7 +30,7 @@ class PlanningChecksEveryCriterion(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.text = read("agents/references/planning.md")
+        cls.text = read("skills/implement/references/milestone-generation.md")
 
     def test_phrases_present(self):
         for phrase in self.PHRASES:
@@ -99,7 +99,7 @@ class FixCycleUsesTheSameLimits(unittest.TestCase):
     ]
 
     def test_phrases_present(self):
-        text = read("agents/references/fix-cycle.md")
+        text = read("skills/implement/references/fix-cycle.md")
         for phrase in self.PHRASES:
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)

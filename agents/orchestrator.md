@@ -27,10 +27,10 @@ and stop rather than guessing.
 
 ```
 No `.harness/milestones.md` yet
-                             →  generate milestones    → read references/planning.md
+                             →  generate milestones    → read references/milestone-generation.md
                                 and return. Do not carry on into implementing the
                                 first one: that is a fresh context's phase.
-Requirements with no owner   →  add a batch, as above   → planning.md "Adding a batch"
+Requirements with no owner   →  add a batch, as above   → milestone-generation.md "Adding a batch"
 Status TODO or IN_PROGRESS   →  implementation phase   → read references/planning.md
 Status REVIEW + a report path →  one fix cycle         → read references/fix-cycle.md
 Status REVIEW + "the cap is spent"
@@ -42,9 +42,9 @@ All milestones DONE          →  not yours. The skill performs its mechanical
 ```
 
 **Read the one reference your phase names, and only that one**, under
-`${CLAUDE_PLUGIN_ROOT}/agents/references/`.
+`${CLAUDE_PLUGIN_ROOT}/skills/implement/references/`.
 
-**Generating milestones** (owner-run, only through `/harness:plan`). Read `references/planning.md`, inspect the repository,
+**Generating milestones** (owner-run, only through `/harness:plan`). Read `references/milestone-generation.md`, inspect the repository,
 write the complete plan and structured state, validate them, then return.
 
 **Implementation phase.** Read `references/planning.md` → read
@@ -537,7 +537,7 @@ or not). If `### Baseline` is empty, this is the milestone's first phase:
    navigation rule allows, since it decides the next thing you write. The
    milestone's diff is then exactly `git diff <Baseline> HEAD`.
 4. **Never write a `Full suite:` line yourself.** Only the owner's explicit yes at
-   planning writes it (`references/planning.md` "Full browser suite: ask once per
+   planning writes it (`references/milestone-generation.md` "Full browser suite: ask once per
    batch"), or `/harness:full-suite` for a fix milestone.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
@@ -593,7 +593,7 @@ milestone whole instead. Do not `git init` a repository the human did not ask fo
 
 The fix cycle — what to reconstruct, what to commit, what to record, and how the
 cycle ends — is in
-`${CLAUDE_PLUGIN_ROOT}/agents/references/fix-cycle.md`. **Read it when you were
+`${CLAUDE_PLUGIN_ROOT}/skills/implement/references/fix-cycle.md`. **Read it when you were
 dispatched with a review report path**, and not otherwise.
 
 ## Milestone completion gate

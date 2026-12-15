@@ -1,0 +1,87 @@
+COMMIT: a9e1092d0a7f0337870a37ada9db29d821dcb002
+DATE: Tue Dec 15 18:13:58 GMT 2026
+COMMAND: for f in <12 .harness-dev/test-*.py from packet Tests>; do python3 "$f" ; done (each run separately; exit status per file)
+=== .harness-dev/test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK
+EXIT[.harness-dev/test-reference-layout.py]=0
+=== .harness-dev/test-commit-discipline.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+EXIT[.harness-dev/test-commit-discipline.py]=0
+=== .harness-dev/test-criterion-rewording.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK
+EXIT[.harness-dev/test-criterion-rewording.py]=0
+=== .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.005s
+
+OK
+EXIT[.harness-dev/test-full-suite-question.py]=0
+=== .harness-dev/test-guard-tests.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+EXIT[.harness-dev/test-guard-tests.py]=0
+=== .harness-dev/test-rereview-tests.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+EXIT[.harness-dev/test-rereview-tests.py]=0
+=== .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+EXIT[.harness-dev/test-no-project-review.py]=0
+=== .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+EXIT[.harness-dev/test-plan-skill.py]=0
+=== .harness-dev/test-milestone-complexity.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+EXIT[.harness-dev/test-milestone-complexity.py]=0
+=== .harness-dev/test-page-tests.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+EXIT[.harness-dev/test-page-tests.py]=0
+=== .harness-dev/test-orchestrator-inventory.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+EXIT[.harness-dev/test-orchestrator-inventory.py]=0
+=== .harness-dev/test-combine-features.py
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 241.907s
+
+OK
+EXIT[.harness-dev/test-combine-features.py]=0

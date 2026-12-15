@@ -3032,7 +3032,7 @@
     },
     "M22": {
       "outcome": "`scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3047,33 +3047,43 @@
       "criteria": [
         {
           "id": "M22-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Both files, then valid: in a `.harness-dev/` test, each `scripts/state.py` command (status, accepted task, evidence, baseline, handoff), run on a fixture copy of a `.harness/` directory, changes the named milestone in both `state.json` and `milestones.md` in the documented way, and `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` exits 0 afterwards (FR58, AC23).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
         },
         {
           "id": "M22-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "All or nothing: a command that would make the state invalid (an unknown status, an unknown milestone, an accepted task without structured routing, and a case where the written pair fails the `check-state.py` validation) exits non-zero with a plain message and leaves both files byte-identical (hashed before and after). Same test (FR58, AC23).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
         },
         {
           "id": "M22-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Handoff block: the handoff command writes a `### Handoff` block holding accepted tasks, remaining tasks, the next action and the baseline into the milestone's `milestones.md` section, a later handoff replacing the earlier one, and `skills/implement/references/milestones-template.md` names `### Handoff` as the optional block only `state.py` writes. Same test, plus a text assertion on the template (FR58, FR60).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
         },
         {
           "id": "M22-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Older records accepted: run on a copy of this repository's own `.harness/` (milestones recorded by hand, archived stubs, older task shapes), a status command changes only the targeted milestone's status line and record, and every other line of both files is unchanged. Same test (FR58).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
         },
         {
           "id": "M22-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including `.harness-dev/test-state.py` (AC23).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
         }
       ],
       "tasks": [
@@ -3124,7 +3134,18 @@
           "verifier": "PASS: test-state-cli 12 OK; test-rewording-record 4 OK; test-archive-milestones 22 OK; test-no-project-review 4 OK; template paragraph verbatim, fenced block unchanged; 0 deletions in tests; tests weakened NO"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "b6a099f..9e8d039",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {

@@ -124,50 +124,11 @@ Detail: `.harness/archive/M20.md`
 
 Status: DONE
 
-### Outcome
-A new read-only `scripts/phase-brief.py <milestone>`, run from a project root, prints: the phase (from the milestone's status), the milestone's `milestones.md` section verbatim, its `state.json` record without bulky history, the full text of each requirement it owns, baseline git facts (branch, `HEAD`, baseline commit, uncommitted changes), accepted and remaining tasks, task packet paths, the review report path in a fix cycle, and the latest `### Handoff` block if any. It never truncates the milestone section or requirement text. It exits non-zero with a plain message and no brief when the milestone is not found, when the requirement ids it owns differ between `state.json` and `milestones.md`, or when an owned id is missing from `.harness/requirements.md`. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M21-AC1: Every part, nothing cut: on fixture projects a `.harness-dev/` test builds as temporary git repositories, `python3 scripts/phase-brief.py <milestone>` exits 0 and prints, for an implementation-phase milestone with accepted tasks, task packets and a `### Handoff` block: the phase; the milestone's `milestones.md` section byte-identical to the file; its `state.json` record with the history fields the script names as bulky left out; each owned requirement's full text byte-identical to `.harness/requirements.md`; the branch, `HEAD`, the baseline commit and the uncommitted changes; the accepted and remaining tasks; the task packet paths; and that `### Handoff` block. For a milestone at `REVIEW` with a review report recorded, it prints the fix-cycle phase and the report path (FR56, AC22).
-- [x] M21-AC2: Read-only: after each run every file in the fixture project is byte-identical (hashed before and after) and `git status --porcelain` is unchanged. Same test (FR56, AC22).
-- [x] M21-AC3: Refusals: fixtures with requirement ids that differ between `state.json` and `milestones.md`, with an owned id missing from `.harness/requirements.md`, and with an unknown milestone id each make the script exit non-zero with one plain message on stderr and nothing on stdout. Same test (FR57, AC22).
-- [x] M21-AC4: Older and id-less milestones: a milestone recorded before this batch (no `### Handoff` block, task records in the older shapes found in this repository's own `.harness/state.json`) still prints a brief that says there is no handoff; a milestone owning no requirement ids (e.g. a fix milestone) prints a brief that says it owns none and exits 0, since matching empty sets is not a mismatch. Same test (FR56, FR57).
-- [x] M21-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC22).
-
-### Baseline
-9bbe8ecee63828952423fd9cae1295eb3c80a3cd on m21-phase-brief
-
-### Evidence
-- T1 — `scripts/phase-brief.py` + `.harness-dev/test-phase-brief.py`: Mid (sonnet), attempt 3, PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: `python3 .harness-dev/test-phase-brief.py` 12 OK, exit 0; files in scope; tests weakened NO. AC1 `test_implementation_brief_every_part`, `test_review_with_report_is_fix_cycle`; AC2 `Fixture.run` hashes every fixture file incl. `.git/` and compares porcelain on every run; AC3 `test_refuse_owned_id_not_cited`, `test_refuse_cited_id_mapped_nowhere`, `test_refuse_owned_id_missing_from_requirements`, `test_refuse_unknown_milestone`; AC4 `test_older_shapes_and_no_handoff`, `test_no_owned_ids`. Real repo: M20 and M22 briefs exit 0, M20 section and FR55 bullet byte-identical in stdout. Logs: `.harness/evidence/M21-T1-worker.log`, `.harness/evidence/M21-T1-verifier.log`.
-
-### Validation
-- Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M21-AC5).
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 9bbe8ec..2bcf036, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Full `.harness-dev/test-*.py` loop exit 0; log `.harness/evidence/M21-review.log`.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: "accepted and remaining tasks" come from the milestone's `state.json` `tasks` (an accepted task has `status: ACCEPTED` or a recorded commit, the older shapes in this repository included) and from the latest `### Handoff` block's remaining tasks; task packet paths are those recorded in `tasks[].packet` plus any `.harness/tasks/<milestone>-*.md` on disk. Owner may revert.
-- Planning: the phase is derived as the orchestrator's dispatch table does: `TODO`/`IN_PROGRESS` → implementation; `REVIEW` with a review report recorded for the latest cycle → fix cycle; `REVIEW` without one → review (not an orchestrator phase); `DONE`/`BLOCKED` printed as they are.
-- T1: owned ids on the `milestones.md` side are the `FR` ids cited in the section (or in the archive file an archive stub names). A mismatch is an id `state.json` says the milestone owns that the section does not cite, or a cited id `state.json` maps to no milestone; a cited id owned by another milestone is a cross-reference (M22 cites FR60, owned by M24). Owner may revert.
-- T1: the fix-cycle report path is the latest `reviews` entry's `artifact` when it is under `.harness/reviews/`; the bulky fields left out of the printed record are `tasks`, `reviews`, `findings`, `validation` (tasks are printed separately as accepted/remaining); the `### Handoff` block is read as `Accepted:`/`Remaining:`/`Next:`/`Baseline:` lines, which M22's writer must follow.
-
-### Follow-ups
-- phase-brief.py reads `state["requirements"].items()` outside its refusal handling; a non-object requirements map gives a traceback instead of a one-line refusal (verifier T1 note).
-- test-phase-brief.py's state-record assertion checks the bulky markers are absent but not that every non-bulky key is present (verifier T1 note).
+Detail: `.harness/archive/M21.md`
 
 ## M22 — `scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A new `scripts/state.py` with one command each for status changes, accepted tasks, evidence, baseline and the handoff block. Each command writes `.harness/state.json` and `.harness/milestones.md` together and then validates them as `scripts/check-state.py` does; if validation fails, both files are left exactly as they were and it exits non-zero. The handoff command writes a `### Handoff` block (accepted tasks, remaining tasks, the next action, the baseline) into the milestone's section, and `skills/implement/references/milestones-template.md` names that block. It accepts milestones recorded by hand before this batch. Python standard library only. Nothing calls it yet (M24 wires it into the orchestrator). Operational-complexity signals: none.
@@ -179,11 +140,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M22-AC1: Both files, then valid: in a `.harness-dev/` test, each `scripts/state.py` command (status, accepted task, evidence, baseline, handoff), run on a fixture copy of a `.harness/` directory, changes the named milestone in both `state.json` and `milestones.md` in the documented way, and `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` exits 0 afterwards (FR58, AC23).
-- [ ] M22-AC2: All or nothing: a command that would make the state invalid (an unknown status, an unknown milestone, an accepted task without structured routing, and a case where the written pair fails the `check-state.py` validation) exits non-zero with a plain message and leaves both files byte-identical (hashed before and after). Same test (FR58, AC23).
-- [ ] M22-AC3: Handoff block: the handoff command writes a `### Handoff` block holding accepted tasks, remaining tasks, the next action and the baseline into the milestone's `milestones.md` section, a later handoff replacing the earlier one, and `skills/implement/references/milestones-template.md` names `### Handoff` as the optional block only `state.py` writes. Same test, plus a text assertion on the template (FR58, FR60).
-- [ ] M22-AC4: Older records accepted: run on a copy of this repository's own `.harness/` (milestones recorded by hand, archived stubs, older task shapes), a status command changes only the targeted milestone's status line and record, and every other line of both files is unchanged. Same test (FR58).
-- [ ] M22-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including `.harness-dev/test-state.py` (AC23).
+- [x] M22-AC1: Both files, then valid: in a `.harness-dev/` test, each `scripts/state.py` command (status, accepted task, evidence, baseline, handoff), run on a fixture copy of a `.harness/` directory, changes the named milestone in both `state.json` and `milestones.md` in the documented way, and `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` exits 0 afterwards (FR58, AC23).
+- [x] M22-AC2: All or nothing: a command that would make the state invalid (an unknown status, an unknown milestone, an accepted task without structured routing, and a case where the written pair fails the `check-state.py` validation) exits non-zero with a plain message and leaves both files byte-identical (hashed before and after). Same test (FR58, AC23).
+- [x] M22-AC3: Handoff block: the handoff command writes a `### Handoff` block holding accepted tasks, remaining tasks, the next action and the baseline into the milestone's `milestones.md` section, a later handoff replacing the earlier one, and `skills/implement/references/milestones-template.md` names `### Handoff` as the optional block only `state.py` writes. Same test, plus a text assertion on the template (FR58, FR60).
+- [x] M22-AC4: Older records accepted: run on a copy of this repository's own `.harness/` (milestones recorded by hand, archived stubs, older task shapes), a status command changes only the targeted milestone's status line and record, and every other line of both files is unchanged. Same test (FR58).
+- [x] M22-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`), including `.harness-dev/test-state.py` (AC23).
 
 ### Baseline
 b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
@@ -196,6 +157,7 @@ b6a099f3de7e1fe6478e814c5ed2e3afebce2d55 on m22-state-py
 - Milestone command (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (M22-AC5).
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff b6a099f..9e8d039, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Full `.harness-dev/test-*.py` loop exit 0 (run by reviewer).
 
 ### Review Cycles
 0

@@ -23,6 +23,13 @@ Report the command's output back to the user plainly.
 `start` returns immediately. A detached driver keeps working in the background
 after it returns, so do not wait for the loop to finish and do not poll it.
 
+If a step stops on a usage limit and the reset time can be read and is no more
+than 12 hours away, the loop waits until 2 minutes after the reset, then starts
+the next step and carries on by itself. It sends one notification naming the
+reset time when the wait begins. While it waits, `status` shows "waiting for
+the usage limit to reset at <time>", and `stop` ends the wait at once. Otherwise
+the loop stops as before.
+
 Do not run `/harness:implement` yourself. The driver runs it for each milestone.
 Do not do any milestone work in this session.
 

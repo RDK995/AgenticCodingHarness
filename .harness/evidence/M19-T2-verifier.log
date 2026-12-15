@@ -1,0 +1,60 @@
+=== VERIFIER M19-T2 ===
+commit: fdd855f85d02960c740931e99a7b5f43acb304e4
+Tue Dec 15 16:40:51 GMT 2026
+--- cmd1: python3 .harness-dev/test-implement-loop-skill.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+EXIT=0
+--- cmd2: python3 .harness-dev/test-combine-features.py
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 245.507s
+
+OK
+EXIT=0
+=== END ===
+
+=== RED: new tests against baseline SKILL.md and README.md (fdd855f) in /tmp/m19t2-red.I7jdaa ===
+cmd: (cd $R && python3 .harness-dev/test-implement-loop-skill.py -v)
+test_body_contains_each_driver_command (__main__.ImplementLoopSkillTests.test_body_contains_each_driver_command) ... ok
+test_frontmatter_has_name_and_description (__main__.ImplementLoopSkillTests.test_frontmatter_has_name_and_description) ... ok
+test_readme_describes_usage_limit_wait (__main__.ImplementLoopSkillTests.test_readme_describes_usage_limit_wait) ... FAIL
+test_skill_describes_usage_limit_wait (__main__.ImplementLoopSkillTests.test_skill_describes_usage_limit_wait) ... FAIL
+test_skill_file_exists (__main__.ImplementLoopSkillTests.test_skill_file_exists) ... ok
+
+======================================================================
+FAIL: test_readme_describes_usage_limit_wait (__main__.ImplementLoopSkillTests.test_readme_describes_usage_limit_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m19t2-red.I7jdaa/.harness-dev/test-implement-loop-skill.py", line 68, in test_readme_describes_usage_limit_wait
+    self.assertTrue(section, "README.md must describe the usage limit wait")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '' is not true : README.md must describe the usage limit wait
+
+======================================================================
+FAIL: test_skill_describes_usage_limit_wait (__main__.ImplementLoopSkillTests.test_skill_describes_usage_limit_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m19t2-red.I7jdaa/.harness-dev/test-implement-loop-skill.py", line 62, in test_skill_describes_usage_limit_wait
+    self.assertTrue(section, "SKILL.md must describe the usage limit wait")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '' is not true : SKILL.md must describe the usage limit wait
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=2)
+EXIT=1
+=== GUARD: TestNoFeatureProject alone ===
+cmd: python3 .harness-dev/test-combine-features.py TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features -v
+EXIT=0
+test_everyday_skills_and_agents_do_not_require_features (__main__.TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+
+OK
+=== END ===

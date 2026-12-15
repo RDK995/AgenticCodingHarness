@@ -137,6 +137,13 @@ Every notification from a feature worktree is labelled `[<project> / <feature>]`
 for example `[FootballGame / auction-v2]`, so two loops running at once can be
 told apart. Plain projects keep the `[<project>]` label.
 
+If a loop step stops on a usage limit and the reset time can be read and is no
+more than 12 hours away, the loop waits until 2 minutes after the reset, then
+starts the next step and carries on by itself. It sends one notification naming
+the reset time when the wait begins. While it waits, `status` shows "waiting for
+the usage limit to reset at <time>", and `stop` ends the wait at once. Otherwise
+the loop stops as before.
+
 ## Combining features: /harness:combine-features
 
 This is owner-only. Only you run it; the unattended loop and the harness never

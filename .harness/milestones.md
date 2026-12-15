@@ -151,7 +151,7 @@ N/A (no architecture.md)
 
 ## M19 — When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `scripts/implement-loop.py`: when a step stops on a usage limit whose reset time can be read and is no more than 12 hours away, the loop waits until 2 minutes after the reset (only the 2-minute margin if the reset is already past) and starts the next step by itself; the wait is not a failure or a human stop. When the wait begins it sends one notification naming the reset time; `status` reports "waiting for the usage limit to reset at <time>" during the wait; `stop` ends the wait at once. With no readable reset, or one more than 12 hours away, the loop stops exactly as today, with today's message. `skills/implement-loop/SKILL.md` and `README.md` describe this. Operational-complexity signals: CONCURRENCY_LIFECYCLE (the driver gains a waiting state that `stop` and `status` must see). Seam check: the wait, its notification, `status` and `stop` are one outcome on one driver state, and splitting `stop`-during-wait from the wait would leave a wait that cannot be stopped; no smaller seam.
@@ -173,8 +173,18 @@ N/A (no architecture.md)
 fdd855f85d02960c740931e99a7b5f43acb304e4 on m19-usage-limit-wait
 
 ### Evidence
+- T1 — usage-limit wait, test clock, status/stop during wait   Mid (ORDINARY_IMPLEMENTATION: waiting state seen by stop and status), attempt 3, PASS — commit 3e3b728; `.harness/evidence/M19-T1-verifier.log`
+- T2 — docs in SKILL.md and README.md + text assertions         Cheap, attempt 1, PASS — commit 2b193df; `.harness/evidence/M19-T2-verifier.log`
+- M19-AC1: `test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step`, `test_usage_limit_with_a_past_reset_waits_only_the_margin` (Red on baseline reproduced)
+- M19-AC2: `test_status_reports_the_wait_and_stop_ends_it`
+- M19-AC3: `test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait` (no reset, `resets whenever`, epoch 13 h ahead)
+- M19-AC4: `test_skill_describes_usage_limit_wait`, `test_readme_describes_usage_limit_wait` in `.harness-dev/test-implement-loop-skill.py`
+- M19-AC5: existing usage-limit tests pinned via `HARNESS_LOOP_TEST_NOW`, expected texts unchanged; whole-suite loop left for the reviewer
 
 ### Validation
+- `python3 .harness-dev/test-implement-loop.py` — PASS (115 OK), verifier T1
+- `python3 .harness-dev/test-implement-loop-skill.py && python3 .harness-dev/test-combine-features.py` — PASS (5 OK, 135 OK), verifier T2
+- Milestone validation for the reviewer: `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -188,6 +198,8 @@ fdd855f85d02960c740931e99a7b5f43acb304e4 on m19-usage-limit-wait
 - Planning: guard tests that pin `scripts/implement-loop.py` notification texts and the step-session command (`test_builder_returns_locked_down_command`, `test_check_session_is_built_like_a_step_session`, the notification label assertions) go under each task packet's Files Allowed To Change; the deny-list is unchanged by constraint.
 
 ### Follow-ups
+- The AC3 test checks the stop notification by count, with outcome and ask texts pinned in outcome.json; it does not compare the notification's full text (verifier T1 observation).
+- `now()` (log and record timestamps) stays on the real clock; only the wait logic and `current-step.json` `clock` use the test clock.
 
 ## M20 — The closing messages of five owner-run skills tell the owner to `/clear` before the next step
 

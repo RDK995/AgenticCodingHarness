@@ -2689,12 +2689,12 @@
     },
     "M19": {
       "outcome": "When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "fdd855f85d02960c740931e99a7b5f43acb304e4",
+        "branch": "m19-usage-limit-wait"
       },
       "as_built": {
         "artifact": null,

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Black-box tests for the unattended loop driver's start/status/stop lifecycle."""
 
+from datetime import datetime, timezone
 import http.server
 import importlib.util
 import json
@@ -80,6 +81,19 @@ REQUIRED_DENY = [
     "Bash(git reset HEAD^*)",
     "Bash(git commit * --amend*)",
 ]
+
+
+def clock_env(now, scale=1):
+    """The test-clock variables: the driver's clock reads `now` (epoch seconds) at start, `scale` times real speed."""
+    return {"HARNESS_LOOP_TEST_NOW": str(now), "HARNESS_LOOP_TEST_SCALE": str(scale)}
+
+
+def reset_text(epoch):
+    return datetime.fromtimestamp(epoch).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+
+
+# 15:00:30 in London on a winter day: the next "3pm (Europe/London)" is about 24 hours away.
+LONDON_JUST_AFTER_3PM = clock_env(int(datetime(2026, 1, 15, 15, 0, 30, tzinfo=timezone.utc).timestamp()))
 TWO = "failed steps: two in a row; last: "
 TIMESTAMP = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2} ")
 
@@ -633,8 +647,8 @@ class ImplementLoopTests(unittest.TestCase):
             return []
         return [json.loads(line) for line in path.read_text().splitlines()]
 
-    def run_to_end(self, plan):
-        self.start(self.scripted_claude(plan))
+    def run_to_end(self, plan, extra_env=None):
+        self.start(self.scripted_claude(plan), extra_env=extra_env)
         finished = wait_for(
             lambda: (self.loop / "outcome.json").exists() and not (self.loop / "driver.pid").exists(),
             timeout=30,
@@ -741,8 +755,8 @@ class ImplementLoopTests(unittest.TestCase):
         self.assertEqual(len(self.recorded_runs()), 2)
 
     # --- M4-T2: human stops, sign-out and usage-limit stops end the loop at once ---
-    def assert_one_run_stop(self, plan, expected=None, contains=()):
-        outcome = self.run_to_end(plan)
+    def assert_one_run_stop(self, plan, expected=None, contains=(), extra_env=None):
+        outcome = self.run_to_end(plan, extra_env)
         self.assertEqual(len(self.recorded_runs()), 1, outcome)
         if expected is not None:
             self.assertEqual(outcome, expected)
@@ -821,18 +835,107 @@ class ImplementLoopTests(unittest.TestCase):
         self.assert_one_run_stop(
             [{"print": "You've hit your limit \u00b7 resets 3pm (Europe/London)", "exit": 1}],
             "usage limit reached (resets 3pm (Europe/London))",
+            extra_env=LONDON_JUST_AFTER_3PM,
         )
 
     def test_usage_limit_with_epoch_suffix_renders_a_local_time(self):
         self.write_state({"M1": "TODO", "M2": "TODO"})
         outcome = self.assert_one_run_stop(
-            [{"print": "Claude AI usage limit reached|1762531200", "exit": 1}], contains=("usage limit reached (resets ",)
+            [{"print": "Claude AI usage limit reached|1762531200", "exit": 1}], contains=("usage limit reached (resets ",),
+            extra_env=clock_env(1762531200 - 24 * 3600),
         )
         self.assertRegex(outcome, r"\(resets \d{4}-\d\d-\d\d \d\d:\d\d \S+\)$")
 
     def test_usage_limit_without_reset_time_has_no_parenthesis(self):
         self.write_state({"M1": "TODO", "M2": "TODO"})
         self.assert_one_run_stop([{"print": "Usage limit reached", "exit": 1}], "usage limit reached")
+
+    # --- M19-T1: a usage limit with a near reset waits, then carries on ---
+    WAIT_NOW = 1_800_000_000
+    FINISH = {"statuses": {"M1": "DONE", "M2": "DONE"}}
+
+    def usage_limit_step(self, reset):
+        return {"print": f"Claude AI usage limit reached|{reset}", "exit": 1}
+
+    def wait_log(self):
+        """(begin, resume) driver-clock values from the loop.log wait line."""
+        lines = self.loop_log_matches("usage limit wait: begins at clock ")
+        self.assertEqual(len(lines), 1, lines)
+        found = re.search(r"begins at clock ([\d.]+), resumes at clock ([\d.]+)", lines[0])
+        return float(found.group(1)), float(found.group(2))
+
+    def test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step(self):
+        self.write_state({"M1": "TODO", "M2": "TODO"})
+        reset = self.WAIT_NOW + 60
+        plan = [self.usage_limit_step(reset), self.FINISH]
+        outcome = self.run_to_end(plan, clock_env(self.WAIT_NOW, 30))
+        self.assertEqual(outcome, "finished: every milestone is DONE")
+        self.assertEqual(len(self.recorded_runs()), 2)
+        waits = [note for note in self.notifications() if reset_text(reset) in note]
+        self.assertEqual(len(waits), 1, self.notifications())
+        self.assertNotIn("implement loop stopped: ", waits[0])
+        self.assertEqual(len(self.stop_notifications()), 1)  # only the final "finished"
+        begin, resume = self.wait_log()
+        self.assertLess(begin, reset)
+        self.assertAlmostEqual(resume, reset + 120, places=2)
+        step = json.loads((self.loop / "current-step.json").read_text())
+        self.assertEqual(step["step"], 2)
+        self.assertGreaterEqual(step["clock"], reset + 120)
+        self.assertFalse((self.loop / "waiting.json").exists())
+
+    def test_usage_limit_with_a_past_reset_waits_only_the_margin(self):
+        self.write_state({"M1": "TODO", "M2": "TODO"})
+        reset = self.WAIT_NOW - 3600
+        outcome = self.run_to_end([self.usage_limit_step(reset), self.FINISH], clock_env(self.WAIT_NOW, 30))
+        self.assertEqual(outcome, "finished: every milestone is DONE")
+        self.assertEqual(len(self.recorded_runs()), 2)
+        waits = [note for note in self.notifications() if reset_text(reset) in note]
+        self.assertEqual(len(waits), 1, self.notifications())
+        begin, resume = self.wait_log()
+        self.assertAlmostEqual(resume - begin, 120, places=2)
+        step = json.loads((self.loop / "current-step.json").read_text())
+        self.assertGreaterEqual(step["clock"], resume)
+
+    def test_status_reports_the_wait_and_stop_ends_it(self):
+        self.write_state({"M1": "TODO", "M2": "TODO"})
+        reset = self.WAIT_NOW + 3600
+        self.start(self.scripted_claude([self.usage_limit_step(reset), self.FINISH]), extra_env=clock_env(self.WAIT_NOW))
+        self.assertTrue(wait_for(lambda: (self.loop / "waiting.json").exists()), "the loop never began waiting")
+        pid = self.driver_pid()
+        status = self.run_loop("status")
+        self.assertIn(f"waiting for the usage limit to reset at {reset_text(reset)}", status.stdout)
+        began = time.monotonic()
+        stop = self.run_loop("stop")
+        self.assertEqual(stop.returncode, 0, stop.stdout + stop.stderr)
+        self.assertTrue(wait_for(lambda: not alive(pid), 10))
+        self.assertLess(time.monotonic() - began, 10)
+        self.assertEqual(len(self.recorded_runs()), 1)
+        self.assertEqual(self.read_outcome()["outcome"], "stopped by owner")
+        self.assertEqual(self.read_outcome()["condition"], "owner_stop")
+        self.assertFalse((self.loop / "waiting.json").exists())
+        self.assertEqual(len(self.stop_notifications()), 1)
+
+    def test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait(self):
+        self.write_state({"M1": "TODO", "M2": "TODO"})
+        cases = [
+            ("usage limit reached", "Usage limit reached"),
+            ("usage limit reached", "You've hit your limit \u00b7 resets whenever"),
+            ("usage limit reached (resets " + reset_text(self.WAIT_NOW + 13 * 3600) + ")",
+             f"Claude AI usage limit reached|{self.WAIT_NOW + 13 * 3600}"),
+        ]
+        for expected, text in cases:
+            with self.subTest(text=text):
+                self.notify.unlink(missing_ok=True)
+                (self.tools / "runs.jsonl").unlink(missing_ok=True)
+                outcome = self.run_to_end([{"print": text, "exit": 1}, self.FINISH], clock_env(self.WAIT_NOW))
+                if "whenever" in text:
+                    expected = "usage limit reached (resets whenever)"
+                self.assertEqual(outcome, expected)
+                self.assertEqual(len(self.recorded_runs()), 1)
+                self.assertEqual(len(self.stop_notifications()), 1)
+                self.assertIn("Wait for the usage limit to reset", self.read_outcome()["ask"])
+                self.assertFalse((self.loop / "waiting.json").exists())
+                self.assertNotIn("usage limit wait", (self.loop / "loop.log").read_text())
 
     def test_account_stop_wins_over_state_progress_and_human_marker(self):
         self.write_state({"M1": "TODO", "M2": "TODO"})
@@ -920,7 +1023,7 @@ class ImplementLoopTests(unittest.TestCase):
                 self.notify.unlink(missing_ok=True)
                 (self.tools / "runs.jsonl").unlink(missing_ok=True)
                 self.write_state(statuses)
-                self.run_to_end(plan)
+                self.run_to_end(plan, LONDON_JUST_AFTER_3PM)
                 self.assert_full_record(condition, ask, milestone)
 
     def test_owner_stop_writes_a_full_record_and_one_message(self):

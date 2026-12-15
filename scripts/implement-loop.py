@@ -12,7 +12,7 @@ through `.harness/loop/driver.pid`.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import fcntl
 import hashlib
 import itertools
@@ -28,6 +28,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from zoneinfo import ZoneInfo
 
 sys.dont_write_bytecode = True
 
@@ -42,6 +43,8 @@ DEFAULT_BASH_MAX_TIMEOUT_MS = 30 * 60 * 1000  # longest one Bash command may run
 START_WAIT = 4.0
 STOP_EXTRA_WAIT = 10.0
 POLL = 0.1
+WAIT_LIMIT = 12 * 3600  # a usage-limit reset further ahead than this still ends the loop
+WAIT_MARGIN = 120  # the loop starts the next step this long after the reset
 DEFAULT_ALERT_CONFIG = "~/.config/harness-e2e/alert.json"
 NTFY_TIMEOUT = 10  # seconds one ntfy POST may take
 NTFY_LIMIT = 4096  # largest message body ntfy accepts, in UTF-8 bytes
@@ -139,6 +142,19 @@ DENY_RULES = (
 
 def now() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+
+
+# The driver's clock. Tests alone set HARNESS_LOOP_TEST_NOW (epoch seconds read at
+# start) and HARNESS_LOOP_TEST_SCALE (clock seconds per real second); unset, it is the real clock.
+CLOCK_START = time.monotonic()
+
+
+def clock() -> float:
+    test_now = os.environ.get("HARNESS_LOOP_TEST_NOW")
+    if test_now is None:
+        return time.time()
+    scale = float(os.environ.get("HARNESS_LOOP_TEST_SCALE") or 1)
+    return float(test_now) + (time.monotonic() - CLOCK_START) * scale
 
 
 def state_dir(project: Path) -> Path:
@@ -634,6 +650,43 @@ def reset_time(output: str) -> str | None:
     return None
 
 
+def reset_epoch(output: str, current: float) -> float | None:
+    """The usage-limit reset as epoch seconds, or None when the output gives no readable time.
+
+    Readable: a `|<epoch>` suffix, or a clock time (3pm, 3:30pm, 15:00) after resets / resets at,
+    with an optional (Area/City) zone; a clock time is its next occurrence after `current`.
+    """
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    if not lines:
+        return None
+    last = lines[-1]
+    found = re.search(r"resets?(?: at)?[ \t]+([^\n\u00b7|]*)", last, re.IGNORECASE)
+    if found and found.group(1).strip():
+        text = re.fullmatch(
+            r"(\d{1,2})(?::(\d{2}))?[ \t]*(am|pm)?(?:[ \t]*\(([^()]+)\))?",
+            found.group(1).strip(), re.IGNORECASE,
+        )
+        if not text or not (text.group(2) or text.group(3)):
+            return None
+        hour, minute, meridian = int(text.group(1)), int(text.group(2) or 0), (text.group(3) or "").lower()
+        if meridian:
+            if not 1 <= hour <= 12:
+                return None
+            hour = hour % 12 + (12 if meridian == "pm" else 0)
+        if hour > 23 or minute > 59:
+            return None
+        try:
+            zone = ZoneInfo(text.group(4).strip()) if text.group(4) else datetime.fromtimestamp(current).astimezone().tzinfo
+        except (ValueError, OSError, KeyError):  # an unknown zone name is unreadable
+            return None
+        at = datetime.fromtimestamp(current, zone).replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if at.timestamp() <= current:
+            at = (at.replace(tzinfo=None) + timedelta(days=1)).replace(tzinfo=zone)
+        return at.timestamp()
+    epoch = re.search(r"\|\s*(\d{9,11})\b", last)
+    return float(epoch.group(1)) if epoch else None
+
+
 def account_stop(output: str, returncode: int | None) -> str | None:
     """Return the outcome when the CLI's error says Claude is signed out or the usage limit is reached.
 
@@ -843,6 +896,7 @@ class Driver:
                 "attempt": attempt,
                 "pid": self.step.pid,
                 "started": now(),
+                "clock": clock(),
             },
         )
         while self.step.poll() is None:
@@ -864,6 +918,27 @@ class Driver:
             handle.seek(offset)
             self.output = handle.read().decode("utf-8", errors="replace")
         return returncode, self.stop_requested, timed_out
+
+    def wait_for_reset(self) -> bool:
+        """Wait out a usage limit whose reset is readable and at most 12 hours ahead; False when there is none."""
+        current = clock()
+        reset = reset_epoch(self.output, current)
+        if reset is None or reset - current > WAIT_LIMIT:
+            return False
+        resume = max(reset, current) + WAIT_MARGIN
+        when = datetime.fromtimestamp(reset).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+        write_json(self.loop / "waiting.json", {"reset": when, "since": now()})
+        log(self.project, f"usage limit wait: begins at clock {current:.3f}, resumes at clock {resume:.3f}")
+        notify(
+            self.project, self.config,
+            f"usage limit reached; the loop is waiting for it to reset at {when} and will then start the next step by itself.",
+        )
+        try:
+            while not self.stop_requested and clock() < resume:
+                time.sleep(POLL)
+        finally:
+            (self.loop / "waiting.json").unlink(missing_ok=True)
+        return True
 
     def finish(self, outcome: str) -> None:
         if self.finished:
@@ -970,6 +1045,8 @@ class Driver:
                     if failures >= 2:
                         outcome = f"failed steps: two in a row; last: {outcome}"
                         break
+                elif outcome.startswith("usage limit") and self.wait_for_reset():
+                    continue  # the next pass starts the next step, or ends the loop if stopped meanwhile
                 else:
                     break
         except Exception as error:  # the driver must always end with its notification
@@ -1165,7 +1242,7 @@ def command_start(args, project: Path) -> int:
             "bash_max_timeout_ms": int(bash_max),
         },
     )
-    for stale in ("current-step.json", "outcome.json"):
+    for stale in ("current-step.json", "outcome.json", "waiting.json"):
         (loop / stale).unlink(missing_ok=True)
 
     driver = subprocess.Popen(  # inherits the start lock and holds it until it exits
@@ -1215,6 +1292,9 @@ def command_status(args, project: Path) -> int:
     print(f"pid: {pid}")
     print(f"step: {step.get('step', 'not started')}")
     print(f"milestone: {step.get('milestone') if step else current_milestone(project)}")
+    waiting = read_json(state_dir(project) / "waiting.json")
+    if waiting:
+        print(f"waiting for the usage limit to reset at {waiting.get('reset')}")
     return 0
 
 

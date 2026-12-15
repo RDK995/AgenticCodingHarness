@@ -41,6 +41,7 @@ class ClearLine(unittest.TestCase):
         self.assertIn("answers that question first", closing)
         self.assertLess(closing.index("answers that question first"), closing.index("Only after that answer"))
         self.assertIn("`/clear`", closing[closing.index("Only after that answer"):])
+        self.assertIn("`/harness:plan` again", closing)
 
     def test_design(self):
         step = design_step_13(skill("design"))
@@ -56,6 +57,7 @@ class ClearLine(unittest.TestCase):
         self.assertIn("/clear", closing)
         self.assertIn("/harness:implement", closing)
         self.assertIn("next step", closing)
+        self.assertIn("`/harness:combine-features` again", closing)
 
     def test_full_suite(self):
         closing = section(skill("full-suite"), "Closing message")

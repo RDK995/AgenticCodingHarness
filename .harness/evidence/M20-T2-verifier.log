@@ -1,0 +1,29 @@
+commit: a57a4cc6230d96ea072b0f46832f4023631b0e09
+date: Tue Dec 15 17:11:52 GMT 2026
+=== CMD1: python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-full-suite-question.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit clear-line: 0
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit plan-skill: 0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.005s
+
+OK
+exit full-suite-question: 0
+CMD1 chain exit: 0
+=== CMD2: python3 .harness-dev/test-combine-features.py TestNoFeatureProject
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.316s
+
+OK
+exit guard: 0

@@ -163,7 +163,7 @@ fdd855f85d02960c740931e99a7b5f43acb304e4 on m19-usage-limit-wait
 
 ## M20 — The closing messages of five owner-run skills tell the owner to `/clear` before the next step
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The closing (hand-back) messages of `/harness:roast-requirements`, `/harness:plan`, `/harness:design`, `/harness:combine-features` and `/harness:full-suite` each tell the owner to `/clear` before running the next step, so the next step starts in a fresh context. Only the five `SKILL.md` files and a `.harness-dev/` test change. Operational-complexity signals: none.
@@ -183,8 +183,11 @@ N/A (no architecture.md)
 
 ### Evidence
 - T1 — /clear line in five skills' closing messages + `.harness-dev/test-clear-line.py`: Mid (ORDINARY_IMPLEMENTATION), attempt 3, PASS. Verifier: packet Tests exit 0 (clear-line 5, plan-skill 35, design-skill 22, full-suite-skill 6, full-suite-question 9, combine-features 135 incl. guard test); files in scope; tests weakened NO; mutation check confirms each test locates the closing message. Artifacts: `.harness/evidence/M20-T1-verifier.log`, `.harness/evidence/M20-T1-worker.log`, `.harness/evidence/M20-T1-worker-combine.log`.
+- T2 — plan and combine-features closing sections name the right next step after a refusal (`/harness:plan` / `/harness:combine-features` again): Cheap (BOUNDED_LOW_RISK), attempt 1, PASS. Verifier: test-clear-line 5, plan-skill 35, full-suite-question 9, guard TestNoFeatureProject 3, exit 0; files in scope; tests weakened NO. Artifacts: `.harness/evidence/M20-T2-verifier.log`, `.harness/evidence/M20-T2-worker.log`.
 
 ### Validation
+- M20-AC1 focused: `python3 .harness-dev/test-clear-line.py`
+- M20-AC2 milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`
 
 ### Review
 
@@ -193,8 +196,12 @@ N/A (no architecture.md)
 
 ### Decisions
 - Planning: a skill with more than one closing message (e.g. a stop on refusal and a stop on success) gets the `/clear` line on each message that hands control back to the owner at the end of the skill.
+- T1: a message that waits for the owner's reply so the same skill can continue (design step 7/8 handover, plan's feature-split question, full-suite step 7 question) is not a closing message and gets no `/clear` line; where a skill ends with a question it records itself (plan's per-batch full-suite question, full-suite step 7), the owner answers first, then runs `/clear`. Design's "started from roast-requirements" hand-back returns to the running roast and gets no `/clear`; the owner-direct closing shows the step 12 requirement text and tells the owner to `/clear` then run `/harness:roast-requirements` with it.
+- T1: plan, combine-features and full-suite carry the rule in one `## Closing message` section naming every stop, rather than inline at each stop.
 
 ### Follow-ups
+- test-clear-line.py checks that the plan/combine-features closing sections name the rerun step after a refusal by phrase presence, not per-stop mapping (verifier T2 observation).
+- plan's closing section first sentence still says "before the next step (`/harness:implement`)" ahead of the per-stop next steps; a possible wording tidy.
 
 ## M21 — `scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message
 

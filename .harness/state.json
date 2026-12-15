@@ -2819,7 +2819,7 @@
     },
     "M20": {
       "outcome": "The closing messages of five owner-run skills tell the owner to `/clear` before the next step",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -2869,12 +2869,43 @@
             ".harness/evidence/M20-T1-verifier.log"
           ],
           "verifier": "PASS: test-clear-line 5 OK, test-plan-skill 35 OK, test-design-skill 22 OK, test-full-suite-skill 6 OK, test-full-suite-question 9 OK, test-combine-features 135 OK; exit 0; files in scope; tests weakened NO; mutation check: /clear moved outside each closing section fails each per-skill test"
+        },
+        {
+          "id": "T2",
+          "packet": ".harness/tasks/M20-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "two-sentence wording correction in two closing sections plus stated assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M20-T2-worker.log",
+            ".harness/evidence/M20-T2-verifier.log"
+          ],
+          "verifier": "PASS: test-clear-line 5 OK, test-plan-skill 35 OK, test-full-suite-question 9 OK, guard TestNoFeatureProject 3 OK; exit 0; files in scope; tests weakened NO (zero removed lines)"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (M20-AC2), for the reviewer to run once",
+          "focused": "python3 .harness-dev/test-clear-line.py (M20-AC1)"
+        }
+      ],
+      "follow_ups": [
+        "test-clear-line.py checks that plan/combine-features closing sections name the rerun step after a refusal by phrase presence, not per-stop mapping (verifier T2 observation)."
+      ]
     },
     "M21": {
       "outcome": "`scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message",

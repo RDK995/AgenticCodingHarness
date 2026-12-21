@@ -153,6 +153,12 @@ def owned_ids(root, text):
     owned_nums = {int(i[2:]) for i in owned_frs}
     owned_acs = set()
     for ident, body in ((i, t) for _, i, t in parse_items(ac_section(text))[1]):
+        if ident.startswith("FR"):
+            # A criterion labelled by its requirement (`- FR3:`) belongs to that
+            # requirement alone; other ids its text cites are only references.
+            if ident in owned_frs:
+                owned_acs.add(ident)
+            continue
         cited = [(int(a), int(b or a)) for a, b in CITE_RE.findall(body)]
         if not cited or any(lo <= n <= hi for lo, hi in cited for n in owned_nums):
             owned_acs.add(ident)

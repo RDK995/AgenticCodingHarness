@@ -538,5 +538,51 @@ class TestLegacyIds(unittest.TestCase):
         self.assertIn("- [FR3] Third requirement.", show(fx, "feature/beta", ".harness/requirements.md"))
 
 
+class TestCriteriaLabelledByRequirement(unittest.TestCase):
+    """Criteria labelled by their requirement's id (`- FR3:`) belong to that requirement,
+    even when their text cites an earlier, already-planned requirement."""
+
+    TEXT = NEW_BATCH_REQUIREMENTS.replace(
+        "- AC1 (FR1\u2013FR2): old batch works\n- AC2 (FR3): alpha works\n- AC3 (FR4): beta works\n",
+        "- FR1:\n  old batch works\n- FR3:\n  alpha works, like FR1 does\n- FR4:\n  beta works, after FR2\n")
+
+    def fixture(self):
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        (fx.proj / ".harness" / "requirements.md").write_text(self.TEXT)
+        git(fx.proj, "commit", "-q", "-am", "criteria labelled by requirement")
+        fx.base = git(fx.proj, "rev-parse", "HEAD").strip()
+        return fx
+
+    def split(self, extra=None):
+        data = {"features": [
+            {"name": "alpha", "requirements": ["FR3"], "criteria": ["FR3"], "why": "a"},
+            {"name": "beta", "requirements": ["FR4"], "criteria": ["FR4"], "why": "b"},
+        ]}
+        if extra:
+            data["features"][0]["criteria"].append(extra)
+        return data
+
+    def test_new_criterion_citing_planned_requirement_splits(self):
+        fx = self.fixture()
+        r = fx.run(self.split())
+        self.assertEqual(r.returncode, 0, r.stderr)
+        alpha = show(fx, "feature/alpha", ".harness/requirements.md")
+        self.assertIn("- FR3:\n  alpha works, like FR1 does\n", alpha)
+        self.assertNotIn("beta works", alpha)
+        main = (fx.proj / ".harness" / "requirements.md").read_text()
+        self.assertIn("- FR1:\n  old batch works\n", main)
+        self.assertNotIn("alpha works", main)
+
+    def test_planned_requirements_criterion_still_refused(self):
+        fx = self.fixture()
+        before = fx.snapshot()
+        r = fx.run(self.split("FR1"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("criterion FR1 already belongs", r.stderr)
+        self.assertEqual(fx.branches(), [])
+        self.assertEqual(fx.snapshot(), before)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -153,9 +153,11 @@ def owned_ids(root, text):
     owned_nums = {int(i[2:]) for i in owned_frs}
     owned_acs = set()
     for ident, body in ((i, t) for _, i, t in parse_items(ac_section(text))[1]):
-        if ident.startswith("FR"):
+        label = EXPLICIT.match(body)
+        if label and not label.group(4):
             # A criterion labelled by its requirement (`- FR3:`) belongs to that
             # requirement alone; other ids its text cites are only references.
+            # An unlabelled bullet's position-based `FR<n>` is not such a label.
             if ident in owned_frs:
                 owned_acs.add(ident)
             continue

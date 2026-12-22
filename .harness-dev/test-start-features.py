@@ -583,6 +583,25 @@ class TestCriteriaLabelledByRequirement(unittest.TestCase):
         self.assertEqual(fx.branches(), [])
         self.assertEqual(fx.snapshot(), before)
 
+    def test_unlabelled_criteria_still_owned_by_citation(self):
+        # Review finding (PR 36): an unlabelled criterion's position-based id (`FR<n>`)
+        # is not a requirement label, so ownership still comes from what it cites.
+        fx = Fixture(new_batch=True)
+        self.addCleanup(fx.close)
+        text = NEW_BATCH_REQUIREMENTS.replace(
+            "- AC1 (FR1–FR2): old batch works\n- AC2 (FR3): alpha works\n- AC3 (FR4): beta works\n",
+            "- Old batch works (FR1–FR2)\n- Alpha works (FR3)\n- Beta works (FR4)\n"
+            "- Old batch still works (FR1)\n")
+        (fx.proj / ".harness" / "requirements.md").write_text(text)
+        git(fx.proj, "commit", "-q", "-am", "unlabelled criteria")
+        r = fx.run({"features": [
+            {"name": "alpha", "requirements": ["FR3"], "criteria": ["FR2"], "why": "a"},
+            {"name": "beta", "requirements": ["FR4"], "criteria": ["FR3"], "why": "b"},
+        ]})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Alpha works (FR3)", show(fx, "feature/alpha", ".harness/requirements.md"))
+        self.assertIn("Beta works (FR4)", show(fx, "feature/beta", ".harness/requirements.md"))
+
 
 if __name__ == "__main__":
     unittest.main()

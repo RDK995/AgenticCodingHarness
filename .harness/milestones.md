@@ -205,7 +205,7 @@ f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7 on m26-held-requirements
 
 ## M27 — With earlier work unfinished, an agreed holding file becomes its own feature worktree branched from main, and the current checkout is left exactly as it was
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `scripts/start-features.py` gains a held mode (`--held`) that reads the split's requirements from `.harness/next-requirements.md`, branches each `feature/<name>` from the main branch's current commit rather than the checkout's `HEAD`, writes each worktree's share of the requirements, files the batch's requirements under `.harness/archive/` on the feature branch, and removes the holding file from the current checkout without committing anything there. `/harness:plan` uses it whenever a holding file exists and work is unfinished, even for a single feature. Operational-complexity signals: none.

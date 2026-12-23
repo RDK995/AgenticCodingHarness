@@ -88,6 +88,13 @@ owner agrees the wording. The requirements gate below applies unchanged.
 
 ## Step 6 — Write the file
 
+Before writing, run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/held-requirements.py" status`.
+
+- If it prints `finished`, write `.harness/requirements.md` as described below.
+- If it prints a line starting `unfinished:`, earlier work in this checkout is not done, so leave `.harness/requirements.md` alone. Write the agreed requirements to `.harness/next-requirements.md` instead, using the same template and the same requirements gate. If `.harness/next-requirements.md` already exists, add the new requirements to it; never start a second holding file. Number new FR and AC ids from `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/held-requirements.py" next-ids`. Then run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/held-requirements.py" keep-out`. Leave `.harness/requirements.md`, `.harness/milestones.md` and `.harness/state.json` unchanged, and commit nothing.
+
+Finished case:
+
 Write `.harness/requirements.md` using the template. Set:
 
 ```

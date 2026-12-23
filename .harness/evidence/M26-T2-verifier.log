@@ -1,0 +1,36 @@
+HEAD: f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7
+COMMAND: python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-design-skill.py
+test_finished_branch_keeps_existing_write (__main__.HeldRequirementsRoasting.test_finished_branch_keeps_existing_write) ... ok
+test_status_runs_before_any_write (__main__.HeldRequirementsRoasting.test_status_runs_before_any_write) ... ok
+test_unfinished_branch_adds_to_existing_file_only (__main__.HeldRequirementsRoasting.test_unfinished_branch_adds_to_existing_file_only) ... ok
+test_unfinished_branch_leaves_state_files_unchanged (__main__.HeldRequirementsRoasting.test_unfinished_branch_leaves_state_files_unchanged) ... ok
+test_unfinished_branch_takes_ids_and_keeps_out (__main__.HeldRequirementsRoasting.test_unfinished_branch_takes_ids_and_keeps_out) ... ok
+test_unfinished_branch_writes_holding_file (__main__.HeldRequirementsRoasting.test_unfinished_branch_writes_holding_file) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+exit(roast)=0
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit(plan)=0
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit(clear-line)=0
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+exit(design)=0
+
+=== guard: test-combine-features.py (feature/ scan of skills)
+COMMAND: python3 .harness-dev/test-combine-features.py
+............................................................................................................................exit=143

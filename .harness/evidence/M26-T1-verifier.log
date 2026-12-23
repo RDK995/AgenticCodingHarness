@@ -1,0 +1,24 @@
+commit: f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7
++ command: python3 .harness-dev/test-held-requirements.py
+test_loop_side_files_never_name_the_holding_file (__main__.Isolation.test_loop_side_files_never_name_the_holding_file) ... ok
+test_applies_in_linked_worktree (__main__.KeepOut.test_applies_in_linked_worktree) ... ok
+test_keep_out_and_loop_ignores (__main__.KeepOut.test_keep_out_and_loop_ignores) ... ok
+test_not_a_git_repository (__main__.KeepOut.test_not_a_git_repository) ... ok
+test_milestone_criterion_ids_ignored (__main__.NextIds.test_milestone_criterion_ids_ignored) ... ok
+test_no_ids_anywhere (__main__.NextIds.test_no_ids_anywhere) ... ok
+test_with_higher_holding_file (__main__.NextIds.test_with_higher_holding_file) ... ok
+test_without_holding_file (__main__.NextIds.test_without_holding_file) ... ok
+test_all_done (__main__.Status.test_all_done) ... ok
+test_blocked_milestone (__main__.Status.test_blocked_milestone) ... ok
+test_inside_linked_worktree (__main__.Status.test_inside_linked_worktree) ... ok
+test_live_driver (__main__.Status.test_live_driver) ... ok
+test_no_milestones_file (__main__.Status.test_no_milestones_file) ... ok
+test_reasons_joined (__main__.Status.test_reasons_joined) ... ok
+test_stale_pid_is_finished_and_left_in_place (__main__.Status.test_stale_pid_is_finished_and_left_in_place) ... ok
+test_todo_milestone (__main__.Status.test_todo_milestone) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 2.858s
+
+OK
+exit=0

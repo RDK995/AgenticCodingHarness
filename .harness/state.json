@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M28",
+  "current_milestone": null,
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -3777,7 +3777,7 @@
     },
     "M28": {
       "outcome": "Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3792,7 +3792,7 @@
       "criteria": [
         {
           "id": "M28-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Fold-in: in a git fixture with every milestone `DONE` and a holding file, `python3 scripts/held-requirements.py fold` leaves every FR and AC id of the holding file once in the matching section of `.harness/requirements.md`, every line already there unchanged and in order, `Open Questions` still `None`, and no holding file; `check-state.py` then reports exactly those FR ids under `requirements missing milestone ownership`. A `.harness-dev/` test checks it (FR70, AC29).",
           "evidence": [
             "test-fold-held.py FoldIn.* (ids once in the matching section, old lines unchanged and in order, holding file gone, real check-state.py lists exactly the new FR ids) — .harness/evidence/M28-T1-verifier.log"
@@ -3800,7 +3800,7 @@
         },
         {
           "id": "M28-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Fold refuses: with a milestone not `DONE`, or with the holding file's `Open Questions` not `None`, `fold` prints one line saying why, exits non-zero and changes no file. Same test (FR70, FR66).",
           "evidence": [
             "test-fold-held.py Refusals.* (TODO, BLOCKED, M6a TODO, live loop, open questions and others: one line, non-zero exit, .harness byte-identical) — .harness/evidence/M28-T1-verifier.log"
@@ -3808,7 +3808,7 @@
         },
         {
           "id": "M28-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Plan skill: text assertions on `skills/plan/SKILL.md` show that before showing held features the skill decides whether any new requirement depends on work only an unfinished milestone delivers, names the requirement and the milestone, and offers **own copy anyway** (continue to the features) or **wait** (create nothing and keep the holding file); and that when a holding file exists and nothing is unfinished it runs `fold` first and then plans as before this batch, one-feature \"no split\" rule included (FR68, FR70, AC29).",
           "evidence": [
             "test-plan-fold.py FoldInAlgorithm.*, HeldDependencyCheck.*, ClosingMessageCoversWait.* — .harness/evidence/M28-T2-verifier.log"
@@ -3816,7 +3816,7 @@
         },
         {
           "id": "M28-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Nothing unfinished, nothing held: text assertions show the held paths in the roast and plan skills apply only when a holding file exists or work is unfinished, and the one-feature \"no split\" rule still governs ordinary planning; `.harness-dev/test-plan-skill.py` and `.harness-dev/test-start-features.py` pass with their pre-batch assertions unchanged (FR65, FR66, FR67, FR68, FR69, FR70, AC30).",
           "evidence": [
             "test-plan-fold.py HeldScopeAndRoastWrites.*, FoldInAlgorithm.test_fold_appears_only_in_holding_block; test-plan-skill.py 35 OK and test-start-features.py 21 OK, both unedited since 6192e99 — .harness/evidence/M28-T2-verifier.log"
@@ -3824,7 +3824,7 @@
         },
         {
           "id": "M28-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "README: text assertions show `README.md` describes `.harness/next-requirements.md`, that roasting writes it when earlier work is unfinished, that the loop ignores it, and that planning then gives the new work its own copy from main, or folds it in once nothing is unfinished; every `.harness-dev/test-*.py` passes (FR70, AC30).",
           "evidence": [
             "test-readme-held.py 10 OK, asserted within the new README section — .harness/evidence/M28-T3-verifier.log. The whole-suite clause is left to the reviewer's single run."
@@ -3902,7 +3902,18 @@
           "verifier": "PASS: readme-held 10 OK, reference-layout 7 OK, combine-features 135 OK, other README-reading tests OK, exit 0; files within allowed; tests weakened NO"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "6192e99..01ace2f",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -3923,13 +3934,15 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "PENDING"
+          "result": "PASS (reviewer, once, at 01ace2f: 47 files OK, 1 test skipped in test-state-cli.py, exit 0; .harness/evidence/M28-review.log)"
         }
       ],
       "follow_ups": [
         "fold: no test makes the final merge check in check_merge fire on changed existing lines; it is a safety net behind the tested refusals.",
         "fold: indented sub-bullets under a requirement in the holding file may be refused, because the shared id helper (requirements_ids.py) counts them as extra unlabelled requirements; check-state.py reads them the same way.",
-        "The dependency check looks at milestones that are not DONE. Work that is DONE but not yet merged into main is also missing from a new copy, and FR68 does not cover it."
+        "The dependency check looks at milestones that are not DONE. Work that is DONE but not yet merged into main is also missing from a new copy, and FR68 does not cover it.",
+        "Review OPTIONAL: `held-requirements.py fold` refuses holding files with indented sub-bullets with a misleading reason ('label every requirement', or 'ids already in requirements.md'); reproduced in both files' cases. Safe, nothing changes. Fix: count only column-0 bullets in requirements_ids.py, or name sub-bullets in the refusal.",
+        "Review OPTIONAL: if earlier work finishes and the owner roasts again before `/harness:plan`, step 6 of skills/roast-requirements/SKILL.md does not number from `next-ids`, so new ids can repeat the holding file's and `fold` refuses. Fix: use `next-ids` whenever a holding file exists."
       ]
     }
   }

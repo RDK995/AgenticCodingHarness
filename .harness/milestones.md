@@ -160,64 +160,11 @@ Detail: `.harness/archive/M26.md`
 
 Status: DONE
 
-### Outcome
-`scripts/start-features.py` gains a held mode (`--held`) that reads the split's requirements from `.harness/next-requirements.md`, branches each `feature/<name>` from the main branch's current commit rather than the checkout's `HEAD`, writes each worktree's share of the requirements, files the batch's requirements under `.harness/archive/` on the feature branch, and removes the holding file from the current checkout without committing anything there. `/harness:plan` uses it whenever a holding file exists and work is unfinished, even for a single feature. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M27-AC1: From main, even as one feature: in a git fixture whose checkout is on a milestone branch ahead of `main`, with a milestone not `DONE` and a one-feature batch in `.harness/next-requirements.md`, `python3 scripts/start-features.py <split> --root <checkout> --held` creates `feature/<name>` at `main`'s current commit (not the checkout's `HEAD`) and a worktree whose `.harness/requirements.md` holds exactly that batch's FR and AC ids, with earlier-batch state archived as FR2 does; a two-feature split of the same file makes two such worktrees, each from `main`. A `.harness-dev/` test checks both (FR67, FR69, AC28).
-- [x] M27-AC2: Current checkout untouched: after that run the holding file is gone from the original checkout, its `HEAD` is unchanged, `git status --porcelain` lists nothing it did not list before, and its tracked files are byte-identical; on each feature branch the batch's requirements are filed under `.harness/archive/` with a note of which feature took each id, committed on that branch. Same test (FR69, AC28).
-- [x] M27-AC3: Refusal creates nothing: a held split that names an existing branch, an existing worktree path or a bad name, or that gives an id of the holding file to no feature, is refused with one stderr line; no branch, worktree or commit is created, and `.harness/next-requirements.md` is still in place and byte-identical. Same test (FR67).
-- [x] M27-AC4: Inside a feature worktree: run with `--root` set to a linked feature worktree that has a milestone not `DONE`, held mode still branches the new feature from `main`'s current commit, and the feature worktree it ran from keeps its `HEAD` and tracked files unchanged. Same test (FR65, FR67).
-- [x] M27-AC5: Plan skill: text assertions on `skills/plan/SKILL.md` show that when `.harness/next-requirements.md` exists and `held-requirements.py status` reports unfinished work the batch always gets its own feature worktree even as one feature (the one-feature "no split" rule does not apply there), two or more independent groups get one feature each, the owner answers yes, adjust or no, *no* or no answer creates nothing, leaves the holding file in place and never adds the batch to the current checkout's plan, and on yes the skill runs `start-features.py --held`; every `.harness-dev/test-*.py` passes (FR67, AC29).
-
-### Baseline
-f692265b5f4be3dd228eb0156e7a4587e9a05511 on m27-held-feature-worktrees
-
-### Evidence
-- T1 — start-features.py --held + fixtures: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: held 12 OK, start-features 21 OK, combine-features 135 OK, plan-skill 35 OK, exit 0; files within allowed; tests weakened NO. Logs: `.harness/evidence/M27-T1-verifier.log`.
-- M27-AC1: test-start-held-features.py TestAC1.* (one feature and two features fork at main's commit, not the checkout's HEAD; exact FR/AC id sets; earlier state and requirements under before-<name>), TestDefaultBranch.*; 12 OK exit 0 — .harness/evidence/M27-T1-verifier.log
-- M27-AC2: test-start-held-features.py TestAC2.* (holding file gone, HEAD/branch/porcelain/tracked hashes unchanged, with and without keep-out; whole batch and id note in archive/held-<first feature>/ on each feature branch) — .harness/evidence/M27-T1-verifier.log
-- M27-AC3: test-start-held-features.py TestAC3.test_refusals (10 cases: one stderr line, refs, worktrees, commit count and holding file bytes unchanged) — .harness/evidence/M27-T1-verifier.log
-- M27-AC4: test-start-held-features.py TestAC4.test_run_from_a_feature_worktree (branches from main, source worktree and main checkout unchanged, milestone-branch.py prints feature/solo in the new worktree) — .harness/evidence/M27-T1-verifier.log
-- T2 — plan skill: planning a held batch + text assertions: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS: plan-held 14 OK, plan-skill 35 OK, clear-line 5 OK, full-suite-question 9 OK, reference-layout 7 OK, combine-features 135 OK, exit 0; files within allowed; tests weakened NO. Logs: `.harness/evidence/M27-T2-verifier.log`.
-- M27-AC5: test-plan-held.py 14 OK (algorithm routes to the held section only on unfinished; points 1-6 asserted on that section); plan-skill 35 OK unedited — .harness/evidence/M27-T2-verifier.log. The whole-suite clause is left to the reviewer's single run.
-
-### Validation
-- Task T1: `python3 .harness-dev/test-start-held-features.py && python3 .harness-dev/test-start-features.py` — PASS (worker and verifier: 12/21 OK, exit 0; .harness/evidence/M27-T1-verifier.log)
-- Task T2: `python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py` — PASS (worker and verifier: 14/35/5/9/7/135 OK, exit 0; .harness/evidence/M27-T2-verifier.log)
-- Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — PASS (reviewer, once, at 4c49323: 44 files OK, exit 0; .harness/evidence/M27-review.log)
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff f692265..4c49323, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL. No report file (PASS). Full suite: .harness/evidence/M27-review.log.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: "the main branch" is resolved as the branch `origin/HEAD` points to, else `main`, else `master` (the same set `implement-loop.py`'s `check_branch` protects); held mode refuses with one line when none exists. Owner may revert.
-- Planning: in held mode the worktree path follows FR2's rule from `--root` as today; the criteria pin the branch point and the untouched checkout, not a new path rule. Owner may revert.
-- Implementation: supersedes the planning decision above on the worktree path. In held mode features go to the main checkout's `<main>.features/<name>`, not `<root>.features/<name>`; from the main checkout the two are the same. Reason: from a feature worktree the `--root` rule would give `<main>.features/<x>.features/<name>`, which `milestone-branch.py`, `implement-loop.py` and `combine-features.py` do not recognise as a feature worktree. Ordinary mode is unchanged. Owner may revert.
-- Implementation: held mode also archives main's inherited `.harness/requirements.md` under `before-<name>/` (it is a different, earlier document and would otherwise be overwritten), and files the batch under `.harness/archive/held-<first feature>/`, identical on every feature branch so they merge cleanly. A holding file tracked by git is refused. Owner may revert.
-- Planned task outline: T1 (Mid): `start-features.py --held` (read from the holding file, branch from the main branch, archive on the feature branch, remove the holding file, no commit in the checkout) with fixtures for M27-AC1 to AC4 in `.harness-dev/test-start-features.py` or a new test file. T2 (Mid): plan SKILL.md held-batch section and text assertions for M27-AC5.
-
-### Follow-ups
-- Carried from M26's review: `skills/roast-requirements/SKILL.md` 'Closing message' still says `.harness/requirements.md` was written, which is wrong when requirements went to the holding file. No M27 criterion covers it, so it was not changed.
-- Pre-existing, both modes: if a worktree folder was deleted by hand but is still registered in git, `start-features.py` passes its checks and `git worktree add` may then fail with a traceback. Reported by the T1 worker from reading, not reproduced.
-- Held mode: if the main branch itself tracks `.harness/next-requirements.md`, new feature branches inherit that file. Not handled; `keep-out` normally prevents it.
-- skills/plan/SKILL.md 'Planning a held batch' point 6 reads awkwardly ('never add to the current checkout's plan'); wording only.
-- Review OPTIONAL: skills/plan/SKILL.md 'Closing message' does not cover an explicit *no* to a held batch; the next step there should be /harness:plan again, not /harness:implement.
-- Review OPTIONAL: test-plan-held.py `test_does_not_mention_folding_or_dependency_warnings` forbids wording M28 (FR68, FR70) may need in the held section; M28 may have to change or remove it.
-- Record: T1's task record shows attempt 3, while the orchestrator reported it passed first time. Not reconciled; the accepted result was verified either way.
+Detail: `.harness/archive/M27.md`
 
 ## M28 — Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `held-requirements.py fold` moves a holding file's requirements into `.harness/requirements.md` (additions only) and removes the file, refusing when work is still unfinished or the holding file has open questions. `/harness:plan` runs it when a holding file exists and nothing is unfinished, then plans as before this batch; before showing held features it checks whether any new requirement depends on an unfinished milestone and offers own copy anyway or wait. The README describes the holding file and when new work gets its own copy. Operational-complexity signals: none.
@@ -229,11 +176,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M28-AC1: Fold-in: in a git fixture with every milestone `DONE` and a holding file, `python3 scripts/held-requirements.py fold` leaves every FR and AC id of the holding file once in the matching section of `.harness/requirements.md`, every line already there unchanged and in order, `Open Questions` still `None`, and no holding file; `check-state.py` then reports exactly those FR ids under `requirements missing milestone ownership`. A `.harness-dev/` test checks it (FR70, AC29).
-- [ ] M28-AC2: Fold refuses: with a milestone not `DONE`, or with the holding file's `Open Questions` not `None`, `fold` prints one line saying why, exits non-zero and changes no file. Same test (FR70, FR66).
-- [ ] M28-AC3: Plan skill: text assertions on `skills/plan/SKILL.md` show that before showing held features the skill decides whether any new requirement depends on work only an unfinished milestone delivers, names the requirement and the milestone, and offers **own copy anyway** (continue to the features) or **wait** (create nothing and keep the holding file); and that when a holding file exists and nothing is unfinished it runs `fold` first and then plans as before this batch, one-feature "no split" rule included (FR68, FR70, AC29).
-- [ ] M28-AC4: Nothing unfinished, nothing held: text assertions show the held paths in the roast and plan skills apply only when a holding file exists or work is unfinished, and the one-feature "no split" rule still governs ordinary planning; `.harness-dev/test-plan-skill.py` and `.harness-dev/test-start-features.py` pass with their pre-batch assertions unchanged (FR65, FR66, FR67, FR68, FR69, FR70, AC30).
-- [ ] M28-AC5: README: text assertions show `README.md` describes `.harness/next-requirements.md`, that roasting writes it when earlier work is unfinished, that the loop ignores it, and that planning then gives the new work its own copy from main, or folds it in once nothing is unfinished; every `.harness-dev/test-*.py` passes (FR70, AC30).
+- [x] M28-AC1: Fold-in: in a git fixture with every milestone `DONE` and a holding file, `python3 scripts/held-requirements.py fold` leaves every FR and AC id of the holding file once in the matching section of `.harness/requirements.md`, every line already there unchanged and in order, `Open Questions` still `None`, and no holding file; `check-state.py` then reports exactly those FR ids under `requirements missing milestone ownership`. A `.harness-dev/` test checks it (FR70, AC29).
+- [x] M28-AC2: Fold refuses: with a milestone not `DONE`, or with the holding file's `Open Questions` not `None`, `fold` prints one line saying why, exits non-zero and changes no file. Same test (FR70, FR66).
+- [x] M28-AC3: Plan skill: text assertions on `skills/plan/SKILL.md` show that before showing held features the skill decides whether any new requirement depends on work only an unfinished milestone delivers, names the requirement and the milestone, and offers **own copy anyway** (continue to the features) or **wait** (create nothing and keep the holding file); and that when a holding file exists and nothing is unfinished it runs `fold` first and then plans as before this batch, one-feature "no split" rule included (FR68, FR70, AC29).
+- [x] M28-AC4: Nothing unfinished, nothing held: text assertions show the held paths in the roast and plan skills apply only when a holding file exists or work is unfinished, and the one-feature "no split" rule still governs ordinary planning; `.harness-dev/test-plan-skill.py` and `.harness-dev/test-start-features.py` pass with their pre-batch assertions unchanged (FR65, FR66, FR67, FR68, FR69, FR70, AC30).
+- [x] M28-AC5: README: text assertions show `README.md` describes `.harness/next-requirements.md`, that roasting writes it when earlier work is unfinished, that the loop ignores it, and that planning then gives the new work its own copy from main, or folds it in once nothing is unfinished; every `.harness-dev/test-*.py` passes (FR70, AC30).
 
 ### Baseline
 6192e99e36659bb256bc61f9d49fd3c6c18dc221 on m28-fold-held-requirements
@@ -247,9 +194,10 @@ N/A (no architecture.md)
 - `python3 .harness-dev/test-fold-held.py && python3 .harness-dev/test-held-requirements.py` — task T1: PASS (verifier: 18/17 OK, exit 0; .harness/evidence/M28-T1-verifier.log)
 - `python3 .harness-dev/test-plan-fold.py && python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-start-features.py && python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py` — task T2: PASS (verifier: 20/14/35/21/6/5/9/7 OK, exit 0; .harness/evidence/M28-T2-verifier.log)
 - `python3 .harness-dev/test-readme-held.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py` — task T3: PASS (verifier: 10/7/135 OK, exit 0; .harness/evidence/M28-T3-verifier.log)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — milestone (reviewer runs once): PENDING
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — milestone (reviewer runs once): PASS (reviewer, once, at 01ace2f: 47 files OK, 1 test skipped in test-state-cli.py, exit 0; .harness/evidence/M28-review.log)
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 6192e99..01ace2f, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL. No report file (PASS). Full suite: .harness/evidence/M28-review.log.
 
 ### Review Cycles
 0
@@ -265,3 +213,5 @@ N/A (no architecture.md)
 - fold: no test makes the final merge check in check_merge fire on changed existing lines; it is a safety net behind the tested refusals.
 - fold: indented sub-bullets under a requirement in the holding file may be refused, because the shared id helper (requirements_ids.py) counts them as extra unlabelled requirements; check-state.py reads them the same way.
 - The dependency check looks at milestones that are not DONE. Work that is DONE but not yet merged into main is also missing from a new copy, and FR68 does not cover it.
+- Review OPTIONAL: `held-requirements.py fold` refuses holding files with indented sub-bullets with a misleading reason ('label every requirement', or 'ids already in requirements.md'); reproduced in both files' cases. Safe, nothing changes. Fix: count only column-0 bullets in requirements_ids.py, or name sub-bullets in the refusal.
+- Review OPTIONAL: if earlier work finishes and the owner roasts again before `/harness:plan`, step 6 of skills/roast-requirements/SKILL.md does not number from `next-ids`, so new ids can repeat the holding file's and `fold` refuses. Fix: use `next-ids` whenever a holding file exists.

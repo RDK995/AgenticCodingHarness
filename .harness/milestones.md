@@ -196,7 +196,7 @@ N/A (no architecture.md)
 
 ## M26 — While earlier work is unfinished, newly agreed requirements go to a holding file that the loop ignores and never commits
 
-Status: TODO
+Status: REVIEW
 
 ### Outcome
 A new `scripts/held-requirements.py` (Python standard library only) answers whether a checkout's earlier work is unfinished (a milestone not `DONE`, `BLOCKED` included, or a live implement-loop driver), gives the next FR and AC ids across `.harness/requirements.md` and `.harness/next-requirements.md`, and keeps the holding file out of `git add .harness`. `/harness:roast-requirements` uses it: while work is unfinished it writes or adds to `.harness/next-requirements.md` and leaves the plan files untouched, committing nothing; otherwise it writes `.harness/requirements.md` as before. The loop starts normally with the holding file present. Operational-complexity signals: none.
@@ -215,10 +215,20 @@ N/A (no architecture.md)
 - [ ] M26-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC30).
 
 ### Baseline
+f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7 on m26-held-requirements
 
 ### Evidence
+- T1 — held-requirements.py status, next-ids, keep-out + fixtures: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: test-held-requirements.py 16 OK exit 0; files within allowed; tests weakened NO. Logs: `.harness/evidence/M26-T1-verifier.log`.
+- T2 — roast-requirements held-write rule + text assertions: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS: roast-held 6 OK, plan-skill 35 OK, clear-line 5 OK, design-skill 22 OK; files within allowed; tests weakened NO. Logs: `.harness/evidence/M26-T2-verifier.log`.
+- M26-AC1: test-held-requirements.py Status.* (TODO, BLOCKED, all DONE, no milestones.md, live driver, stale pid left in place, linked worktree) via the real script; 16 OK exit 0 — .harness/evidence/M26-T1-verifier.log
+- M26-AC2: test-held-requirements.py NextIds.* (no holding file -> FR3 AC4, higher holding file -> FR9 AC12, M9-AC12 ignored, none -> FR1 AC1); live repo next-ids -> FR71 AC31 — .harness/evidence/M26-T1-verifier.log
+- M26-AC3: test-roast-held-requirements.py 6 OK (red at HEAD with 8 failures); plan-skill 35, clear-line 5, design-skill 22 OK unedited — .harness/evidence/M26-T2-verifier.log
+- M26-AC4: test-held-requirements.py KeepOut.test_keep_out_and_loop_ignores, KeepOut.test_applies_in_linked_worktree, Isolation.test_loop_side_files_never_name_the_holding_file — .harness/evidence/M26-T1-verifier.log
 
 ### Validation
+- Task T1: `python3 .harness-dev/test-held-requirements.py` — PASS (worker and verifier: 16 tests OK, exit 0; `.harness/evidence/M26-T1-verifier.log`)
+- Task T2: `python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-design-skill.py` — PASS (worker and verifier: 6/35/5/22 OK, exit 0; `.harness/evidence/M26-T2-verifier.log`)
+- Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — NOT RUN (M26-AC5; reviewer runs once)
 
 ### Review
 
@@ -229,8 +239,11 @@ N/A (no architecture.md)
 - Planning: one new stdlib script, `scripts/held-requirements.py`, holds the FR65 check (`status`), the FR66 id rule (`next-ids`) and the keep-out step (`keep-out`, idempotently adding `.harness/next-requirements.md` to the repository's shared `info/exclude`, which applies in every worktree and changes no tracked file); M28 adds `fold` to it. Keeping the holding file out of `git add .harness` is how "the loop never commits it" is made true without editing the orchestrator (at its 720-line cap) or the loop's deny-list. Owner may revert.
 - Planning: `status` reuses `implement-loop.py`'s driver detection (`running_driver`) rather than a second definition of a running loop. Owner may revert.
 - Planned task outline: T1 (Mid): `scripts/held-requirements.py` with `status`, `next-ids` and `keep-out`, plus `.harness-dev/test-held-requirements.py` fixtures for M26-AC1, AC2 and AC4. T2 (Cheap): roast-requirements SKILL.md held-write rule and text assertions for M26-AC3. T3 (Cheap): loop-ignores-it fixture test (`check_documents`, byte-identical hashes, `git add .harness`, no-mention scan) if not already covered by T1.
+- Implementation: `status` judges the driver with implement-loop's `read_pid` + `is_driver` (exactly what `running_driver` evaluates) but read-only, as `scripts/tidy.py` does, so asking the question never deletes a stale `driver.pid`. Owner may revert.
 
 ### Follow-ups
+- test-roast-held-requirements.py: the 'requirements gate', 'unchanged' and '.harness/requirements.md' substring checks also match pre-edit text, so they are not scoped to the unfinished branch (the skill text does satisfy them). Tighten in a later tidy.
+- Planned T3 (loop-ignores-it fixture) was not dispatched: T1's KeepOut and Isolation tests already cover M26-AC4.
 
 ## M27 — With earlier work unfinished, an agreed holding file becomes its own feature worktree branched from main, and the current checkout is left exactly as it was
 

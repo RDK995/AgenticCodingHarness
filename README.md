@@ -127,6 +127,32 @@ branch is the wrong branch: the build stops and says so. `/harness:combine-featu
 can catch it up on your yes. A project that never splits has no features and
 works as before.
 
+## New work while earlier work is unfinished
+
+Earlier work is unfinished when any milestone in this checkout is not `DONE`
+(a `BLOCKED` milestone counts too), or when an implement loop is running in it.
+
+While earlier work is unfinished, `/harness:roast-requirements` writes newly
+agreed requirements to a holding file, `.harness/next-requirements.md`, instead
+of `.harness/requirements.md`, and commits nothing. Roasting again adds to the
+same file. The implement loop ignores `.harness/next-requirements.md` and never
+commits it.
+
+`/harness:plan` still runs while work is unfinished, and gives the new work its
+own copy: a feature worktree branched from the main branch, even for a single
+feature. `/harness:plan` shows the features first, and asks for one of three
+answers. **yes** creates them and removes the holding file; **adjust** changes
+them and shows them again; **no** or no answer creates nothing and keeps the
+file.
+
+If a new requirement needs work that only an unfinished milestone delivers,
+`/harness:plan` says which, and offers **own copy anyway** or **wait** (create
+nothing and keep the file).
+
+Once nothing is unfinished, `/harness:plan` first folds the holding file into
+`.harness/requirements.md`, removes the file, and plans as usual, so a single
+feature is planned in the current checkout.
+
 ## Running loops in parallel
 
 Start `/harness:implement-loop` in each feature worktree you want built. Loops

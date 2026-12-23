@@ -17,6 +17,16 @@ in `.harness/requirements.md`: only the split items' lines are cut from it, and 
 other line (headings, section intros, notes) stays exactly as it was. That is checked
 before anything is created; a split that would change any other line, or renumber a
 remaining unlabelled requirement, is refused.
+
+With `--held` the requirements come from the holding file
+`.harness/next-requirements.md` instead, one feature is enough, and every id in it
+must be given to a feature; the existing plan is not consulted. Branches start at
+the main branch (`origin/HEAD`, else `main`, else `master`), never at HEAD, and
+worktrees sit beside the main checkout even when `--root` is a feature worktree.
+Each feature branch also archives main's requirements with the earlier-batch state
+and files the whole holding file and its id note under
+`.harness/archive/held-<first feature>/`. The only change to `--root` is that the
+holding file is deleted, after every feature is committed.
 """
 
 from __future__ import annotations
@@ -33,6 +43,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from requirements_ids import functional_requirement_ids  # noqa: E402
 from requirements_doc import remove_items, removal_problems  # noqa: E402
 
+HOLDING = "next-requirements.md"
 BATCH_STATE = ["milestones.md", "state.json", "tasks", "evidence", "reviews"]
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 CITE_RE = re.compile(r"FR(\d+)(?:\s*[-\u2013]\s*FR(\d+))?", re.I)
@@ -116,7 +127,7 @@ def feature_document(text, frs, acs):
     return "".join(out)
 
 
-def load_split(path):
+def load_split(path, held=False):
     try:
         data = json.loads(Path(path).read_text())
         features = data["features"]
@@ -124,7 +135,10 @@ def load_split(path):
             f["name"], f["requirements"], f["criteria"]
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise Refused(f"split file {path} is unreadable or malformed ({exc.__class__.__name__})")
-    if not isinstance(features, list) or len(features) < 2:
+    if held:
+        if not isinstance(features, list) or not features:
+            raise Refused("a split of the holding file needs at least one feature")
+    elif not isinstance(features, list) or len(features) < 2:
         raise Refused("a split needs at least two features; one feature is no split")
     return features
 
@@ -163,14 +177,48 @@ def ac_section(text):
     return next((b for h, b in split_sections(text) if h and h.startswith("## Acceptance Criteria")), "")
 
 
-def check(root, features, text):
+def main_checkout(root):
+    """The main checkout of root's repository; feature worktrees sit beside it."""
+    r = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir", check=False)
+    if r.returncode != 0:
+        raise Refused(f"{root} is not inside a git repository")
+    common = Path(r.stdout.strip()).resolve()
+    return common.parent if common.name == ".git" else root
+
+
+def main_branch_commit(root):
+    origin = git(root, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", check=False).stdout.strip()
+    if origin:
+        refs = ["refs/heads/" + origin.removeprefix("refs/remotes/origin/"), origin]
+    else:
+        refs = ["refs/heads/main", "refs/heads/master"]
+    for ref in refs:
+        r = git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", check=False)
+        if r.returncode == 0:
+            return r.stdout.strip()
+    raise Refused(f"cannot find the main branch (no {' or '.join(refs)})")
+
+
+def read_holding(root):
+    """Return the holding file as (bytes, text)."""
+    path = root / ".harness" / HOLDING
+    try:
+        data = path.read_bytes()
+        text = data.decode()
+    except (OSError, UnicodeDecodeError) as exc:
+        raise Refused(f"cannot read {path} ({exc.__class__.__name__})")
+    if git(root, "ls-files", "--", f".harness/{HOLDING}").stdout.strip():
+        raise Refused(f"{path} is tracked by git; removing it would change a tracked file")
+    return data, text
+
+
+def check(root, features, text, features_dir, held=False):
     names = [f["name"] for f in features]
     for name in names:
         if not isinstance(name, str) or not NAME_RE.match(name):
             raise Refused(f"feature name {name!r} must be only lowercase letters, digits and hyphens")
     for name in sorted({n for n in names if names.count(n) > 1}):
         raise Refused(f"feature name {name} is used twice")
-    features_dir = root.parent / f"{root.name}.features"
     for name in names:
         ref = f"refs/heads/feature/{name}"
         if git(root, "show-ref", "--verify", "--quiet", ref, check=False).returncode == 0:
@@ -184,7 +232,7 @@ def check(root, features, text):
             raise Refused(f"cannot create worktree under {anc}: not writable")
     fr_ids, _ = functional_requirement_ids(text)
     ac_ids = {i for _, i, _ in parse_items(ac_section(text))[1]}
-    owned_frs, owned_acs = owned_ids(root, text)
+    owned_frs, owned_acs = ({}, set()) if held else owned_ids(root, text)
     for kind, known, key, owned in (("requirement", fr_ids, "requirements", set(owned_frs)),
                                     ("criterion", ac_ids, "criteria", owned_acs)):
         owners = {}
@@ -201,18 +249,23 @@ def check(root, features, text):
                 owners[i] = f["name"]
         for i in sorted(known - owned - set(owners)):
             raise Refused(f"{kind} {i} is given to no feature")
-    return features_dir
 
 
-def archive_state(wt, name):
+def free_name(parent, stem):
+    """`stem`, or `stem-2`, `stem-3`... whichever does not yet exist under parent."""
+    dest, n = stem, 1
+    while (parent / dest).exists():
+        n += 1
+        dest = f"{stem}-{n}"
+    return dest
+
+
+def archive_state(wt, name, batch_state=BATCH_STATE):
     h = wt / ".harness"
-    present = [p for p in BATCH_STATE if git(wt, "ls-files", "--", f".harness/{p}").stdout.strip()]
+    present = [p for p in batch_state if git(wt, "ls-files", "--", f".harness/{p}").stdout.strip()]
     if not present:
         return
-    dest, n = f"before-{name}", 1
-    while (h / "archive" / dest).exists():
-        n += 1
-        dest = f"before-{name}-{n}"
+    dest = free_name(h / "archive", f"before-{name}")
     (h / "archive" / dest).mkdir(parents=True)
     for p in present:
         git(wt, "mv", f".harness/{p}", f".harness/archive/{dest}/{p}")
@@ -240,17 +293,35 @@ def check_remaining(root, features, text):
         raise Refused(f"the split would change main's requirements beyond the split items: {problems[0]}")
 
 
+def owners(features):
+    return {i: f["name"] for f in features for i in f["requirements"] + f["criteria"]}
+
+
+def split_note(features, text):
+    owner = owners(features)
+    ids = [i for i in section_ids(text, "## Functional Requirements") + section_ids(text, "## Acceptance Criteria")
+           if i in owner]
+    return "# Feature split\n\n" + "".join(f"- {i} → {owner[i]}\n" for i in ids)
+
+
+def file_held_batch(wt, features, data, text):
+    """File the whole holding file and its note; identical on every feature branch."""
+    archive = wt / ".harness" / "archive"
+    dest = free_name(archive, f"held-{features[0]['name']}")
+    (archive / dest).mkdir(parents=True)
+    (archive / dest / "requirements.md").write_bytes(data)
+    (archive / dest / "feature-split.md").write_text(split_note(features, text))
+    git(wt, "add", "--", f".harness/archive/{dest}")
+
+
 def archive_requirements(root, features, text):
     archive = root / ".harness" / "archive"
-    dest, n = "feature-split", 1
-    while (archive / dest).exists():
-        n += 1
-        dest = f"feature-split-{n}"
+    dest = free_name(archive, "feature-split")
     rel = f".harness/archive/{dest}"
     (archive / dest).mkdir(parents=True)
     src = ".harness/requirements.md"
     tracked = bool(git(root, "ls-files", "--", src).stdout.strip())
-    owner = {i: f["name"] for f in features for i in f["requirements"] + f["criteria"]}
+    owner = owners(features)
     owned_frs, owned_acs = owned_ids(root, text)
     if owned_frs:
         (archive / dest / "requirements.md").write_text(feature_document(text, set(owner), set(owner)))
@@ -259,10 +330,7 @@ def archive_requirements(root, features, text):
         git(root, "mv", src, f"{rel}/requirements.md")
     else:
         (root / src).rename(archive / dest / "requirements.md")
-    ids = [i for i in section_ids(text, "## Functional Requirements") + section_ids(text, "## Acceptance Criteria")
-           if i in owner]
-    note = "# Feature split\n\n" + "".join(f"- {i} → {owner[i]}\n" for i in ids)
-    (archive / dest / "feature-split.md").write_text(note)
+    (archive / dest / "feature-split.md").write_text(split_note(features, text))
     paths = [f"{rel}/requirements.md", f"{rel}/feature-split.md"]
     git(root, "add", "--", *paths)
     if tracked:
@@ -274,18 +342,31 @@ def archive_requirements(root, features, text):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("split", help="JSON split file")
-    ap.add_argument("--root", default=".", help="main checkout (default: current directory)")
+    ap.add_argument("--root", default=".",
+                    help="checkout to start from (default: current directory): the main checkout, "
+                         "or with --held also a feature worktree")
+    ap.add_argument("--held", action="store_true",
+                    help=f"start features from .harness/{HOLDING}, branched from the main branch")
     args = ap.parse_args()
     root = Path(args.root).resolve()
     try:
-        features = load_split(args.split)
-        try:
-            text = (root / ".harness" / "requirements.md").read_text()
-        except OSError:
-            raise Refused(f"cannot read {root / '.harness' / 'requirements.md'}")
-        features_dir = check(root, features, text)
-        check_remaining(root, features, text)
-        base = git(root, "rev-parse", "HEAD").stdout.strip()
+        features = load_split(args.split, args.held)
+        if args.held:
+            main_root = main_checkout(root)
+            data, text = read_holding(root)
+        else:
+            main_root = root
+            try:
+                text = (root / ".harness" / "requirements.md").read_text()
+            except OSError:
+                raise Refused(f"cannot read {root / '.harness' / 'requirements.md'}")
+        features_dir = main_root.parent / f"{main_root.name}.features"
+        check(root, features, text, features_dir, args.held)
+        if args.held:
+            base = main_branch_commit(root)
+        else:
+            check_remaining(root, features, text)
+            base = git(root, "rev-parse", "HEAD").stdout.strip()
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 1
@@ -294,14 +375,20 @@ def main():
         name = f["name"]
         wt = features_dir / name
         git(root, "worktree", "add", "-q", "-b", f"feature/{name}", str(wt), base)
-        archive_state(wt, name)
+        # in held mode main's requirements.md is an earlier batch's document too
+        archive_state(wt, name, BATCH_STATE + ["requirements.md"] if args.held else BATCH_STATE)
         (wt / ".harness").mkdir(exist_ok=True)
         (wt / ".harness" / "requirements.md").write_text(
             feature_document(text, set(f["requirements"]), set(f["criteria"])))
         git(wt, "add", ".harness/requirements.md")
+        if args.held:
+            file_held_batch(wt, features, data, text)
         git(wt, "commit", "-q", "-m", f"start {name}: requirements for this feature")
         print(f"feature/{name} {wt}")
-    archive_requirements(root, features, text)
+    if args.held:
+        (root / ".harness" / HOLDING).unlink()
+    else:
+        archive_requirements(root, features, text)
     return 0
 
 

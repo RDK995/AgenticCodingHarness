@@ -205,7 +205,7 @@ f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7 on m26-held-requirements
 
 ## M27 — With earlier work unfinished, an agreed holding file becomes its own feature worktree branched from main, and the current checkout is left exactly as it was
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `scripts/start-features.py` gains a held mode (`--held`) that reads the split's requirements from `.harness/next-requirements.md`, branches each `feature/<name>` from the main branch's current commit rather than the checkout's `HEAD`, writes each worktree's share of the requirements, files the batch's requirements under `.harness/archive/` on the feature branch, and removes the holding file from the current checkout without committing anything there. `/harness:plan` uses it whenever a holding file exists and work is unfinished, even for a single feature. Operational-complexity signals: none.
@@ -224,6 +224,7 @@ N/A (no architecture.md)
 - [ ] M27-AC5: Plan skill: text assertions on `skills/plan/SKILL.md` show that when `.harness/next-requirements.md` exists and `held-requirements.py status` reports unfinished work the batch always gets its own feature worktree even as one feature (the one-feature "no split" rule does not apply there), two or more independent groups get one feature each, the owner answers yes, adjust or no, *no* or no answer creates nothing, leaves the holding file in place and never adds the batch to the current checkout's plan, and on yes the skill runs `start-features.py --held`; every `.harness-dev/test-*.py` passes (FR67, AC29).
 
 ### Baseline
+f692265b5f4be3dd228eb0156e7a4587e9a05511 on m27-held-feature-worktrees
 
 ### Evidence
 
@@ -237,6 +238,8 @@ N/A (no architecture.md)
 ### Decisions
 - Planning: "the main branch" is resolved as the branch `origin/HEAD` points to, else `main`, else `master` (the same set `implement-loop.py`'s `check_branch` protects); held mode refuses with one line when none exists. Owner may revert.
 - Planning: in held mode the worktree path follows FR2's rule from `--root` as today; the criteria pin the branch point and the untouched checkout, not a new path rule. Owner may revert.
+- Implementation: supersedes the planning decision above on the worktree path. In held mode features go to the main checkout's `<main>.features/<name>`, not `<root>.features/<name>`; from the main checkout the two are the same. Reason: from a feature worktree the `--root` rule would give `<main>.features/<x>.features/<name>`, which `milestone-branch.py`, `implement-loop.py` and `combine-features.py` do not recognise as a feature worktree. Ordinary mode is unchanged. Owner may revert.
+- Implementation: held mode also archives main's inherited `.harness/requirements.md` under `before-<name>/` (it is a different, earlier document and would otherwise be overwritten), and files the batch under `.harness/archive/held-<first feature>/`, identical on every feature branch so they merge cleanly. A holding file tracked by git is refused. Owner may revert.
 - Planned task outline: T1 (Mid): `start-features.py --held` (read from the holding file, branch from the main branch, archive on the feature branch, remove the holding file, no commit in the checkout) with fixtures for M27-AC1 to AC4 in `.harness-dev/test-start-features.py` or a new test file. T2 (Mid): plan SKILL.md held-batch section and text assertions for M27-AC5.
 
 ### Follow-ups

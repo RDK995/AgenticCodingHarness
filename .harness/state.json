@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M22",
+  "current_milestone": "M27",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -3633,12 +3633,12 @@
     },
     "M27": {
       "outcome": "With earlier work unfinished, an agreed holding file becomes its own feature worktree branched from main, and the current checkout is left exactly as it was",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "f692265b5f4be3dd228eb0156e7a4587e9a05511",
+        "branch": "m27-held-feature-worktrees"
       },
       "as_built": {
         "artifact": null,

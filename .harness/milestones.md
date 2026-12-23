@@ -227,8 +227,18 @@ N/A (no architecture.md)
 f692265b5f4be3dd228eb0156e7a4587e9a05511 on m27-held-feature-worktrees
 
 ### Evidence
+- T1 — start-features.py --held + fixtures: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: held 12 OK, start-features 21 OK, combine-features 135 OK, plan-skill 35 OK, exit 0; files within allowed; tests weakened NO. Logs: `.harness/evidence/M27-T1-verifier.log`.
+- M27-AC1: test-start-held-features.py TestAC1.* (one feature and two features fork at main's commit, not the checkout's HEAD; exact FR/AC id sets; earlier state and requirements under before-<name>), TestDefaultBranch.*; 12 OK exit 0 — .harness/evidence/M27-T1-verifier.log
+- M27-AC2: test-start-held-features.py TestAC2.* (holding file gone, HEAD/branch/porcelain/tracked hashes unchanged, with and without keep-out; whole batch and id note in archive/held-<first feature>/ on each feature branch) — .harness/evidence/M27-T1-verifier.log
+- M27-AC3: test-start-held-features.py TestAC3.test_refusals (10 cases: one stderr line, refs, worktrees, commit count and holding file bytes unchanged) — .harness/evidence/M27-T1-verifier.log
+- M27-AC4: test-start-held-features.py TestAC4.test_run_from_a_feature_worktree (branches from main, source worktree and main checkout unchanged, milestone-branch.py prints feature/solo in the new worktree) — .harness/evidence/M27-T1-verifier.log
+- T2 — plan skill: planning a held batch + text assertions: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS: plan-held 14 OK, plan-skill 35 OK, clear-line 5 OK, full-suite-question 9 OK, reference-layout 7 OK, combine-features 135 OK, exit 0; files within allowed; tests weakened NO. Logs: `.harness/evidence/M27-T2-verifier.log`.
+- M27-AC5: test-plan-held.py 14 OK (algorithm routes to the held section only on unfinished; points 1-6 asserted on that section); plan-skill 35 OK unedited — .harness/evidence/M27-T2-verifier.log. The whole-suite clause is left to the reviewer's single run.
 
 ### Validation
+- Task T1: `python3 .harness-dev/test-start-held-features.py && python3 .harness-dev/test-start-features.py` — PASS (worker and verifier: 12/21 OK, exit 0; .harness/evidence/M27-T1-verifier.log)
+- Task T2: `python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py` — PASS (worker and verifier: 14/35/5/9/7/135 OK, exit 0; .harness/evidence/M27-T2-verifier.log)
+- Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — NOT RUN (M27-AC5; reviewer runs once)
 
 ### Review
 
@@ -243,6 +253,10 @@ f692265b5f4be3dd228eb0156e7a4587e9a05511 on m27-held-feature-worktrees
 - Planned task outline: T1 (Mid): `start-features.py --held` (read from the holding file, branch from the main branch, archive on the feature branch, remove the holding file, no commit in the checkout) with fixtures for M27-AC1 to AC4 in `.harness-dev/test-start-features.py` or a new test file. T2 (Mid): plan SKILL.md held-batch section and text assertions for M27-AC5.
 
 ### Follow-ups
+- Carried from M26's review: `skills/roast-requirements/SKILL.md` 'Closing message' still says `.harness/requirements.md` was written, which is wrong when requirements went to the holding file. No M27 criterion covers it, so it was not changed.
+- Pre-existing, both modes: if a worktree folder was deleted by hand but is still registered in git, `start-features.py` passes its checks and `git worktree add` may then fail with a traceback. Reported by the T1 worker from reading, not reproduced.
+- Held mode: if the main branch itself tracks `.harness/next-requirements.md`, new feature branches inherit that file. Not handled; `keep-out` normally prevents it.
+- skills/plan/SKILL.md 'Planning a held batch' point 6 reads awkwardly ('never add to the current checkout's plan'); wording only.
 
 ## M28 — Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both
 

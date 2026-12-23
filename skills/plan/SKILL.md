@@ -9,6 +9,10 @@ planning that must happen before `/harness:implement`; it implements nothing.
 ## Algorithm
 
 ```
+IF `.harness/next-requirements.md` exists:
+    run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/held-requirements.py --project <project root> status`
+    IF it prints `unfinished:`, follow "Planning a held batch" below instead of the rest of this algorithm.
+
 Read .harness/requirements.md
 
 IF missing:
@@ -145,6 +149,15 @@ question. Do not implement.
 
 STOP. Report the plan and the full-suite question. Do not implement anything and
 do not run `/harness:implement` from this session.
+
+## Planning a held batch
+
+1. **Scope.** It applies only when `.harness/next-requirements.md` exists and `held-requirements.py status` prints `unfinished:`. The batch is the holding file's requirements only. If its Open Questions are not `None`, or `.harness/architecture.md` exists and is not AGREED, STOP and say what is unresolved.
+2. **Own feature worktree.** The batch always gets its own feature worktree, branched from the main branch, even when it is one feature: the one-feature "no split" rule in "Deciding on a feature split" does not apply here. Two or more groups that can each be built and tested without another group's unmerged work get one feature each; a criterion that spans two groups keeps them together in one feature.
+3. **Show before creating.** Before anything is created, show the owner each feature: its name (lowercase letters, digits and hyphens), its requirement and acceptance-criterion ids (every id of the holding file in exactly one feature), and one line on why it stands alone. Ask for **yes**, **adjust** or **no**.
+4. **yes**: follow "After the owner's yes to a feature split", but run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/start-features.py <split file> --root <project root> --held`. This differs from a normal split: the batch is archived on each feature branch, the holding file is removed from this checkout, and nothing is committed here. The remaining steps there (plan each feature in its worktree, check-state, commit the plan on `feature/<name>`, STOP) are unchanged. If the script refuses, STOP with its one-line reason: nothing was created and the holding file is still in place.
+5. **adjust**: apply it, check the rules above again, and show the features again for another answer.
+6. **no**, no answer, or anything else: create nothing, leave in place `.harness/next-requirements.md`, and STOP. The batch is not planned here: never add to the current checkout's plan. Tell the owner the requirements are kept and `/harness:plan` can be run again.
 
 ## Closing message
 

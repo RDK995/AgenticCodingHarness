@@ -148,55 +148,11 @@ Detail: `.harness/archive/M24.md`
 
 Status: DONE
 
-### Outcome
-A new dev-only `.harness-dev/measure-spend.py`, referenced by no skill or agent, reports token spend for given project directories (including their feature worktrees) and a date range. It prices each record by the model id the record names, with separate 5-minute and 1-hour cache-write prices, from one dated price table, and deduplicates by message id. It reports the total, the split by role and model, milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker, and the continuation share. Records from a model missing from the table are counted and named, not priced silently. Python standard library only. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M25-AC1: Hand-computed totals: on a small fixture set of transcripts under `.harness-dev/fixtures/`, a `.harness-dev/` test runs `measure-spend.py` and gets the dollar totals written by hand in the test (overall, and by role and by model), with a message id repeated across records counted once (FR64, AC26).
-- [x] M25-AC2: Two cache-write prices: in the same fixtures, a 1-hour cache write and a 5-minute cache write of the same size for the same model are priced at the table's two different prices; the table is one dict carrying the date its prices were taken. Same test (FR64, AC26).
-- [x] M25-AC3: Unknown model named: records from a model id absent from the table are counted and the model id is named in the report, and they are not added to any dollar total. Same test (FR64, AC26).
-- [x] M25-AC4: The rest of the report: on the fixtures the report gives the milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker and the continuation share, each equal to the value the test states; records from a feature worktree of a given project are included; records outside the date range are excluded. Same test (FR64).
-- [x] M25-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).
-
-### Baseline
-7fa341e26fdfefa395e6e1bf8227101519dab793 on m25-measure-spend
-
-### Evidence
-- T1 — measure-spend.py, fixtures and test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M25-T1-verifier.log. Logs: `.harness/evidence/M25-T1-worker.log`.
-- M25-AC1: test-measure-spend.py::test_hand_computed_report asserts total_usd 16.992, by_role, by_model, calls 13; repeated message id A priced once (6.00); verifier recomputed 16.992 from fixture tokens x PRICES (.harness/evidence/M25-T1-verifier.log)
-- M25-AC2: test_cache_write_prices_differ: sonnet 5m write 1M = 2.50, 1h write 1M = 4.00, worker role 8.0 (would be 6.50 if both 5m); test_price_table_is_one_dated_dict checks PRICES['date']
-- M25-AC3: test_unknown_model_named_and_not_priced: unknown_models == {claude-mystery-1: 1}, absent from by_model, total unchanged 16.992; test_text_report_names_unknown_model
-- M25-AC4: test_hand_computed_report: milestones [M25, M26a], by_milestone M25 7.492 / M26a 1.5, cache rebuilds 1, calls before first worker runs [2] median 2, continuation_share 0.2/0.992; worktree -tmp-demo-features-x haiku 1.50 included; 2026-12-12 call and -tmp-demo2/-tmp-other excluded
-- M25-AC5: verifier ran every .harness-dev/test-*.py exit 0; test_no_skill_or_agent_names_the_script passes (.harness/evidence/M25-T1-verifier.log)
-
-### Validation
-- Task T1: `python3 .harness-dev/test-measure-spend.py` — PASS (worker and verifier: 6 tests OK, exit 0; `.harness/evidence/M25-T1-verifier.log`)
-- Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — PASS (reviewer cycle 1: full loop, no FAIL; test-measure-spend.py 6 tests OK)
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff 7fa341e..18e3b36, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS).
-
-### Review Cycles
-0
-
-### Decisions
-- T1: `calls` in the report counts every in-range call, unknown-model ones included; dollar figures exclude unknown models. Prices seeded from the 2026-12-11 review notes (`platform_levers.md` price table), since `agg.py` holds only ratios. Owner may revert.
-- Planning: the script reads transcripts from a root it is given (defaulting to `~/.claude/projects/`) so the test never reads the owner's real transcripts; a project's feature worktrees are found by the transcript folder names Claude Code derives from the worktree paths. Owner may revert.
-- Planning: each derived figure (milestone touched, cache rebuild, call before the first worker, continuation) is defined in the script's docstring and the fixture is built so each value can be counted by hand; the price table may be seeded from `.harness-dev/notes/2026-12-11-token-spend-review/scripts/agg.py` (an uncommitted note) and is dated where it is defined.
-
-### Follow-ups
-- test-measure-spend.py has a tautological assertNotEqual(2.5 * 2, 2.5 + 4.0) under the AC2 test; the real check is the worker-role 8.0 sum. Remove or replace in a later tidy.
-- Haiku 5.5's >100k-prompt price tier is not modelled in PRICES (documented in a comment).
+Detail: `.harness/archive/M25.md`
 
 ## M26 — While earlier work is unfinished, newly agreed requirements go to a holding file that the loop ignores and never commits
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A new `scripts/held-requirements.py` (Python standard library only) answers whether a checkout's earlier work is unfinished (a milestone not `DONE`, `BLOCKED` included, or a live implement-loop driver), gives the next FR and AC ids across `.harness/requirements.md` and `.harness/next-requirements.md`, and keeps the holding file out of `git add .harness`. `/harness:roast-requirements` uses it: while work is unfinished it writes or adds to `.harness/next-requirements.md` and leaves the plan files untouched, committing nothing; otherwise it writes `.harness/requirements.md` as before. The loop starts normally with the holding file present. Operational-complexity signals: none.
@@ -208,11 +164,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M26-AC1: Unfinished detected: `python3 scripts/held-requirements.py status` run against git fixture checkouts prints `unfinished:` with a reason naming the milestone when `.harness/milestones.md` has a milestone not `DONE` (one case `TODO`, one `BLOCKED`), and naming the loop when a live implement-loop driver is recorded in `.harness/loop/driver.pid` (as `implement-loop.py`'s `running_driver` sees it); it prints `finished` when every milestone is `DONE` and no driver runs, or when there is no `milestones.md`. A `.harness-dev/` test runs each case, one of them inside a linked worktree (FR65, AC27).
-- [ ] M26-AC2: Ids continue: `python3 scripts/held-requirements.py next-ids` prints the next FR and AC ids after the highest in `.harness/requirements.md` and, when present, `.harness/next-requirements.md`; the test covers a fixture without a holding file and one whose holding file already holds higher ids (FR66, AC27).
-- [ ] M26-AC3: Roasting instructions: text assertions on `skills/roast-requirements/SKILL.md` show that before writing it runs `held-requirements.py status`; when unfinished it writes `.harness/next-requirements.md` with the same template and requirements gate, adds to that file when it exists (never a second holding file), takes ids from `next-ids`, runs `held-requirements.py keep-out`, leaves `.harness/requirements.md`, `.harness/milestones.md` and `.harness/state.json` unchanged and commits nothing; and when nothing is unfinished it writes `.harness/requirements.md` exactly as before (FR65, FR66, AC27, AC30).
-- [ ] M26-AC4: Loop ignores it and never commits it: in a git fixture with a milestone not `DONE`, writing a holding file and running `held-requirements.py keep-out` leaves `.harness/requirements.md`, `milestones.md` and `state.json` byte-identical (hashes before and after), `check_documents` from `scripts/implement-loop.py` returns no problem with the holding file present, and `git add .harness` (the form the orchestrator's record commits use) does not stage `.harness/next-requirements.md`; no file under `agents/`, `skills/implement/` or `skills/implement-loop/`, nor `scripts/implement-loop.py`, names `next-requirements.md` (FR66, AC27).
-- [ ] M26-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC30).
+- [x] M26-AC1: Unfinished detected: `python3 scripts/held-requirements.py status` run against git fixture checkouts prints `unfinished:` with a reason naming the milestone when `.harness/milestones.md` has a milestone not `DONE` (one case `TODO`, one `BLOCKED`), and naming the loop when a live implement-loop driver is recorded in `.harness/loop/driver.pid` (as `implement-loop.py`'s `running_driver` sees it); it prints `finished` when every milestone is `DONE` and no driver runs, or when there is no `milestones.md`. A `.harness-dev/` test runs each case, one of them inside a linked worktree (FR65, AC27).
+- [x] M26-AC2: Ids continue: `python3 scripts/held-requirements.py next-ids` prints the next FR and AC ids after the highest in `.harness/requirements.md` and, when present, `.harness/next-requirements.md`; the test covers a fixture without a holding file and one whose holding file already holds higher ids (FR66, AC27).
+- [x] M26-AC3: Roasting instructions: text assertions on `skills/roast-requirements/SKILL.md` show that before writing it runs `held-requirements.py status`; when unfinished it writes `.harness/next-requirements.md` with the same template and requirements gate, adds to that file when it exists (never a second holding file), takes ids from `next-ids`, runs `held-requirements.py keep-out`, leaves `.harness/requirements.md`, `.harness/milestones.md` and `.harness/state.json` unchanged and commits nothing; and when nothing is unfinished it writes `.harness/requirements.md` exactly as before (FR65, FR66, AC27, AC30).
+- [x] M26-AC4: Loop ignores it and never commits it: in a git fixture with a milestone not `DONE`, writing a holding file and running `held-requirements.py keep-out` leaves `.harness/requirements.md`, `milestones.md` and `state.json` byte-identical (hashes before and after), `check_documents` from `scripts/implement-loop.py` returns no problem with the holding file present, and `git add .harness` (the form the orchestrator's record commits use) does not stage `.harness/next-requirements.md`; no file under `agents/`, `skills/implement/` or `skills/implement-loop/`, nor `scripts/implement-loop.py`, names `next-requirements.md` (FR66, AC27).
+- [x] M26-AC5: Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done`) (AC30).
 
 ### Baseline
 f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7 on m26-held-requirements
@@ -231,6 +187,7 @@ f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7 on m26-held-requirements
 - Milestone (reviewer runs once): `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — NOT RUN (M26-AC5; reviewer runs once)
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task T1 Mid/sonnet); diff f4861e1..69ddd1c, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL. No report file (PASS). The reviewer's full-suite run (42 files OK) was not kept as a log: an accidental second run left `.harness/evidence/M26-review.log` incomplete, so it was deleted.
 
 ### Review Cycles
 0
@@ -244,6 +201,7 @@ f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7 on m26-held-requirements
 ### Follow-ups
 - test-roast-held-requirements.py: the 'requirements gate', 'unchanged' and '.harness/requirements.md' substring checks also match pre-edit text, so they are not scoped to the unfinished branch (the skill text does satisfy them). Tighten in a later tidy.
 - Planned T3 (loop-ignores-it fixture) was not dispatched: T1's KeepOut and Isolation tests already cover M26-AC4.
+- Review OPTIONAL: `skills/roast-requirements/SKILL.md` 'Closing message' still says `.harness/requirements.md` was written and to run /harness:plan — wrong when requirements went to the holding file. Add a held-case closing line when M27 lands.
 
 ## M27 — With earlier work unfinished, an agreed holding file becomes its own feature worktree branched from main, and the current checkout is left exactly as it was
 

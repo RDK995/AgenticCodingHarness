@@ -217,7 +217,7 @@ f692265b5f4be3dd228eb0156e7a4587e9a05511 on m27-held-feature-worktrees
 
 ## M28 — Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `held-requirements.py fold` moves a holding file's requirements into `.harness/requirements.md` (additions only) and removes the file, refusing when work is still unfinished or the holding file has open questions. `/harness:plan` runs it when a holding file exists and nothing is unfinished, then plans as before this batch; before showing held features it checks whether any new requirement depends on an unfinished milestone and offers own copy anyway or wait. The README describes the holding file and when new work gets its own copy. Operational-complexity signals: none.
@@ -236,6 +236,7 @@ N/A (no architecture.md)
 - [ ] M28-AC5: README: text assertions show `README.md` describes `.harness/next-requirements.md`, that roasting writes it when earlier work is unfinished, that the loop ignores it, and that planning then gives the new work its own copy from main, or folds it in once nothing is unfinished; every `.harness-dev/test-*.py` passes (FR70, AC30).
 
 ### Baseline
+6192e99e36659bb256bc61f9d49fd3c6c18dc221 on m28-fold-held-requirements
 
 ### Evidence
 

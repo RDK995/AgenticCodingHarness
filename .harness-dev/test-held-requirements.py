@@ -111,6 +111,10 @@ class Status(Case):
         self.assertTrue(out.startswith("unfinished: "), out)
         self.assertIn("M1 is BLOCKED", out)
 
+    def test_split_milestone(self):
+        write(self.proj / ".harness/milestones.md", milestones(("M6", "DONE"), ("M6a", "TODO")))
+        self.assertEqual(self.run_script("status"), "unfinished: M6a is TODO")
+
     def test_all_done(self):
         write(self.proj / ".harness/milestones.md", milestones(("M1", "DONE"), ("M2", "DONE")))
         self.assertEqual(self.run_script("status"), "finished")

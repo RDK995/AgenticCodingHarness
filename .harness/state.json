@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "current_milestone": "M27",
+  "current_milestone": "M28",
   "requirements": {
     "FR1": "M1",
     "FR2": "M2",
@@ -3777,12 +3777,12 @@
     },
     "M28": {
       "outcome": "Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "6192e99e36659bb256bc61f9d49fd3c6c18dc221",
+        "branch": "m28-fold-held-requirements"
       },
       "as_built": {
         "artifact": null,
@@ -3794,13 +3794,17 @@
           "id": "M28-AC1",
           "status": "PENDING",
           "text": "Fold-in: in a git fixture with every milestone `DONE` and a holding file, `python3 scripts/held-requirements.py fold` leaves every FR and AC id of the holding file once in the matching section of `.harness/requirements.md`, every line already there unchanged and in order, `Open Questions` still `None`, and no holding file; `check-state.py` then reports exactly those FR ids under `requirements missing milestone ownership`. A `.harness-dev/` test checks it (FR70, AC29).",
-          "evidence": []
+          "evidence": [
+            "test-fold-held.py FoldIn.* (ids once in the matching section, old lines unchanged and in order, holding file gone, real check-state.py lists exactly the new FR ids) — .harness/evidence/M28-T1-verifier.log"
+          ]
         },
         {
           "id": "M28-AC2",
           "status": "PENDING",
           "text": "Fold refuses: with a milestone not `DONE`, or with the holding file's `Open Questions` not `None`, `fold` prints one line saying why, exits non-zero and changes no file. Same test (FR70, FR66).",
-          "evidence": []
+          "evidence": [
+            "test-fold-held.py Refusals.* (TODO, BLOCKED, M6a TODO, live loop, open questions and others: one line, non-zero exit, .harness byte-identical) — .harness/evidence/M28-T1-verifier.log"
+          ]
         },
         {
           "id": "M28-AC3",
@@ -3821,11 +3825,44 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "held-requirements.py fold + fixtures",
+          "packet": ".harness/tasks/M28-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new file-merging mode in an existing script, real git fixtures"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M28-T1-verifier.log"
+          ],
+          "verifier": "PASS: fold-held 18 OK, held-requirements 17 OK, plan-held 14 OK, roast-held 6 OK, start-held-features 12 OK, exit 0; files within allowed; tests weakened NO"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-fold-held.py && python3 .harness-dev/test-held-requirements.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 18/17 OK, exit 0; .harness/evidence/M28-T1-verifier.log)"
+        }
+      ],
+      "follow_ups": [
+        "fold: no test makes the final merge check in check_merge fire on changed existing lines; it is a safety net behind the tested refusals.",
+        "fold: indented sub-bullets under a requirement in the holding file may be refused, because the shared id helper (requirements_ids.py) counts them as extra unlabelled requirements; check-state.py reads them the same way."
+      ]
     }
   }
 }

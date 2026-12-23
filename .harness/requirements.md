@@ -49,6 +49,15 @@ script, splits the planning reference and moves the reference files out of
 to `/clear` when an interactive skill finishes, and adds a dev-only script that
 measures cost per milestone so the saving can be checked.
 
+Later batch (22 Dec 2026): new requirements agreed while earlier planned work is
+still unfinished, or while an implement loop is running, do not get their own
+copy. Roasting writes them into the same `.harness/requirements.md` the loop reads,
+so the loop stops at its next step ("run /harness:plan first"), and `/harness:plan`
+appends a one-group batch to the current checkout's plan, queued behind the
+unfinished work. From now on, while earlier work is unfinished, new requirements
+are held in a separate file the loop never reads, and planning always gives them
+their own feature worktree branched from main, even as a single feature.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -385,6 +394,49 @@ measures cost per milestone so the saving can be checked.
   continuation share. Records from a model missing from the table are counted and
   named, not priced silently.
 
+### New work while earlier work is unfinished (22 Dec 2026)
+
+- [FR65] Earlier work in a checkout is *unfinished* when its
+  `.harness/milestones.md` has any milestone whose status is not `DONE`
+  (including `BLOCKED`), or when an implement loop is running in that checkout.
+  The rules below apply in any checkout, including a feature worktree. When
+  earlier work is not unfinished, roasting and planning behave exactly as before
+  this batch.
+- [FR66] While earlier work is unfinished, `/harness:roast-requirements` writes
+  newly agreed requirements to `.harness/next-requirements.md` (same template and
+  requirements gate), not to `.harness/requirements.md`. It leaves
+  `.harness/requirements.md`, `.harness/milestones.md` and `.harness/state.json`
+  unchanged and commits nothing. New FR and AC ids continue after the highest id
+  in `.harness/requirements.md` and any existing `.harness/next-requirements.md`.
+  If `.harness/next-requirements.md` already exists, roasting adds to it rather
+  than starting a second file. The implement skill, the loop and the orchestrator
+  never read it, and the loop never commits it.
+- [FR67] When `.harness/next-requirements.md` exists and earlier work is
+  unfinished, `/harness:plan` treats its requirements as the new batch and gives
+  them their own feature worktree, each branched from the main branch's current
+  commit (FR2 layout and checks, FR3). This applies even when the batch is a
+  single feature: the one-feature "no split" rule does not apply here. Two or more
+  independent groups still get one feature each (FR20). The owner sees each
+  feature's name and ids and answers **yes**, **adjust** (FR21) or **no**. *No*,
+  or no answer, creates nothing and leaves `.harness/next-requirements.md` in
+  place; it never adds the batch to the current checkout's plan.
+- [FR68] Before showing the features, `/harness:plan` decides whether any of the
+  new requirements depends on work only an unfinished milestone delivers. If so it
+  names the requirement and the milestone, and offers: **own copy anyway**
+  (continue with FR67) or **wait** (create nothing and keep
+  `.harness/next-requirements.md`).
+- [FR69] After the feature worktrees are made from `.harness/next-requirements.md`,
+  each worktree's `.harness/requirements.md` holds that feature's share (FR2), and
+  the batch's requirements are archived under `.harness/archive/` on the feature
+  branch, not in the current checkout. `.harness/next-requirements.md` is removed
+  from the current checkout. Nothing is committed in the current checkout, and its
+  `HEAD` and tracked files are unchanged.
+- [FR70] When `.harness/next-requirements.md` exists but earlier work is no longer
+  unfinished, `/harness:plan` first moves its requirements into
+  `.harness/requirements.md` and removes the file, then plans as before this batch
+  (new-batch rules, including the one-feature "no split" rule). The README
+  describes the holding file and when new work gets its own copy.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -512,6 +564,25 @@ measures cost per milestone so the saving can be checked.
   hand-computed dollar totals, prices 1-hour and 5-minute writes differently, and
   names an unknown model instead of pricing it.
 
+- AC27 (FR65, FR66): in a fixture with a milestone not `DONE`, the roasting
+  instructions direct new requirements to `.harness/next-requirements.md`;
+  `.harness/requirements.md`, `milestones.md` and `state.json` stay byte-identical,
+  and the loop's start check (`check_documents`) passes with the holding file
+  present. Ids in the holding file continue after the existing highest ids.
+- AC28 (FR67, FR69): in a fixture with unfinished work and a one-feature batch in
+  `.harness/next-requirements.md`, starting the feature creates `feature/<name>`
+  at the main branch's current commit with a worktree whose
+  `.harness/requirements.md` holds that batch's ids; the holding file is gone from
+  the original checkout, which has no new commit and unchanged tracked files.
+- AC29 (FR67, FR68, FR70): text assertions show the plan skill's always-own-copy
+  rule, *no* leaving the holding file in place, the dependency warning with **own
+  copy anyway** and **wait**, and the fold-in path when nothing is unfinished. A
+  fixture with every milestone `DONE` and a holding file ends with its ids in
+  `.harness/requirements.md` and no holding file.
+- AC30 (FR65–FR70): with no unfinished work and no holding file, roasting and
+  planning behave as before (the one-feature "no split" rule still holds). The
+  existing `.harness-dev/test-*.py` suite passes.
+
 ## Constraints
 
 - Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
@@ -566,6 +637,10 @@ measures cost per milestone so the saving can be checked.
   stale map.
 - Token savings themselves are not an acceptance gate. They are measured with
   FR64 after about 10 milestones.
+
+- Batch of 22 Dec 2026: adding new requirements to an unfinished plan in the same
+  checkout; branching a new feature from unfinished work; combining or merging the
+  new copy automatically.
 
 ## Edge Cases
 
@@ -628,6 +703,17 @@ measures cost per milestone so the saving can be checked.
 - **A dispatch backgrounded by the runtime although the orchestrator did not ask.**
   This was seen in about 1 in 6 worker and verifier launches; FR49's fallback
   covers it.
+
+- **Roasting again while a holding file exists.** It adds to that file; there is
+  never a second holding file (FR66).
+- **The loop starts while a holding file exists.** It ignores the file and starts
+  normally (FR66).
+- **The unfinished work finishes before planning.** Planning folds the holding file
+  into `.harness/requirements.md` and plans as before (FR70).
+- **New work depends on an unfinished milestone.** Planning warns and offers own
+  copy anyway or wait (FR68).
+- **Unfinished work inside a feature worktree.** Same rules; the new copy still
+  branches from the main branch (FR65, FR67).
 
 ## Decisions / Clarifications
 
@@ -748,6 +834,19 @@ Owner decisions, 15 Dec 2026 (token spend):
   on another model do not inherit the session's effort, so pinning it saves
   almost nothing; the background-dispatch fallback in FR49; the reference files
   leave `agents/` because the docs confirm subfolders load as agent types.
+
+Owner decisions, 22 Dec 2026 (new work while earlier work is unfinished):
+
+- While earlier work is unfinished, new requirements always get their own copy,
+  even as one piece. Not chosen: ask each time; only when a loop is running.
+- New requirements are kept apart from the running loop in a holding file. Not
+  chosen: let the loop stop and restart it after planning.
+- The new copy starts from main, with a warning when the new work needs unfinished
+  work. Not chosen: always main without a check; branching from unfinished work.
+- Claude's decisions presented with the requirements (accepted): "unfinished"
+  includes `BLOCKED`; roasting again adds to the existing holding file; the same
+  rules apply inside a feature worktree; nothing is committed in the checkout
+  where the loop runs, and the batch's archive lives on the feature branch.
 
 ## Open Questions
 

@@ -3777,7 +3777,7 @@
     },
     "M28": {
       "outcome": "Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3826,7 +3826,9 @@
           "id": "M28-AC5",
           "status": "PENDING",
           "text": "README: text assertions show `README.md` describes `.harness/next-requirements.md`, that roasting writes it when earlier work is unfinished, that the loop ignores it, and that planning then gives the new work its own copy from main, or folds it in once nothing is unfinished; every `.harness-dev/test-*.py` passes (FR70, AC30).",
-          "evidence": []
+          "evidence": [
+            "test-readme-held.py 10 OK, asserted within the new README section — .harness/evidence/M28-T3-verifier.log. The whole-suite clause is left to the reviewer's single run."
+          ]
         }
       ],
       "tasks": [
@@ -3875,6 +3877,29 @@
             ".harness/evidence/M28-T2-verifier.log"
           ],
           "verifier": "PASS: plan-fold 20 OK, plan-held 14 OK, plan-skill 35 OK, start-features 21 OK, roast-held 6 OK, clear-line 5 OK, full-suite-question 9 OK, reference-layout 7 OK, combine-features 135 OK, exit 0; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T3",
+          "title": "README section on the holding file + text assertions",
+          "packet": ".harness/tasks/M28-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "README section with stated content plus text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M28-T3-verifier.log"
+          ],
+          "verifier": "PASS: readme-held 10 OK, reference-layout 7 OK, combine-features 135 OK, other README-reading tests OK, exit 0; files within allowed; tests weakened NO"
         }
       ],
       "reviews": [],
@@ -3889,6 +3914,16 @@
           "command": "python3 .harness-dev/test-plan-fold.py && python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-start-features.py && python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py",
           "scope": "task T2",
           "result": "PASS (verifier: 20/14/35/21/6/5/9/7 OK, exit 0; .harness/evidence/M28-T2-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-readme-held.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py",
+          "scope": "task T3",
+          "result": "PASS (verifier: 10/7/135 OK, exit 0; .harness/evidence/M28-T3-verifier.log)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
         }
       ],
       "follow_ups": [

@@ -217,7 +217,7 @@ f692265b5f4be3dd228eb0156e7a4587e9a05511 on m27-held-feature-worktrees
 
 ## M28 — Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `held-requirements.py fold` moves a holding file's requirements into `.harness/requirements.md` (additions only) and removes the file, refusing when work is still unfinished or the holding file has open questions. `/harness:plan` runs it when a holding file exists and nothing is unfinished, then plans as before this batch; before showing held features it checks whether any new requirement depends on an unfinished milestone and offers own copy anyway or wait. The README describes the holding file and when new work gets its own copy. Operational-complexity signals: none.
@@ -239,8 +239,15 @@ N/A (no architecture.md)
 6192e99e36659bb256bc61f9d49fd3c6c18dc221 on m28-fold-held-requirements
 
 ### Evidence
+- T1 held-requirements.py fold + fixtures: Mid (sonnet), passed first time; PASS: fold-held 18 OK, held-requirements 17 OK, plan-held 14 OK, roast-held 6 OK, start-held-features 12 OK, exit 0; files within allowed; tests weakened NO — .harness/evidence/M28-T1-verifier.log
+- T2 plan skill: fold-in path and dependency check + text assertions: Cheap (haiku), passed first time; PASS: plan-fold 20 OK, plan-held 14 OK, plan-skill 35 OK, start-features 21 OK, roast-held 6 OK, clear-line 5 OK, full-suite-question 9 OK, reference-layout 7 OK, combine-features 135 OK, exit 0; files within allowed; tests weakened NO — .harness/evidence/M28-T2-verifier.log
+- T3 README section on the holding file + text assertions: Cheap (haiku), passed first time; PASS: readme-held 10 OK, reference-layout 7 OK, combine-features 135 OK, other README-reading tests OK, exit 0; files within allowed; tests weakened NO — .harness/evidence/M28-T3-verifier.log
 
 ### Validation
+- `python3 .harness-dev/test-fold-held.py && python3 .harness-dev/test-held-requirements.py` — task T1: PASS (verifier: 18/17 OK, exit 0; .harness/evidence/M28-T1-verifier.log)
+- `python3 .harness-dev/test-plan-fold.py && python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-start-features.py && python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py` — task T2: PASS (verifier: 20/14/35/21/6/5/9/7 OK, exit 0; .harness/evidence/M28-T2-verifier.log)
+- `python3 .harness-dev/test-readme-held.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py` — task T3: PASS (verifier: 10/7/135 OK, exit 0; .harness/evidence/M28-T3-verifier.log)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` — milestone (reviewer runs once): PENDING
 
 ### Review
 
@@ -251,4 +258,10 @@ N/A (no architecture.md)
 - Planning: `fold` appends each holding-file section's items to the same section of `.harness/requirements.md` (Goal, Functional Requirements, Acceptance Criteria, Constraints, Non-Goals, Edge Cases, Decisions) and never rewrites an existing line; refusing on open questions applies the requirements gate (FR66 "same template and requirements gate"). Owner may revert.
 - Planned task outline: T1 (Mid): `held-requirements.py fold` with fixtures for M28-AC1 and AC2. T2 (Mid): plan SKILL.md dependency warning and fold-in path, with text assertions for M28-AC3 and AC4. T3 (Cheap): README section on the holding file, with text assertions for M28-AC5.
 
+- T1 also fixes `held-requirements.py status` to count split milestones such as `M6a`: it skipped them, so `fold` could have run with one unfinished (FR65, M28-AC2).
+- T2 was routed Cheap, not Mid as outlined: the packet states the wording.
+
 ### Follow-ups
+- fold: no test makes the final merge check in check_merge fire on changed existing lines; it is a safety net behind the tested refusals.
+- fold: indented sub-bullets under a requirement in the holding file may be refused, because the shared id helper (requirements_ids.py) counts them as extra unlabelled requirements; check-state.py reads them the same way.
+- The dependency check looks at milestones that are not DONE. Work that is DONE but not yet merged into main is also missing from a new copy, and FR68 does not cover it.

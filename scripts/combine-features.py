@@ -143,9 +143,11 @@ feature and not on the combined branch takes the feature's record, its artifact 
 pointed at the archive; one the combined branch has DONE is never changed.
 
 A feature's archived milestones (`.harness/archive/M<n>.md`) stay at that path only when
-the combined plan points there; otherwise they are filed unchanged under
-`.harness/archive/features/<name>/archive/`, and the feature's filed milestones.md points
-to them there, so they never take a number the combined plan uses for other work.
+the combined plan points there and the combined branch has no file of its own there;
+otherwise they are filed unchanged under `.harness/archive/features/<name>/archive/`, and
+the feature's filed milestones.md points to them there, so they never take a number the
+combined plan uses for other work. A milestone that took the feature's DONE record points
+there too.
 
 Last, the combined plan is checked: `check-state.py`, plus every shared milestone a
 feature finished or replaced that is still open here. Each problem the base commit did
@@ -603,8 +605,9 @@ def merge_feature(root, name):
     keep_ours_files(root, ".harness/archive")
     file_state(root, name)
     merge_lists(root, name)
-    staged = bring_back_finished(root, name)
-    file_archived_milestones(root, name)
+    restored = bring_back_finished(root, name)
+    file_archived_milestones(root, name, restored)
+    staged = [".harness/milestones.md", ".harness/state.json"] if restored else []
     unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split() + merge_requirements(root, name)
     staged += adopt_feature_plan(root, name, f"combined on `{current}`")
     if staged:
@@ -1172,7 +1175,7 @@ def same_work(*entries):
 
 def bring_back_finished(root, name):
     """Give a milestone planned before the feature branched its DONE record from the
-    feature, when the combined branch still has an open copy. Returns the paths it wrote."""
+    feature, when the combined branch still has an open copy. Returns their ids."""
     ref, h = f"feature/{name}", root / ".harness"
     state = read_state(root)
     shared = plan_at(root, git(root, "merge-base", "HEAD", ref).stdout.strip())
@@ -1186,9 +1189,8 @@ def bring_back_finished(root, name):
     def moved(match):
         path = match.group(0)
         filed = f".harness/archive/features/{name}/" + path[len(".harness/"):]
-        if not (root / path.rstrip(".")).exists() and (root / filed.rstrip(".")).exists():
-            return filed
-        return path
+        # the feature's own copy, even where the combined branch has a file of that name
+        return filed if (root / filed.rstrip(".")).exists() else path
 
     def repoint(text):
         return re.sub(r"\.harness/(?:evidence|tasks|reviews)/[\w./+-]+", moved, text)
@@ -1210,12 +1212,14 @@ def bring_back_finished(root, name):
                                            and e.get("status") not in ("DONE", "DEFERRED")), None)
     md_path.write_text(md)
     (h / "state.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
-    return [".harness/milestones.md", ".harness/state.json"]
+    return done
 
 
-def file_archived_milestones(root, name):
+def file_archived_milestones(root, name, restored):
     """File the milestones the feature archived itself under the feature's own folder,
-    unless the combined plan points at them where they are."""
+    unless the combined plan points at them where they are. A milestone in `restored`
+    (its record is the feature's) whose path holds the combined branch's older copy is
+    pointed at the filed one."""
     ref, archive = f"feature/{name}", root / ".harness" / "archive"
     base = git(root, "merge-base", "HEAD", ref).stdout.strip()
     md_path = root / ".harness" / "milestones.md"
@@ -1235,6 +1239,11 @@ def file_archived_milestones(root, name):
         if ours is None:
             git(root, "rm", "-q", "-f", "--ignore-unmatch", "--", path)
             (root / path).unlink(missing_ok=True)
+        elif filed.stem in restored:
+            a, b = next((a, b) for m, a, b in milestone_headings(md) if m == filed.stem)
+            md = (md[:a] + md[a:b].replace(f"Detail: `{path}`", f"Detail: `{filed.relative_to(root)}`")
+                  + md[b:])
+            md_path.write_text(md)
     folder = archive / "features" / name
     index = folder / "milestones.md"
     if not (folder / "archive").is_dir():

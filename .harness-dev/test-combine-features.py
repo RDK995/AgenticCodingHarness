@@ -2255,6 +2255,16 @@ class TestFinishedWorkStaysFinished(unittest.TestCase):
         c = fx.check_state()
         self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
 
+    def test_restored_record_links_to_the_features_file_when_main_has_that_name(self):
+        fx = self.fixture()
+        fx.commit(fx.proj, ".harness/reviews/M2-cycle1.md", "main's old review\n")
+        r = fx.run("alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        artifact = fx.state()["milestones"]["M2"]["reviews"][0]["artifact"]
+        self.assertEqual((fx.proj / artifact).read_text(), "findings\n")
+        self.assertIn(f"### Review\n{artifact}\n", (fx.proj / ".harness" / "milestones.md").read_text())
+        self.assertEqual((fx.proj / ".harness/reviews/M2-cycle1.md").read_text(), "main's old review\n")
+
     def test_same_number_for_other_work_is_left_alone(self):
         fx = self.fixture()
         fx.set_plan("alpha", {"M2": "DONE"}, {"FR3": "M2"})  # alpha's own M2, another outcome
@@ -2369,6 +2379,38 @@ class TestArchivedMilestonesDoNotClash(unittest.TestCase):
                       (fx.proj / ".harness" / "milestones.md").read_text())
         self.assertIn("Lift.", (fx.proj / ".harness" / "archive" / "M2.md").read_text())
         self.assertEqual(self.archive_run(fx).returncode, 0)
+
+    def main_archives_m2(self, fx, status):
+        """Main has archived its own copy of M2, so both sides have .harness/archive/M2.md."""
+        h = fx.proj / ".harness"
+        state = fx.state()
+        state["milestones"]["M2"]["status"] = status
+        write(h / "state.json", json.dumps(state, indent=2) + "\n")
+        write(h / "archive" / "M2.md", f"## M2 — Face lift\n\nStatus: {status}\n\nmain's text\n")
+        fx.commit(fx.proj, ".harness/milestones.md", MIN_MILESTONES.rstrip("\n") + "\n\n## M2 — Face lift\n\n"
+                  f"Status: {status}\n\nDetail: `.harness/archive/M2.md`\n")
+
+    def detail_after_combine(self, main_status):
+        fx = self.shared("DONE")
+        self.main_archives_m2(fx, main_status)
+        r = fx.run("--yes", "alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertIn("main's text", (fx.proj / ".harness" / "archive" / "M2.md").read_text())
+        md = (fx.proj / ".harness" / "milestones.md").read_text()
+        detail = md.split("## M2 — ")[1].split("Detail: `")[1].split("`")[0]
+        r = self.archive_run(fx)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"Detail: `{detail}`", (fx.proj / ".harness" / "milestones.md").read_text())
+        return (fx.proj / detail).read_text()
+
+    def test_restored_milestone_links_to_the_features_archive_not_mains_old_one(self):
+        text = self.detail_after_combine("DEFERRED")
+        self.assertIn("Status: DONE", text)
+        self.assertIn("Lift.", text)
+
+    def test_milestone_main_finished_itself_keeps_its_own_archive_link(self):
+        self.assertIn("main's text", self.detail_after_combine("DONE"))
 
 
 class TestPlanCheckAfterCombine(unittest.TestCase):

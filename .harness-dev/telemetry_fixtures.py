@@ -112,3 +112,9 @@ def replay(steps):
     for n, (path, text_) in enumerate(steps, 1):
         append(path, text_)
         yield n
+
+
+def raw_assistant(sec, msg_id, block, usage, model="claude-test-1", **top):
+    """An assistant line with the given usage dict as it is (M30); `top` are extra top-level fields."""
+    message = {"id": msg_id, "role": "assistant", "model": model, "content": [block], "usage": usage}
+    return line("assistant", sec, message=message, **top)

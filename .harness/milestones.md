@@ -248,6 +248,8 @@ N/A (no architecture.md)
 
 ### Evidence
 - T2 — checkout, version, milestone and session-id helpers: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 30 OK, exit 0; every packet case present; milestone rule matches implement-loop.py; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T2-verifier.log`.
+- T1 — list-price cost and forked-session history: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: cost 13 OK, records 18 OK, send 16 OK, exit 0; price table matches the packet; a real fork and its original share 0 calls; a real session of 31 calls recomputed independently, equal to 10 places; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T1-verifier.log`.
+- M30-AC3: test-telemetry-cost.py (13 tests: hand-computed literals for every price kind and model, Haiku at 100,000 and 100,001, unknown model unpriced, cost arriving through the registered hook) — .harness/evidence/M30-T1-verifier.log
 
 ### Validation
 

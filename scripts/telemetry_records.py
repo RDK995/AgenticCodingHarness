@@ -18,8 +18,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import telemetry_prices  # noqa: E402
 
 TOOL_RESULT = "tool_result"
 
@@ -53,12 +57,14 @@ def _text_of(content):
     return json.dumps(content)
 
 
-def _read(path, offset):
-    """[(start byte, parsed line)] for each complete, valid user/assistant line from `offset`."""
+def _read(path, offset, own=None):
+    """[(start byte, parsed line)] for each complete, valid user/assistant line from `offset`. With `own`
+    (this session's id), lines up to the last assistant line that another session's request wrote are a
+    forked session's copied history and are left out."""
     with open(path, "rb") as f:
         f.seek(offset)
         data = f.read()
-    entries, pos = [], offset
+    entries, pos, cut = [], offset, 0
     for raw in data.split(b"\n")[:-1]:
         start, pos = pos, pos + len(raw) + 1
         try:
@@ -66,13 +72,17 @@ def _read(path, offset):
         except ValueError:
             continue
         message = d.get("message") if isinstance(d, dict) else None
+        if not isinstance(d, dict):
+            continue
+        if own and d.get("type") == "assistant" and d.get("requestSessionId") not in (None, "", own):
+            cut = len(entries) + (isinstance(message, dict) and message.get("model") != "<synthetic>")
         if d.get("type") not in ("user", "assistant") or not isinstance(message, dict):
             continue
         if d["type"] == "assistant" and message.get("model") == "<synthetic>":
             continue
         entries.append({"pos": start, "type": d["type"], "ts": d.get("timestamp"), "d": d, "message": message,
                         "top": d.get("toolUseResult")})
-    return entries
+    return entries[cut:]
 
 
 def _input(entry):
@@ -100,8 +110,14 @@ def _output_blocks(lines):
 def _generation(trace, parent, group, new_input, start, resend):
     last = group["lines"][-1]
     message = last["message"]
-    usage = message.get("usage") or {}
+    usage = message.get("usage")
+    cost, reason = telemetry_prices.price(message.get("model"), usage)
+    usage = usage if isinstance(usage, dict) else {}
     metadata = {"message_id": group["id"]}
+    if cost:
+        metadata.update(cost_basis="list-price estimate", price_table_date=telemetry_prices.PRICES["date"])
+    else:
+        metadata.update(unpriced=True, unpriced_reason=reason)
     if isinstance(usage.get("cache_creation"), dict):
         metadata["cache_creation"] = usage["cache_creation"]
     obs = observation_id(trace, group["id"])
@@ -113,6 +129,8 @@ def _generation(trace, parent, group, new_input, start, resend):
                          "cache_creation_input_tokens": usage.get("cache_creation_input_tokens", 0)},
         "metadata": metadata,
     }
+    if cost:
+        body["costDetails"] = cost
     if not resend:  # the new input is gone from view by then; Langfuse keeps what it has
         body["input"] = new_input
     if parent:
@@ -156,14 +174,14 @@ def _groups(entries):
     return list(groups.values())
 
 
-def _process(trace, parent, st, path, closing):
+def _process(trace, parent, st, path, closing, own=None):
     """Events for one transcript; updates `st` in place."""
     size = path.stat().st_size
     if size < st.get("offset", 0):
         st.clear()
     if st.get("size") == size and not (closing and st.get("open")):
         return []
-    entries = _read(path, st.get("offset", 0))
+    entries = _read(path, st.get("offset", 0), own)
     st["size"] = size
     if "started" not in st and entries:
         st["started"] = entries[0]["ts"]
@@ -245,7 +263,7 @@ def collect(transcript_path, state, close):
         old = json.loads(json.dumps(files.get(key, {})))
         files[key] = st = files.get(key, {})
         try:
-            return st, _process(trace, parent, st, source, closing(key))
+            return st, _process(trace, parent, st, source, closing(key), trace if key == "" else None)
         except Exception:  # one bad transcript must not stop the others
             files[key] = old
             return old, []

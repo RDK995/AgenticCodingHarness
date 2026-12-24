@@ -4148,7 +4148,9 @@
           "id": "M30-AC3",
           "status": "PENDING",
           "text": "Each model call's cost equals the hand-computed value from one dated price table in `scripts/`, keyed by model id, with 5-minute and 1-hour cache writes priced differently, and is labelled a list-price estimate; a call from a model missing from the table is sent with no cost and flagged unpriced — `.harness-dev/test-telemetry-cost.py` (FR75, AC31).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-cost.py (13 tests: hand-computed literals for every price kind and model, Haiku at 100,000 and 100,001, unknown model unpriced, cost arriving through the registered hook) — .harness/evidence/M30-T1-verifier.log"
+          ]
         },
         {
           "id": "M30-AC4",
@@ -4180,6 +4182,29 @@
             ".harness/evidence/M30-T2-verifier.log"
           ],
           "verifier": "PASS: 30 OK, exit 0; every packet case present; milestone rule matches implement-loop.py; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T1",
+          "title": "list-price cost and forked-session history",
+          "packet": ".harness/tasks/M30-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T1-verifier.log"
+          ],
+          "verifier": "PASS: cost 13 OK, records 18 OK, send 16 OK, exit 0; price table matches the packet; a real fork and its original share 0 calls; a real session of 31 calls recomputed independently, equal to 10 places; files within allowed; tests weakened NO"
         }
       ],
       "reviews": [],

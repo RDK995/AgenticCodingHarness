@@ -267,7 +267,7 @@ bac1c7da20a81ffead4772130523928f7f908584 on m35-telemetry-outbox
 
 ## M36 — `/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The owner-run review, backed by `scripts/review-runs.py`: it reads telemetry for all projects since the last review (or one project, or a date range), writes `~/.config/harness/telemetry/run-reviews/<YYYY-MM-DD>.md` (`-2`, `-3` for a later same-day review) whichever checkout it runs from, and records the review date. The script computes the figures; the skill reads the full text of the traces it cites and writes the causes and suggestions. Comparison with the previous report is M37 and verdicts M38. Depends on: M30, M33, M34, M35. Operational-complexity signals: none.
@@ -291,8 +291,17 @@ b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
 ### Evidence
 - T1 — The review reads the period, writes a dated report with coverage and records the date: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-T1-verifier.log`.
 - T2 — The report shows spend, recurring problems and the most expensive milestones and sessions: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-T2-verifier.log`.
+- T3 — /harness:review-runs is an owner-run skill that explains causes from full traces and writes evidenced suggestions: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M36-T3-verifier.log`.
+- M36-AC1: test_first_report and test_reports_review_date_and_nothing_else_changes (main checkout and linked feature worktree, <today>.md, -2, -3 in one folder, last_review and reviewed_to recorded): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log
+- M36-AC2: Figures, Narrowing, Coverage and NoData tests (hand-computed literals for every spend table and all nine problem kinds; narrowing by project and dates; no data): .harness/evidence/M36-T2-verifier.log, M36-T3-verifier.log; coverage first run in M36-T1-verifier.log
+- M36-AC3: ReviewSkillText tests on skills/review-runs/SKILL.md: .harness/evidence/M36-T3-verifier.log
+- M36-AC4: test_reports_review_date_and_nothing_else_changes (path, content and mode snapshots of both checkouts, the plugin's scripts and the per-user folder): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log
+- M36-AC5: ReviewRunsStaysOutOfTheLoop tests: .harness/evidence/M36-T3-verifier.log
 
 ### Validation
+- `python3 .harness-dev/test-review-runs.py` (tasks T1-T3): PASS (verifier at T3: 38 OK, exit 0)
+- `python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py` (shared fake Langfuse): PASS (verifier at T1: 27, 16 and 20 OK, exit 0)
+- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): not run in this phase
 
 ### Review
 
@@ -307,7 +316,10 @@ b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
 - A continuation is read from a subagent's `SubagentHandback` message when it made one, else from its last model call's text; many real subagents answer only through the hand-back. This extends T2's packet and is accepted.
 
 ### Follow-ups
-
+- Not run against a real Langfuse: the read endpoints follow the 3.29.0 API spec and source, but metadata parsing, `htmlPath` and paging are only proven on the fake. Run one real review and check it.
+- Records still in the outbox at a full review, dated before it, are in no later default review; the report counts them as waiting and `--from` brings them back.
+- M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.
+- `test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree.
 
 ## M37 — The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions
 

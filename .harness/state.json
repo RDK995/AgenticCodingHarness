@@ -5074,7 +5074,7 @@
     },
     "M36": {
       "outcome": "`/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -5091,31 +5091,41 @@
           "id": "M36-AC1",
           "status": "PENDING",
           "text": "`python3 scripts/review-runs.py` against fixture data in the fake Langfuse writes `~/.config/harness/telemetry/run-reviews/<today>.md` (under the test's `HOME`), a second run the same day writes `<today>-2.md`, both from a main-checkout and a feature-worktree fixture into the same folder, and records the review date in the per-user telemetry state — `.harness-dev/test-review-runs.py` (FR82, AC35).",
-          "evidence": []
+          "evidence": [
+            "test_first_report and test_reports_review_date_and_nothing_else_changes (main checkout and linked feature worktree, <today>.md, -2, -3 in one folder, last_review and reviewed_to recorded): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log"
+          ]
         },
         {
           "id": "M36-AC2",
           "status": "PENDING",
           "text": "The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).",
-          "evidence": []
+          "evidence": [
+            "Figures, Narrowing, Coverage and NoData tests (hand-computed literals for every spend table and all nine problem kinds; narrowing by project and dates; no data): .harness/evidence/M36-T2-verifier.log, M36-T3-verifier.log; coverage first run in M36-T1-verifier.log"
+          ]
         },
         {
           "id": "M36-AC3",
           "status": "PENDING",
           "text": "Text assertions show `skills/review-runs/SKILL.md` is owner-run, reads the full text of each trace it cites to explain causes, makes every suggestion state its evidence (numbers and trace links), expected benefit and risk, and closes by naming the report, suggesting `/harness:roast-requirements` for chosen suggestions, and telling the owner to `/clear` — same test (FR83, FR84, AC35).",
-          "evidence": []
+          "evidence": [
+            "ReviewSkillText tests on skills/review-runs/SKILL.md: .harness/evidence/M36-T3-verifier.log"
+          ]
         },
         {
           "id": "M36-AC4",
           "status": "PENDING",
           "text": "Comparing snapshots of the checkout it runs from and of the per-user folder before and after the review shows only the new report and the review date changed — same test (FR84, AC35).",
-          "evidence": []
+          "evidence": [
+            "test_reports_review_date_and_nothing_else_changes (path, content and mode snapshots of both checkouts, the plugin's scripts and the per-user folder): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log"
+          ]
         },
         {
           "id": "M36-AC5",
           "status": "PENDING",
           "text": "Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).",
-          "evidence": []
+          "evidence": [
+            "ReviewRunsStaysOutOfTheLoop tests: .harness/evidence/M36-T3-verifier.log"
+          ]
         }
       ],
       "tasks": [
@@ -5164,12 +5174,56 @@
             ".harness/evidence/M36-T2-verifier.log"
           ],
           "verifier": "PASS"
+        },
+        {
+          "id": "T3",
+          "title": "/harness:review-runs is an owner-run skill that explains causes from full traces and writes evidenced suggestions",
+          "packet": ".harness/tasks/M36-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "One short skill text and text assertions, both stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-T3-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-review-runs.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier at T3: 38 OK, exit 0)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py",
+          "scope": "shared fake Langfuse",
+          "result": "PASS (verifier at T1: 27, 16 and 20 OK, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "Not run against a real Langfuse: the read endpoints follow the 3.29.0 API spec and source, but metadata parsing, `htmlPath` and paging are only proven on the fake. Run one real review and check it.",
+        "Records still in the outbox at a full review, dated before it, are in no later default review; the report counts them as waiting and `--from` brings them back.",
+        "M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.",
+        "`test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree."
+      ]
     },
     "M37": {
       "outcome": "The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions",

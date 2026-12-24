@@ -4342,7 +4342,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "start command, skill and refusal tests",
+          "packet": ".harness/tasks/M31-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new owner-run command driving Docker Compose and writing owner-only config"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M31-T1-verifier.log"
+          ],
+          "verifier": "python3 .harness-dev/test-telemetry-command.py exit 0, 6 tests OK"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

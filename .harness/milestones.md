@@ -258,6 +258,7 @@ N/A (no architecture.md)
 1877ad793e12ff714c2ef6ac066ece0dfec48497 on m31-telemetry-command
 
 ### Evidence
+- T1 — start command, skill and refusal tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: python3 .harness-dev/test-telemetry-command.py exit 0, 6 tests OK. Logs: `.harness/evidence/M31-T1-verifier.log`.
 
 ### Validation
 

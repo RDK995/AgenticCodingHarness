@@ -240,6 +240,7 @@ a95746a507ede7f708c740f7d9aeddd5b5a06d56 on m29-telemetry-live-send
 
 ### Evidence
 - T1 — transcripts to Langfuse records: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 18 OK, exit 0; on a real 12-subagent transcript 196 generations = 196 message ids, 0 unresolved parents, 50-step replay identical to one pass; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T1-verifier.log`.
+- T2 — per-user outbox and detached sender: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 27 OK, exit 0 on three runs; every packet case covered; no sender left running; real ~/.config/harness absent before and after; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T2-verifier.log`.
 
 ### Validation
 

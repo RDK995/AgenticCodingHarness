@@ -4030,6 +4030,29 @@
             ".harness/evidence/M29-T1-verifier.log"
           ],
           "verifier": "PASS: 18 OK, exit 0; on a real 12-subagent transcript 196 generations = 196 message ids, 0 unresolved parents, 50-step replay identical to one pass; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T2",
+          "title": "per-user outbox and detached sender",
+          "packet": ".harness/tasks/M29-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "locking protocol fixed in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M29-T2-verifier.log"
+          ],
+          "verifier": "PASS: 27 OK, exit 0 on three runs; every packet case covered; no sender left running; real ~/.config/harness absent before and after; files within allowed; tests weakened NO"
         }
       ],
       "reviews": [],

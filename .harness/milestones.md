@@ -263,6 +263,7 @@ N/A (no architecture.md)
 
 ### Evidence
 - T1 — guard-block events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M34-T1-verifier.log. Logs: `.harness/evidence/M34-T1-worker.log`.
+- T2 — loop-step and usage-limit-wait events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M34-T2-verifier.log. Logs: `.harness/evidence/M34-T2-worker.log`.
 
 ### Validation
 

@@ -4841,6 +4841,29 @@
             ".harness/evidence/M34-T1-worker.log"
           ],
           "verifier": ".harness/evidence/M34-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "loop-step and usage-limit-wait events",
+          "packet": ".harness/tasks/M34-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "driver change whose decisions and deny rules must not move; clear oracle"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M34-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M34-T2-verifier.log"
         }
       ],
       "reviews": [],

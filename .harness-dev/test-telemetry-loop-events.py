@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""End-to-end test of the events sent straight to the outbox (M34): guard blocks.
+"""End-to-end test of the events sent straight to the outbox (M34): guard blocks, loop steps and waits.
 
 Run: python3 .harness-dev/test-telemetry-loop-events.py
 The guards run by the commands registered in hooks/hooks.json, with HOME and HARNESS_GUARD_STATE_DIR
-in a temporary directory. The real ~/.config/harness/telemetry is never touched.
+in a temporary directory. The loop driver runs with the same temporary HOME and a fake `claude`. The real ~/.config/harness/telemetry is never touched.
 """
 import fcntl
 import importlib.util
@@ -15,7 +15,9 @@ import subprocess
 import sys
 import time
 import unittest
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -28,6 +30,11 @@ _spec = importlib.util.spec_from_file_location(
     "test_telemetry_send", str(Path(__file__).resolve().parent / "test-telemetry-send.py"))
 send = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(send)
+
+_spec = importlib.util.spec_from_file_location(
+    "test_implement_loop", str(Path(__file__).resolve().parent / "test-implement-loop.py"))
+loop = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(loop)
 
 HOOKS = json.loads((ROOT / "hooks" / "hooks.json").read_text())["hooks"]
 GUARDS = ("guard-bash", "guard-after-handback")
@@ -202,6 +209,146 @@ class GuardBlockTests(send.Base):
                     shutil.rmtree(self.state, ignore_errors=True)
                     self.assertEqual(self.scenario(guard, True, root=plugin)[:3], expected)
                     self.settle()
+
+
+# The loop's deny rules as committed at the M34 baseline, written out so that a change to them fails here.
+BASELINE_DENY_RULES = [
+    "Bash(git push:*)", "Bash(git merge:*)", "Bash(git pull:*)", "Bash(gh pr merge:*)", "Bash(git rebase:*)",
+    "Bash(git reset --hard:*)", "Bash(git commit --amend:*)", "Bash(git filter-branch:*)",
+    "Bash(git filter-repo:*)", "Bash(git checkout main:*)", "Bash(git checkout master:*)",
+    "Bash(git switch main:*)", "Bash(git switch master:*)", "Bash(git branch -f:*)", "Bash(git update-ref:*)",
+    "Bash(git branch -m:*)", "Bash(git branch -M:*)", "Bash(git branch --move:*)", "Bash(git branch --force:*)",
+    "Bash(git checkout -B:*)", "Bash(git switch -C:*)", "Bash(git switch --force-create:*)",
+    "Bash(git reset --soft:*)", "Bash(git reset --mixed:*)", "Bash(git reset --keep:*)",
+    "Bash(git reset --merge:*)", "Bash(git reset HEAD~*)", "Bash(git reset HEAD^*)",
+    "Bash(git commit * --amend*)",
+]
+NOW = 1_800_000_000
+RESET = NOW + 60
+PLAN = [
+    {"statuses": {"M1": "REVIEW", "M2": "TODO"}, "print": "HARNESS_LOOP_RESULT: BOUNDARY"},
+    {"print": "Claude AI usage limit reached|%d" % RESET, "exit": 1},
+    {"print": "HARNESS_LOOP_RESULT: HUMAN \u2014 pick a name"},
+]
+
+
+class LoopEventTests(send.Base):
+    def run_loop(self, label, script=ROOT / "scripts" / "implement-loop.py"):
+        """Run PLAN to the loop's end in a fresh project; returns what the loop left and was started with."""
+        base = self.tmp / label
+        project, tools = base / "project", base / "tools"
+        (project / ".harness").mkdir(parents=True)
+        tools.mkdir()
+        (project / ".harness" / "state.json").write_text(json.dumps(
+            {"schema_version": 1, "current_milestone": "M1",
+             "milestones": {m: {"outcome": m, "status": "TODO"} for m in ("M1", "M2")}}))
+        (project / ".harness" / "requirements.md").write_text("## Open Questions\n\nNone\n")
+        (project / ".harness" / "milestones.md").write_text("# milestones\n")
+        for args in (["init", "-q"], ["add", "-A"],
+                     ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init"],
+                     ["checkout", "-q", "-b", "work"]):
+            subprocess.run(["git", *args], cwd=project, env=self.env(), capture_output=True, check=True)
+        fake = SimpleNamespace(tools=tools, notify=tools / "notifications.txt")
+        claude = loop.ImplementLoopTests.scripted_claude(fake, PLAN)
+        env = self.env()
+        env.pop("HARNESS_LOOP_CLAUDE", None)
+        env["HARNESS_LOOP_ALERT_CONFIG"] = str(tools / "alert.json")
+        env.update(loop.clock_env(NOW, 30))
+        state = project / ".harness" / "loop"
+        self.addCleanup(subprocess.run, [sys.executable, str(script), "stop", "--project", str(project)],
+                        env=env, capture_output=True, timeout=60)
+        done = subprocess.run(
+            [sys.executable, str(script), "start", "--project", str(project), "--claude", str(claude),
+             "--notify-file", str(fake.notify)], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue(loop.wait_for(
+            lambda: (state / "outcome.json").exists() and not (state / "driver.pid").exists()
+            and "implement loop stopped: " in fake.notify.read_text(), timeout=30), "driver did not finish")
+        outcome = json.loads((state / "outcome.json").read_text())
+        del outcome["time"]
+        return {
+            "outcome": outcome,
+            "notifications": [loop.TIMESTAMP.sub("", line) for line in fake.notify.read_text().splitlines()],
+            "argv": [run["argv"] for run in loop.ImplementLoopTests.recorded_runs(fake)],
+        }
+
+    def flag(self, argv, name):
+        return argv[argv.index(name) + 1]
+
+    def deny(self, argv):
+        values = argv[argv.index("--disallowedTools") + 1:argv.index("--append-system-prompt")]
+        values = values[:values.index("--session-id")] if "--session-id" in values else values
+        self.assertEqual(json.loads(self.flag(argv, "--settings"))["permissions"]["deny"], values)
+        return values
+
+    def events(self, server, name):
+        return [e["body"] for e in server.events if e["type"] == "event-create" and e["body"]["name"] == name]
+
+    def test_each_step_and_wait_is_one_event_on_that_steps_session_trace(self):
+        server = self.server()
+        run = self.run_loop("on")
+        self.settle()
+        sessions = [self.flag(argv, "--session-id") for argv in run["argv"]]
+        self.assertEqual(len(set(sessions)), 3)
+        for argv in run["argv"]:
+            self.assertEqual(argv[argv.index("--session-id") + 2], "-p")
+        steps = sorted(self.events(server, "loop-step"), key=lambda body: body["metadata"]["step"])
+        self.assertEqual([body["traceId"] for body in steps], sessions)
+        limit = "usage limit reached (resets %s)" % loop.reset_text(RESET)
+        expected = [
+            (1, 0, "BOUNDARY", "progress", "progress"),
+            (2, 1, "NONE", limit, limit),
+            (3, 0, "HUMAN", "pick a name", "stopped for the human: pick a name"),
+        ]
+        self.assertEqual([body["metadata"] for body in steps], [
+            {"step": step, "attempt": 1, "milestone": "M1", "exit_status": status, "result": result,
+             "sentence": sentence, "outcome": outcome}
+            for step, status, result, sentence, outcome in expected])
+        (wait,) = self.events(server, "usage-limit-wait")
+        self.assertEqual(wait["traceId"], sessions[1])
+        self.assertEqual(wait["metadata"], {
+            "reset": loop.reset_text(RESET), "step": 2, "milestone": "M1",
+            "reset_at": datetime.fromtimestamp(RESET).astimezone().isoformat(timespec="seconds")})
+
+    def test_the_loop_decides_and_denies_the_same_whatever_telemetry_does(self):
+        quiet = self.run_loop("none")
+        self.assertFalse((self.home / ".config").exists())
+        for argv in quiet["argv"]:
+            self.assertNotIn("--session-id", argv)
+        server = self.server()
+        on = self.run_loop("on")
+        self.settle()
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            host = "http://127.0.0.1:%d" % probe.getsockname()[1]
+        (self.dir / "config.json").write_text(json.dumps(
+            {"enabled": True, "host": host, "public_key": PUBLIC_KEY, "secret_key": SECRET_KEY}))
+        down = self.run_loop("down")
+        self.assertTrue(send.wait_for(lambda: self.lock_free() and not self.sender_processes()))
+        self.assertIn("--session-id", down["argv"][0])
+        self.assertEqual(quiet["outcome"]["outcome"], "stopped for the human: pick a name")
+        for name, run in (("on", on), ("down", down)):
+            with self.subTest(setup=name):
+                self.assertEqual(run["outcome"], quiet["outcome"])
+                self.assertEqual(run["notifications"], quiet["notifications"])
+        for argv in quiet["argv"] + on["argv"] + down["argv"]:
+            self.assertEqual(self.deny(argv), BASELINE_DENY_RULES)
+
+    def test_missing_or_broken_telemetry_module_leaves_the_loop_as_it_was(self):
+        expected = self.run_loop("plain")
+        self.server()
+        plugin = self.tmp / "plugin"
+        for module, text in (("telemetry_outbox", "raise SystemExit(3)\n"),
+                             ("telemetry_direct", "def broken(:\n"),
+                             ("telemetry_events", "raise SystemExit(3)\n")):
+            shutil.rmtree(plugin, ignore_errors=True)
+            shutil.copytree(ROOT / "scripts", plugin / "scripts")
+            (plugin / "scripts" / (module + ".py")).write_text(text)
+            with self.subTest(module=module):
+                run = self.run_loop("broken-" + module, plugin / "scripts" / "implement-loop.py")
+                self.assertEqual(run["outcome"], expected["outcome"])
+                self.assertEqual(run["notifications"], expected["notifications"])
+                self.assertEqual(len(run["argv"]), 3)
 
 
 if __name__ == "__main__":

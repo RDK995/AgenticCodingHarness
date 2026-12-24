@@ -22,6 +22,16 @@ def send(events):
         pass
 
 
+def loop_event(session, name, metadata):
+    """One event of the unattended loop on the trace of the step session `session`."""
+    try:
+        from telemetry_events import _event
+
+        send([_event({}, session, name, (), metadata)])
+    except BaseException:
+        pass
+
+
 def guard_block(payload, guard, reason):
     """One `guard-block` event on the session's trace for a tool call a guard denied."""
     try:

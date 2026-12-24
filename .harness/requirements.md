@@ -58,6 +58,19 @@ unfinished work. From now on, while earlier work is unfinished, new requirements
 are held in a separate file the loop never reads, and planning always gives them
 their own feature worktree branched from main, even as a single feature.
 
+Later batch (24 Dec 2026): send all harness telemetry, live, to a Langfuse that
+runs on this computer, so the owner can watch runs and the harness can review
+them. Every harness session, loop step and subagent becomes a Langfuse trace with
+its full text, tool calls, tokens, cost and labels, plus harness events (status
+changes, verifier results, review verdicts, retries, loop outcomes). A new
+`/harness:telemetry start` runs Langfuse locally under Docker and sets up its keys. A new owner-run
+skill, `/harness:review-runs`, reads the data and writes a dated improvement
+report that compares with the previous report, lists the harness changes in
+between and judges whether each had its intended effect; milestone closing
+messages nudge the owner when a review is due. Records
+that cannot be sent wait on disk and are sent later; telemetry never slows,
+blocks or fails harness work.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -437,6 +450,150 @@ their own feature worktree branched from main, even as a single feature.
   (new-batch rules, including the one-feature "no split" rule). The README
   describes the holding file and when new work gets its own copy.
 
+### Telemetry to a local Langfuse (24 Dec 2026)
+
+Sending
+
+- [FR71] Telemetry is on for every project on this computer that uses the harness
+  (has a `.harness/` directory), including feature and combined worktrees, once a
+  per-user telemetry config exists (written by FR78), and off when it is absent or
+  switched off (FR80). Sessions in a directory without `.harness/` are never sent.
+  With telemetry off, harness behaviour is exactly as before this batch.
+- [FR72] While on, telemetry is sent live, driven by Claude Code hooks. Each Claude
+  Code session in a harness project (interactive, loop step, and every subagent)
+  becomes one Langfuse trace; a subagent's trace is nested under the session that
+  dispatched it. Each model call records the model id, input, output, cache-read
+  and cache-write tokens, cost (FR75), its times as far as the session transcript
+  shows them, and its text: the messages new since the previous call (prompt,
+  tool results, answer), never the whole repeated context again. Each tool call
+  records the tool name, full input, full output, duration and any error.
+  Sending: a hook only appends records to the outbox (FR76) and, if no sender is
+  already running (checked with a lock file), starts a short-lived
+  detached sender that delivers the outbox in order and exits when it is empty or
+  Langfuse cannot be reached. There is no long-running telemetry process.
+- [FR73] Every trace is labelled with: project name, checkout kind and name (main,
+  feature `<name>`, combined branch), git branch, milestone id, phase
+  (implementation, fix cycle, review, planning, roasting, design, combine, full
+  suite, tidy, other), agent role (main, orchestrator, worker, verifier, reviewer,
+  navigator, as-built), model, worker tier and task id when known. The Langfuse
+  session id groups all runs of one milestone (project + checkout name + milestone
+  id, since feature checkouts number their milestones independently); runs with no
+  milestone are grouped by project, checkout and skill.
+- [FR74] Harness events are also sent, attached to the run they happened in:
+  milestone status changes; each verifier result (task, command, exit status,
+  pass/fail); each review verdict with finding count and review-cycle number;
+  worker retries and tier escalations; each loop step's result (`BOUNDARY` or
+  `HUMAN` and its sentence); usage-limit waits (FR51) with reset time; and actions
+  blocked by the guard hooks, with the guard and reason. Events are derived from
+  what the harness already writes, never from an agent being asked to report
+  telemetry: status changes from writes to the harness state files; verifier
+  results and review verdicts from those subagents' return contracts, read when
+  they stop; retries and tier escalations from the orchestrator re-dispatching the
+  same task id (same tier = retry, higher tier = escalation); loop step results and
+  usage-limit waits from `implement-loop.py`; guard blocks from the guard hooks'
+  own decisions, recorded without changing them.
+- [FR75] Cost is computed by the harness from one dated price table shipped with
+  it, keyed by model id, with separate 5-minute and 1-hour cache-write prices.
+  Records from a model missing from the table are sent without a cost and flagged
+  as unpriced, never priced silently. Cost is a list-price estimate of what the
+  calls would cost on the API, and is labelled as such wherever it is shown, since
+  the owner may be on a subscription.
+- [FR76] Records wait in a per-user outbox on disk until sent, and when Langfuse
+  cannot be reached they stay there and are sent in order once it is reachable
+  again, with stable ids so that no record appears twice in Langfuse. Several
+  sessions writing at once must not lose or corrupt records. The outbox is
+  readable only by the owner and is capped at 1 GB; beyond the cap the oldest
+  records are dropped and the number dropped is shown by `status` and in the
+  review's coverage. Work carries on unchanged; the session shows at most one
+  short warning that telemetry is waiting.
+- [FR77] Telemetry never slows, blocks or fails harness work: a telemetry hook does
+  no network wait inline, returns within 1 second, and on any internal error exits
+  successfully without altering the tool call. The existing guard hooks' behaviour
+  is unchanged.
+
+Local Langfuse
+
+- [FR78] A new owner-run skill, `/harness:telemetry`, backed by
+  `scripts/telemetry.py`, takes `start`, `stop`, `status`, `off` or `on`. All
+  per-user telemetry files (config, state, outbox, review reports) live under
+  `~/.config/harness/telemetry/`, never inside a project. `start` checks that
+  Docker is installed and running
+  (plain message and no change if not), then starts a pinned Langfuse version with
+  Docker Compose, reachable only from this computer, with data kept across
+  restarts. On first start it creates the Langfuse account, project and API keys
+  without manual steps and writes the address and keys to the per-user config
+  file, readable only by the owner. It prints the web address and login. If the chosen port is taken it
+  says so plainly.
+- [FR79] `stop` stops Langfuse and keeps its data. `status` reports whether
+  Langfuse is running and reachable, its address, the number of records waiting
+  in the outbox, when records were last sent, and the date of the last review.
+- [FR80] `off` and `on` switch sending off and on without removing the config,
+  Langfuse or its data. While off nothing new is recorded or queued; records
+  already in the outbox stay there and are sent after `on`.
+- [FR81] Telemetry is sent only to an address on this computer (localhost /
+  loopback). If the config names any other address, sending stays off and the
+  harness says so plainly once per session.
+
+Review
+
+- [FR82] A new owner-run skill, `/harness:review-runs`, reads telemetry from the
+  local Langfuse for all projects since the last review (or, if asked, one project
+  or a given date range) and writes a dated report to the one per-user folder
+  `~/.config/harness/telemetry/run-reviews/<YYYY-MM-DD>.md` (a second review on
+  the same day gets `-2`, `-3`, …), whichever checkout it is run from. It records
+  the review date in the per-user telemetry state.
+- [FR83] The report states the period and data coverage (gaps, unpriced records,
+  outbox backlog), then: spend by project, role and model and cost per milestone,
+  compared with the previous review; recurring problems (verifier failures, review
+  cycles beyond the first, `BLOCKED` milestones, worker retries and escalations,
+  tool errors, guard blocks, usage-limit stops, continuations); the most expensive
+  milestones and sessions with links to their Langfuse traces; and suggested
+  improvements, each with its evidence (numbers and trace links), expected benefit
+  and risk. It reads the full text of the traces it cites to explain causes.
+- [FR84] The review changes nothing except writing the report and the review date.
+  Its closing message names the report, suggests roasting any chosen suggestions
+  with `/harness:roast-requirements`, and tells the owner to `/clear`. The loop and
+  the orchestrator never run it.
+- [FR85] When a milestone becomes `DONE` with telemetry on, and since the last
+  review at least 10 milestones have become `DONE` across all projects or at least
+  7 days have passed, the milestone's closing message includes one line suggesting
+  `/harness:review-runs`. The line appears at most once per day.
+- [FR86] `README.md` documents setup (`/harness:telemetry start`, Docker needed,
+  memory use), what is sent (full text, kept on this computer), cost as a
+  list-price estimate, `stop`/`status`/`off`/`on`, the outbox and its cap, where
+  reports are kept, the review
+  skill (including its comparison with the previous report and its verdicts on
+  harness changes) and the nudge.
+
+Comparing reviews and judging harness changes
+
+- [FR87] Every trace is also labelled with the harness version that produced it:
+  the harness's git commit when the plugin directory is a git repository,
+  otherwise the plugin's version string. A commit with uncommitted changes to the
+  plugin on top is labelled `<commit>-dirty`. Each review report states the
+  harness version(s) it covers.
+- [FR88] The review finds the newest earlier report in the per-user
+  `run-reviews/` folder (FR82) and shows the headline figures side by side, previous
+  and current: spend, cost per milestone, and the rate per milestone of each
+  FR83 problem. Comparisons are normalised per milestone. With no earlier report,
+  the report says it is the first review and has no comparison section.
+- [FR89] The report lists the harness changes between the previous report's
+  harness version and the current one. When the plugin directory is a git
+  repository this is its commits in that range, grouped by requirements batch;
+  otherwise it names both versions and says plainly that no change history is
+  available.
+- [FR90] For each listed change, and for each suggestion in the previous report
+  (each FR83 suggestion states its expected benefit), the review states the
+  intended effect taken from what is already written (the batch's goal and
+  requirements, commit messages, or the earlier suggestion) and gives one verdict:
+  **worked**, **partly worked**, **no effect seen**, **made things worse**, **too
+  little data** (fewer than 5 milestones on either side), or **intent unclear**
+  (it never guesses an intent). Each verdict shows the before and after figures
+  and links to example traces. Runs are split into before and after by their
+  FR87 harness version, not by date. When one harness update brings several
+  batches at once, they share one before/after split; the report gives them a
+  joint verdict and says plainly that their effects cannot be told apart.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -583,6 +740,58 @@ their own feature worktree branched from main, even as a single feature.
   planning behave as before (the one-feature "no split" rule still holds). The
   existing `.harness-dev/test-*.py` suite passes.
 
+- AC31 (FR71–FR73, FR75): replaying a fixture set of transcripts (main session
+  plus nested subagents) through the telemetry hooks against a fake local Langfuse
+  produces one trace per session with subagents nested under their parent, and
+  each model call carries model, all token kinds, the hand-computed cost, times and
+  only its new messages (no repeated context); tool calls carry input, output,
+  duration and error; labels match FR73, and two feature checkouts with the same
+  milestone id get different session ids; an unknown model is flagged unpriced. A fixture directory without
+  `.harness/`, or with no config, sends nothing.
+- AC32 (FR74): fixture runs of a status change, a verifier pass and fail, a review
+  verdict, a worker retry, a loop step result, a usage-limit wait and a guard block
+  each produce the matching event on the right trace, derived as FR74 states (a
+  re-dispatch at the same tier is a retry, at a higher tier an escalation), with
+  no agent instruction asking for telemetry.
+- AC33 (FR72, FR76, FR77): with the fake Langfuse down, every hook returns in
+  under 1 second, records land in the outbox (owner-only permissions), one warning
+  is shown, and at most one sender runs at a time; filling the outbox past its cap
+  drops the oldest records and `status` shows the count dropped; when it comes back the records arrive
+  in order with none duplicated, including from two sessions writing at once. A
+  hook forced to raise internally exits successfully and the tool call proceeds;
+  the existing guard-hook tests pass unchanged.
+- AC34 (FR78–FR81): `/harness:telemetry start` with Docker missing prints a plain
+  message and changes nothing; a non-local address in the config leaves sending
+  off with one message; `off` stops new recording and queueing while records
+  already queued are sent after `on`; `status` reports the FR79 fields. A real run
+  on this computer is recorded as evidence: `start` brings up local Langfuse with
+  keys written to the per-user config (owner-only permissions), a real harness
+  session appears in its web UI with labels and nested subagents, and data
+  survives `stop` then `start`.
+- AC35 (FR82–FR84): against fixture data in the fake Langfuse, the review writes
+  `~/.config/harness/telemetry/run-reviews/<date>.md` (a second same-day review
+  gets `-2`) with every FR83 section and trace links, records the review date,
+  and changes no other file, including nothing in the checkout it is run from; text assertions show the closing
+  message and that no loop or orchestrator instruction runs it.
+- AC36 (FR85): the nudge line appears at 10 milestones or 7 days since the last
+  review, not below either, not when telemetry is off, and at most once per day.
+- AC37 (FR86, FR71): README text assertions cover FR86's points. With no telemetry
+  config, the existing `.harness-dev/test-*.py` suite passes unchanged.
+
+- AC38 (FR87–FR90): with fixture traces from two harness versions, a previous
+  report and a fixture git history of the plugin, the review shows labelled
+  versions, a per-milestone side-by-side comparison, the commits between the two
+  versions grouped by batch, and a verdict with before/after figures and trace
+  links for each change and each earlier suggestion; a change with under 5
+  milestones on one side gets **too little data**, one with no written intent
+  gets **intent unclear**, and a split follows version labels when dates
+  overlap; two batches arriving in one update get one joint verdict that says
+  they cannot be told apart; a previous report written from a different project
+  is still found and compared; a dirty plugin is labelled `<commit>-dirty`. With
+  no previous report the comparison is omitted and the report says
+  it is the first; with a non-git plugin directory it names both versions and
+  says no history is available.
+
 ## Constraints
 
 - Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
@@ -598,6 +807,15 @@ their own feature worktree branched from main, even as a single feature.
 - Token-spend batch (FR49–FR64): new scripts use the Python standard library
   only. No new runtime infrastructure, settings or hooks. The loop's deny-list is
   unchanged.
+
+- Telemetry batch (FR71–FR90): this batch knowingly relaxes the first constraint
+  ("no new runtime infrastructure, server, queue or database") for telemetry only:
+  the local Langfuse (a server with its own databases, run under Docker) and the
+  on-disk outbox (a queue) are allowed. Nothing else is: no long-running harness
+  process, and no other server, queue or database. Harness scripts use the Python
+  standard library only; Docker is needed only to run the local Langfuse, which
+  uses several GB of memory while it runs. Tests use a fake local Langfuse, never the owner's real one. The
+  loop's deny-list and the existing guard hooks are unchanged.
 
 ## Non-Goals
 
@@ -641,6 +859,12 @@ their own feature worktree branched from main, even as a single feature.
 - Batch of 22 Dec 2026: adding new requirements to an unfinished plan in the same
   checkout; branching a new feature from unfinished work; combining or merging the
   new copy automatically.
+
+- Telemetry batch: hosted or remote Langfuse; sending runs from before setup
+  (backfill); custom Langfuse dashboards (Langfuse's own screens and the FR73
+  labels are used); masking secrets in sent text (it stays on this computer); the
+  review changing the harness or drafting requirements; the loop or orchestrator
+  running the review; several users or computers.
 
 ## Edge Cases
 
@@ -714,6 +938,28 @@ their own feature worktree branched from main, even as a single feature.
   copy anyway or wait (FR68).
 - **Unfinished work inside a feature worktree.** Same rules; the new copy still
   branches from the main branch (FR65, FR67).
+
+- **Langfuse not running or Docker stopped.** Records wait in the outbox; one
+  warning per session (FR76).
+- **Port already in use at `start`.** Plain message, nothing started (FR78).
+- **A session started before setup, or before `on`.** Only records after telemetry
+  turns on are sent; nothing earlier is backfilled.
+- **Subagent transcript missing or cut short.** What exists is sent; the trace is
+  marked incomplete, never failed.
+- **Model missing from the price table.** Sent unpriced and flagged (FR75); the
+  review lists it under coverage.
+- **Review with no data since the last review.** The report says so and suggests
+  nothing.
+- **Feature or combined worktree.** Sent like any harness project, labelled with its
+  checkout (FR71, FR73).
+- **Session killed mid-way** (closed window, crash, Ctrl-C), so its last hook never
+  fires. Records already in the outbox are sent; the next hook or `status` that
+  finds the session's trace left open marks it incomplete, never failed.
+- **Plugin edited but not committed.** Its runs are labelled `<commit>-dirty`
+  (FR87) and the review treats them as a separate version.
+- **Several batches in one harness update.** One joint verdict that says their
+  effects cannot be told apart (FR90).
+- **Outbox reaches its cap.** Oldest records dropped and counted (FR76).
 
 ## Decisions / Clarifications
 
@@ -847,6 +1093,61 @@ Owner decisions, 22 Dec 2026 (new work while earlier work is unfinished):
   includes `BLOCKED`; roasting again adds to the existing holding file; the same
   rules apply inside a feature worktree; nothing is committed in the checkout
   where the loop runs, and the batch's archive lives on the feature branch.
+
+Owner decisions, 24 Dec 2026 (telemetry to Langfuse):
+
+- Send full text (instructions, answers, tool input and output), with Langfuse run
+  locally. Not chosen: numbers and labels only; text only when switched on.
+- Send live as it happens. Not chosen: at milestone end; only on a command.
+- The review writes a report for the owner. Not chosen: drafting requirements;
+  changing the harness itself.
+- The review runs on the owner's command, with a nudge. Not chosen: automatically
+  every N milestones; a weekly timer.
+- The harness ships a command that starts Langfuse locally and sets up its keys.
+  Not chosen: the owner sets it up alone.
+- All harness projects send once set up. Not chosen: per-project switch.
+- Unsent records are kept and sent later. Not chosen: dropped; stopping the work.
+- Claude's decisions presented with the requirements (accepted): sending only to
+  an address on this computer; no backfill; no custom dashboards; no secret
+  masking; tests use a fake Langfuse plus one recorded real check; report under
+  `.harness/run-reviews/` in the checkout where it is run; nudge at 10 milestones
+  or 7 days, at most once a day; standard library only, Docker only for Langfuse.
+
+Owner decisions, 24 Dec 2026 (review compares and judges harness changes):
+
+- Extend `/harness:review-runs` itself, shipped to every harness user. Not chosen:
+  the same skill only in the harness's own repository; a second, deeper skill.
+- A change's intent comes from what is already written (batch goal, requirements,
+  commit messages, the earlier report's suggestions). Not chosen: a required
+  "expected effect" line in every new batch.
+- Claude's decisions presented with the requirements (accepted): version label on
+  every trace; before/after split by version, not date; per-milestone
+  normalisation; "too little data" below 5 milestones a side; no git history
+  means versions named and no change list.
+
+Owner decisions, 24 Dec 2026 (review of the telemetry requirements):
+
+- The first constraint ("no new server, queue or database") is knowingly relaxed
+  for telemetry only (Langfuse and the outbox). Not chosen: a lighter design that
+  writes local files and loads them into Langfuse on demand.
+- Review reports live in one per-user folder,
+  `~/.config/harness/telemetry/run-reviews/`, so each review finds the previous
+  one whichever project it is run from. Not chosen: reports inside each project.
+- Before/after split by harness version stays as written. The owner's projects
+  (FootballGame included, from 24 Dec 2026) run the `AgenticCodingHarness` copy,
+  which changes only when the owner merges and pulls, while harness development
+  happens in a separate copy. So each version covers many milestones. Only gap:
+  batches arriving in one update share a joint verdict.
+- Harness changes must not reach FootballGame until the owner chooses to update
+  its copy. Telemetry still turns on for all harness projects once set up, but
+  only for projects running a harness copy that includes it.
+- Claude's fixes presented with the review (accepted): session ids include the
+  checkout; a single `/harness:telemetry` skill for start/stop/status/off/on;
+  hooks only write to the outbox and a short-lived sender delivers it; each model
+  call stores only its new messages; events derived from existing harness output,
+  never from agents reporting telemetry; outbox owner-only, capped at 1 GB, kept
+  across `off`; hooks return within 1 second; cost labelled as a list-price
+  estimate; dirty plugin versions labelled; killed sessions marked incomplete.
 
 ## Open Questions
 

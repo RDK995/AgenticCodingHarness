@@ -4641,7 +4641,7 @@
     },
     "M33": {
       "outcome": "Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4656,7 +4656,7 @@
       "criteria": [
         {
           "id": "M33-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A fixture session whose write changes a milestone's status in `.harness/state.json` and `.harness/milestones.md` produces one status-change event (milestone, old and new status) on that session's trace — `.harness-dev/test-telemetry-events.py` (FR74, AC32).",
           "evidence": [
             "T1 (159c0ab): .harness-dev/test-telemetry-events.py test_one_status_change_event_on_the_session_trace drives the registered hook commands against FakeLangfuse; exactly one status-change event, traceId = session, metadata M1 IN_PROGRESS -> REVIEW; subagent write parented to its span. Verifier: 4 OK, exit 0 (.harness/evidence/M33-T1-verifier.log)"
@@ -4664,7 +4664,7 @@
         },
         {
           "id": "M33-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Fixture verifier returns of PASS and FAIL each produce one verifier-result event (task, command, exit status, pass or fail) and a fixture reviewer return produces one review-verdict event (verdict, finding count, review-cycle number), read from the return contracts when those subagents stop, on the trace of the run they happened in — same test (FR74, AC32).",
           "evidence": [
             "T2 (a07f40b), tightened T3 (6e86701): SubagentReturnTests — PASS and FAIL verifier stops each give one verifier-result (task, command, exit_status, result, passed) under their own span; reviewer stop gives one review-verdict (verdict, findings 6, review_cycle 2); traceId = session on every event; navigator and unparsable returns give none. Verifier: 6 OK then 8 OK, exit 0; mutation disabling derivation fails the tests (.harness/evidence/M33-T2-verifier.log, M33-T3-verifier.log)"
@@ -4672,7 +4672,7 @@
         },
         {
           "id": "M33-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A fixture orchestrator that dispatches the same task id again at the same tier produces one retry event, and again at a higher tier one escalation event; a first dispatch produces neither — same test (FR74, AC32).",
           "evidence": [
             "T3 (6e86701): DispatchTests.test_retry_and_escalation_from_redispatch — first worker dispatch of M9-T2 nothing, same tier one retry, sonnet one escalation (Cheap -> Mid); repeated tool_use_id adds nothing; other task / verifier dispatch nothing. Verifier: 8 OK, exit 0; five mutations each fail (.harness/evidence/M33-T3-verifier.log)"
@@ -4680,7 +4680,7 @@
         },
         {
           "id": "M33-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Text assertions show no file under `agents/` or `skills/` other than the telemetry and review-runs skills mentions telemetry or Langfuse, so no agent instruction asks for telemetry — same test (FR74, AC32).",
           "evidence": [
             "T1 (159c0ab): NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it walks agents/ and skills/; only skills/telemetry/SKILL.md matches telemetry|langfuse. Verifier ran the scan independently with the same result (.harness/evidence/M33-T1-verifier.log)"
@@ -4754,7 +4754,18 @@
           "verifier": ".harness/evidence/M33-T3-verifier.log"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer ran every .harness-dev/test-*.py once — test-design-options-page.py timed out (headless Chrome 60s) and passed on rerun (7 OK), judged an unrelated flake; log .harness/evidence/M33-review.log",
+          "diff_range": "89af3c3..5fa1f62",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {

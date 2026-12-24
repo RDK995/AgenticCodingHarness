@@ -190,59 +190,11 @@ Detail: `.harness/archive/M31.md`
 
 Status: DONE
 
-### Outcome
-The one recorded real check the owner agreed (AC34): run on this computer against the real Docker and a real Langfuse, never in an automated test. Whatever the real Langfuse exposes that the fake did not is fixed here, with a fake-Langfuse test reproducing it. Depends on: M30, M31. This milestone owns the AC34 live run. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the command's implementation is M31, so only fixes found by the live run land here.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M32-AC1: `python3 scripts/telemetry.py start` on this computer brings up the pinned Langfuse under Docker reachable only on loopback, and writes the address and keys to the per-user config with owner-only permissions; the command output, `docker compose ps` and `ls -l` of the config are recorded in `.harness/evidence/M32-live.md` (FR78, AC34).
-- [x] M32-AC2: A real harness session that dispatches at least one subagent, run with this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) in a scratch harness project outside `~/Projects`, appears in the real Langfuse web UI with its FR73 labels and its subagent nested under it; the trace's web address and the Langfuse API's view of that trace are recorded in the same evidence file (FR72, FR73, AC34).
-- [x] M32-AC3: After `python3 scripts/telemetry.py stop` then `start`, that same trace is still present; the API's view after restart is recorded in the same evidence file (FR79, AC34).
-
-### Baseline
-b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e on m32-live-telemetry-run
-
-### Evidence
-- T1 — live start on real Docker; MinIO image pin fixed: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NOT_EASILY_VERIFIED. Verifier: test-telemetry-command.py exit 0 18 OK; live compose ps 6 up, web 127.0.0.1:3300 only; config.json 0600; health OK 3.29.0; keyed projects 200. Logs: `.harness/evidence/M32-T1-verifier.log`.
-- M32-AC1: .harness/evidence/M32-live.md section M32-AC1 (start output, compose ps, ls -l, health, keyed check, lsof); verifier .harness/evidence/M32-T1-verifier.log
-- T2 — real claude session with a navigator subagent reaches real Langfuse: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NOT_EASILY_VERIFIED. Verifier: 4 telemetry test files exit 0; live GET trace 85397ea3 200 with FR73 metadata, sessionId scratch-app/main/M1, harness:navigator span parented to Agent span; web address 200. Logs: `.harness/evidence/M32-T2-verifier.log`.
-- M32-AC2: .harness/evidence/M32-live.md section M32-AC2 (claude -p run in /tmp scratch project, trace 85397ea3-127b-4cd5-9576-52d0db6467fa API view, web address); verifier .harness/evidence/M32-T2-verifier.log
-- T3 — trace survives real stop then start: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: readback trace 85397ea3 200, 10 observations after restart; status Running yes Reachable yes; volumes CreatedAt 17:06:20 before stop. Logs: `.harness/evidence/M32-T3-verifier.log`.
-- M32-AC3: .harness/evidence/M32-live.md section M32-AC3 (before/after read-back, stop, ps -a, volume ls, status, start); verifier .harness/evidence/M32-T3-verifier.log
-- T4 — start right after stop no longer refused by TIME_WAIT on the port: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: test-telemetry-command.py exit 0 20 OK; red at 57a4dd4 exit 1 on test_time_wait_only_port_is_free; live status and readback 200. Logs: `.harness/evidence/M32-T4-verifier.log`.
-
-### Validation
-Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done`. Not run in this phase. Targeted per task: `.harness-dev/test-telemetry-command.py` 18 OK (T1), 20 OK (T4, red shown at 57a4dd4); send/records/labels/outbox-send 16/18/53/27 OK unedited (T2). Live, against the real Langfuse left running on 127.0.0.1:3300: trace `85397ea3-127b-4cd5-9576-52d0db6467fa` read back 200 with 10 observations after the T3 and T4 restarts; `status` Running yes, Reachable yes. Evidence: `.harness/evidence/M32-live.md`.
-
-### Review
-- Cycle 1 — Mid (sonnet), reason NOT_EASILY_VERIFIED (highest task Mid/sonnet); diff b4793ca..531b92e, whole milestone. Verdict PASS: AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Reviewer re-ran every .harness-dev/test-*.py (no failures) and check-state.py, and read trace 85397ea3 back from the live Langfuse.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
-- Planning: this is the only milestone that touches the owner's real Docker and real `~/.config/harness/telemetry/`. Docker 29.8.2 was installed and running at planning time. It needs several GB of memory while Langfuse runs and spends a few real model calls on the scratch session. If Docker or sign-in needs the owner, the milestone stops for the owner rather than faking the evidence.
-- Planning: the per-user config written by the live run turns telemetry on for every harness project on this computer, but only copies of the harness that include telemetry send anything; the `AgenticCodingHarness` copy used by FootballGame does not until the owner updates it.
-- Implementation: the live run uses port 3300 (`start --port 3300`), because ports 3000 and 3100 on this computer are held by the owner's own programs; the config now names 127.0.0.1:3300, so later starts reuse it.
-- Implementation: T4 (port probe fix) was added mid-phase because T3's live stop-then-start showed `start` falsely refusing a port held only by TIME_WAIT connections; this is the milestone outcome's "fixed here, with a fake test reproducing it" case, not new scope.
-
-### Follow-ups
-- The navigator subagent span in the real trace has no endTime (subagent was launched in the background); delivery is unaffected, but its duration is not shown in Langfuse.
-- FR73 labels are carried in trace metadata and sessionId; Langfuse `tags` is empty. Reviewer/owner may want labels also as tags for filtering in the web UI.
-- Only sessions running the `implement` skill get a milestone label; a plain session in a harness project gets sessionId `<project>/<checkout>/other`.
-- When `docker compose up` fails, `start` prints a generic message and hides Docker's error; a short excerpt would have made the MinIO pull failure (T1) diagnosable without running compose by hand.
-- MINIO_IMAGE is now pinned by digest (cgr.dev/chainguard/minio@sha256:...) because Chainguard publishes only `latest`; it is a concrete pin but not a version tag.
-
+Detail: `.harness/archive/M32.md`
 
 ## M33 — Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 FR74's harness events, first half: the telemetry hooks derive status changes from writes to `.harness/state.json` / `.harness/milestones.md`, verifier results and review verdicts from those subagents' return contracts when they stop, and retries and tier escalations from the orchestrator re-dispatching the same task id (same tier = retry, higher tier = escalation). No agent or skill is asked to report telemetry. FR74's seven event kinds were planned as two milestones (this one and M34, which owns FR74) because one would have carried seven criteria. Depends on: M29. Operational-complexity signals: none.
@@ -254,10 +206,10 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M33-AC1: A fixture session whose write changes a milestone's status in `.harness/state.json` and `.harness/milestones.md` produces one status-change event (milestone, old and new status) on that session's trace — `.harness-dev/test-telemetry-events.py` (FR74, AC32).
-- [ ] M33-AC2: Fixture verifier returns of PASS and FAIL each produce one verifier-result event (task, command, exit status, pass or fail) and a fixture reviewer return produces one review-verdict event (verdict, finding count, review-cycle number), read from the return contracts when those subagents stop, on the trace of the run they happened in — same test (FR74, AC32).
-- [ ] M33-AC3: A fixture orchestrator that dispatches the same task id again at the same tier produces one retry event, and again at a higher tier one escalation event; a first dispatch produces neither — same test (FR74, AC32).
-- [ ] M33-AC4: Text assertions show no file under `agents/` or `skills/` other than the telemetry and review-runs skills mentions telemetry or Langfuse, so no agent instruction asks for telemetry — same test (FR74, AC32).
+- [x] M33-AC1: A fixture session whose write changes a milestone's status in `.harness/state.json` and `.harness/milestones.md` produces one status-change event (milestone, old and new status) on that session's trace — `.harness-dev/test-telemetry-events.py` (FR74, AC32).
+- [x] M33-AC2: Fixture verifier returns of PASS and FAIL each produce one verifier-result event (task, command, exit status, pass or fail) and a fixture reviewer return produces one review-verdict event (verdict, finding count, review-cycle number), read from the return contracts when those subagents stop, on the trace of the run they happened in — same test (FR74, AC32).
+- [x] M33-AC3: A fixture orchestrator that dispatches the same task id again at the same tier produces one retry event, and again at a higher tier one escalation event; a first dispatch produces neither — same test (FR74, AC32).
+- [x] M33-AC4: Text assertions show no file under `agents/` or `skills/` other than the telemetry and review-runs skills mentions telemetry or Langfuse, so no agent instruction asks for telemetry — same test (FR74, AC32).
 
 ### Baseline
 89af3c33acbc67c8ce348e3c76e40575e5192db1 on m33-harness-events
@@ -275,6 +227,7 @@ N/A (no architecture.md)
 Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done`. Not run in this phase. Targeted per task (verifier): `python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-send.py` — events 4 OK (T1), 6 OK (T2), 8 OK (T3), send 16 OK each time, exit 0; mutations disabling each derivation fail the new tests (T2, T3). Evidence: `.harness/evidence/M33-T1-verifier.log`, `M33-T2-verifier.log`, `M33-T3-verifier.log`.
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task Mid/sonnet); diff 89af3c3..5fa1f62, whole milestone. Verdict PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Reviewer ran every .harness-dev/test-*.py once; test-design-options-page.py timed out (headless Chrome, 60s) and passed on rerun (7 OK), judged an unrelated flake — .harness/evidence/M33-review.log.
 
 ### Review Cycles
 0

@@ -242,7 +242,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M33 — Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 FR74's harness events, first half: the telemetry hooks derive status changes from writes to `.harness/state.json` / `.harness/milestones.md`, verifier results and review verdicts from those subagents' return contracts when they stop, and retries and tier escalations from the orchestrator re-dispatching the same task id (same tier = retry, higher tier = escalation). No agent or skill is asked to report telemetry. FR74's seven event kinds were planned as two milestones (this one and M34, which owns FR74) because one would have carried seven criteria. Depends on: M29. Operational-complexity signals: none.
@@ -266,8 +266,13 @@ N/A (no architecture.md)
 - T1 — status-change events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M33-T1-verifier.log. Logs: `.harness/evidence/M33-T1-worker.log`.
 - T2 — verifier-result and review-verdict events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M33-T2-verifier.log.
 - T3 — retry and escalation events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M33-T3-verifier.log.
+- M33-AC1: T1 (159c0ab): .harness-dev/test-telemetry-events.py test_one_status_change_event_on_the_session_trace drives the registered hook commands against FakeLangfuse; exactly one status-change event, traceId = session, metadata M1 IN_PROGRESS -> REVIEW; subagent write parented to its span. Verifier: 4 OK, exit 0 (.harness/evidence/M33-T1-verifier.log)
+- M33-AC2: T2 (a07f40b), tightened T3 (6e86701): SubagentReturnTests — PASS and FAIL verifier stops each give one verifier-result (task, command, exit_status, result, passed) under their own span; reviewer stop gives one review-verdict (verdict, findings 6, review_cycle 2); traceId = session on every event; navigator and unparsable returns give none. Verifier: 6 OK then 8 OK, exit 0; mutation disabling derivation fails the tests (.harness/evidence/M33-T2-verifier.log, M33-T3-verifier.log)
+- M33-AC3: T3 (6e86701): DispatchTests.test_retry_and_escalation_from_redispatch — first worker dispatch of M9-T2 nothing, same tier one retry, sonnet one escalation (Cheap -> Mid); repeated tool_use_id adds nothing; other task / verifier dispatch nothing. Verifier: 8 OK, exit 0; five mutations each fail (.harness/evidence/M33-T3-verifier.log)
+- M33-AC4: T1 (159c0ab): NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it walks agents/ and skills/; only skills/telemetry/SKILL.md matches telemetry|langfuse. Verifier ran the scan independently with the same result (.harness/evidence/M33-T1-verifier.log)
 
 ### Validation
+Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done`. Not run in this phase. Targeted per task (verifier): `python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-send.py` — events 4 OK (T1), 6 OK (T2), 8 OK (T3), send 16 OK each time, exit 0; mutations disabling each derivation fail the new tests (T2, T3). Evidence: `.harness/evidence/M33-T1-verifier.log`, `M33-T2-verifier.log`, `M33-T3-verifier.log`.
 
 ### Review
 
@@ -279,7 +284,8 @@ N/A (no architecture.md)
 - Planning: `agents/orchestrator.md` is capped at 720 lines by `.harness-dev/test-orchestrator-inventory.py` and must not change in this milestone; events come from hooks reading existing output.
 
 ### Follow-ups
-
+- A continuation (a fresh worker at the same tier after `CONTINUE`, which spends no ladder rung) is counted as a `retry`, because FR74 defines retry as any same-tier re-dispatch of a task id. If the owner wants continuations told apart, that is a requirements change.
+- Retry/escalation and status-change derivation is per Claude Code session: a task re-dispatched in a later loop step (a new session) starts its count afresh.
 
 ## M34 — Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before
 

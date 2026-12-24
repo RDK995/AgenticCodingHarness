@@ -4234,6 +4234,29 @@
             ".harness/evidence/M30-T3-verifier.log"
           ],
           "verifier": "PASS: labels 52 OK, records 18 OK, send 16 OK, cost 13 OK, outbox-send 27 OK, exit 0; six seeded faults all caught in a scratch copy; the nine subagents of the real M29 session labelled correctly; longest hook run 0.193 s excluding interpreter startup; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T4",
+          "title": "a git failure reading the branch is not a detached checkout",
+          "packet": ".harness/tasks/M30-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T4-verifier.log"
+          ],
+          "verifier": "PASS: labels 53 OK on three runs, exit 0; test additions only; files within allowed; tests weakened NO"
         }
       ],
       "reviews": [],

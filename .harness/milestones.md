@@ -254,6 +254,7 @@ N/A (no architecture.md)
 - M30-AC1: test-telemetry-labels.py test_main_checkout, test_feature_worktree_on_feature_branch, test_combined_branch, test_loop_step_with_sdk_entrypoint, test_nested_worker_verifier_and_session_fallback; real M29 session labels — .harness/evidence/M30-T3-verifier.log
 - M30-AC2: test-telemetry-labels.py test_sessions_of_one_milestone_share_an_id_and_checkouts_differ, test_no_milestone_groups_by_skill_then_other, test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change — .harness/evidence/M30-T3-verifier.log
 - M30-AC4: test-telemetry-labels.py test_clean_dirty_and_not_a_repository (through the hook, from a copied plugin), test_each_kind_of_dirty, test_nested_in_another_repository_uses_version_string — .harness/evidence/M30-T3-verifier.log
+- T4 — a git failure reading the branch is not a detached checkout: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS: labels 53 OK on three runs, exit 0; test additions only; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T4-verifier.log`.
 
 ### Validation
 

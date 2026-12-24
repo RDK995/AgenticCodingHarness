@@ -51,8 +51,9 @@ def _git_runner(directory):
     start = time.monotonic()
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
-    def run(*args):
-        """Stdout of `git <args>`, or None on any failure or when the budget is spent."""
+    def run(*args, codes=False):
+        """Stdout of `git <args>`, or None on any failure or when the budget is spent.
+        With codes=True: (exit status, stdout) for any exit, or None when git gave no answer."""
         left = BUDGET - (time.monotonic() - start)
         if left <= 0:
             return None
@@ -61,6 +62,8 @@ def _git_runner(directory):
                                   capture_output=True, text=True, env=env, timeout=left)
         except (OSError, subprocess.SubprocessError, ValueError):
             return None
+        if codes:
+            return done.returncode, done.stdout
         return done.stdout if done.returncode == 0 else None
 
     return run
@@ -79,8 +82,16 @@ def _checkout(directory):
         if len(lines) != 3:
             return None
         git_dir, common, top = (Path(line).resolve() for line in lines)
-        head = run("symbolic-ref", "-q", "--short", "HEAD")
-        branch = head.strip() if head and head.strip() else None
+        head = run("symbolic-ref", "-q", "--short", "HEAD", codes=True)
+        if head is None:
+            return None  # git gave no answer (failed or timed out): unknown, not detached
+        status, out = head
+        if status == 1:
+            branch = None  # detached: symbolic-ref -q exits 1 with no output
+        elif status == 0 and out.strip():
+            branch = out.strip()
+        else:
+            return None
         linked = git_dir != common
         main = common.parent if common.name == ".git" else top
         project = directory.name if directory != top else main.name

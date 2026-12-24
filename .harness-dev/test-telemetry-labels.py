@@ -100,6 +100,35 @@ class CheckoutLabelTests(Base):
         self.assertNotIn("git_branch", got)
         self.assertEqual((got["checkout_kind"], got["checkout_name"]), ("main", "main"))
 
+    def test_git_failure_reading_branch_is_no_answer_not_detached(self):
+        repo = make_repo(self.tmp / "proj")
+        git(repo, "checkout", "-q", "-b", "combine/a+b")
+        real = shutil.which("git")
+        fake = self.tmp / "bin"
+        fake.mkdir()
+        flag = self.tmp / "symbolic-ref-failed"
+        (fake / "git").write_text(
+            '#!/bin/sh\n'
+            'for a in "$@"; do\n'
+            '  if [ "$a" = symbolic-ref ] && [ ! -e "%s" ]; then : > "%s"; exit 128; fi\n'
+            'done\n'
+            'exec "%s" "$@"\n' % (flag, flag, real))
+        (fake / "git").chmod(0o755)
+        # A freshly written script is slow on its first run (macOS checks it), which would spend the
+        # per-call git budget before the test starts; run it once so the timing is about git alone.
+        subprocess.run([str(fake / "git"), "--version"], capture_output=True)
+        old_path = os.environ["PATH"]
+        os.environ["PATH"] = str(fake) + os.pathsep + old_path
+        try:
+            first = labels.session_facts(repo, self.tmp / "no-plugin", None)
+            second = labels.session_facts(repo, self.tmp / "no-plugin", first)
+        finally:
+            os.environ["PATH"] = old_path
+        self.assertNotIn("checkout_kind", first)
+        self.assertNotIn("checkout_name", first)
+        self.assertEqual((second["checkout_kind"], second["checkout_name"], second["git_branch"]),
+                         ("combined", "a+b", "combine/a+b"))
+
     def test_no_commits_yet(self):
         repo = make_repo(self.tmp / "proj", commit=False)
         got = labels.checkout_labels(repo)

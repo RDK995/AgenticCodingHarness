@@ -47,18 +47,28 @@ def requirement_bullet(text: str, fid: str) -> str | None:
     if not section:
         return None
     lines = section.group(1).split("\n")
-    start = re.compile(
-        rf"^(\s*)-\s+(?:\[{fid}\]|\*\*{fid}\*\*|{fid}\s*[:—-])", re.IGNORECASE)
+    bullet = re.compile(r"^(\s*)-\s+(.+)$")
+    label = re.compile(r"(?:\[(FR\d+)\]|\*\*(FR\d+)\*\*|(FR\d+)\s*[:—-])", re.IGNORECASE)
+    number = 0
     for index, line in enumerate(lines):
-        match = start.match(line)
+        match = bullet.match(line)
         if not match:
             continue
-        indent = match.group(1)
+        # Same id rule as requirements_ids.functional_requirement_ids: an explicit
+        # label wins, otherwise FR<n> by bullet order.
+        number += 1
+        explicit = label.match(match.group(2).strip())
+        ident = next(g for g in explicit.groups() if g).upper() if explicit else f"FR{number}"
+        if ident != fid.upper():
+            continue
+        width = len(match.group(1))
         block = [line]
         for follow in lines[index + 1:]:
-            if not follow.strip() or re.match(rf"^{indent}-\s", follow):
-                break
+            if follow.strip() and len(follow) - len(follow.lstrip()) <= width:
+                break  # a sibling bullet, or text no longer indented under this one
             block.append(follow)
+        while block and not block[-1].strip():
+            block.pop()
         return "\n".join(block)
     return None
 

@@ -257,6 +257,32 @@ class PhaseBrief(unittest.TestCase):
         self.assertLess(tasks.index("T1"), tasks.index("emaining"))
         self.assertIn("T2", tasks.split("emaining", 1)[1])
 
+    def test_unlabelled_requirements_use_positional_ids(self):
+        # requirements_ids.functional_requirement_ids synthesises FR<n> by bullet
+        # order for legacy documents; the brief must resolve the same ids.
+        reqs = ("# Requirements\n\n## Functional Requirements\n\n"
+                "- Divide numbers\n  and round the result.\n"
+                "- [FR2] Labelled second.\n- Third, unlabelled.\n")
+        text = MILESTONES.replace("Cites FR1 and FR2.", "Cites FR1, FR2 and FR3.")
+        r = Fixture(milestones=text, requirements=reqs,
+                    owners={"FR1": "M1", "FR2": "M1", "FR3": "M1"}).run("M1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("- Divide numbers\n  and round the result.", r.stdout)
+        self.assertIn("- [FR2] Labelled second.", r.stdout)
+        self.assertIn("- Third, unlabelled.", r.stdout)
+
+    def test_blank_separated_continuation_paragraph_is_kept(self):
+        reqs = REQUIREMENTS.replace(
+            "- [FR1] First requirement, one line.\n",
+            "- [FR1] First requirement, one line.\n\n  A second paragraph of FR1.\n\n"
+            "  And a third.\n\n")
+        r = Fixture(requirements=reqs).run("M1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("- [FR1] First requirement, one line.\n\n  A second paragraph of FR1.\n\n"
+                      "  And a third.", r.stdout)
+        owned = r.stdout.split("== Owned requirements ==\n")[1].split("\n== ")[0]
+        self.assertIn("  And a third.\n" + bullet(REQUIREMENTS, "FR2"), owned)
+
     def test_no_owned_ids(self):
         r = Fixture().run("M4")
         self.assertEqual(r.returncode, 0, r.stderr)

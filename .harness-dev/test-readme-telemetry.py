@@ -72,7 +72,7 @@ class TelemetryReadmeSection(unittest.TestCase):
 
     def test_off_and_on_switch_sending(self):
         self.assertSentence("`off`", "nothing new is recorded", "waiting records stay")
-        self.assertSentence("`on`")
+        self.assertSentence("`on`", "resumes sending")
 
     def test_stop_and_off_are_told_apart(self):
         self.assertSentence("`off`", "leaves Langfuse running")

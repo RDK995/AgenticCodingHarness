@@ -5641,31 +5641,41 @@
           "id": "M39-AC1",
           "status": "PENDING",
           "text": "The nudge entry point used by the implement skill's DONE step prints the one suggestion line when, since the last review, 10 milestones have become `DONE` across fixture projects, or 7 days have passed; it prints nothing at 9 milestones and 6 days, and nothing when telemetry is off or there is no config — `.harness-dev/test-telemetry-nudge.py` (FR85, AC36).",
-          "evidence": []
+          "evidence": [
+            "T1 (8ac368c): test-telemetry-nudge.py 18 OK, classes Due and Silent (.harness/evidence/M39-T1-verifier.log)"
+          ]
         },
         {
           "id": "M39-AC2",
           "status": "PENDING",
           "text": "A second milestone becoming `DONE` on the same day as a nudge prints no line; the next day it does again — same test (FR85, AC36).",
-          "evidence": []
+          "evidence": [
+            "T1 (8ac368c): test_once_a_day and test_two_processes_at_once_print_one_line (.harness/evidence/M39-T1-verifier.log)"
+          ]
         },
         {
           "id": "M39-AC3",
           "status": "PENDING",
           "text": "Text assertions show the closing message of the DONE step in `skills/implement/SKILL.md` includes that line when the nudge prints one — same test (FR85, AC36).",
-          "evidence": []
+          "evidence": [
+            "T1 (8ac368c): class DoneStep over skills/implement/SKILL.md; the guard ReviewRunsStaysOutOfTheLoop still passes (.harness/evidence/M39-T1-verifier.log)"
+          ]
         },
         {
           "id": "M39-AC4",
           "status": "PENDING",
           "text": "Text assertions show `README.md` documents setup (`/harness:telemetry start`, Docker needed, memory use), what is sent (full text, kept on this computer), cost as a list-price estimate, `stop`, `status`, `off` and `on`, the outbox and its cap, where reports are kept, the review skill with its comparison with the previous report and its verdicts on harness changes, and the nudge — `.harness-dev/test-readme-telemetry.py` (FR86, AC37).",
-          "evidence": []
+          "evidence": [
+            "T2 (a588277) and T3: test-readme-telemetry.py 18 OK (.harness/evidence/M39-T2-verifier.log, .harness/evidence/M39-T3-verifier.log)"
+          ]
         },
         {
           "id": "M39-AC5",
           "status": "PENDING",
           "text": "With no telemetry config, every `.harness-dev/test-*.py` passes, with the tests that existed before this batch unchanged — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR71, AC37).",
-          "evidence": []
+          "evidence": [
+            "T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once"
+          ]
         }
       ],
       "tasks": [
@@ -5714,12 +5724,50 @@
             ".harness/evidence/M39-T2-verifier.log"
           ],
           "verifier": "PASS"
+        },
+        {
+          "id": "T3",
+          "title": "Proof that the tests from before the batch pass unedited; stricter README assertion for on",
+          "packet": ".harness/tasks/M39-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one assertion and a recorded run of an unedited earlier test"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-T3-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-readme-telemetry.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifiers: 18 and 18 OK, exit 0)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "NOT RUN in this phase"
+        }
+      ],
+      "follow_ups": [
+        "The unattended loop: a step's closing message goes to the loop's log, not to the phone notification, so a line printed there can go unseen and still uses up that day's nudge. FR85 asks only for the closing message.",
+        "The count starts with the first milestone closed by this version with telemetry on. Milestones that became DONE earlier are only in Langfuse and are not counted.",
+        "If the DONE step is repeated for an old milestone after a review, that milestone counts once more."
+      ]
     }
   }
 }

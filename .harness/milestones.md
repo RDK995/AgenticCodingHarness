@@ -304,8 +304,16 @@ e1bacde8bed3a2ceb51ed633af9455ce5e11c810 on m39-review-nudge
 ### Evidence
 - T1 — The nudge script and the DONE step that relays its line: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M39-T1-verifier.log`.
 - T2 — README section on telemetry, its controls, the review and the nudge: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M39-T2-verifier.log`.
+- T3 — Proof that the tests from before the batch pass unedited; stricter README assertion for on: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M39-T3-verifier.log`.
+- M39-AC1: T1 (8ac368c): test-telemetry-nudge.py 18 OK, classes Due and Silent (.harness/evidence/M39-T1-verifier.log)
+- M39-AC2: T1 (8ac368c): test_once_a_day and test_two_processes_at_once_print_one_line (.harness/evidence/M39-T1-verifier.log)
+- M39-AC3: T1 (8ac368c): class DoneStep over skills/implement/SKILL.md; the guard ReviewRunsStaysOutOfTheLoop still passes (.harness/evidence/M39-T1-verifier.log)
+- M39-AC4: T2 (a588277) and T3: test-readme-telemetry.py 18 OK (.harness/evidence/M39-T2-verifier.log, .harness/evidence/M39-T3-verifier.log)
+- M39-AC5: T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once
 
 ### Validation
+- `python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-readme-telemetry.py` (tasks T1-T3): PASS (verifiers: 18 and 18 OK, exit 0)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): NOT RUN in this phase
 
 ### Review
 
@@ -314,6 +322,12 @@ e1bacde8bed3a2ceb51ed633af9455ce5e11c810 on m39-review-nudge
 
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
+- Implementation: the milestones since the last review are counted by the nudge script itself, in the per-user `state.json` (`nudge_done`, `nudge_day`), not by reading status-change events back from Langfuse as the outcome's dependency note suggests. Langfuse may be stopped when a milestone closes, and events may still be waiting in the outbox. While telemetry is off nothing is counted (FR80).
+- Implementation: "last review" is `last_review`, which every review sets, including one narrowed to a project or dates. With no review yet, the 7 days run from the first recorded milestone.
+- Implementation: `skills/implement/SKILL.md` does not name the review command; the script's line does. The guard `ReviewRunsStaysOutOfTheLoop` (M36-AC5) forbids the name there.
+- Implementation: AC5 "unchanged": M34 edited one earlier test, `test-implement-loop.py`, to give it a temporary HOME. So its original version was also run, unedited, against this code; it passes.
 
 ### Follow-ups
-
+- The unattended loop: a step's closing message goes to the loop's log, not to the phone notification, so a line printed there can go unseen and still uses up that day's nudge. FR85 asks only for the closing message.
+- The count starts with the first milestone closed by this version with telemetry on. Milestones that became DONE earlier are only in Langfuse and are not counted.
+- If the DONE step is repeated for an old milestone after a review, that milestone counts once more.

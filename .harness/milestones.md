@@ -310,17 +310,22 @@ e1bacde8bed3a2ceb51ed633af9455ce5e11c810 on m39-review-nudge
 - M39-AC3: T1 (8ac368c): class DoneStep over skills/implement/SKILL.md; the guard ReviewRunsStaysOutOfTheLoop still passes (.harness/evidence/M39-T1-verifier.log)
 - M39-AC4: T2 (a588277) and T3: test-readme-telemetry.py 18 OK (.harness/evidence/M39-T2-verifier.log, .harness/evidence/M39-T3-verifier.log)
 - M39-AC5: T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once
+- M39-AC5: C1 (b6de513), after cycle-1 F1: test-telemetry-events.py 8 OK unedited, test-telemetry-nudge.py 18 OK, test-review-runs.py 49 OK (.harness/evidence/M39-C1-verifier.log). The cycle-1 review ran all 61 files and only test-telemetry-events.py failed (.harness/evidence/M39-review.log). The full loop has not been re-run since the correction
 
 ### Validation
 - `python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-readme-telemetry.py` (tasks T1-T3): PASS (verifiers: 18 and 18 OK, exit 0)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): NOT RUN in this phase
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): FAIL in review cycle 1 (60 of 61 files pass; test-telemetry-events.py fails, F1); not re-run since the correction
+- `python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-review-runs.py` (correction C1): PASS (verifier: 8, 18 and 49 OK, exit 0)
 
 ### Review
 - Cycle 1 — Mid (sonnet), whole milestone e1bacde..54af714. Verdict CHANGES REQUIRED: AC1-AC4 PASS, AC5 FAIL; 1 BLOCKER (F1). Report `.harness/reviews/M39-cycle1.md`, log `.harness/evidence/M39-review.log`.
 Pre-correction: 54af714013046942c364470a46747579031c9ce0
+Corrections: F1 → C1 (b6de513), Cheap (haiku) attempt 1 PASS: `scripts/telemetry-nudge.py` renamed to `scripts/review-nudge.py`; the guard test was not edited. Added it to `.harness/guard-tests.md`.
+Files changed by corrections (`git diff --name-only 54af714 HEAD`, excluding `.harness/`): `scripts/telemetry-nudge.py` → `scripts/review-nudge.py`, `skills/implement/SKILL.md`, `.harness-dev/test-telemetry-nudge.py` (all F1). No correction changed a file that no finding named.
+Failed last cycle: `.harness-dev/test-telemetry-events.py::NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it`
 
 ### Review Cycles
-0
+1
 
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.

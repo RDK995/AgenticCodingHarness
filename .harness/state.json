@@ -5623,7 +5623,7 @@
     "M39": {
       "outcome": "Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review",
       "status": "REVIEW",
-      "review_cycles": 0,
+      "review_cycles": 1,
       "review_override": null,
       "baseline": {
         "commit": "e1bacde8bed3a2ceb51ed633af9455ce5e11c810",
@@ -5674,7 +5674,8 @@
           "status": "PENDING",
           "text": "With no telemetry config, every `.harness-dev/test-*.py` passes, with the tests that existed before this batch unchanged — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR71, AC37).",
           "evidence": [
-            "T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once"
+            "T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once",
+            "C1 (b6de513), after cycle-1 F1: test-telemetry-events.py 8 OK unedited, test-telemetry-nudge.py 18 OK, test-review-runs.py 49 OK (.harness/evidence/M39-C1-verifier.log). The cycle-1 review ran all 61 files and only test-telemetry-events.py failed (.harness/evidence/M39-review.log). The full loop has not been re-run since the correction"
           ]
         }
       ],
@@ -5760,15 +5761,33 @@
           "verdict": "CHANGES REQUIRED (AC1-AC4 PASS, AC5 FAIL; 1 BLOCKER F1)",
           "artifact": ".harness/reviews/M39-cycle1.md",
           "log": ".harness/evidence/M39-review.log",
-          "pre_correction": "54af714013046942c364470a46747579031c9ce0"
+          "pre_correction": "54af714013046942c364470a46747579031c9ce0",
+          "correction_files": [
+            "scripts/review-nudge.py (renamed from scripts/telemetry-nudge.py)",
+            "skills/implement/SKILL.md",
+            ".harness-dev/test-telemetry-nudge.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": [
+            ".harness-dev/test-telemetry-events.py::NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it"
+          ]
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "BLOCKER",
-          "status": "OPEN",
-          "summary": "the DONE step names scripts/telemetry-nudge.py, so skills/implement/SKILL.md contains 'telemetry' and the earlier guard NoAgentAsksForTelemetryTests fails (M39-AC5)"
+          "status": "FIXED",
+          "summary": "the DONE step names scripts/telemetry-nudge.py, so skills/implement/SKILL.md contains 'telemetry' and the earlier guard NoAgentAsksForTelemetryTests fails (M39-AC5)",
+          "fix": {
+            "task": "M39-C1",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "b6de513",
+            "artifact": ".harness/evidence/M39-C1-verifier.log"
+          }
         }
       ],
       "validation": [
@@ -5780,7 +5799,12 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "NOT RUN in this phase"
+          "result": "FAIL in review cycle 1 (60 of 61 files pass; test-telemetry-events.py fails, F1); not re-run since the correction"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-review-runs.py",
+          "scope": "correction C1",
+          "result": "PASS (verifier: 8, 18 and 49 OK, exit 0)"
         }
       ],
       "follow_ups": [

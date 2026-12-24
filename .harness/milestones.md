@@ -297,18 +297,24 @@ b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
 - M36-AC3: ReviewSkillText tests on skills/review-runs/SKILL.md: .harness/evidence/M36-T3-verifier.log
 - M36-AC4: test_reports_review_date_and_nothing_else_changes (path, content and mode snapshots of both checkouts, the plugin's scripts and the per-user folder): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log
 - M36-AC5: ReviewRunsStaysOutOfTheLoop tests: .harness/evidence/M36-T3-verifier.log
+- C1 — F1: a later review cycle that passes counts as a cycle beyond the first: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-C1-verifier.log`.
+- C2 — F2, F4, F5: real orchestrator hand-offs count as continuations; unpriced milestones left out of the average; refused count says its span: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M36-C2-verifier.log`.
+- M36-AC2: Cycle-1 corrections: review verdicts built by the real producer (test_later_cycle_that_passes, test_two_failed_cycles_then_a_pass, test_failed_cycle_before_the_period) and real orchestrator hand-offs counted (test_orchestrator_hand_back_that_starts_with_continue_is_a_continuation): .harness/evidence/M36-C1-verifier.log, M36-C2-verifier.log
 
 ### Validation
-- `python3 .harness-dev/test-review-runs.py` (tasks T1-T3): PASS (verifier at T3: 38 OK, exit 0)
+- `python3 .harness-dev/test-review-runs.py` (tasks T1-T3, corrections C1, C2): PASS (verifier at C2: 49 OK, exit 0)
 - `python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py` (shared fake Langfuse): PASS (verifier at T1: 27, 16 and 20 OK, exit 0)
-- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): not run in this phase
+- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 4ff00d1, no FAIL lines, `.harness/evidence/M36-review.log`); not rerun after the corrections
 
 ### Review
 Cycle 1 — Mid (sonnet), report `.harness/reviews/M36-cycle1.md`, log `.harness/evidence/M36-review.log` — CHANGES REQUIRED: AC1, AC3-AC5 PASS, AC2 FAIL; F1, F2 IMPORTANT, F3-F5 OPTIONAL.
 Pre-correction: 4ff00d10fea3f85c7cf0e79c6d584f45722cd24c
+Corrections: F1 → C1 (1f5152e); F2, F4, F5 → C2 (33762d0); F3 (OPTIONAL) not changed, recorded as a known limit under Follow-ups. Tiers, attempts and logs are under Evidence.
+Files changed by corrections (`git diff --name-only 4ff00d1 HEAD`, excluding `.harness/`): `scripts/review_report.py` (F1, F4, F5), `scripts/telemetry_read.py` (F1, F2), `.harness-dev/test-review-runs.py` (F1; tests for F2, F4, F5). No correction changed a file that no finding named. `scripts/telemetry_read.py` is named by F2 only; F1's correction also changed it, to read verdicts from before the period. The shared fake Langfuse is unchanged.
+Failed last cycle: none
 
 ### Review Cycles
-0
+1
 
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
@@ -322,6 +328,7 @@ Pre-correction: 4ff00d10fea3f85c7cf0e79c6d584f45722cd24c
 - Records still in the outbox at a full review, dated before it, are in no later default review; the report counts them as waiting and `--from` brings them back.
 - M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.
 - `test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree.
+- A full review sets the next default start to now, so a record that began earlier but was not yet sent (a call still in progress in a live session) is in no later default review (cycle-1 F3, OPTIONAL). Run the review with no loop working, or use `--from` to read that time again.
 
 ## M37 — The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions
 

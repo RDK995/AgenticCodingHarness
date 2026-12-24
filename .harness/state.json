@@ -5075,7 +5075,7 @@
     "M36": {
       "outcome": "`/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else",
       "status": "REVIEW",
-      "review_cycles": 0,
+      "review_cycles": 1,
       "review_override": null,
       "baseline": {
         "commit": "b126d510bf8d09e12fe61a38e4d1e19ddd892bb1",
@@ -5100,7 +5100,8 @@
           "status": "PENDING",
           "text": "The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).",
           "evidence": [
-            "Figures, Narrowing, Coverage and NoData tests (hand-computed literals for every spend table and all nine problem kinds; narrowing by project and dates; no data): .harness/evidence/M36-T2-verifier.log, M36-T3-verifier.log; coverage first run in M36-T1-verifier.log"
+            "Figures, Narrowing, Coverage and NoData tests (hand-computed literals for every spend table and all nine problem kinds; narrowing by project and dates; no data): .harness/evidence/M36-T2-verifier.log, M36-T3-verifier.log; coverage first run in M36-T1-verifier.log",
+            "Cycle-1 corrections: review verdicts built by the real producer (test_later_cycle_that_passes, test_two_failed_cycles_then_a_pass, test_failed_cycle_before_the_period) and real orchestrator hand-offs counted (test_orchestrator_hand_back_that_starts_with_continue_is_a_continuation): .harness/evidence/M36-C1-verifier.log, M36-C2-verifier.log"
           ]
         },
         {
@@ -5197,15 +5198,148 @@
             ".harness/evidence/M36-T3-verifier.log"
           ],
           "verifier": "PASS"
+        },
+        {
+          "id": "C1",
+          "title": "F1: a later review cycle that passes counts as a cycle beyond the first",
+          "packet": ".harness/tasks/M36-C1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Correction of F1; the rule is settled, but it reads verdicts from before the period"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-C1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C2",
+          "title": "F2, F4, F5: real orchestrator hand-offs count as continuations; unpriced milestones left out of the average; refused count says its span",
+          "packet": ".harness/tasks/M36-C2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Corrections of F2, F4, F5; three small edits stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-C2-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
-      "reviews": [],
-      "findings": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; log .harness/evidence/M36-review.log",
+          "diff_range": "b126d510bf8d09e12fe61a38e4d1e19ddd892bb1..4ff00d1",
+          "verdict": "CHANGES REQUIRED (AC1, AC3-AC5 PASS, AC2 FAIL; 0 BLOCKER, 2 IMPORTANT F1 F2, 3 OPTIONAL F3-F5)",
+          "artifact": ".harness/reviews/M36-cycle1.md",
+          "pre_correction": "4ff00d10fea3f85c7cf0e79c6d584f45722cd24c",
+          "correction_files": [
+            "scripts/review_report.py",
+            "scripts/telemetry_read.py",
+            ".harness-dev/test-review-runs.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": []
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "IMPORTANT",
+          "status": "FIXED_PENDING_REVIEW",
+          "summary": "a later review cycle that passes is not counted: a PASS verdict has no review_cycle",
+          "fix": {
+            "task": "M36-C1",
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "attempts": "attempt 3 PASS",
+            "commit": "1f5152e",
+            "artifact": ".harness/evidence/M36-C1-verifier.log"
+          }
+        },
+        {
+          "id": "F2",
+          "severity": "IMPORTANT",
+          "status": "FIXED_PENDING_REVIEW",
+          "summary": "orchestrator continuations that open with CONTINUE are not counted",
+          "fix": {
+            "task": "M36-C2",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "33762d0",
+            "artifact": ".harness/evidence/M36-C2-verifier.log"
+          }
+        },
+        {
+          "id": "F3",
+          "severity": "OPTIONAL",
+          "status": "ACCEPTED_LIMIT",
+          "summary": "records in progress but unsent when a full review runs are in no later default review",
+          "resolution": "Recorded as a known limit under Follow-ups"
+        },
+        {
+          "id": "F4",
+          "severity": "OPTIONAL",
+          "status": "FIXED_PENDING_REVIEW",
+          "summary": "average per milestone includes wholly unpriced milestones at $0",
+          "fix": {
+            "task": "M36-C2",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "33762d0",
+            "artifact": ".harness/evidence/M36-C2-verifier.log"
+          }
+        },
+        {
+          "id": "F5",
+          "severity": "OPTIONAL",
+          "status": "FIXED_PENDING_REVIEW",
+          "summary": "the refused count is all-time but does not say so",
+          "fix": {
+            "task": "M36-C2",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "33762d0",
+            "artifact": ".harness/evidence/M36-C2-verifier.log"
+          }
+        }
+      ],
       "validation": [
         {
           "command": "python3 .harness-dev/test-review-runs.py",
-          "scope": "tasks T1-T3",
-          "result": "PASS (verifier at T3: 38 OK, exit 0)"
+          "scope": "tasks T1-T3, corrections C1, C2",
+          "result": "PASS (verifier at C2: 49 OK, exit 0)"
         },
         {
           "command": "python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py",
@@ -5215,14 +5349,15 @@
         {
           "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "not run in this phase"
+          "result": "PASS (cycle-1 review at 4ff00d1, no FAIL lines, `.harness/evidence/M36-review.log`); not rerun after the corrections"
         }
       ],
       "follow_ups": [
         "Not run against a real Langfuse: the read endpoints follow the 3.29.0 API spec and source, but metadata parsing, `htmlPath` and paging are only proven on the fake. Run one real review and check it.",
         "Records still in the outbox at a full review, dated before it, are in no later default review; the report counts them as waiting and `--from` brings them back.",
         "M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.",
-        "`test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree."
+        "`test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree.",
+        "A full review sets the next default start to now, so a record that began earlier but was not yet sent (a call still in progress in a live session) is in no later default review (cycle-1 F3, OPTIONAL). Run the review with no loop working, or use `--from` to read that time again."
       ]
     },
     "M37": {

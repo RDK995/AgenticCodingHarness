@@ -14,6 +14,10 @@ checkout_labels(project_dir) -> dict
                  worktree directory's name in any other linked worktree.
   git_branch     the branch name; left out when detached or not a git repository.
 
+checkout_status(project_dir) -> (dict, bool)
+  The same labels, and whether they can be trusted: False only when a .git entry exists at or
+  above the directory but git gave no answer (failed, timed out). Then the dict is the non-git one.
+
 harness_version(plugin_root) -> str | None
   The plugin directory's full git commit when it is itself the top level of a git
   repository, with "-dirty" added when files under .claude-plugin, agents, hooks,
@@ -66,14 +70,14 @@ def _non_git(directory):
     return {"project": directory.name, "checkout_kind": "main", "checkout_name": "main"}
 
 
-def checkout_labels(project_dir):
-    directory = Path(project_dir).resolve()
+def _checkout(directory):
+    """The labels from git, or None when git does not answer."""
     try:
         run = _git_runner(directory)
         paths = run("rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir", "--show-toplevel")
         lines = paths.splitlines() if paths else []
         if len(lines) != 3:
-            return _non_git(directory)
+            return None
         git_dir, common, top = (Path(line).resolve() for line in lines)
         head = run("symbolic-ref", "-q", "--short", "HEAD")
         branch = head.strip() if head and head.strip() else None
@@ -93,7 +97,21 @@ def checkout_labels(project_dir):
             labels["git_branch"] = branch
         return labels
     except Exception:
-        return _non_git(directory)
+        return None
+
+
+def checkout_labels(project_dir):
+    directory = Path(project_dir).resolve()
+    return _checkout(directory) or _non_git(directory)
+
+
+def checkout_status(project_dir):
+    directory = Path(project_dir).resolve()
+    got = _checkout(directory)
+    if got:
+        return got, True
+    in_repository = any((d / ".git").exists() or (d / ".git").is_symlink() for d in [directory, *directory.parents])
+    return _non_git(directory), not in_repository
 
 
 def _plugin_version(root):
@@ -148,3 +166,24 @@ def session_group(labels):
     digest = hashlib.sha256(plain.encode("utf-8")).hexdigest()[:12]
     ascii_part = "".join(c if 32 <= ord(c) < 127 else "_" for c in plain)
     return ascii_part[:MAX_ID - 13] + "-" + digest
+
+
+def session_facts(project_dir, plugin_root, previous):
+    """What a session's labels need from git and the project, given the facts of its earlier hooks
+    (`previous`, or None): the project and checkout labels are fixed at the first good look, the branch
+    is the newest, the harness version is read until it is known, the milestone is today's. Save the
+    result as it is for the next call. Never raises."""
+    facts = dict(previous) if isinstance(previous, dict) else {}
+    try:
+        got, known = checkout_status(project_dir)
+        if known:
+            for key in ("project", "checkout_kind", "checkout_name"):
+                facts.setdefault(key, got[key])
+            facts.pop("git_branch", None)
+            facts.update({k: v for k, v in got.items() if k == "git_branch"})
+    except Exception:
+        pass
+    if facts.get("harness_version") is None:
+        facts["harness_version"] = harness_version(plugin_root)
+    facts["milestone"] = current_milestone(project_dir)
+    return {k: v for k, v in facts.items() if v is not None}

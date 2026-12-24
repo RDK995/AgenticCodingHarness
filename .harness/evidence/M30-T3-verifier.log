@@ -1,0 +1,97 @@
+Commit: 1a107868ca3f3a826f4b43058c930249e23e6d92
+Command: python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-cost.py
+....................................................
+----------------------------------------------------------------------
+Ran 52 tests in 32.265s
+
+OK
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.069s
+
+OK
+................
+----------------------------------------------------------------------
+Ran 16 tests in 24.543s
+
+OK
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.046s
+
+OK
+EXIT=0
+
+=== Mutation runs (copy of working tree at /private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/1e8dd68b-309e-474a-85b9-5a13040f45d8/scratchpad/mut/base; repository not edited) ===
+M0_baseline: exit=0 elapsed=33s Ran 52 tests in 32.894s | OK
+M1_swap_tiers: exit=1 elapsed=35s Ran 52 tests in 34.657s | FAILED (failures=2)
+    FAIL: test_late_labels_resend_the_span_with_the_same_ids (__main__.SubagentTests.test_late_labels_resend_the_span_with_the_same_ids)
+    FAIL: test_nested_worker_verifier_and_session_fallback (__main__.SubagentTests.test_nested_worker_verifier_and_session_fallback)
+M2_milestone_follows_state: exit=1 elapsed=38s Ran 52 tests in 38.010s | FAILED (failures=5)
+    FAIL: test_labels_arrive_hook_by_hook_and_nothing_repeats (__main__.GradualTests.test_labels_arrive_hook_by_hook_and_nothing_repeats)
+    FAIL: test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change (__main__.GroupingTests.test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change)
+    FAIL: test_phases (__main__.SkillTests.test_phases)
+    FAIL: test_skill_from_tool_use_and_the_first_skill_stays (__main__.SkillTests.test_skill_from_tool_use_and_the_first_skill_stays)
+    FAIL: test_text_that_only_mentions_a_command_is_not_one (__main__.SkillTests.test_text_that_only_mentions_a_command_is_not_one)
+M3_drop_dirty: exit=1 elapsed=35s Ran 52 tests in 34.501s | FAILED (failures=3)
+    FAIL: test_each_kind_of_dirty (__main__.HarnessVersionTests.test_each_kind_of_dirty)
+    FAIL: test_untracked_folder_is_dirty (__main__.HarnessVersionTests.test_untracked_folder_is_dirty)
+    FAIL: test_clean_dirty_and_not_a_repository (__main__.VersionTests.test_clean_dirty_and_not_a_repository)
+M4_branch_regroups: exit=1 elapsed=34s Ran 52 tests in 33.469s | FAILED (failures=14, errors=1)
+    ERROR: test_late_labels_resend_the_span_with_the_same_ids (__main__.SubagentTests.test_late_labels_resend_the_span_with_the_same_ids)
+    FAIL: test_combined_branch (__main__.CheckoutTraceTests.test_combined_branch)
+    FAIL: test_feature_worktree_on_feature_branch (__main__.CheckoutTraceTests.test_feature_worktree_on_feature_branch)
+    FAIL: test_loop_step_with_sdk_entrypoint (__main__.CheckoutTraceTests.test_loop_step_with_sdk_entrypoint)
+    FAIL: test_main_checkout (__main__.CheckoutTraceTests.test_main_checkout)
+    FAIL: test_failed_first_git_look_sends_no_checkout_labels_and_is_retried (__main__.GradualTests.test_failed_first_git_look_sends_no_checkout_labels_and_is_retried)
+    FAIL: test_labels_arrive_hook_by_hook_and_nothing_repeats (__main__.GradualTests.test_labels_arrive_hook_by_hook_and_nothing_repeats)
+    FAIL: test_not_a_repository_is_a_known_answer (__main__.GradualTests.test_not_a_repository_is_a_known_answer)
+    FAIL: test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change (__main__.GroupingTests.test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change)
+    FAIL: test_no_milestone_groups_by_skill_then_other (__main__.GroupingTests.test_no_milestone_groups_by_skill_then_other)
+    FAIL: test_sessions_of_one_milestone_share_an_id_and_checkouts_differ (__main__.GroupingTests.test_sessions_of_one_milestone_share_an_id_and_checkouts_differ)
+    FAIL: test_milestone_sessions_share_an_id (__main__.SessionGroupTests.test_milestone_sessions_share_an_id)
+    FAIL: test_no_milestone_groups_by_skill_then_other (__main__.SessionGroupTests.test_no_milestone_groups_by_skill_then_other)
+    FAIL: test_skill_from_tool_use_and_the_first_skill_stays (__main__.SkillTests.test_skill_from_tool_use_and_the_first_skill_stays)
+    FAIL: test_text_that_only_mentions_a_command_is_not_one (__main__.SkillTests.test_text_that_only_mentions_a_command_is_not_one)
+M5_worker_phase_fixed: exit=1 elapsed=34s Ran 52 tests in 34.141s | FAILED (failures=1)
+    FAIL: test_prompt_milestone_and_a_dispatcher_that_sorts_after_its_subagent (__main__.SubagentTests.test_prompt_milestone_and_a_dispatcher_that_sorts_after_its_subagent)
+M6_resend_trace_every_hook: exit=1 elapsed=35s Ran 52 tests in 34.476s | FAILED (failures=2)
+    FAIL: test_labels_arrive_hook_by_hook_and_nothing_repeats (__main__.GradualTests.test_labels_arrive_hook_by_hook_and_nothing_repeats)
+    FAIL: test_unchanged_hooks_send_nothing (__main__.GradualTests.test_unchanged_hooks_send_nothing)
+
+=== Read-only collect on real session (script: /private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/1e8dd68b-309e-474a-85b9-5a13040f45d8/scratchpad/mut/real_session.py) ===
+facts keys: ['checkout_kind', 'checkout_name', 'git_branch', 'harness_version', 'milestone', 'project']
+session_facts seconds: 0.078  collect seconds: 0.034  events: 277
+trace-create events: 1 distinct trace ids: 1
+TRACE sessionId: AgenticCodingHarness/harness-in-dev/M30
+TRACE labels: {"agent_role": "main", "checkout_kind": "main", "checkout_name": "harness-in-dev", "git_branch": "m30-telemetry-labels-and-cost", "harness_version": "1a107868ca3f3a826f4b43058c930249e23e6d92-dirty", "milestone": "M30", "model": "claude-opus-5-6", "phase": "implementation", "project": "AgenticCodingHarness", "skill": "implement"}
+subagent spans (last send each): 9
+SUBAGENT {"agent_role": "worker", "description": "M29-T2 outbox and sender", "milestone": "M29", "model": "claude-sonnet-5-5", "phase": "implementation", "task_id": "T2", "worker_tier": "Mid"} | sent-events: 1
+SUBAGENT {"agent_role": "verifier", "description": "Verify M29-T1", "milestone": "M29", "model": "claude-haiku-5-5", "phase": "implementation", "task_id": "T1", "worker_tier": null} | sent-events: 1
+SUBAGENT {"agent_role": "reviewer", "description": "M29 cycle 1 review", "milestone": "M29", "model": "claude-sonnet-5-5", "phase": "review", "task_id": null, "worker_tier": null} | sent-events: 1
+SUBAGENT {"agent_role": "claude-code-guide", "description": "Claude Code plugin hook facts", "milestone": "M29", "model": "claude-haiku-5-5", "phase": "implementation", "task_id": null, "worker_tier": null} | sent-events: 1
+SUBAGENT {"agent_role": "worker", "description": "M29-T3 hook and end-to-end", "milestone": "M29", "model": "claude-sonnet-5-5", "phase": "implementation", "task_id": "T3", "worker_tier": "Mid"} | sent-events: 1
+SUBAGENT {"agent_role": "verifier", "description": "Verify M29-T2", "milestone": "M29", "model": "claude-haiku-5-5", "phase": "implementation", "task_id": "T2", "worker_tier": null} | sent-events: 1
+SUBAGENT {"agent_role": "verifier", "description": "Verify M29-T3", "milestone": "M29", "model": "claude-haiku-5-5", "phase": "implementation", "task_id": "T3", "worker_tier": null} | sent-events: 1
+SUBAGENT {"agent_role": "orchestrator", "description": "M29 implementation phase", "milestone": "M29", "model": "claude-opus-5-6", "phase": "implementation", "task_id": null, "worker_tier": null} | sent-events: 1
+SUBAGENT {"agent_role": "worker", "description": "M29-T1 transcript to records", "milestone": "M29", "model": "claude-sonnet-5-5", "phase": "implementation", "task_id": "T1", "worker_tier": "Mid"} | sent-events: 1
+EXIT=0
+
+=== Hook timing, in-process, fake HOME, sender disabled (script: /private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/1e8dd68b-309e-474a-85b9-5a13040f45d8/scratchpad/mut/time_hook.py) ===
+first hook (Stop, no state, full read)        0.088 s
+later hook 1 (PostToolUse, saved state)       0.045 s
+later hook 2 (PostToolUse, saved state)       0.042 s
+later hook 3 (PostToolUse, saved state)       0.040 s
+longest: 0.088 s  (limit 1 s)
+outbox dir under fake HOME: /private/tmp/claude-501/-Users-ryankenny-Tools-harness-in-dev/1e8dd68b-309e-474a-85b9-5a13040f45d8/scratchpad/mut/fakehome/.config/harness
+EXIT=0
+
+=== Related test not in packet Tests: .harness-dev/test-telemetry-outbox-send.py ===
+Commit: 1a107868ca3f3a826f4b43058c930249e23e6d92
+Command: python3 -B .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 14.089s
+
+OK
+EXIT=0

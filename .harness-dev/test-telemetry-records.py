@@ -274,7 +274,7 @@ class Records(unittest.TestCase):
             pass
         whole, _ = tr.collect(wmain, {}, "all")
         self.assertEqual(final(events), final(whole))
-        self.assertEqual(len([e for e in events if e["type"] == "trace-create"]), 1)
+        self.assertEqual(len({e["body"]["id"] for e in events if e["type"] == "trace-create"}), 1)  # labels may resend it
         # no event id is sent twice with different content
         seen = {}
         for e in events:

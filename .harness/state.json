@@ -4136,13 +4136,17 @@
           "id": "M30-AC1",
           "status": "PENDING",
           "text": "Replaying fixture sessions from a main checkout, a feature worktree on `feature/<name>`, a combined branch, a loop step, and a worker subagent dispatched with a tier and task id gives each trace the FR73 labels: project name, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known — `.harness-dev/test-telemetry-labels.py` (FR73, AC31).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-labels.py test_main_checkout, test_feature_worktree_on_feature_branch, test_combined_branch, test_loop_step_with_sdk_entrypoint, test_nested_worker_verifier_and_session_fallback; real M29 session labels — .harness/evidence/M30-T3-verifier.log"
+          ]
         },
         {
           "id": "M30-AC2",
           "status": "PENDING",
           "text": "Sessions of one milestone share one Langfuse session id built from project, checkout name and milestone id; two feature checkouts with the same milestone id get different session ids; a run with no milestone is grouped by project, checkout and skill — same test (FR73, AC31).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-labels.py test_sessions_of_one_milestone_share_an_id_and_checkouts_differ, test_no_milestone_groups_by_skill_then_other, test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change — .harness/evidence/M30-T3-verifier.log"
+          ]
         },
         {
           "id": "M30-AC3",
@@ -4156,7 +4160,9 @@
           "id": "M30-AC4",
           "status": "PENDING",
           "text": "Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-labels.py test_clean_dirty_and_not_a_repository (through the hook, from a copied plugin), test_each_kind_of_dirty, test_nested_in_another_repository_uses_version_string — .harness/evidence/M30-T3-verifier.log"
+          ]
         }
       ],
       "tasks": [
@@ -4205,6 +4211,29 @@
             ".harness/evidence/M30-T1-verifier.log"
           ],
           "verifier": "PASS: cost 13 OK, records 18 OK, send 16 OK, exit 0; price table matches the packet; a real fork and its original share 0 calls; a real session of 31 calls recomputed independently, equal to 10 places; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T3",
+          "title": "labels on traces and subagents through the registered hook",
+          "packet": ".harness/tasks/M30-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T3-verifier.log"
+          ],
+          "verifier": "PASS: labels 52 OK, records 18 OK, send 16 OK, cost 13 OK, outbox-send 27 OK, exit 0; six seeded faults all caught in a scratch copy; the nine subagents of the real M29 session labelled correctly; longest hook run 0.193 s excluding interpreter startup; files within allowed; tests weakened NO"
         }
       ],
       "reviews": [],

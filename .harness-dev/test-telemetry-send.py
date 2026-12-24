@@ -197,7 +197,7 @@ class ReplayTests(Base):
         second = "22222222-aaaa-4bbb-8ccc-000000000002"
         self.run_session(second)
         traces = [e for e in server.events if e["type"] == "trace-create"]
-        self.assertEqual(sorted(e["body"]["id"] for e in traces), sorted([fx.SESSION, second]))
+        self.assertEqual(sorted({e["body"]["id"] for e in traces}), sorted([fx.SESSION, second]))  # labels may resend
         for trace in (fx.SESSION, second):
             spans = merged([e for e in server.events if e["body"].get("traceId") == trace], "span-create")
             ids = {k: observation_id(trace, k) for k in ("toolu_3", "toolu_5", "toolu_a1")}

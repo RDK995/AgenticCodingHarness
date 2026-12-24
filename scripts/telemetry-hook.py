@@ -146,7 +146,16 @@ def run():
         return
     try:
         state_path = sessions / (session + ".json")
-        events, state = telemetry_records.collect(main, load_state(state_path), close)
+        state = load_state(state_path)
+        try:
+            import telemetry_labels
+            facts = telemetry_labels.session_facts(project_dir(payload), Path(__file__).resolve().parent.parent,
+                                                   state.get("facts"))
+        except Exception:
+            facts = state.get("facts")  # send without the labels that failed
+        events, state = telemetry_records.collect(main, state, close, facts)
+        if facts is not None:
+            state["facts"] = facts
         box.append(events)  # before the state: a crash between them repeats events with the same ids
         save_state(state_path, state)
     finally:

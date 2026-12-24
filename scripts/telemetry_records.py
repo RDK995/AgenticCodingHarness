@@ -18,11 +18,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import telemetry_labels  # noqa: E402
 import telemetry_prices  # noqa: E402
 
 TOOL_RESULT = "tool_result"
@@ -58,9 +60,9 @@ def _text_of(content):
 
 
 def _read(path, offset, own=None):
-    """[(start byte, parsed line)] for each complete, valid user/assistant line from `offset`. With `own`
-    (this session's id), lines up to the last assistant line that another session's request wrote are a
-    forked session's copied history and are left out."""
+    """([line], cut): each complete, valid user/assistant line from `offset`. With `own` (this session's
+    id), the first `cut` lines, up to the last assistant line that another session's request wrote, are a
+    forked session's copied history: nothing is recorded from them, but they may still be read for labels."""
     with open(path, "rb") as f:
         f.seek(offset)
         data = f.read()
@@ -82,7 +84,7 @@ def _read(path, offset, own=None):
             continue
         entries.append({"pos": start, "type": d["type"], "ts": d.get("timestamp"), "d": d, "message": message,
                         "top": d.get("toolUseResult")})
-    return entries[cut:]
+    return entries, cut
 
 
 def _input(entry):
@@ -174,15 +176,19 @@ def _groups(entries):
     return list(groups.values())
 
 
-def _process(trace, parent, st, path, closing, own=None):
+def _process(trace, parent, st, path, closing, own=None, main=False):
     """Events for one transcript; updates `st` in place."""
     size = path.stat().st_size
     if size < st.get("offset", 0):
         st.clear()
     if st.get("size") == size and not (closing and st.get("open")):
         return []
-    entries = _read(path, st.get("offset", 0), own)
+    everything, cut = _read(path, st.get("offset", 0), own)
+    entries = everything[cut:]
     st["size"] = size
+    _notice(st, everything, entries, main)
+    stamps = [e["ts"] for e in entries if isinstance(e["ts"], str)]
+    st["newest"] = max([st.get("newest", "")] + stamps)
     if "started" not in st and entries:
         st["started"] = entries[0]["ts"]
     groups = _groups(entries)
@@ -229,6 +235,120 @@ def _process(trace, parent, st, path, closing, own=None):
     return events
 
 
+PHASES = {"implement": "implementation", "plan": "planning", "roast-requirements": "roasting",
+          "design": "design", "combine-features": "combine", "full-suite": "full suite", "tidy": "tidy"}
+TIERS = (("haiku", "Cheap"), ("sonnet", "Mid"), ("opus", "Top"))
+SESSION_KEYS = ("project", "checkout_kind", "checkout_name", "git_branch", "harness_version")
+MILESTONE = r"\bM\d+[a-z]*\b"
+PACKET = re.compile(r"tasks/(M\d+[a-z]*)-(T\d+[a-z]?)\b")
+COMMAND = re.compile(r"<command-(?:message|name)>\s*/?harness:([\w-]+)\s*</command-")
+
+
+def _first_text(entry):
+    content = entry["message"].get("content")
+    if isinstance(content, list):
+        content = next((b.get("text") for b in content if isinstance(b, dict) and b.get("type") == "text"), None)
+    return content if isinstance(content, str) else ""
+
+
+def _skill_of(entry):
+    """The harness skill this line starts, without "harness:", else None. Only a user line that begins with
+    a command tag counts, so text that merely mentions one does not."""
+    if entry["type"] == "user":
+        text = _first_text(entry)
+        found = COMMAND.search(text) if text.startswith(("<command-message>", "<command-name>")) else None
+        return found.group(1) if found else None
+    for b in _blocks(entry):
+        if b.get("type") == "tool_use" and b.get("name") == "Skill" and isinstance(b.get("input"), dict):
+            skill = b["input"].get("skill")
+            if isinstance(skill, str) and skill.startswith("harness:") and len(skill) > 8:
+                return skill[8:]
+    return None
+
+
+def _prompt_facts(text):
+    """What a subagent's first line says about its work, without keeping the prompt."""
+    facts = {}
+    packet = PACKET.search(text)
+    if packet:
+        facts["packet_milestone"], facts["packet_task"] = packet.groups()
+    named = re.search(r"(?i:milestone) (M\d+[a-z]*)\b", text)
+    if named:
+        facts["named_milestone"] = named.group(1)
+    facts["fix_cycle"] = bool(re.search(r"reviews/M\d+[a-z]*-cycle|(?i:one fix cycle)", text))
+    return facts
+
+
+def _notice(st, everything, entries, main):
+    """Remember in `st["seen"]` what labels need: the first real model call's model; for the main session
+    the first harness skill; for a subagent the facts of its first line."""
+    seen = st.setdefault("seen", {})
+    if "model" not in seen:
+        seen_model = next((e["message"]["model"] for e in entries if e["type"] == "assistant"
+                           and isinstance(e["message"].get("model"), str) and e["message"]["model"]), None)
+        if seen_model:
+            seen["model"] = seen_model
+    for e in everything:
+        if main and "skill" not in seen:
+            skill = _skill_of(e)
+            if skill:
+                seen["skill"] = skill
+        elif not main and "prompt" not in seen and e["type"] == "user":
+            seen["prompt"] = _prompt_facts(_first_text(e))
+
+
+def _tier(name):
+    name = name.lower() if isinstance(name, str) else ""
+    return next((tier for key, tier in TIERS if key in name), None)
+
+
+def _session_labels(seen, outside):
+    labels = {k: outside[k] for k in SESSION_KEYS if outside.get(k)}
+    skill = seen.get("skill")
+    labels.update(agent_role="main", phase=PHASES.get(skill, "other"))
+    for key, value in (("skill", skill), ("milestone", seen.get("milestone")), ("model", seen.get("model"))):
+        if value:
+            labels[key] = value
+    return labels
+
+
+def _agent_labels(agent, infos, session, chain=()):
+    """Labels of one subagent; the dispatching agent's are read first (it may sort after this one)."""
+    meta, st = infos[agent]
+    seen, prompt = st.get("seen", {}), st.get("seen", {}).get("prompt", {})
+    parent_id = meta.get("parentAgentId") if meta else None
+    parent = session
+    if parent_id in infos and parent_id not in chain + (agent,):
+        parent = _agent_labels(parent_id, infos, session, chain + (agent,))
+    meta = meta or {}
+    kind, described = meta.get("agentType"), meta.get("description")
+    role = kind[8:] if isinstance(kind, str) and kind.startswith("harness:") else kind
+    described = described if isinstance(described, str) else ""
+    labels = {k: session[k] for k in SESSION_KEYS if k in session}
+    found = re.search(MILESTONE, described)
+    labels["milestone"] = (found.group(0) if found else prompt.get("packet_milestone")
+                           or prompt.get("named_milestone") or parent.get("milestone"))
+    if role:
+        labels["agent_role"] = role
+    model = seen.get("model") or (meta.get("model") if str(meta.get("model")).startswith("claude-") else None)
+    labels["model"] = model
+    if role in ("worker", "verifier"):
+        task = re.search(r"\bT\d+[a-z]?\b", described)
+        labels["task_id"] = prompt.get("packet_task") or (task.group(0) if task else None)
+    if role == "worker":
+        labels["worker_tier"] = _tier(meta.get("model")) or _tier(seen.get("model"))
+    if role in ("reviewer", "as-built"):
+        labels["phase"] = "review"
+    elif role == "orchestrator":
+        says = re.search(r"(?i)fix cycle", described) or (
+            not re.search(r"(?i)cycle", described) and prompt.get("fix_cycle"))
+        labels["phase"] = "fix cycle" if says else (
+            "planning" if session.get("phase") == "planning" else "implementation")
+    else:
+        labels["phase"] = parent.get("phase")
+    return {k: v for k, v in labels.items() if v}
+
+
 def _meta(path):
     try:
         meta = json.loads(path.with_suffix(".meta.json").read_text())
@@ -237,22 +357,39 @@ def _meta(path):
         return None
 
 
-def _agent_span(trace, agent, meta, started):
+def _agent_span(trace, agent, meta, started, labels, newest=None):
+    """The subagent's span; with `newest` (the newest line time read), the same span again with new labels."""
     obs = observation_id(trace, agent)
     meta = meta or {}
-    metadata = {"agent_id": agent, "agent_type": meta.get("agentType"), "description": meta.get("description")}
+    metadata = {"agent_id": agent, "agent_type": meta.get("agentType"), "description": meta.get("description"),
+                **labels}
     body = {"id": obs, "traceId": trace, "name": meta.get("agentType") or "subagent", "startTime": started,
             "metadata": metadata}
     if meta.get("toolUseId"):
         body["parentObservationId"] = observation_id(trace, meta["toolUseId"])
     else:
         metadata["dispatch"] = "unknown"
+    if newest:
+        return _event("span-create", obs, _labels_key(labels, newest), newest, body)
     return _event("span-create", obs, "agent", started, body)
 
 
-def collect(transcript_path, state, close):
+def _labels_key(labels, newest):
+    return "labels " + newest + json.dumps(labels, sort_keys=True)
+
+
+def _trace_body(trace, started, labels):
+    group = telemetry_labels.session_group(labels) if "project" in labels else trace
+    return {"id": trace, "name": "session " + trace[:8], "sessionId": group, "timestamp": started,
+            "metadata": labels}
+
+
+def collect(transcript_path, state, close, outside=None):
     """(events, new_state) for what is new since `state` ({} the first time). `close` is a set of agent
-    keys ("" is the main session) whose last message counts as finished, or "all". `state` is not changed."""
+    keys ("" is the main session) whose last message counts as finished, or "all". `state` is not changed.
+    `outside` is what the labels need from git and the project, found by the caller (collect reads neither):
+    project, checkout_kind, checkout_name, git_branch, harness_version, milestone, each only when known.
+    Traces and subagent spans carry the labels, and are sent again, with the same ids, when they change."""
     path = Path(transcript_path)
     trace = path.stem
     state = json.loads(json.dumps(state or {}))
@@ -263,7 +400,7 @@ def collect(transcript_path, state, close):
         old = json.loads(json.dumps(files.get(key, {})))
         files[key] = st = files.get(key, {})
         try:
-            return st, _process(trace, parent, st, source, closing(key), trace if key == "" else None)
+            return st, _process(trace, parent, st, source, closing(key), trace if key == "" else None, key == "")
         except Exception:  # one bad transcript must not stop the others
             files[key] = old
             return old, []
@@ -271,21 +408,42 @@ def collect(transcript_path, state, close):
     st, main_events = run("", path, None)
     if not st.get("started"):
         return [], state
-    events = []
-    if not state.get("trace"):
-        state["trace"] = True
-        events.append(_event("trace-create", trace, "trace", st["started"],
-                             {"id": trace, "name": "session " + trace[:8], "sessionId": trace,
-                              "timestamp": st["started"]}))
-    events += main_events
+    agents = []  # (agent id, sidecar, state, events of its transcript), files sorted by id
     for source in sorted((path.with_suffix("") / "subagents").rglob("agent-*.jsonl")):
         agent = source.stem[len("agent-"):]
         meta = _meta(source)
         if meta is None and not closing(agent):
             continue  # hold back until the sidecar appears
-        st, found = run(agent, source, observation_id(trace, agent))
-        if st.get("started") and not st.get("span"):
-            st["span"] = True
-            events.append(_agent_span(trace, agent, meta, st["started"]))
+        agents.append((agent, meta) + run(agent, source, observation_id(trace, agent)))
+
+    newest = max([f.get("newest", "") for f in files.values()] + [st["started"]])
+    try:
+        seen = st.setdefault("seen", {})
+        if outside is not None and seen.get("skill") == "implement" and "milestone" not in seen:
+            seen["milestone"] = outside.get("milestone") or ""  # the milestone it started on, kept
+        session = _session_labels(seen, outside or {})
+        infos = {a: (m, s) for a, m, s, _ in agents}
+        labels = {a: _agent_labels(a, infos, session) for a in infos}
+    except Exception:  # a label failure must not lose records
+        session, labels = {}, {a: {} for a, _, _, _ in agents}
+
+    events = []
+    body = _trace_body(trace, st["started"], session)
+    if not state.get("trace"):
+        state["trace"] = True
+        state["trace_sent"] = session
+        events.append(_event("trace-create", trace, "trace", st["started"], body))
+    elif state.get("trace_sent") != session:
+        state["trace_sent"] = session
+        events.append(_event("trace-create", trace, _labels_key(session, newest), newest, body))
+    events += main_events
+    for agent, meta, ast, found in agents:
+        if ast.get("started") and not ast.get("span"):
+            ast["span"] = True
+            ast["sent"] = labels[agent]
+            events.append(_agent_span(trace, agent, meta, ast["started"], labels[agent]))
+        elif ast.get("span") and ast.get("sent") != labels[agent]:
+            ast["sent"] = labels[agent]
+            events.append(_agent_span(trace, agent, meta, ast["started"], labels[agent], newest))
         events += found
     return events, state

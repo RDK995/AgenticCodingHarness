@@ -4462,7 +4462,7 @@
     },
     "M32": {
       "outcome": "A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4598,8 +4598,35 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-command.py",
+          "scope": "tasks T1, T4",
+          "result": "PASS (verifier: 18 OK at T1, 20 OK at T4, exit 0; red for T4 shown at 57a4dd4)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-outbox-send.py",
+          "scope": "task T2 (unedited)",
+          "result": "PASS (verifier: 16/18/53/27 OK, exit 0)"
+        },
+        {
+          "command": "live: GET http://127.0.0.1:3300/api/public/traces/85397ea3-127b-4cd5-9576-52d0db6467fa with the project keys; python3 scripts/telemetry.py status",
+          "scope": "tasks T2-T4 (live, real Langfuse left running on 127.0.0.1:3300)",
+          "result": "PASS (200, 10 observations; Running yes, Reachable yes)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "The navigator subagent span in the real trace has no endTime (subagent was launched in the background); delivery is unaffected, but its duration is not shown in Langfuse.",
+        "FR73 labels are carried in trace metadata and sessionId; Langfuse `tags` is empty. Reviewer/owner may want labels also as tags for filtering in the web UI.",
+        "Only sessions running the `implement` skill get a milestone label; a plain session in a harness project gets sessionId `<project>/<checkout>/other`.",
+        "When `docker compose up` fails, `start` prints a generic message and hides Docker's error; a short excerpt would have made the MinIO pull failure (T1) diagnosable without running compose by hand.",
+        "MINIO_IMAGE is now pinned by digest (cgr.dev/chainguard/minio@sha256:...) because Chainguard publishes only `latest`; it is a concrete pin but not a version tag."
+      ]
     },
     "M33": {
       "outcome": "Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes",

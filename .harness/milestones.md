@@ -239,7 +239,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M32 — A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The one recorded real check the owner agreed (AC34): run on this computer against the real Docker and a real Langfuse, never in an automated test. Whatever the real Langfuse exposes that the fake did not is fixed here, with a fake-Langfuse test reproducing it. Depends on: M30, M31. This milestone owns the AC34 live run. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the command's implementation is M31, so only fixes found by the live run land here.
@@ -268,6 +268,7 @@ b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e on m32-live-telemetry-run
 - T4 — start right after stop no longer refused by TIME_WAIT on the port: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: test-telemetry-command.py exit 0 20 OK; red at 57a4dd4 exit 1 on test_time_wait_only_port_is_free; live status and readback 200. Logs: `.harness/evidence/M32-T4-verifier.log`.
 
 ### Validation
+Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done`. Not run in this phase. Targeted per task: `.harness-dev/test-telemetry-command.py` 18 OK (T1), 20 OK (T4, red shown at 57a4dd4); send/records/labels/outbox-send 16/18/53/27 OK unedited (T2). Live, against the real Langfuse left running on 127.0.0.1:3300: trace `85397ea3-127b-4cd5-9576-52d0db6467fa` read back 200 with 10 observations after the T3 and T4 restarts; `status` Running yes, Reachable yes. Evidence: `.harness/evidence/M32-live.md`.
 
 ### Review
 
@@ -278,8 +279,15 @@ b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e on m32-live-telemetry-run
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
 - Planning: this is the only milestone that touches the owner's real Docker and real `~/.config/harness/telemetry/`. Docker 29.8.2 was installed and running at planning time. It needs several GB of memory while Langfuse runs and spends a few real model calls on the scratch session. If Docker or sign-in needs the owner, the milestone stops for the owner rather than faking the evidence.
 - Planning: the per-user config written by the live run turns telemetry on for every harness project on this computer, but only copies of the harness that include telemetry send anything; the `AgenticCodingHarness` copy used by FootballGame does not until the owner updates it.
+- Implementation: the live run uses port 3300 (`start --port 3300`), because ports 3000 and 3100 on this computer are held by the owner's own programs; the config now names 127.0.0.1:3300, so later starts reuse it.
+- Implementation: T4 (port probe fix) was added mid-phase because T3's live stop-then-start showed `start` falsely refusing a port held only by TIME_WAIT connections; this is the milestone outcome's "fixed here, with a fake test reproducing it" case, not new scope.
 
 ### Follow-ups
+- The navigator subagent span in the real trace has no endTime (subagent was launched in the background); delivery is unaffected, but its duration is not shown in Langfuse.
+- FR73 labels are carried in trace metadata and sessionId; Langfuse `tags` is empty. Reviewer/owner may want labels also as tags for filtering in the web UI.
+- Only sessions running the `implement` skill get a milestone label; a plain session in a harness project gets sessionId `<project>/<checkout>/other`.
+- When `docker compose up` fails, `start` prints a generic message and hides Docker's error; a short excerpt would have made the MinIO pull failure (T1) diagnosable without running compose by hand.
+- MINIO_IMAGE is now pinned by digest (cgr.dev/chainguard/minio@sha256:...) because Chainguard publishes only `latest`; it is a concrete pin but not a version tag.
 
 
 ## M33 — Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes

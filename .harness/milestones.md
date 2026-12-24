@@ -218,7 +218,7 @@ N/A (no architecture.md)
 
 ## M29 — With a telemetry config present, a session in a harness project is sent live through the plugin's hooks to a fake local Langfuse as one trace of its model calls and tool calls, subagents nested under their parent; without the config or `.harness/` nothing is sent
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The walking skeleton of the telemetry batch (FR71-FR90). Claude Code hooks registered by the plugin read the session transcript and append a record for each model call and tool call new since the last hook to a per-user outbox under `~/.config/harness/telemetry/`, then, when no sender holds the lock file, start one short-lived detached sender that delivers the outbox in order to the Langfuse ingestion API at the configured local address and exits when the outbox is empty or Langfuse cannot be reached. Each session is one trace and a subagent's trace nests under the session that dispatched it. Telemetry is on only when the per-user config exists and the directory has `.harness/`. Labels and cost (M30), the `/harness:telemetry` command (M31), the real Langfuse check (M32), harness events (M33, M34), outbox resilience (M35) and the review (M36-M38) come later. Depends on: nothing in this batch. Operational-complexity signals: CONCURRENCY_LIFECYCLE (the detached sender and its lock file); seam checked: labels, cost, events, resilience, the command and the live check are already their own milestones, leaving the narrowest end-to-end path.
@@ -241,6 +241,11 @@ a95746a507ede7f708c740f7d9aeddd5b5a06d56 on m29-telemetry-live-send
 ### Evidence
 - T1 — transcripts to Langfuse records: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 18 OK, exit 0; on a real 12-subagent transcript 196 generations = 196 message ids, 0 unresolved parents, 50-step replay identical to one pass; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T1-verifier.log`.
 - T2 — per-user outbox and detached sender: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 27 OK, exit 0 on three runs; every packet case covered; no sender left running; real ~/.config/harness absent before and after; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T2-verifier.log`.
+- T3 — hook command, plugin registration and end-to-end test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: send 16 OK (three runs), records 18 OK, outbox-send 27 OK, guard-bash 10 OK, guard-after-handback 7 OK, exit 0; claude plugin validate passes and lists the seven new hooks; guard files unchanged since the baseline; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T3-verifier.log`.
+- M29-AC1: test-telemetry-send.py ReplayTests.test_one_trace_per_session_with_nested_subagents (two sessions, two traces; parent chain walked to the third-level subagent) — .harness/evidence/M29-T3-verifier.log
+- M29-AC2: test-telemetry-send.py ReplayTests.test_model_and_tool_records (exact model, tokens, times, failing tool, no marker in two calls, long input and output whole) — .harness/evidence/M29-T3-verifier.log; real 12-subagent transcript check — .harness/evidence/M29-T1-verifier.log
+- M29-AC3: test-telemetry-send.py test_lock_held_then_released_sends_in_outbox_order, test_live_replay_leaves_nothing_behind_and_no_repeats and the parallel-hooks and delayed-reply tests — .harness/evidence/M29-T3-verifier.log
+- M29-AC4: test-telemetry-send.py test_no_harness_folder_sends_and_writes_nothing, test_no_config_writes_nothing, test_telemetry_never_set_up_creates_no_folder, test_guard_entries_are_unchanged; guard tests pass and are unedited since a95746a — .harness/evidence/M29-T3-verifier.log
 
 ### Validation
 Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including `.harness-dev/test-telemetry-send.py` and the two guard tests). Targeted tests passed per task; the whole suite has not been run in this phase.

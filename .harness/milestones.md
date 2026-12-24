@@ -311,6 +311,7 @@ e1bacde8bed3a2ceb51ed633af9455ce5e11c810 on m39-review-nudge
 - M39-AC4: T2 (a588277) and T3: test-readme-telemetry.py 18 OK (.harness/evidence/M39-T2-verifier.log, .harness/evidence/M39-T3-verifier.log)
 - M39-AC5: T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once
 - M39-AC5: C1 (b6de513), after cycle-1 F1: test-telemetry-events.py 8 OK unedited, test-telemetry-nudge.py 18 OK, test-review-runs.py 49 OK (.harness/evidence/M39-C1-verifier.log). The cycle-1 review ran all 61 files and only test-telemetry-events.py failed (.harness/evidence/M39-review.log). The full loop has not been re-run since the correction
+- C1 — F1: the nudge script renamed to scripts/review-nudge.py: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M39-C1-verifier.log`.
 
 ### Validation
 - `python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-readme-telemetry.py` (tasks T1-T3): PASS (verifiers: 18 and 18 OK, exit 0)

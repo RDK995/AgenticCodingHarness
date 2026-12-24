@@ -5748,6 +5748,29 @@
             ".harness/evidence/M39-T3-verifier.log"
           ],
           "verifier": "PASS"
+        },
+        {
+          "id": "C1",
+          "title": "F1: the nudge script renamed to scripts/review-nudge.py",
+          "packet": ".harness/tasks/M39-C1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one file rename and its listed references"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-C1-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
       "reviews": [

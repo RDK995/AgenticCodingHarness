@@ -87,7 +87,7 @@ def _coverage(host, data, rows, narrowed, period, refused, waiting, dropped):
                       for reason, links in sorted(_gaps(host, data, rows).items())])
     lines += _listed("Unpriced model calls", ["%s: %d" % (escape(model), count)
                                               for model, count in sorted(unpriced.items())])
-    lines.append("- Records Langfuse refused%s: %d" % (every, sum(refused.values())))
+    lines.append("- Records Langfuse refused since telemetry was set up%s: %d" % (every, sum(refused.values())))
     lines += ["  - %s: %d" % (escape(reason[:200]), count) for reason, count in sorted(refused.items())]
     lines.append("- Records waiting in the outbox%s: %d. They are not in the figures." % (every, waiting))
     lines.append("- Records dropped since telemetry was set up%s: %d" % (every, dropped))
@@ -158,8 +158,14 @@ def _spend(calls):
     for title, key in (("By project", "project"), ("By role", "role"), ("By model", "model")):
         lines += _table(title, key.capitalize(), _totals(calls, key), str)
     lines += _table("Cost per milestone", "Milestone", milestones, _named)
-    costs = [cost for milestone, cost, _, _ in milestones if milestone is not None]
-    lines += ["", "Average per milestone: %s" % (_money(sum(costs) / len(costs)) if costs else "none")]
+    # a milestone whose calls are all unpriced costs nothing that is known, so it is not averaged
+    costs = [cost for milestone, cost, number, unpriced in milestones
+             if milestone is not None and unpriced < number]
+    left_out = sum(1 for milestone, _, number, unpriced in milestones
+                   if milestone is not None and unpriced == number)
+    average = _money(sum(costs) / len(costs)) if costs else "none"
+    note = " (%s with only unpriced calls left out)" % _count(left_out, "milestone") if left_out else ""
+    lines += ["", "Average per milestone: %s%s" % (average, note)]
     return lines
 
 

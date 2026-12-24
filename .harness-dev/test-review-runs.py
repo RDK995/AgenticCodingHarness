@@ -266,7 +266,7 @@ class Coverage(Base):
         self.assertIn("subagent transcript cut short (1): [worker in session s1](%s)" % self.link("s1"), text)
         self.assertIn("claude-known: 1", text)
         self.assertIn("claude-new: 2", text)
-        self.assertIn("Records Langfuse refused: 1", text)
+        self.assertIn("Records Langfuse refused since telemetry was set up: 1", text)
         self.assertIn("Records waiting in the outbox: 3. They are not in the figures.", text)
         self.assertIn("Records dropped since telemetry was set up: 7", text)
 
@@ -330,7 +330,7 @@ class Narrowing(Base):
         self.assertIn("beta: 1 session", text)
         self.assertNotIn("alpha", text)
         self.assertNotIn("m-first", text)
-        for heading in ("Records Langfuse refused", "Records waiting in the outbox",
+        for heading in ("Records Langfuse refused since telemetry was set up", "Records waiting in the outbox",
                         "Records dropped since telemetry was set up"):
             self.assertIn(heading + " (all projects): 0", text)
         self.assertNotIn("reviewed_to", self.state())
@@ -589,6 +589,42 @@ class Figures(Base):
                           ("no milestone", "under $0.01", "2")])
         # (8.81 + 4.60 + 3.50 + 1.06) / 4 = 4.4925
         self.assertIn("Average per milestone: $4.49", spend)
+        self.assertEqual([l for l in spend.splitlines() if l.startswith("Average")], ["Average per milestone: $4.49"])
+
+    def test_milestone_with_only_unpriced_calls_is_left_out_of_the_average(self):
+        w = World()
+        w.session("k1", 5, milestone="M1")
+        w.call("k1", 5, 2.00)
+        w.session("k2", 5, milestone="M2")
+        w.call("k2", 5, 0.0, unpriced=True)
+        self.deliver(*w.events)
+        text = self.report(*PERIOD)
+        # M1 costs 2.00 in priced calls. M2 has one call and it is unpriced, so M2 costs nothing and is left out.
+        # The average is 2.00 / 1 = 2.00.
+        self.assertIn("Average per milestone: $2.00 (1 milestone with only unpriced calls left out)", text)
+        self.assertIn(("M2 (alpha, checkout main)", "unpriced", "1"), self.table(text, "### Cost per milestone"))
+
+    def test_only_unpriced_milestones_leave_the_average_none(self):
+        w = World()
+        for session, milestone in (("k1", "M1"), ("k2", "M2")):
+            w.session(session, 5, milestone=milestone)
+            w.call(session, 5, 0.0, unpriced=True)
+        self.deliver(*w.events)
+        text = self.report(*PERIOD)
+        # Both milestones have one unpriced call each, so nothing is priced to average.
+        self.assertIn("Average per milestone: none (2 milestones with only unpriced calls left out)", text)
+
+    def test_orchestrator_hand_back_that_starts_with_continue_is_a_continuation(self):
+        w = World()
+        w.session("k3", 5, milestone="M5")
+        first = w.agent("k3", "o3", 5, role="orchestrator", milestone="M5")
+        w.call("k3", 5, 1.00, parent=first, handback="CONTINUE: M15, fix cycle 1 (continuation 1). "
+                                                     "The milestone stays at REVIEW.")
+        second = w.agent("k3", "o4", 5, role="orchestrator", milestone="M6")
+        w.call("k3", 5, 1.00, parent=second, handback="They write a handoff on CONTINUE, and stop.")
+        self.deliver(*w.events)
+        text = self.report(*PERIOD)
+        self.assertEqual(self.rows(text, "Continuations"), [("M5 (alpha, checkout main)", 1, ["k3"])])
 
     def test_problems(self):
         self.seed()
@@ -847,6 +883,22 @@ class Reading(unittest.TestCase):
         self.assertNotIn("output", kept)
         unpriced = read.observation(dict(item, metadata={"unpriced": "true"}))
         self.assertEqual((unpriced["unpriced"], unpriced["cost"]), (True, 0))
+
+    def test_says_continue_by_first_line_or_by_result_line(self):
+        import telemetry_read as read
+        for text in ("CONTINUE: M15, fix cycle 1 (continuation 1). The milestone stays at REVIEW.",
+                     "CONTINUE \u2014 M15 fix cycle 1 (continuation 3) is not finished. Review Cycles stays at 0.",
+                     "**CONTINUE** \u2014 M15 is not finished.",
+                     "> - **CONTINUE**: M15 is not finished.",
+                     "Result: CONTINUE",
+                     "M15 is at REVIEW.\n\nResult:\nCONTINUE"):
+            self.assertTrue(read.says_continue(text), text)
+        for text in ("They write a handoff on CONTINUE, and stop.",
+                     "Continue with M16 next.",
+                     "CONTINUED work on M15.",
+                     "M15 is at REVIEW.\nCONTINUE was not needed.",
+                     "Result: PASS\nCONTINUE was not needed."):
+            self.assertFalse(read.says_continue(text), text)
 
 
 class Fake(unittest.TestCase):

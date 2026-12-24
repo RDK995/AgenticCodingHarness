@@ -51,9 +51,13 @@ def _metadata(item):
 
 
 def says_continue(text):
-    """Whether an answer's last "Result:" or "Status:" line has CONTINUE as its value, on that line or
-    the next non-empty one; Markdown emphasis does not count."""
+    """Whether an answer says CONTINUE, either of two ways. Its first non-empty line starts with the word
+    CONTINUE, after Markdown emphasis and any leading #, >, - or + marks are removed (an orchestrator's
+    hand-back: "CONTINUE: M15 ..."). Or its last "Result:" or "Status:" line has CONTINUE as its value, on
+    that line or the next non-empty one (a worker's answer). Markdown emphasis does not count."""
     lines = [line.strip() for line in re.sub(r"[*_`]", "", text).splitlines() if line.strip()]
+    if lines and re.match(r"[\s#>+-]*CONTINUE\b", lines[0]):
+        return True
     found = False
     for number, line in enumerate(lines):
         hit = re.match(r"(?:[#>+-]+\s*)?(?:Result|Status)\s*:\s*(.*)$", line)

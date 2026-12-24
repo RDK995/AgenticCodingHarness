@@ -5493,7 +5493,7 @@
     },
     "M38": {
       "outcome": "The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -5589,8 +5589,22 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-review-verdicts.py && python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py",
+          "scope": "tasks T1, T2",
+          "result": "PASS (verifier at T2: 27, 15 and 49 OK, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "NOT RUN"
+        }
+      ],
+      "follow_ups": [
+        "No check confirms that the skill replaced every `<!-- review-runs: verdict ... -->` marker in a finished report; the fixtures prove the script's entries and SKILL.md's wording, not a live judgement.",
+        "M37 follow-ups on markers in commit subjects and on split milestones are fixed here. A project or other telemetry label holding a marker's literal text is still not escaped."
+      ]
     },
     "M39": {
       "outcome": "Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review",

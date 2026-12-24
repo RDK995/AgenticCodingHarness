@@ -269,7 +269,7 @@ Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 9375665..2e2f3b2. V
 
 ## M38 — The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 For each change M37 lists and each suggestion in the previous report, the review states the intended effect taken from what is already written and gives one verdict (worked, partly worked, no effect seen, made things worse, too little data, intent unclear) with before/after per-milestone figures and example trace links. Runs are split by their FR87 version label, not by date; batches arriving in one update share one joint verdict. The script computes the split, the figures, too little data, intent unclear and the joint grouping; the skill judges among the other verdicts from those figures. Depends on: M37. Operational-complexity signals: none.
@@ -298,6 +298,8 @@ N/A (no architecture.md)
 - M38-AC4: test-review-verdicts.py test_two_batches_in_one_update_get_one_joint_verdict: one entry, one verdict, 'their effects cannot be told apart' (.harness/evidence/M38-T2-verifier.log, exit 0)
 
 ### Validation
+- `python3 .harness-dev/test-review-verdicts.py && python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py` (tasks T1, T2): PASS (verifier at T2: 27, 15 and 49 OK, exit 0)
+- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): NOT RUN
 
 ### Review
 
@@ -306,9 +308,16 @@ N/A (no architecture.md)
 
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
+- Runs compared are those from the start of the previous report's period to the end of this one, read by version label; versions holding only part of a change, or not in the plugin's history, are on neither side and are named.
+- Changes with the same set of versions holding them arrived in one harness update and share one joint verdict; ones with no written intent get their own **intent unclear** entry. Intent unclear is decided before too little data, since more runs would not cure it.
+- A milestone with runs on both sides counts on both, and the entry says how many do.
+- A commit message states an intent when it is not a merge and has at least three words beyond its milestone prefix and the harness's bookkeeping phrases. The skill may also write **intent unclear** when the quoted text states no effect, so it never has to guess.
+- The commit that introduced a batch's requirements is listed with that batch (this also changes M37's list), so a batch and its own requirements are not taken for a joint update.
+- A suggestion is compared across the whole update between the two reports' versions; the section says the verdict does not show which change caused the result.
 
 ### Follow-ups
-
+- No check confirms that the skill replaced every `<!-- review-runs: verdict ... -->` marker in a finished report; the fixtures prove the script's entries and SKILL.md's wording, not a live judgement.
+- M37 follow-ups on markers in commit subjects and on split milestones are fixed here. A project or other telemetry label holding a marker's literal text is still not escaped.
 
 ## M39 — Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review
 

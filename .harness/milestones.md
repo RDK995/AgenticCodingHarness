@@ -261,6 +261,8 @@ b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e on m32-live-telemetry-run
 ### Evidence
 - T1 — live start on real Docker; MinIO image pin fixed: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NOT_EASILY_VERIFIED. Verifier: test-telemetry-command.py exit 0 18 OK; live compose ps 6 up, web 127.0.0.1:3300 only; config.json 0600; health OK 3.29.0; keyed projects 200. Logs: `.harness/evidence/M32-T1-verifier.log`.
 - M32-AC1: .harness/evidence/M32-live.md section M32-AC1 (start output, compose ps, ls -l, health, keyed check, lsof); verifier .harness/evidence/M32-T1-verifier.log
+- T2 — real claude session with a navigator subagent reaches real Langfuse: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NOT_EASILY_VERIFIED. Verifier: 4 telemetry test files exit 0; live GET trace 85397ea3 200 with FR73 metadata, sessionId scratch-app/main/M1, harness:navigator span parented to Agent span; web address 200. Logs: `.harness/evidence/M32-T2-verifier.log`.
+- M32-AC2: .harness/evidence/M32-live.md section M32-AC2 (claude -p run in /tmp scratch project, trace 85397ea3-127b-4cd5-9576-52d0db6467fa API view, web address); verifier .harness/evidence/M32-T2-verifier.log
 
 ### Validation
 

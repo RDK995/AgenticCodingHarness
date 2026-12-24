@@ -4489,7 +4489,9 @@
           "id": "M32-AC2",
           "status": "PENDING",
           "text": "A real harness session that dispatches at least one subagent, run with this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) in a scratch harness project outside `~/Projects`, appears in the real Langfuse web UI with its FR73 labels and its subagent nested under it; the trace's web address and the Langfuse API's view of that trace are recorded in the same evidence file (FR72, FR73, AC34).",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M32-live.md section M32-AC2 (claude -p run in /tmp scratch project, trace 85397ea3-127b-4cd5-9576-52d0db6467fa API view, web address); verifier .harness/evidence/M32-T2-verifier.log"
+          ]
         },
         {
           "id": "M32-AC3",
@@ -4521,6 +4523,29 @@
             ".harness/evidence/M32-T1-verifier.log"
           ],
           "verifier": "test-telemetry-command.py exit 0 18 OK; live compose ps 6 up, web 127.0.0.1:3300 only; config.json 0600; health OK 3.29.0; keyed projects 200"
+        },
+        {
+          "id": "T2",
+          "title": "real claude session with a navigator subagent reaches real Langfuse",
+          "packet": ".harness/tasks/M32-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NOT_EASILY_VERIFIED",
+            "detail": "real session against real Langfuse; real-vs-fake mismatches must be diagnosed"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M32-T2-verifier.log"
+          ],
+          "verifier": "4 telemetry test files exit 0; live GET trace 85397ea3 200 with FR73 metadata, sessionId scratch-app/main/M1, harness:navigator span parented to Agent span; web address 200"
         }
       ],
       "reviews": [],

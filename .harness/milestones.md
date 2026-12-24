@@ -265,6 +265,7 @@ N/A (no architecture.md)
 ### Evidence
 - T1 — status-change events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M33-T1-verifier.log. Logs: `.harness/evidence/M33-T1-worker.log`.
 - T2 — verifier-result and review-verdict events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M33-T2-verifier.log.
+- T3 — retry and escalation events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M33-T3-verifier.log.
 
 ### Validation
 

@@ -4723,6 +4723,27 @@
           ],
           "evidence": [],
           "verifier": ".harness/evidence/M33-T2-verifier.log"
+        },
+        {
+          "id": "T3",
+          "title": "retry and escalation events",
+          "packet": ".harness/tasks/M33-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "derive retry/escalation from worker re-dispatch"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [],
+          "verifier": ".harness/evidence/M33-T3-verifier.log"
         }
       ],
       "reviews": [],

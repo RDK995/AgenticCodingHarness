@@ -10,13 +10,16 @@ attributed to this session. Ids are hashes of the inputs, so a repeated hook run
 
 Subagent returns: a verifier's stop gives one `verifier-result`, a reviewer's one `review-verdict`,
 read from the return contract in `last_assistant_message`. A return that does not parse gives nothing.
+
+Dispatches: an Agent-tool dispatch of a worker for a task id already dispatched in this session gives a
+`retry` (same tier) or an `escalation` (higher tier than any before). A first dispatch gives nothing.
 """
 import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from telemetry_records import _hash, observation_id
+from telemetry_records import TIERS, _hash, _tier, observation_id
 
 WRITERS = {"Write", "Edit", "MultiEdit", "NotebookEdit", "Bash"}
 AFTER_TOOL = {"PostToolUse", "PostToolUseFailure"}
@@ -167,11 +170,52 @@ def _subagent_returns(payload, trace_id):
     return []
 
 
+WORKERS = {"harness:worker", "worker"}
+RANKS = [tier for _, tier in TIERS]
+
+
+def _dispatches(payload, trace_id, hstate):
+    if payload.get("hook_event_name") != "PostToolUse" or payload.get("tool_name") not in ("Agent", "Task"):
+        return [], hstate
+    given = payload.get("tool_input")
+    if not isinstance(given, dict) or given.get("subagent_type") not in WORKERS:
+        return [], hstate
+    found = re.search(r"\.harness/tasks/([\w.\-]+?)\.md", given.get("prompt") if isinstance(given.get("prompt"), str) else "")
+    model = given.get("model")
+    tier = _tier(model) if model else "Cheap"
+    if not found or tier is None:
+        return [], hstate
+    used = payload.get("tool_use_id")
+    used = used if isinstance(used, str) else ""
+    seen = list(hstate.get("seen_dispatches") or [])
+    if used and used in seen:
+        return [], hstate
+    task = found.group(1)
+    table = dict(hstate.get("dispatches") or {})
+    before = table.get(task)
+    count = (before["count"] if before else 0) + 1
+    highest = tier
+    events = []
+    if before:
+        highest = max(before["tier"], tier, key=RANKS.index)
+        name = "escalation" if RANKS.index(tier) > RANKS.index(before["tier"]) else "retry"
+        events.append(_event(payload, trace_id, name, (used, task, str(count)),
+                             {"task": task, "tier": tier, "previous_tier": before["tier"],
+                              "model": model if model else None, "dispatch": count}))
+    table[task] = {"count": count, "tier": highest}
+    return events, dict(hstate, dispatches=table, seen_dispatches=(seen + [used] if used else seen)[-200:])
+
+
 def harness_events(payload, project_dir, trace_id, hstate):
     hstate = hstate if isinstance(hstate, dict) else {}
     events, hstate = _status_changes(payload, project_dir, trace_id, hstate)
     try:
         events = events + _subagent_returns(payload, trace_id)
+    except Exception:
+        pass
+    try:
+        more, hstate = _dispatches(payload, trace_id, hstate)
+        events = events + more
     except Exception:
         pass
     return events, hstate

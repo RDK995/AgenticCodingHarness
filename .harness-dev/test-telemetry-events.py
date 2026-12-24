@@ -136,6 +136,9 @@ class SubagentReturnTests(send.Base):
         self.assertEqual(len(found), 2)
         a, b = (found[observation_id(fx.SESSION, x)] for x in (fx.AGENT_A, fx.AGENT_B))
         self.assertEqual(a["traceId"], fx.SESSION)
+        self.assertEqual(b["traceId"], fx.SESSION)
+        for e in self.named(server, "verifier-result"):
+            self.assertEqual(e["body"]["traceId"], fx.SESSION)
         self.assertEqual(a["metadata"], {"task": "M9-T1", "command": "python3 .harness-dev/test-x.py",
                                          "exit_status": 0, "result": "PASS", "passed": True})
         self.assertEqual(b["metadata"], {"task": "M9-T7", "command": "python3 -m pytest t.py\n-k one",
@@ -151,10 +154,55 @@ class SubagentReturnTests(send.Base):
         self.stop(main, "cccc", "verifier", "no contract here")
         (event,) = self.named(server, "review-verdict")
         self.assertEqual(event["body"]["parentObservationId"], observation_id(fx.SESSION, fx.AGENT_A))
+        self.assertEqual(event["body"]["traceId"], fx.SESSION)
         self.assertEqual(event["body"]["metadata"], {
             "verdict": "CHANGES REQUIRED", "findings": 6, "blocker": 1, "important": 2, "optional": 3,
             "review_cycle": 2, "milestone": "M9"})
         self.assertEqual(self.named(server, "verifier-result"), [])
+
+
+class DispatchTests(send.Base):
+    session = StatusChangeTests.session
+
+    def dispatch(self, main, used, task="M9-T2", model=None, kind="harness:worker"):
+        given = {"subagent_type": kind, "prompt": "Carry out .harness/tasks/%s.md" % task}
+        if model:
+            given["model"] = model
+        self.fire("PostToolUse", main, tool_name="Agent", tool_use_id=used, agent_id=fx.AGENT_A, tool_input=given)
+
+    def named(self, server, name):
+        self.settle()
+        found = {e["body"]["id"]: e["body"] for e in server.events
+                 if e["type"] == "event-create" and e["body"]["name"] == name}
+        for body in found.values():
+            self.assertEqual(body["traceId"], fx.SESSION)
+        return list(found.values())
+
+    def test_retry_and_escalation_from_redispatch(self):
+        server, main = self.session()
+        self.fire("SessionStart", main)
+        self.dispatch(main, "toolu_d1")
+        self.assertEqual(self.named(server, "retry") + self.named(server, "escalation"), [])
+        self.dispatch(main, "toolu_d2")
+        self.dispatch(main, "toolu_d2")
+        (retry,) = self.named(server, "retry")
+        self.assertEqual(retry["metadata"], {"task": "M9-T2", "tier": "Cheap", "previous_tier": "Cheap",
+                                             "model": None, "dispatch": 2})
+        self.assertEqual(retry["parentObservationId"], observation_id(fx.SESSION, fx.AGENT_A))
+        self.assertEqual(self.named(server, "escalation"), [])
+        self.dispatch(main, "toolu_d3", model="sonnet")
+        (esc,) = self.named(server, "escalation")
+        self.assertEqual(esc["metadata"], {"task": "M9-T2", "tier": "Mid", "previous_tier": "Cheap",
+                                           "model": "sonnet", "dispatch": 3})
+        self.assertEqual(len(self.named(server, "retry")), 1)
+
+    def test_other_dispatches_give_nothing(self):
+        server, main = self.session()
+        self.fire("SessionStart", main)
+        self.dispatch(main, "toolu_e1", task="M9-T5")
+        self.dispatch(main, "toolu_e2", kind="harness:verifier")
+        self.dispatch(main, "toolu_e3", kind="harness:verifier")
+        self.assertEqual(self.named(server, "retry") + self.named(server, "escalation"), [])
 
 
 class NoAgentAsksForTelemetryTests(unittest.TestCase):

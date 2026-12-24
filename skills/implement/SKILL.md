@@ -378,7 +378,11 @@ record-only correction:
 5. Close the milestone branch as described below. The closing commit therefore
    includes the as-built artifact, structured state, human milestone update and
    archive move together. There must be no `.harness/` write after this commit.
-6. Stop this invocation.
+6. From the project root, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-nudge.py M<n>`.
+   If it prints a line, the closing message includes that line word for word on
+   its own line (before any result line the session was told to end with). If it
+   prints nothing, do not mention it. Never run what the line suggests.
+7. Stop this invocation.
 
 ## Closing the milestone branch
 
@@ -406,7 +410,8 @@ integrating a milestone is the human's decision and may go through a pull
 request, a review, or a policy nothing here can see. The next milestone branches
 from wherever `HEAD` is, so a chain of milestone branches needs none of that.
 
-Report the branch name when you hand back, so the human knows where the work is.
+Report the branch name when you hand back, so the human knows where the work is,
+and include the line the nudge step printed, if it printed one.
 
 ## One invocation per phase, not per milestone
 

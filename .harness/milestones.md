@@ -280,7 +280,7 @@ Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 446d500..ac5b3db. V
 
 ## M39 — Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 When a milestone becomes `DONE` with telemetry on and, since the last review, at least 10 milestones have become `DONE` across all projects or at least 7 days have passed, the closing message carries one line suggesting `/harness:review-runs`, at most once a day. The README documents the whole batch, so it is written last. Depends on: M33 (status-change events counted as DONE), M36 (review date), M38. Operational-complexity signals: MULTIPLE_OUTCOMES (the nudge and the README); seam checked: the README describes every milestone of the batch, so it belongs at its end, and the nudge alone is too small for its own milestone.
@@ -299,8 +299,10 @@ N/A (no architecture.md)
 - [ ] M39-AC5: With no telemetry config, every `.harness-dev/test-*.py` passes, with the tests that existed before this batch unchanged — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR71, AC37).
 
 ### Baseline
+e1bacde8bed3a2ceb51ed633af9455ce5e11c810 on m39-review-nudge
 
 ### Evidence
+- T1 — The nudge script and the DONE step that relays its line: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M39-T1-verifier.log`.
 
 ### Validation
 

@@ -5622,12 +5622,12 @@
     },
     "M39": {
       "outcome": "Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "e1bacde8bed3a2ceb51ed633af9455ce5e11c810",
+        "branch": "m39-review-nudge"
       },
       "as_built": {
         "artifact": null,
@@ -5668,7 +5668,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "The nudge script and the DONE step that relays its line",
+          "packet": ".harness/tasks/M39-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new script over shared per-user state with a once-a-day rule under concurrency"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

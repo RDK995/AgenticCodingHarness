@@ -4907,7 +4907,7 @@
     },
     "M35": {
       "outcome": "With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4924,7 +4924,7 @@
       "criteria": [
         {
           "id": "M35-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "With the fake Langfuse down, every telemetry hook returns in under 1 second (measured by the test), the records land in the outbox with owner-only permissions on the file and folder, the session shows exactly one short warning that telemetry is waiting, and at most one sender runs at a time — `.harness-dev/test-telemetry-outbox.py` (FR76, FR77, AC33).",
           "evidence": [
             "LangfuseDown tests (each of the seven events under 1 s, 0600/0700 modes, one warning, max 1 sender sampled; also a server that never answers and a held lock): .harness/evidence/M35-T2-verifier.log, rerun in M35-T3-verifier.log"
@@ -4932,7 +4932,7 @@
         },
         {
           "id": "M35-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The default outbox cap is 1 GB (asserted); with the cap lowered through a test-only override, filling the outbox past it drops the oldest records first and `python3 scripts/telemetry.py status` shows the number dropped — same test (FR76, AC33).",
           "evidence": [
             "Cap tests (default 1_000_000_000 asserted; lowered cap keeps the newest contiguous records; status prints the dropped number): .harness/evidence/M35-T1-verifier.log"
@@ -4940,7 +4940,7 @@
         },
         {
           "id": "M35-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "When the fake Langfuse comes back, every queued record arrives in order with none duplicated, including records from two sessions replayed at the same time — same test (FR76, AC33).",
           "evidence": [
             "ComesBack.test_every_queued_record_arrives_once_and_in_order (two sessions at once, queued order kept, no id twice, same result as with Langfuse up): .harness/evidence/M35-T2-verifier.log"
@@ -4948,7 +4948,7 @@
         },
         {
           "id": "M35-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Each telemetry hook entry point forced to raise internally exits 0, writes nothing that alters the tool call, and the tool call proceeds; `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR77, AC33).",
           "evidence": [
             "Broken tests (seven events x four breakages, failing fork and pipe; guards' output unchanged); test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK, both unedited: .harness/evidence/M35-T2-verifier.log, M35-T3-verifier.log"
@@ -4956,7 +4956,7 @@
         },
         {
           "id": "M35-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A session whose last hook never fired is marked incomplete (never failed) by the next hook or by `status`, with its records already in the outbox sent; a missing or cut-short subagent transcript sends what exists and marks that trace incomplete — same test (FR72, FR76).",
           "evidence": [
             "Incomplete-mark tests (marked by another session's hook and by status with queued records and unread tail sent; missing and cut-short subagent transcripts; healed; never an error level): .harness/evidence/M35-T3-verifier.log"
@@ -5039,7 +5039,18 @@
           "verifier": ".harness/evidence/M35-T3-verifier.log"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Top",
+          "model": "opus",
+          "reason_code": "DIFFICULT_CONCURRENCY",
+          "detail": "cycle-1 review; highest task Top (opus); whole milestone; reviewer ran every .harness-dev/test-*.py once, all passed; log .harness/evidence/M35-review.log",
+          "diff_range": "bac1c7d..41613c5",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -5056,7 +5067,9 @@
       "follow_ups": [
         "Cap overshoot: while one slow delivery is in progress the outbox can pass the cap until the sender finishes that file, because only the holder of sender.lock may delete the oldest file.",
         "A real Langfuse was not used: that it merges a lifted incomplete mark by event time is assumed (the harness moves the event 1 ms later per flip). Check once against the live one.",
-        "The telemetry skill text and README do not yet mention `Records dropped` or the incomplete marks (README points belong to the README milestone, FR86)."
+        "The telemetry skill text and README do not yet mention `Records dropped` or the incomplete marks (README points belong to the README milestone, FR86).",
+        "Review cycle 1, OPTIONAL: the broken-telemetry tests never break the new `telemetry_sessions` module; the catch-all in `main()` of `scripts/telemetry-hook.py` covers it today, but no test would catch a regression. Suggested: add `\"telemetry_sessions\"` to `MODULES` in `.harness-dev/test-telemetry-outbox.py`.",
+        "Review cycle 1, OPTIONAL: `say_waiting` in `scripts/telemetry-hook.py` reads the `waiting` flag the last sender left, so a new session's first hook can warn that Langfuse is not taking records after it has come back (found by reading, not reproduced; no records affected). Suggested: reword to \"at the last try\", or ignore a flag older than the latest attempt."
       ]
     },
     "M36": {

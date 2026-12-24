@@ -4786,7 +4786,7 @@
     },
     "M34": {
       "outcome": "Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4803,19 +4803,25 @@
           "id": "M34-AC1",
           "status": "PENDING",
           "text": "A fixture loop run (a fake `claude` CLI as in `.harness-dev/test-implement-loop.py`) with a `BOUNDARY` step, a `HUMAN` step and a usage-limit step produces one loop-step event with its result and sentence for each step, and one usage-limit-wait event with the reset time, on the right trace — `.harness-dev/test-telemetry-loop-events.py` (FR74, AC32).",
-          "evidence": []
+          "evidence": [
+            "T2 (dfce366): LoopEventTests.test_each_step_and_wait_is_one_event_on_that_steps_session_trace runs BOUNDARY, usage-limit and HUMAN steps with a fake claude: three loop-step events with result and sentence, one usage-limit-wait with the reset time, each on the trace equal to that step's --session-id (.harness/evidence/M34-T2-verifier.log, 13 OK)"
+          ]
         },
         {
           "id": "M34-AC2",
           "status": "PENDING",
           "text": "When `scripts/guard-bash.py` and `scripts/guard-after-handback.py` block a fixture action, one guard-block event with the guard and its reason is recorded on that session's trace, and each guard's output and exit status are byte-identical with telemetry on, with it off, and with the fake Langfuse down — same test (FR74, FR77, AC32).",
-          "evidence": []
+          "evidence": [
+            "T1 (f01aae2): GuardBlockTests: one guard-block event per block with guard and reason on the session trace; stdout, stderr and exit status byte-identical with no config, off, on and Langfuse down (.harness/evidence/M34-T1-verifier.log, 10 OK)"
+          ]
         },
         {
           "id": "M34-AC3",
           "status": "PENDING",
           "text": "With no telemetry config the loop and the guards write nothing under the per-user telemetry folder; `.harness-dev/test-implement-loop.py` passes, `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits, and the loop's deny rules are unchanged — same test (FR71, FR77, AC33).",
-          "evidence": []
+          "evidence": [
+            "T1 (f01aae2), T2 (dfce366): no-config runs of guards and loop create no telemetry folder; test-implement-loop.py 115 OK, test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK unedited; deny rules equal the written-out baseline list (.harness/evidence/M34-T2-verifier.log)"
+          ]
         }
       ],
       "tasks": [
@@ -4868,8 +4874,23 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-loop-events.py && python3 .harness-dev/test-implement-loop.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py",
+          "scope": "tasks T1-T2",
+          "result": "PASS (verifier at T2: 13, 115, 10 and 7 OK, exit 0; at T1 also test-telemetry-send.py 16 OK and test-telemetry-events.py 8 OK)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "`settle()`/`pending()` in `.harness-dev/test-telemetry-send.py` checks that a file exists and then reads its size; the sender can delete it in between (T2 worker saw one FileNotFoundError before its change, not since). Possible rare flake.",
+        "`scripts/guard-bash.py` reads a heredoc line starting with `while` (e.g. Python source) as a shell poll loop and denies it. Existing rule, not changed here.",
+        "The `--session-id` flag is confirmed from `claude --help` and by fake-CLI tests only; no real `claude` step has been run with it."
+      ]
     },
     "M35": {
       "outcome": "With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once",

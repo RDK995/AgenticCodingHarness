@@ -242,7 +242,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M34 — Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 FR74's harness events, second half: `scripts/implement-loop.py` emits each step's result (`BOUNDARY` or `HUMAN` and its sentence) and each usage-limit wait (FR51) with its reset time, and the guard hooks record each block with the guard and reason, all through the outbox and without changing any decision. Owns FR74, whose first half is M33. Depends on: M33. Operational-complexity signals: none.
@@ -264,8 +264,12 @@ N/A (no architecture.md)
 ### Evidence
 - T1 — guard-block events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M34-T1-verifier.log. Logs: `.harness/evidence/M34-T1-worker.log`.
 - T2 — loop-step and usage-limit-wait events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M34-T2-verifier.log. Logs: `.harness/evidence/M34-T2-worker.log`.
+- M34-AC1: T2 (dfce366): LoopEventTests.test_each_step_and_wait_is_one_event_on_that_steps_session_trace runs BOUNDARY, usage-limit and HUMAN steps with a fake claude: three loop-step events with result and sentence, one usage-limit-wait with the reset time, each on the trace equal to that step's --session-id (.harness/evidence/M34-T2-verifier.log, 13 OK)
+- M34-AC2: T1 (f01aae2): GuardBlockTests: one guard-block event per block with guard and reason on the session trace; stdout, stderr and exit status byte-identical with no config, off, on and Langfuse down (.harness/evidence/M34-T1-verifier.log, 10 OK)
+- M34-AC3: T1 (f01aae2), T2 (dfce366): no-config runs of guards and loop create no telemetry folder; test-implement-loop.py 115 OK, test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK unedited; deny rules equal the written-out baseline list (.harness/evidence/M34-T2-verifier.log)
 
 ### Validation
+Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done`. Not run in this phase. Targeted per task (verifier): `python3 .harness-dev/test-telemetry-loop-events.py && python3 .harness-dev/test-implement-loop.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py` — 13, 115, 10 and 7 OK, exit 0; at T1 also test-telemetry-send.py 16 OK and test-telemetry-events.py 8 OK. Evidence: `.harness/evidence/M34-T1-verifier.log`, `M34-T2-verifier.log`.
 
 ### Review
 
@@ -275,8 +279,13 @@ N/A (no architecture.md)
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
 - Planning: guard tests in `.harness/guard-tests.md` pin `scripts/implement-loop.py` (deny rules, step-session environment, notification texts); packets that touch the loop list them. The guard scripts' decision paths are not edited beyond recording a block after it is decided.
+- Implementation: with telemetry on, the loop starts each step with its own `--session-id <uuid>` so its events land on that session's trace; with telemetry off the command line is as before. `result` is `NONE` when a session printed no result line (such as a usage-limit stop); `sentence` is then the driver's outcome.
+- Implementation: `.harness-dev/test-implement-loop.py` now runs with a temporary `HOME`, so its drivers cannot write to the owner's real telemetry folder. No assertion changed.
 
 ### Follow-ups
+- `settle()`/`pending()` in `.harness-dev/test-telemetry-send.py` checks that a file exists and then reads its size; the sender can delete it in between (T2 worker saw one FileNotFoundError before its change, not since). Possible rare flake.
+- `scripts/guard-bash.py` reads a heredoc line starting with `while` (e.g. Python source) as a shell poll loop and denies it. Existing rule, not changed here.
+- The `--session-id` flag is confirmed from `claude --help` and by fake-CLI tests only; no real `claude` step has been run with it.
 
 
 ## M35 — With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once

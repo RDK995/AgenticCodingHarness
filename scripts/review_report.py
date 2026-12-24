@@ -75,13 +75,17 @@ def _listed(title, lines):
     return ["- %s:" % title] + ["  - " + line for line in lines]
 
 
+def _version(data, record, labels):
+    """The harness version of one record, or "unknown"."""
+    trace = data["traces"].get(record["trace"]) or {"meta": {}}
+    return labels.get("harness_version") or trace["meta"].get("harness_version") or "unknown"
+
+
 def _versions(data, rows):
     """harness version (in full) -> the ids of its sessions."""
     versions = {}
     for record, _, labels in rows:
-        trace = data["traces"].get(record["trace"]) or {"meta": {}}
-        version = labels.get("harness_version") or trace["meta"].get("harness_version") or "unknown"
-        versions.setdefault(version, set()).add(record["trace"])
+        versions.setdefault(_version(data, record, labels), set()).add(record["trace"])
     return versions
 
 
@@ -243,9 +247,10 @@ def _retries(rows, continuations):
 def _review_cycles(data, rows):
     """(row, cycle) for each review verdict of `rows`. A verdict without a cycle of its own (a PASS writes
     no report) is one more than its milestone's previous verdict if that one required changes, else 1.
-    The previous verdict may be before the period."""
-    inside = [row for row in rows if is_verdict(row[0])]
-    verdicts = inside + list(labelled(data, data["earlier_verdicts"]))
+    The previous verdict may be before the period or not in `rows`."""
+    wanted = {row[0]["id"] for row in rows}
+    verdicts = [row for row in labelled(data) if is_verdict(row[0])]
+    verdicts += list(labelled(data, data["earlier_verdicts"]))
     failed, found = {}, []  # failed: milestone -> cycle of its last verdict, if that required changes
     for row in sorted(verdicts, key=lambda row: (str(row[0]["start"]), row[0]["id"])):
         record, milestone = row[0], _milestone(data, *row)
@@ -256,7 +261,7 @@ def _review_cycles(data, rows):
         if milestone:
             words = re.findall(r"[A-Z]+", str(record["meta"].get("verdict")).upper())
             failed[milestone] = cycle if words == ["CHANGES", "REQUIRED"] else 0
-        if record["id"] in data["records"]:
+        if record["id"] in wanted:
             found.append((row, cycle))
     return found
 
@@ -382,6 +387,13 @@ def _rate(figures, title):
     return "%.2f" % (figures["problems"][title] / figures["milestones"])
 
 
+def _figure_rows(titles):
+    """[(title, how a period's or a side's figures are worded)] of the figures other than spend."""
+    rows = [("Milestones", lambda f: "%d" % f["milestones"]),
+            ("Cost per milestone", lambda f: _per_milestone(f["cost_per_milestone"], f["left_out"]))]
+    return rows + [(title + " per milestone", lambda f, title=title: _rate(f, title)) for title in titles]
+
+
 def _comparison(previous, figures):
     name, old = previous["name"], previous["figures"]
     lines = ["## Compared with the previous report", "", "Previous report: %s" % name, ""]
@@ -391,10 +403,8 @@ def _comparison(previous, figures):
     lines += ["", "Spend is the total of each period, and a rate is every occurrence in the period, inside a "
               "milestone or not, divided by that period's milestones.",
               "", "| Figure | Previous | This report |", "|---|---|---|"]
-    table = [("Milestones", lambda f: "%d" % f["milestones"]),
-             ("Spend", lambda f: "unpriced" if f["spend"] is None else _money(f["spend"])),
-             ("Cost per milestone", lambda f: _per_milestone(f["cost_per_milestone"], f["left_out"]))]
-    table += [(title + " per milestone", lambda f, title=title: _rate(f, title)) for title in figures["problems"]]
+    table = _figure_rows(figures["problems"])
+    table.insert(1, ("Spend", lambda f: "unpriced" if f["spend"] is None else _money(f["spend"])))
     return lines + ["| %s | %s | %s |" % (title, shown(old), shown(figures)) for title, shown in table]
 
 
@@ -417,17 +427,26 @@ def _ranges(identifiers):
                      + sorted(others))
 
 
+def _plain(text):
+    """`escape` for text from the plugin's history, which must not open an HTML comment either."""
+    return escape(text).replace("<", "&lt;")
+
+
 def _commit_lines(commits):
-    return ["- %s %s %s" % (c["sha"][:12], c["date"], escape(c["subject"])) for c in commits]
+    return ["- %s %s %s" % (c["sha"][:12], c["date"], _plain(c["subject"])) for c in commits]
 
 
-def _batch(batch):
+def _batch_name(batch):
+    """A batch's requirement ranges, milestones and planning commit."""
     milestones = sorted(batch["milestones"], key=lambda m: [int(n) for n in re.findall(r"[0-9]+", m)] + [m])
     requirements = _ranges(batch["requirements"]) or "no requirement ids recorded"
     named = "%s %s" % ("milestone" if len(milestones) == 1 else "milestones",
                        ", ".join(milestones) or "not recorded")
-    heading = "### %s; %s; planned in %s: %s" % (
-        escape(requirements), escape(named), batch["planning"]["sha"][:12], escape(batch["planning"]["subject"]))
+    return "%s; %s; planned in %s" % (_plain(requirements), _plain(named), batch["planning"]["sha"][:12])
+
+
+def _batch(batch):
+    heading = "### %s: %s" % (_batch_name(batch), _plain(batch["planning"]["subject"]))
     return ["", heading, ""] + _commit_lines(batch["commits"])
 
 
@@ -455,13 +474,15 @@ def _changes(changes):
 
 
 def build(date, host, data, project, period, since_last_review, narrowed, previous, refused, waiting, dropped,
-          history):
+          history, reread, verdicts):
     """The report text.
 
     `project` keeps one project (None: all); `period` is (start, end) as shown; `since_last_review` says
     the period starts at the last review; `narrowed` says what was asked for, or is empty; `previous` is
     what review_previous.find returned; `refused` counts Langfuse's refusals by reason;
-    `history(previous_versions, current_versions)` is review_changes.changes for the plugin.
+    `history(previous_versions, current_versions, seen_versions)` is review_changes.changes for the plugin;
+    `reread(previous_start)` gathers the runs from the previous report's period start on, and
+    `verdicts(host, data, rows, changes)` is the Verdicts section about those runs.
     """
     rows = [row for row in labelled(data) if project is None or _project(row[2]) == project]
     calls, problems, versions = _calls(data, rows), _problems(data, rows), _versions(data, rows)
@@ -474,8 +495,13 @@ def build(date, host, data, project, period, since_last_review, narrowed, previo
         lines += [""] + _spend(calls, figures) + [""] + _recurring(host, data, problems)
         if previous["name"]:
             lines += [""] + _comparison(previous, figures)
-            lines += [""] + _changes(history(previous["figures"]["versions"], figures["versions"]))
+            wider = reread(previous["figures"]["period"][0])
+            seen = [row for row in labelled(wider) if project is None or _project(row[2]) == project]
+            changes = history(previous["figures"]["versions"], figures["versions"], sorted(_versions(wider, seen)))
+            lines += [""] + _changes(changes)
         lines += [""] + _most_expensive(host, data, rows, calls)
+        if previous["name"]:
+            lines += [""] + verdicts(host, wider, seen, changes)
         lines += ["", "## Causes", "", CAUSES_MARKER, "", "## Suggested improvements", "", SUGGESTIONS_MARKER]
     else:
         when = "since the last review" if since_last_review else "in this period"

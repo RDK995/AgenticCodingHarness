@@ -5493,12 +5493,12 @@
     },
     "M38": {
       "outcome": "The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "446d50037083d54992c47b4162c3e7219c7d4fd6",
+        "branch": "m38-review-verdicts"
       },
       "as_built": {
         "artifact": null,

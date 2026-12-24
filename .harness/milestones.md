@@ -269,7 +269,7 @@ Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 9375665..2e2f3b2. V
 
 ## M38 — The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 For each change M37 lists and each suggestion in the previous report, the review states the intended effect taken from what is already written and gives one verdict (worked, partly worked, no effect seen, made things worse, too little data, intent unclear) with before/after per-milestone figures and example trace links. Runs are split by their FR87 version label, not by date; batches arriving in one update share one joint verdict. The script computes the split, the figures, too little data, intent unclear and the joint grouping; the skill judges among the other verdicts from those figures. Depends on: M37. Operational-complexity signals: none.
@@ -287,6 +287,7 @@ N/A (no architecture.md)
 - [ ] M38-AC4: Two batches arriving in one harness update get one joint verdict that says plainly their effects cannot be told apart — same test (FR90, AC38).
 
 ### Baseline
+446d50037083d54992c47b4162c3e7219c7d4fd6 on m38-review-verdicts
 
 ### Evidence
 

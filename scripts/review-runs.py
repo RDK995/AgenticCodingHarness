@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review_changes  # noqa: E402
 import review_previous  # noqa: E402
 import review_report  # noqa: E402
+import review_verdicts  # noqa: E402
 import telemetry  # noqa: E402
 import telemetry_outbox as box  # noqa: E402
 import telemetry_read  # noqa: E402
@@ -54,6 +55,14 @@ def choose_period(args, now):
 
 def shown(moment):
     return moment.astimezone().strftime("%Y-%m-%d %H:%M %z") if moment else "the beginning"
+
+
+def unshown(text):
+    """The moment `shown` wrote, or None for the beginning and for what cannot be read."""
+    try:
+        return datetime.strptime(text, "%Y-%m-%d %H:%M %z")
+    except ValueError:
+        return None
 
 
 def refused_records():
@@ -109,10 +118,17 @@ def review(client, args):
         ("to", args.to_day and args.to_day.strftime("%Y-%m-%d"))) if value is not None)
     date = now.astimezone().strftime("%Y-%m-%d")
     previous = review_previous.find(box.folder() / "run-reviews", date)  # before the new one is there
+
+    def reread(previous_start):
+        """The runs from the previous report's period start, or this period's if that is earlier."""
+        since = unshown(previous_start)
+        return telemetry_read.gather(client, since and start and min(since, start), end)
+
     text = review_report.build(date, client.host, data, args.project, (shown(start), shown(end)),
                                since_last_review, narrowed, previous, refused_records(), telemetry.count_records(),
                                box.dropped_records(box.load_state()),
-                               functools.partial(review_changes.changes, Path(__file__).resolve().parent.parent))
+                               functools.partial(review_changes.changes, Path(__file__).resolve().parent.parent),
+                               reread, review_verdicts.section)
     print(write_report(date, text))
     changes = {"last_review": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
     if args.project is None and args.from_day is None and args.to_day is None:

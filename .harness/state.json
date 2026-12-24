@@ -5691,6 +5691,29 @@
             ".harness/evidence/M39-T1-verifier.log"
           ],
           "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "README section on telemetry, its controls, the review and the nudge",
+          "packet": ".harness/tasks/M39-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one README section with every statement given, and its text test"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-T2-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
       "reviews": [],

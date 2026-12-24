@@ -236,7 +236,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M31 — `/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The owner-run `/harness:telemetry` skill, backed by `scripts/telemetry.py`, takes `start`, `stop`, `status`, `off` and `on`. `start` checks Docker, brings up a pinned Langfuse with Docker Compose bound to loopback with data kept in volumes, creates the account, project and API keys without manual steps, and writes the address and keys to the per-user config (owner-only). Sending is gated on that config being on and naming a loopback address. All of it is proved here against a fake `docker` on `PATH` and the fake Langfuse; the real run is M32. Depends on: M29. Operational-complexity signals: none (the live-environment proof is split out into M32).
@@ -255,6 +255,7 @@ N/A (no architecture.md)
 - [ ] M31-AC5: With the config naming a non-loopback address, sending stays off, nothing is delivered to that address, and the session shows one plain message saying so, once — same test (FR81, AC34).
 
 ### Baseline
+1877ad793e12ff714c2ef6ac066ece0dfec48497 on m31-telemetry-command
 
 ### Evidence
 
@@ -268,6 +269,10 @@ N/A (no architecture.md)
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
 - Planning: Langfuse's documented headless initialisation (organisation, project and API keys supplied as environment variables to the container on first start) is the expected route to "without manual steps"; the pinned version is chosen in this milestone and recorded in `scripts/telemetry.py`.
+- Implementation: the off/on switch, last-sent time and last-review date live in a per-user `~/.config/harness/telemetry/state.json` (owner-only, written atomically under `state.lock`), not in `config.json`, so `off`/`on` leave the config byte-for-byte untouched (M31-AC4). `load_config()` returns None while switched off, so the sender stops and keeps the outbox.
+- Implementation: no backfill after `on` is achieved by the hook still advancing each session's per-session state while switched off and discarding the records (no outbox write, no sender). With no config at all the hook still does nothing, as before.
+- Implementation: the non-loopback message is shown through the hook's JSON `systemMessage` output, at most once per session (a per-session marker under `sessions/`); every other hook run still prints nothing.
+- Implementation: the compose project, its secrets env file and the compose file live under `~/.config/harness/telemetry/langfuse/`; only the Langfuse web port is published, on 127.0.0.1. `start` treats a port held by its own running compose project as not taken.
 
 ### Follow-ups
 

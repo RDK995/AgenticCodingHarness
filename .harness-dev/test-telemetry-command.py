@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Tests for scripts/telemetry.py start (M31 T1) and skills/telemetry/SKILL.md.
+
+Run: python3 .harness-dev/test-telemetry-command.py
+Every test runs against a temporary HOME and a fake `docker` on PATH.
+"""
+import json
+import os
+import re
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPT = ROOT / "scripts" / "telemetry.py"
+SKILL = ROOT / "skills" / "telemetry" / "SKILL.md"
+
+FAKE_DOCKER = """#!%s
+import os, sys
+ctl = os.environ["FAKE_DOCKER_DIR"]
+with open(os.path.join(ctl, "calls.log"), "a") as f:
+    f.write(" ".join(sys.argv[1:]) + "\\n")
+args = sys.argv[1:]
+if args[:1] == ["info"]:
+    sys.exit(int(open(os.path.join(ctl, "info_exit")).read().strip() or 0))
+if args[:1] == ["compose"]:
+    if "up" in args:
+        sys.exit(int(open(os.path.join(ctl, "up_exit")).read().strip() or 0))
+    if "ps" in args:
+        if os.path.exists(os.path.join(ctl, "running")):
+            print("langfuse-web")
+        sys.exit(0)
+sys.exit(0)
+""" % sys.executable
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        tmp = Path(self.tmp.name)
+        self.home = tmp / "home"
+        self.home.mkdir()
+        self.ctl = tmp / "ctl"
+        self.ctl.mkdir()
+        self.bin = tmp / "bin"
+        self.bin.mkdir()
+        self.empty = tmp / "empty"
+        self.empty.mkdir()
+        fake = self.bin / "docker"
+        fake.write_text(FAKE_DOCKER)
+        fake.chmod(0o755)
+        (self.ctl / "info_exit").write_text("0")
+        (self.ctl / "up_exit").write_text("0")
+        self.telemetry = self.home / ".config" / "harness" / "telemetry"
+
+    def run_start(self, *args, docker=True, port=None):
+        env = {
+            "HOME": str(self.home),
+            "PATH": str(self.bin) if docker else str(self.empty),
+            "FAKE_DOCKER_DIR": str(self.ctl),
+            "HARNESS_TELEMETRY_WAIT": "0",
+        }
+        if port is not None:
+            env["HARNESS_TELEMETRY_PORT"] = str(port)
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "start", *args],
+            env=env, capture_output=True, text=True, timeout=60,
+        )
+
+    def calls(self):
+        path = self.ctl / "calls.log"
+        return path.read_text().splitlines() if path.exists() else []
+
+    def assert_refused(self, result):
+        self.assertNotEqual(result.returncode, 0)
+        output = (result.stdout + result.stderr).strip()
+        self.assertTrue(output)
+        self.assertEqual(len(output.splitlines()), 1, output)
+        self.assertNotIn("Traceback", output)
+        self.assertFalse(any("up" in c.split() for c in self.calls() if c.startswith("compose")))
+        for name in ("config.json", "outbox.jsonl", "docker-compose.yml", ".env"):
+            self.assertEqual(list(self.telemetry.rglob(name)) if self.telemetry.exists() else [], [], name)
+
+
+class RefusalTests(Base):
+    def test_no_docker(self):
+        result = self.run_start(docker=False, port=free_port())
+        self.assert_refused(result)
+        self.assertIn("not installed", result.stdout + result.stderr)
+        self.assertFalse(self.telemetry.exists())
+
+    def test_daemon_not_running(self):
+        (self.ctl / "info_exit").write_text("1")
+        result = self.run_start(port=free_port())
+        self.assert_refused(result)
+        self.assertIn("not running", result.stdout + result.stderr)
+        self.assertFalse(self.telemetry.exists())
+
+    def test_port_taken_and_not_running(self):
+        with socket.socket() as held:
+            held.bind(("127.0.0.1", 0))
+            held.listen()
+            port = held.getsockname()[1]
+            result = self.run_start(port=port)
+        self.assert_refused(result)
+        self.assertIn("already in use", result.stdout + result.stderr)
+        self.assertIn(str(port), result.stdout + result.stderr)
+        self.assertFalse(self.telemetry.exists())
+
+
+class StartTests(Base):
+    def test_first_and_second_start(self):
+        port = free_port()
+        result = self.run_start(port=port)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        compose_file = self.telemetry / "langfuse" / "docker-compose.yml"
+        text = compose_file.read_text()
+        version = re.search(r'^LANGFUSE_VERSION = "([^"]+)"', SCRIPT.read_text(), re.M).group(1)
+        self.assertRegex(version, r"^3\.\d+\.\d+$")
+        self.assertIn("langfuse/langfuse:" + version, text)
+        self.assertIn("langfuse/langfuse-worker:" + version, text)
+        self.assertNotIn("latest", text)
+        published = re.findall(r'^\s*-\s*"?(\d[^\s"]*:\d+(?::\d+)?)"?\s*$', text, re.M)
+        self.assertEqual(published, ["127.0.0.1:%d:3000" % port])
+        self.assertRegex(text, r"(?m)^volumes:\n\s+\w+:")
+        for key in ("ORG_ID", "ORG_NAME", "PROJECT_ID", "PROJECT_NAME", "PROJECT_PUBLIC_KEY",
+                    "PROJECT_SECRET_KEY", "USER_EMAIL", "USER_NAME", "USER_PASSWORD"):
+            self.assertIn("LANGFUSE_INIT_" + key, text)
+        self.assertTrue(any(c.startswith("compose") and " up " in c + " " and "-d" in c.split()
+                            for c in self.calls()), self.calls())
+
+        config_path = self.telemetry / "config.json"
+        self.assertEqual(stat.S_IMODE(config_path.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE((self.telemetry / "langfuse" / ".env").stat().st_mode), 0o600)
+        config = json.loads(config_path.read_text())
+        self.assertIs(config["enabled"], True)
+        self.assertEqual(config["host"], "http://127.0.0.1:%d" % port)
+        self.assertTrue(config["public_key"].startswith("pk-lf-"))
+        self.assertTrue(config["secret_key"].startswith("sk-lf-"))
+        self.assertIn("http://127.0.0.1:%d" % port, result.stdout)
+        self.assertIn(config["email"], result.stdout)
+        self.assertIn(config["password"], result.stdout)
+        env_before = (self.telemetry / "langfuse" / ".env").read_text()
+
+        (self.ctl / "running").write_text("1")
+        with socket.socket() as held:
+            held.bind(("127.0.0.1", port))
+            held.listen()
+            again = self.run_start(port=port)
+        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
+        config2 = json.loads(config_path.read_text())
+        self.assertEqual(config2["public_key"], config["public_key"])
+        self.assertEqual(config2["secret_key"], config["secret_key"])
+        self.assertEqual((self.telemetry / "langfuse" / ".env").read_text(), env_before)
+
+    def test_compose_failure_writes_no_config(self):
+        (self.ctl / "up_exit").write_text("1")
+        result = self.run_start(port=free_port())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
+        self.assertFalse((self.telemetry / "config.json").exists())
+
+
+class SkillTests(unittest.TestCase):
+    def test_skill_text(self):
+        text = SKILL.read_text()
+        self.assertRegex(text, r"(?m)^name: telemetry$")
+        self.assertIn("Run this only when the owner invokes `/harness:telemetry` themselves.", text)
+        self.assertIn("The implement loop and the orchestrator never run it.", text)
+        self.assertIn('python3 "${CLAUDE_PLUGIN_ROOT}/scripts/telemetry.py"', text)
+        for sub in ("start", "stop", "status", "off", "on"):
+            self.assertRegex(text, r"`%s`" % sub)
+
+
+if __name__ == "__main__":
+    unittest.main()

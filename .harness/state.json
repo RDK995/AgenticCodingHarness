@@ -4298,12 +4298,12 @@
     },
     "M31": {
       "outcome": "`/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "1877ad793e12ff714c2ef6ac066ece0dfec48497",
+        "branch": "m31-telemetry-command"
       },
       "as_built": {
         "artifact": null,

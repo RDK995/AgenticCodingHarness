@@ -5,24 +5,42 @@ Run: python3 .harness-dev/test-telemetry-outbox.py
 Every test runs against a temporary HOME; the real ~/.config/harness/telemetry is never touched.
 The only network is the loopback fake Langfuse, or a loopback port with nothing listening.
 """
+import fcntl
+import importlib.util
 import json
 import os
 import re
+import shutil
 import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import telemetry_fixtures as fx  # noqa: E402
 import telemetry_outbox as box  # noqa: E402
-from fake_langfuse import PUBLIC_KEY, SECRET_KEY, FakeLangfuse  # noqa: E402
+from fake_langfuse import PUBLIC_KEY, SECRET_KEY, FakeLangfuse, Handler  # noqa: E402
+
+
+def load(name, file):
+    spec = importlib.util.spec_from_file_location(name, str(Path(__file__).resolve().parent / file))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+send = load("telemetry_send_test", "test-telemetry-send.py")
+loop_events = load("telemetry_loop_events_test", "test-telemetry-loop-events.py")
 
 CAP_VARIABLE = "HARNESS_TELEMETRY_TEST_OUTBOX_CAP"
 SAVED = ("HOME", CAP_VARIABLE, "HTTP_PROXY", "http_proxy", "ALL_PROXY", "HTTPS_PROXY")
@@ -364,6 +382,361 @@ class ManyProcesses(Base):
         self.assertEqual((self.waiting_files(), self.dropped()), ([], 0))  # nothing stranded
         for name, sent in self.by_writer(server.ids()).items():
             self.assertEqual(sent, ["%s-%04d" % (name, i) for i in range(self.TOTAL)])
+
+
+def warning(host):
+    return ("Harness telemetry is waiting: Langfuse at %s is not taking records right now, so they are kept on "
+            "this computer and sent when it is back. Your work is not affected." % host)
+
+
+class HookBase(send.Base):
+    """Hooks run by their registered commands, HOME a temporary directory."""
+
+    def setUp(self):
+        super().setUp()
+        self.outputs = []
+        self.addCleanup(self.stop_senders)
+
+    def stop_senders(self):
+        for line in self.sender_processes():  # only those carrying this test's HOME
+            try:
+                os.kill(int(line.split()[0]), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+    def configure(self, host):
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.dir.chmod(0o700)
+        (self.dir / "config.json").write_text(json.dumps(
+            {"enabled": True, "host": host, "public_key": PUBLIC_KEY, "secret_key": SECRET_KEY}))
+
+    def down_host(self):
+        down = FakeLangfuse()
+        down.httpd.server_close()  # nothing listens there now
+        self.configure(down.host)
+        return down.host
+
+    def come_back(self, host):
+        server = FakeLangfuse()
+        server.httpd.server_close()
+        server.httpd = ThreadingHTTPServer(("127.0.0.1", int(host.rsplit(":", 1)[1])), Handler)
+        server.httpd.daemon_threads = True
+        server.httpd.fake = server
+        server.host = host
+        server.thread = threading.Thread(target=server.httpd.serve_forever, daemon=True)
+        server.__enter__()
+        self.addCleanup(server.__exit__)
+        return server
+
+    def hook(self, event, main, root=ROOT, env=None, **extra):
+        """Run the registered command; returns its stdout. Exit 0, empty stderr, under 1 second."""
+        command = self.commands[event].replace(str(ROOT), str(root))
+        data = json.dumps(self.payload(event, main, **extra)).encode()
+        environment = dict(self.env(self.project), CLAUDE_PLUGIN_ROOT=str(root), **(env or {}))
+        began = time.monotonic()
+        done = subprocess.run(command, shell=True, input=data, env=environment, cwd=str(self.tmp),
+                              capture_output=True, timeout=30)
+        elapsed = time.monotonic() - began
+        self.assertEqual((done.returncode, done.stderr), (0, b""), event)
+        self.assertLess(elapsed, 1.0, event)
+        if done.stdout:
+            self.outputs.append(done.stdout)
+        return done.stdout
+
+    def seven_events(self, main, steps, after_each=lambda: None):
+        """Replay a session through all seven registered events."""
+        def fire(event, **extra):
+            self.hook(event, main, **extra)
+            after_each()
+
+        fire("SessionStart")
+        last = {path: n for n, (path, _) in enumerate(steps)}
+        for n, (path, text) in enumerate(steps):
+            fx.append(path, text)
+            if "MARK-PROMPT" in text:
+                fire("UserPromptSubmit")
+            else:
+                fire("PostToolUseFailure" if "MARK-ERR" in text else "PostToolUse")
+            if path != main and last[path] == n:
+                fire("SubagentStop", agent_id=path.stem[len("agent-"):])
+        fire("Stop")
+        fire("SessionEnd")
+
+    def flag(self):
+        try:
+            return json.loads((self.dir / "state.json").read_text()).get("waiting")
+        except (OSError, ValueError):
+            return None
+
+    def senders_gone(self):
+        return send.wait_for(lambda: self.lock_free() and not self.sender_processes())
+
+    def records(self):
+        paths = [self.dir / "sending.jsonl"] + sorted(self.dir.glob("outbox-*.jsonl")) + [self.dir / "outbox.jsonl"]
+        return [json.loads(line) for path in paths if path.exists() for line in path.read_text().splitlines()]
+
+    def assert_private(self):
+        self.assertEqual(stat.S_IMODE(self.dir.stat().st_mode), 0o700)
+        files = [p for p in self.dir.rglob("*") if p.is_file() and p.name != "config.json"]
+        self.assertTrue([p for p in files if p.suffix == ".jsonl"])
+        for path in files:
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600, path)
+
+
+class LangfuseDown(HookBase):
+    def test_nothing_listening_every_event_is_quick_and_one_warning_shows(self):
+        host = self.down_host()
+        main, steps = self.start_session()
+
+        def after_each():
+            if self.records():
+                self.assertTrue(send.wait_for(lambda: self.flag() is True), "the sender never reported waiting")
+
+        self.seven_events(main, steps, after_each)
+        self.assertEqual([json.loads(out) for out in self.outputs], [{"systemMessage": warning(host)}])
+        self.assertTrue(self.senders_gone())
+        self.assertGreater(len(self.records()), 15)
+        self.assert_private()
+
+    def test_a_langfuse_that_never_answers_and_one_sender_at_a_time(self):
+        server = self.server()
+        server.delay = 60
+        main, steps = self.start_session()
+        self.write_all(steps)
+        seen, stop = [], threading.Event()
+
+        def sample():
+            for _ in iter(lambda: stop.wait(0.02), True):
+                seen.append(len(self.sender_processes()))
+
+        sampler = threading.Thread(target=sample)
+        sampler.start()
+        try:
+            with ThreadPoolExecutor(8) as pool:
+                for _ in range(3):
+                    list(pool.map(lambda name: self.hook(name, main), send.EVENTS))
+        finally:
+            stop.set()
+            sampler.join()
+        self.assertEqual(max(seen), 1)
+        self.assertEqual(self.outputs, [])  # the sender is still waiting for its first answer
+        self.assertTrue(send.wait_for(lambda: self.flag() is True, 30))
+        for name in send.EVENTS:
+            self.hook(name, main)
+        self.assertEqual([json.loads(out) for out in self.outputs], [{"systemMessage": warning(server.host)}])
+        self.assert_private()
+
+    def test_held_session_lock_and_a_last_message_that_never_arrives(self):
+        self.down_host()
+        main, steps = self.start_session()
+        self.write_all(steps)
+        sessions = self.dir / "sessions"
+        sessions.mkdir(mode=0o700)
+        fd = os.open(str(sessions / (fx.SESSION + ".lock")), os.O_RDWR | os.O_CREAT, 0o600)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            self.hook("Stop", main, last_assistant_message="MARK-NEVER-WRITTEN")
+            self.assertEqual(self.records(), [])
+        finally:
+            os.close(fd)
+        self.assertTrue(send.wait_for(lambda: self.records(), 3), "records lost")
+
+    def test_session_end_does_not_use_up_the_warning(self):
+        host = self.down_host()
+        main, steps = self.start_session()
+        self.write_all(steps)
+        self.hook("PostToolUse", main)
+        self.assertTrue(send.wait_for(lambda: self.flag() is True))
+        self.assertEqual(self.hook("SessionEnd", main), b"")
+        self.assertEqual(json.loads(self.hook("SessionStart", main)), {"systemMessage": warning(host)})
+        self.assertEqual(self.hook("PostToolUse", main), b"")
+
+    def test_no_warning_when_nothing_waits_or_sending_is_off(self):
+        self.down_host()
+        main, steps = self.start_session()
+        self.write_all(steps)
+        (self.dir / "state.json").write_text(json.dumps({"waiting": True}))
+        self.assertEqual(self.hook("SessionStart", self.transcripts / "none.jsonl"), b"")  # nothing waiting
+        (self.dir / "outbox.jsonl").write_text(json.dumps(event(1)) + "\n")
+        (self.dir / "state.json").write_text(json.dumps({"waiting": True, "sending": "off"}))
+        self.assertEqual(self.hook("PostToolUse", main), b"")
+
+
+class WaitingFlag(Base):
+    def state_file(self):
+        found = (self.dir / "state.json").stat()
+        return found.st_ino, found.st_mtime_ns
+
+    def test_set_while_not_taken_cleared_on_delivery_and_not_rewritten(self):
+        server = self.server()
+        for number, status in enumerate((503, 200)):  # a forced 200 has no successes or errors: malformed
+            box.append([event(number)])
+            server.status = status
+            self.run_sender()
+            self.assertIs(box.load_state().get("waiting"), True, status)
+            before = self.state_file()
+            self.run_sender()
+            self.assertEqual(self.state_file(), before)
+            server.status = 0
+            self.run_sender()
+            self.assertIs(box.load_state().get("waiting"), False)
+
+    def test_cleared_when_every_record_is_refused(self):
+        server = self.server()
+        box.update_state(waiting=True)
+        server.reject = {event(1)["id"]: 422}
+        box.append([event(1)])
+        self.run_sender()
+        self.assertIs(box.load_state().get("waiting"), False)
+
+    def test_switched_off_midway_is_not_waiting(self):
+        server = self.server()
+        server.delay = 1.5
+        box.append([event(i) for i in range(250)])
+        proc = self.start()
+        self.assertTrue(server.arrived.wait(30))
+        box.update_state(sending="off")
+        self.assertEqual(proc.wait(timeout=60), 0)
+        self.assertTrue(self.waiting())
+        self.assertFalse(box.load_state().get("waiting"))
+
+
+class OneSender(Base):
+    def test_a_second_start_at_once_starts_nothing(self):
+        server = self.server()
+        server.delay = 0.5
+        box.append([event(1)])
+        first = self.start()
+        self.assertIsNone(self.start())  # already held, before the new sender has even loaded
+        self.assertEqual(first.wait(timeout=60), 0)
+        self.assertEqual(server.ids(), ids([1]))
+
+
+class ComesBack(HookBase):
+    OTHER = "22222222-aaaa-4bbb-8ccc-000000000002"
+
+    def sessions(self):
+        found = []
+        for name, session in (("a", fx.SESSION), ("b", self.OTHER)):
+            main, steps, metas = send.steps_with_long_tool(self.transcripts / name, session)
+            fx.write_metas(metas)
+            found.append((main, steps))
+        return found
+
+    def replay_at_once(self, sessions):
+        with ThreadPoolExecutor(2) as pool:
+            for done in [pool.submit(self.seven_events, *one) for one in sessions]:
+                done.result()
+
+    def stored(self, events):
+        """What Langfuse ends up holding: the bodies of each id merged in arrival order."""
+        out = {}
+        for found in events:
+            out.setdefault((found["type"], found["body"]["id"]), {}).update(found["body"])
+        return out
+
+    def test_every_queued_record_arrives_once_and_in_order(self):
+        up = self.server()
+        self.replay_at_once(self.sessions())
+        self.settle()
+        expected = self.stored(up.events)
+        for folder in (self.transcripts, self.dir):
+            shutil.rmtree(str(folder))
+
+        self.outputs = []
+        host = self.down_host()
+        sessions = self.sessions()
+        self.replay_at_once(sessions)
+        self.assertTrue(self.senders_gone())
+        queued = [found["id"] for found in self.records()]
+        self.assertGreater(len(queued), 30)
+        self.assertEqual(set(self.outputs), {(json.dumps({"systemMessage": warning(host)}) + "\n").encode()})
+        self.assertLessEqual(len(self.outputs), 2)  # at most one for each session
+
+        server = self.come_back(host)
+        self.hook("PostToolUse", sessions[0][0])
+        self.settle()
+        ids = server.ids()
+        self.assertEqual(ids[:len(queued)], queued)
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(self.stored(server.events), expected)
+        self.assertIs(self.flag(), False)
+
+
+MODULES = ("telemetry_outbox", "telemetry_records", "telemetry_events", "telemetry_labels", "telemetry_direct")
+BREAKS = {
+    "raises at import": "raise RuntimeError('broken')\n",
+    "SystemExit": "raise SystemExit(3)\n",
+    "syntax error": "def broken(:\n",
+}
+
+
+class Broken(HookBase):
+    def plugin(self, name, change):
+        root = self.tmp / name
+        shutil.copytree(str(ROOT / "scripts"), str(root / "scripts"), ignore=shutil.ignore_patterns("__pycache__"))
+        change(root / "scripts")
+        return root
+
+    def broken_plugins(self):
+        for name, text in BREAKS.items():
+            yield name, self.plugin(name.replace(" ", "-"),
+                                    lambda scripts: [(scripts / (m + ".py")).write_text(text) for m in MODULES])
+
+        def break_collect(scripts):
+            with open(str(scripts / "telemetry_records.py"), "a") as handle:
+                handle.write("\ndef collect(*args, **kwargs):\n    raise RuntimeError('broken')\n")
+
+        yield "inside collect", self.plugin("collect", break_collect)
+
+    def test_every_hook_survives_broken_telemetry(self):
+        self.down_host()
+        main, steps = self.start_session()
+        self.write_all(steps)
+        for name, root in self.broken_plugins():
+            for event_name in send.EVENTS:
+                with self.subTest(broken=name, event=event_name):
+                    self.assertEqual(self.hook(event_name, main, root=root), b"")
+                    self.assertEqual(self.records(), [])
+        self.hook("PostToolUse", main, root=self.plugin("intact", lambda scripts: None))
+        self.assertTrue(self.records())  # the same call records when nothing is broken
+
+    def test_every_hook_survives_a_failing_fork_or_pipe(self):
+        self.down_host()
+        main, steps = self.start_session()
+        self.write_all(steps)
+        for call in ("fork", "pipe"):
+            site = self.tmp / ("site-" + call)
+            site.mkdir()
+            (site / "sitecustomize.py").write_text(
+                "import os\ndef fail(*args):\n    raise OSError('no')\nos.%s = fail\n" % call)
+            for event_name in send.EVENTS:
+                with self.subTest(call=call, event=event_name):
+                    self.assertEqual(self.hook(event_name, main, env={"PYTHONPATH": str(site)}), b"")
+                    self.assertEqual(self.records(), [])
+
+    def test_guards_answer_the_same_with_broken_telemetry(self):
+        class Guards(loop_events.GuardBlockTests):
+            def runTest(self):
+                pass
+
+        guards = Guards()
+        guards.setUp()
+        self.addCleanup(guards.doCleanups)
+        down = FakeLangfuse()
+        down.httpd.server_close()
+        guards.config(down.host)
+        for name, root in self.broken_plugins():
+            for guard in loop_events.GUARDS:
+                for blocked in (True, False):
+                    with self.subTest(broken=name, guard=guard, blocked=blocked):
+                        shutil.rmtree(str(guards.state), ignore_errors=True)
+                        expected = guards.scenario(guard, blocked)[:3]
+                        shutil.rmtree(str(guards.state), ignore_errors=True)
+                        self.assertEqual(guards.scenario(guard, blocked, root=root)[:3], expected)
+                        self.assertEqual(expected[1:], (b"", 0))
+                        self.assertEqual(b'"deny"' in expected[0], blocked)
+        self.assertTrue(send.wait_for(lambda: guards.lock_free() and not guards.sender_processes()))
 
 
 if __name__ == "__main__":

@@ -323,6 +323,7 @@ def append(events, wait=None) -> None:
 def ensure_sender():
     """Start a detached sender unless one holds sender.lock or there is nothing to send.
 
+    The sender inherits the lock taken here, so a caller at the same moment cannot start a second one.
     Returns the Popen (for tests) or None. Never waits.
     """
     if not any(size for _, size in waiting_files()):
@@ -330,13 +331,16 @@ def ensure_sender():
     fd = lock_file("sender.lock", blocking=False)
     if fd is None:
         return None
-    os.close(fd)  # free: release it, the sender takes it for itself
-    return subprocess.Popen(
-        [sys.executable, str(SENDER)],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        close_fds=True,
-        start_new_session=True,
-        cwd="/",
-    )
+    try:
+        return subprocess.Popen(
+            [sys.executable, str(SENDER), str(fd)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+            pass_fds=(fd,),
+            start_new_session=True,
+            cwd="/",
+        )
+    finally:
+        os.close(fd)  # closing, not unlocking: the lock stays with the sender's copy

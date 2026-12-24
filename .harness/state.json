@@ -4976,6 +4976,29 @@
             ".harness/evidence/M35-T1-worker.log"
           ],
           "verifier": ".harness/evidence/M35-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "hooks bounded under 1 second, one waiting warning, broken telemetry harmless",
+          "packet": ".harness/tasks/M35-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "hook process shape changes under a settled design; clear oracle"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M35-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M35-T2-verifier.log"
         }
       ],
       "reviews": [],

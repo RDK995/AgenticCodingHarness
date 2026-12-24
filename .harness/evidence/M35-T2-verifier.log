@@ -1,0 +1,59 @@
+# M35-T2 verifier log
+commit: 452532a (working tree uncommitted)
+Thu Dec 24 19:18:40 GMT 2026
+=== python3 .harness-dev/test-telemetry-outbox.py
+.................................
+----------------------------------------------------------------------
+Ran 33 tests in 35.819s
+
+OK
+EXIT test-telemetry-outbox = 0
+=== python3 .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 13.932s
+
+OK
+EXIT test-telemetry-outbox-send = 0
+=== python3 .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 23.028s
+
+OK
+EXIT test-telemetry-send = 0
+=== python3 .harness-dev/test-telemetry-command.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 12.888s
+
+OK
+EXIT test-telemetry-command = 0
+=== python3 .harness-dev/test-telemetry-events.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 6.545s
+
+OK
+EXIT test-telemetry-events = 0
+=== python3 .harness-dev/test-telemetry-loop-events.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 65.323s
+
+OK
+EXIT test-telemetry-loop-events = 0
+=== python3 .harness-dev/test-guard-bash.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.165s
+
+OK
+EXIT test-guard-bash = 0
+=== python3 .harness-dev/test-guard-after-handback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.010s
+
+OK
+EXIT test-guard-after-handback = 0

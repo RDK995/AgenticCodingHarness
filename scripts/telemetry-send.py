@@ -96,6 +96,14 @@ class Sender:
             os.close(fd)
         os.replace(str(temp), str(self.sending))
 
+    def record_waiting(self, waiting):
+        """Keep in state.json whether Langfuse is not taking the records; written only when that changes."""
+        try:
+            if (box.load_state().get("waiting") is True) != waiting:
+                box.update_state(waiting=waiting)
+        except OSError:
+            pass  # never let a state-file problem stop delivery
+
     def record_sent(self):
         try:
             box.update_state(last_sent=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
@@ -156,6 +164,7 @@ class Sender:
                     break
                 take += 1
             kept, stop = self.send(config, events[:take])
+            self.record_waiting(stop)  # not stopped: Langfuse answered for every record of the batch
             events = kept + events[take:]
             self.rewrite(events)
             if stop:
@@ -174,8 +183,9 @@ class Sender:
                 pass
         return False
 
-    def run(self):
-        self.sender_fd = box.lock_file("sender.lock", blocking=False)
+    def run(self, held=None):
+        """`held` is sender.lock already locked, as inherited from box.ensure_sender()."""
+        self.sender_fd = box.lock_file("sender.lock", blocking=False) if held is None else held
         if self.sender_fd is None:
             return  # another sender is running
         try:
@@ -210,7 +220,7 @@ class Sender:
 
 if __name__ == "__main__":
     try:
-        Sender().run()
+        Sender().run(int(sys.argv[1]) if len(sys.argv) > 1 else None)
     except OSError:
         pass
     sys.exit(0)

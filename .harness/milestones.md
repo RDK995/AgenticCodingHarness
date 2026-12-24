@@ -273,6 +273,7 @@ bac1c7da20a81ffead4772130523928f7f908584 on m35-telemetry-outbox
 
 ### Evidence
 - T1 — segmented outbox with a 1 GB cap and a dropped count: Top (opus), attempt 4 Top PASS — routed Top: DIFFICULT_CONCURRENCY. Verifier: .harness/evidence/M35-T1-verifier.log. Logs: `.harness/evidence/M35-T1-worker.log`.
+- T2 — hooks bounded under 1 second, one waiting warning, broken telemetry harmless: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M35-T2-verifier.log. Logs: `.harness/evidence/M35-T2-worker.log`.
 
 ### Validation
 

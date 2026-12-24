@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Telemetry hook (M29): turn what is new in a session's transcripts into outbox records.
 
-Runs on several Claude Code events. Order: read stdin, config (off means exit, touching nothing),
-project check, collect, append to the outbox, save state, make sure a sender is running.
-Whatever happens it exits 0 and prints nothing; the next hook catches up on anything missed.
+Runs on several Claude Code events. It reads stdin, then forks (M35). The child detaches with setsid
+and does all the work: config (off means exit, touching nothing), project check, collect, append to
+the outbox, save state, make sure a sender is running. The parent only waits, until the child is done
+or PARENT_WAIT has passed, so the hook returns within 1 second; a slower child carries on alone.
+
+Whatever happens it exits 0. The only output is at most one systemMessage, once per session each:
+telemetry is off because its host is not local, or records are waiting for Langfuse. The child sends
+it down a pipe and the parent alone writes it to stdout, whole or not at all. Anything missed is
+caught up by the next hook.
 
 Busy per-session lock: an ordinary event exits (the next one catches up). Stop, SubagentStop and
 SessionEnd wait up to 0.8 s instead, since a lost close would strand the session's last message.
@@ -12,6 +18,7 @@ for one collect and append.
 """
 import json
 import os
+import select
 import sys
 import time
 from pathlib import Path
@@ -19,6 +26,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 CLOSING = {"Stop", "SubagentStop", "SessionEnd"}
+PARENT_WAIT = 0.6  # leaves room for Python to start within the 1 second
+MESSAGES = None  # in the child: the pipe to the parent
 
 
 def subagent_transcript(main, payload):
@@ -89,8 +98,8 @@ def save_state(path, state):
     os.replace(str(temp), str(path))
 
 
-def run():
-    payload = json.loads(sys.stdin.read())
+def run(data):
+    payload = json.loads(data)
     if not isinstance(payload, dict):
         return
     import telemetry_outbox as box
@@ -105,6 +114,11 @@ def run():
     if kind == "not-local":
         say_not_local(box, session, config["host"])
         return
+    if kind == "on" and event != "SessionEnd":  # nobody would see it at SessionEnd
+        try:  # before the slow work, while the parent is still listening
+            say_waiting(box, session, config["host"])
+        except Exception:
+            pass  # the records still get collected
     main = box.main_transcript(Path(given))
     if not main.is_file():
         return
@@ -154,29 +168,69 @@ def run():
 
 
 def say_not_local(box, session, host):
-    """Once per session: one systemMessage on the real stdout saying nothing is sent."""
+    """Once per session: one systemMessage saying nothing is sent."""
+    say_once(box, session, "not-local",
+             "Harness telemetry is off: its settings point at %s, which is not on this computer, so nothing is sent. "
+             "Run /harness:telemetry start to set it up locally." % host)
+
+
+def say_waiting(box, session, host):
+    """Once per session, when the sender last found Langfuse not taking records and some are waiting."""
+    if box.load_state().get("waiting") is not True or not any(size for _, size in box.waiting_files()):
+        return
+    say_once(box, session, "waiting",
+             "Harness telemetry is waiting: Langfuse at %s is not taking records right now, so they are kept on this "
+             "computer and sent when it is back. Your work is not affected." % host)
+
+
+def say_once(box, session, marker, message):
+    """Send one systemMessage to the parent, unless the session's marker file shows it was said."""
     sessions = box.ensure_folder() / "sessions"
     sessions.mkdir(mode=0o700, exist_ok=True)
     try:
-        os.close(box.open_private(sessions / (session + ".not-local"), os.O_WRONLY | os.O_CREAT | os.O_EXCL))
+        os.close(box.open_private(sessions / (session + "." + marker), os.O_WRONLY | os.O_CREAT | os.O_EXCL))
     except FileExistsError:
         return
-    message = ("Harness telemetry is off: its settings point at %s, which is not on this computer, so nothing is sent. "
-               "Run /harness:telemetry start to set it up locally." % host)
-    os.write(REAL_STDOUT, (json.dumps({"systemMessage": message}) + "\n").encode())
+    os.write(MESSAGES, (json.dumps({"systemMessage": message}) + "\n").encode())
 
 
-REAL_STDOUT = None
+def relay(pipe):
+    """What the child said by the time it finished or PARENT_WAIT passed; whole lines or nothing."""
+    received = b""
+    deadline = time.monotonic() + PARENT_WAIT
+    while True:
+        left = deadline - time.monotonic()
+        if left <= 0 or not select.select([pipe], [], [], left)[0]:
+            break
+        chunk = os.read(pipe, 65536)
+        if not chunk:
+            break
+        received += chunk
+    return received if received.endswith(b"\n") else b""
 
 
 def main():
-    global REAL_STDOUT
+    global MESSAGES
     try:
-        REAL_STDOUT = os.dup(1)
+        stdout = os.dup(1)
         devnull = os.open(os.devnull, os.O_RDWR)
         os.dup2(devnull, 1)
         os.dup2(devnull, 2)
-        run()
+        data = sys.stdin.read()
+        read_end, write_end = os.pipe()
+        if os.fork() == 0:
+            # The child keeps none of the hook's stdin, stdout or stderr: Claude Code would wait for them.
+            os.close(stdout)
+            os.close(read_end)
+            os.dup2(devnull, 0)
+            os.setsid()
+            MESSAGES = write_end
+            run(data)
+        else:
+            os.close(write_end)
+            said = relay(read_end)
+            if said:
+                os.write(stdout, said)
     except BaseException:
         pass
     os._exit(0)

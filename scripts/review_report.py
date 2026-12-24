@@ -125,24 +125,27 @@ def _calls(data, rows):
     """One dict per model call: who spent what. An unpriced call costs nothing."""
     return [{"project": _project(labels), "role": (span["meta"].get("agent_role") or "subagent") if span else "main",
              "model": record["model"] or record["name"] or "unknown", "cost": record["cost"],
+             "unpriced": bool(record["unpriced"]),
              "milestone": _milestone(data, record, span, labels), "trace": record["trace"]}
             for record, span, labels in rows if record["type"] == "GENERATION"]
 
 
 def _totals(calls, key):
-    """[(value of `key`, cost, number of calls)]."""
+    """[(value of `key`, cost, number of calls, number of unpriced calls)]."""
     totals = {}
     for call in calls:
-        total = totals.setdefault(call[key], [0, 0])
+        total = totals.setdefault(call[key], [0, 0, 0])
         total[0] += call["cost"]
         total[1] += 1
-    return [(value, cost, number) for value, (cost, number) in totals.items()]
+        total[2] += call["unpriced"]
+    return [(value, cost, number, unpriced) for value, (cost, number, unpriced) in totals.items()]
 
 
 def _table(title, column, totals, name):
+    """A row whose calls are all unpriced shows `unpriced` in place of a cost (FR75: never priced silently)."""
     lines = ["", "### %s" % title, "", "| %s | Cost | Model calls |" % column, "|---|---|---|"]
-    lines += ["| %s | %s | %d |" % (escape(name(value)), _money(cost), number)
-              for value, cost, number in sorted(totals, key=lambda t: (-t[1], name(t[0])))]
+    lines += ["| %s | %s | %d |" % (escape(name(value)), "unpriced" if unpriced == number else _money(cost), number)
+              for value, cost, number, unpriced in sorted(totals, key=lambda t: (-t[1], name(t[0])))]
     return lines
 
 
@@ -154,7 +157,7 @@ def _spend(calls):
     for title, key in (("By project", "project"), ("By role", "role"), ("By model", "model")):
         lines += _table(title, key.capitalize(), _totals(calls, key), str)
     lines += _table("Cost per milestone", "Milestone", milestones, _named)
-    costs = [cost for milestone, cost, _ in milestones if milestone is not None]
+    costs = [cost for milestone, cost, _, _ in milestones if milestone is not None]
     lines += ["", "Average per milestone: %s" % (_money(sum(costs) / len(costs)) if costs else "none")]
     return lines
 

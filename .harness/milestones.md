@@ -250,7 +250,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M35 — With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Telemetry never slows, blocks or fails harness work (FR77), and records survive Langfuse being unreachable (FR76): the outbox is safe under concurrent writers, owner-only, capped with oldest-first dropping that `status` reports, delivered with stable ids so nothing appears twice, and a killed session or cut-short subagent transcript leaves a trace marked incomplete, never failed. Depends on: M29, M31. Operational-complexity signals: CONCURRENCY_LIFECYCLE (concurrent outbox writers, one sender at a time); seam checked: the sending path itself is M29, so this milestone is only the failure behaviour.
@@ -274,8 +274,16 @@ bac1c7da20a81ffead4772130523928f7f908584 on m35-telemetry-outbox
 ### Evidence
 - T1 — segmented outbox with a 1 GB cap and a dropped count: Top (opus), attempt 4 Top PASS — routed Top: DIFFICULT_CONCURRENCY. Verifier: .harness/evidence/M35-T1-verifier.log. Logs: `.harness/evidence/M35-T1-worker.log`.
 - T2 — hooks bounded under 1 second, one waiting warning, broken telemetry harmless: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M35-T2-verifier.log. Logs: `.harness/evidence/M35-T2-worker.log`.
+- T3 — killed sessions and cut-short subagents marked incomplete: Mid (sonnet), attempt 4 Top PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M35-T3-verifier.log. Logs: `.harness/evidence/M35-T3-worker-a4.log`.
+- M35-AC1: LangfuseDown tests (each of the seven events under 1 s, 0600/0700 modes, one warning, max 1 sender sampled; also a server that never answers and a held lock): .harness/evidence/M35-T2-verifier.log, rerun in M35-T3-verifier.log
+- M35-AC2: Cap tests (default 1_000_000_000 asserted; lowered cap keeps the newest contiguous records; status prints the dropped number): .harness/evidence/M35-T1-verifier.log
+- M35-AC3: ComesBack.test_every_queued_record_arrives_once_and_in_order (two sessions at once, queued order kept, no id twice, same result as with Langfuse up): .harness/evidence/M35-T2-verifier.log
+- M35-AC4: Broken tests (seven events x four breakages, failing fork and pipe; guards' output unchanged); test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK, both unedited: .harness/evidence/M35-T2-verifier.log, M35-T3-verifier.log
+- M35-AC5: Incomplete-mark tests (marked by another session's hook and by status with queued records and unread tail sent; missing and cut-short subagent transcripts; healed; never an error level): .harness/evidence/M35-T3-verifier.log
 
 ### Validation
+- `python3 .harness-dev/test-telemetry-outbox.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-cost.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-loop-events.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py` (tasks T1-T3): PASS (verifier at T3: 58, 18, 53, 13, 16, 20, 8, 27, 13, 10 and 7 OK, exit 0)
+- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): not run in this phase
 
 ### Review
 
@@ -285,9 +293,18 @@ bac1c7da20a81ffead4772130523928f7f908584 on m35-telemetry-outbox
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
 - Planning: the test-only cap override exists so the cap can be tested without writing 1 GB; it does not change the default (FR76).
+- Outbox split into segment files (4 MB): the cap is enforced by deleting whole files, oldest first, so a hook never rewrites a large file and the sender no longer rereads the whole backlog. 1 GB is 1,000,000,000 bytes. Test-only override: `HARNESS_TELEMETRY_TEST_OUTBOX_CAP`.
+- The hook forks: a detached child (60 s at most) does the work and the parent waits at most 0.6 s for it. This keeps the hook under 1 second with a large transcript or a busy lock. The child is short-lived, so FR72's "no long-running telemetry process" still holds.
+- `ensure_sender` hands its held lock to the new sender, so two can never start at once.
+- "Last hook never fired" is judged as: no `SessionEnd` and nothing written for 1 hour. A wrong guess heals at that session's next hook (`incomplete: false`). Sessions last seen while sending was off are not tracked.
+- A subagent is a span inside its session's trace (M29), so an incomplete one marks both its span and the session's trace. Complete means its last line is a finished assistant message or a `SubagentHandback` result; 295 of 300 real transcripts on this computer end that way. A `SubagentStop` with an empty `agent_type` and no files is taken as a Claude Code helper and ignored.
+- One existing assertion was extended: `.harness-dev/test-telemetry-labels.py` `test_nested_worker_verifier_and_session_fallback` closes a subagent that never replied, so its span now carries the mark. The exact comparison stays.
+- T3: attempt 3 (Mid) BLOCKED on that test, attempt 4 (Top) PASS.
 
 ### Follow-ups
-
+- Cap overshoot: while one slow delivery is in progress the outbox can pass the cap until the sender finishes that file, because only the holder of sender.lock may delete the oldest file.
+- A real Langfuse was not used: that it merges a lifted incomplete mark by event time is assumed (the harness moves the event 1 ms later per flip). Check once against the live one.
+- The telemetry skill text and README do not yet mention `Records dropped` or the incomplete marks (README points belong to the README milestone, FR86).
 
 ## M36 — `/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else
 

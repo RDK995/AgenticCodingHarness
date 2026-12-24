@@ -62,8 +62,14 @@ def items(lines):
     return found
 
 
+def item_key(it):
+    return next(s for s in ITEM_SECTIONS if it["section"].startswith(s)), it["id"]
+
+
 def by_id(lines):
-    return {it["id"]: it for it in items(lines)}
+    """{(section, id): item}. The section is part of the key because a requirement and
+    its criteria may carry the same label (`- [FR3] ...` and `- FR3: ...`)."""
+    return {item_key(it): it for it in items(lines)}
 
 
 def remove_items(text, ids):
@@ -147,11 +153,11 @@ def put_back(reference, lines, it):
     here = by_id(lines)
     at = next(n for n, r in enumerate(ref) if r["id"] == it["id"])
     for r in reversed(ref[:at]):
-        if r["id"] in here:
-            return here[r["id"]]["end"]
+        if item_key(r) in here:
+            return here[item_key(r)]["end"]
     for r in ref[at + 1:]:
-        if r["id"] in here:
-            return here[r["id"]]["start"]
+        if item_key(r) in here:
+            return here[item_key(r)]["start"]
     return map_position(reference, lines, it["start"])
 
 
@@ -187,12 +193,60 @@ def insert_at(lines, it_theirs, new):
     return end, new
 
 
-def merge_feature(ours, base, theirs, reference, label):
+def text_blocks(lines):
+    """The top-level bullets (with their indented lines), headings and paragraphs of a section."""
+    out = []
+    for i, line in enumerate(lines):
+        if not line.strip():
+            continue
+        after_blank = i == 0 or not lines[i - 1].strip()
+        if (not out or line.startswith(("- ", "#")) or out[-1][-1].startswith("#")
+                or (after_blank and line[:1] not in (" ", "\t"))):
+            out.append([])
+        out[-1].append(line if line.endswith("\n") else line + "\n")
+    return out
+
+
+def add_sections(o, t, label):
+    """Add to `o` what a feature's own document says outside its items (constraints, edge
+    cases, decisions, ...) and `o` does not say yet, under `### From <label>`. The goal is
+    skipped: the combined document keeps its own."""
+    for head, (ts, te) in section_bodies(t).items():
+        if not head or head == "## Goal":
+            continue
+        o_sec = section_bodies(o)
+        have = {norm(b) for b in text_blocks(o[slice(*o_sec[head])])} if head in o_sec else set()
+        new = [b for b in text_blocks(t[ts:te])
+               if norm(b) not in have and norm(b).strip().rstrip(".") not in ("None", "- None")]
+        new = [b for i, b in enumerate(new)  # no heading left without its text
+               if not b[0].startswith("#") or (i + 1 < len(new) and not new[i + 1][0].startswith("#"))]
+        if not new:
+            continue
+        added = [l for b in new for l in (b if b[0].startswith("- ") else b + ["\n"])]
+        if not head.startswith(ITEM_SECTIONS):
+            added = [f"### From {label}\n", "\n"] + added
+        if head not in o_sec:
+            o += ["\n", head + "\n", "\n"] + added
+            continue
+        start, end = o_sec[head]
+        at = end
+        while at > start and not o[at - 1].strip():
+            at -= 1
+        if not o[at - 1].endswith("\n"):
+            o[at - 1] += "\n"
+        while not added[-1].strip():
+            added.pop()
+        o[at:end] = ["\n"] + added + (["\n"] if end < len(o) else [])
+
+
+def merge_feature(ours, base, theirs, reference, label, own_sections=False):
     """Apply a feature's requirement changes (base -> theirs) to `ours`.
 
     `base` is the feature's share when it last met `ours` (None: unknown, so only
     items `ours` lacks are added). `reference` is the whole document before the
-    split, used to put items back where they stood. Returns (text, conflicted).
+    split, used to put items back where they stood. `own_sections` says the feature's
+    whole document was never part of `ours` (it came from the holding file), so its other
+    sections are added instead of compared with `base`. Returns (text, conflicted).
     """
     o, b, t, p = lines_of(ours), lines_of(base), lines_of(theirs), lines_of(reference)
     conflicted = False
@@ -233,7 +287,9 @@ def merge_feature(ours, base, theirs, reference, label):
             o[cur["start"]:cur["end"]] = conflict(mine, [], label)
             conflicted = True
 
-    if base is not None:
+    if own_sections:
+        add_sections(o, t, label)
+    elif base is not None:
         b_sec, t_sec = section_bodies(b), section_bodies(t)
         for head, (ts, te) in t_sec.items():
             new = t[ts:te]

@@ -27,15 +27,16 @@ def split_sections(text: str) -> tuple[str, list[dict]]:
         end = headings[index + 1].start() if index + 1 < len(headings) else len(text)
         body = text[heading.start():end]
         status = STATUS.search(body[heading.end() - heading.start():])
+        detail = re.search(r"(?m)^Detail:\s*`\.harness/archive/(features/[^/`]+/archive/)?"
+                           + re.escape(heading.group(1)) + r"\.md`", body)
         sections.append({
             "id": heading.group(1),
             "heading": heading.group(0),
             "text": body,
             "status": status.group(1) if status else None,
-            "has_detail": re.search(
-                r"(?m)^Detail:\s*`\.harness/archive/" + re.escape(heading.group(1)) + r"\.md`",
-                body,
-            ) is not None,
+            "has_detail": detail is not None,
+            # a combine filed its text under the feature that finished it: leave it as it is
+            "filed": detail is not None and detail.group(1) is not None,
         })
     return text[:headings[0].start()], sections
 
@@ -75,7 +76,7 @@ def plan(text: str, existing: dict[str, str]):
         candidate = index in settled and index != keep
         full = candidate and not section["has_detail"]
         longer = (
-            candidate and section["has_detail"]
+            candidate and section["has_detail"] and not section["filed"]
             and OUTCOME.search(section["text"]) is not None
             and CRITERIA.search(section["text"]) is None
         )

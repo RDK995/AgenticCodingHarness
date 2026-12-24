@@ -3967,7 +3967,7 @@
     },
     "M29": {
       "outcome": "With a telemetry config present, a session in a harness project is sent live through the plugin's hooks to a fake local Langfuse as one trace of its model calls and tool calls, subagents nested under their parent; without the config or `.harness/` nothing is sent",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -3984,7 +3984,7 @@
       "criteria": [
         {
           "id": "M29-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Replaying a fixture set of transcripts (a main session that dispatches subagents, one of which dispatches another) through the hook commands the plugin registers (hook-input JSON on stdin, `HOME` pointed at a temporary directory holding a per-user config that names a fake local Langfuse started by the test) produces exactly one trace per session in the fake Langfuse, each subagent's trace nested under the session that dispatched it — `.harness-dev/test-telemetry-send.py` (FR72, AC31).",
           "evidence": [
             "test-telemetry-send.py ReplayTests.test_one_trace_per_session_with_nested_subagents (two sessions, two traces; parent chain walked to the third-level subagent) — .harness/evidence/M29-T3-verifier.log"
@@ -3992,7 +3992,7 @@
         },
         {
           "id": "M29-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "In that replay each model-call record carries the model id, input, output, cache-read and cache-write tokens, its times as far as the transcript shows them, and only the messages new since the previous call (prompt, tool results, answer): no message text from one call is repeated in a later call's record; each tool-call record carries the tool name, full input, full output, duration and error (the fixture includes a failing tool call) — same test (FR72, AC31).",
           "evidence": [
             "test-telemetry-send.py ReplayTests.test_model_and_tool_records (exact model, tokens, times, failing tool, no marker in two calls, long input and output whole) — .harness/evidence/M29-T3-verifier.log; real 12-subagent transcript check — .harness/evidence/M29-T1-verifier.log"
@@ -4000,7 +4000,7 @@
         },
         {
           "id": "M29-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A hook only appends to the outbox and, when no sender holds the lock file, starts one detached sender; after the replay the outbox is empty, the fake Langfuse received the records in outbox order, and no telemetry process is left running — same test (FR72).",
           "evidence": [
             "test-telemetry-send.py test_lock_held_then_released_sends_in_outbox_order, test_live_replay_leaves_nothing_behind_and_no_repeats and the parallel-hooks and delayed-reply tests — .harness/evidence/M29-T3-verifier.log"
@@ -4008,7 +4008,7 @@
         },
         {
           "id": "M29-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Nothing is sent and no outbox is written for a fixture directory without `.harness/`, or when no per-user telemetry config exists; the existing guard entries in `hooks/hooks.json` are unchanged, and `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR71, FR77, AC31).",
           "evidence": [
             "test-telemetry-send.py test_no_harness_folder_sends_and_writes_nothing, test_no_config_writes_nothing, test_telemetry_never_set_up_creates_no_folder, test_guard_entries_are_unchanged; guard tests pass and are unedited since a95746a — .harness/evidence/M29-T3-verifier.log"
@@ -4086,13 +4086,29 @@
           "verifier": "PASS: send 16 OK (three runs), records 18 OK, outbox-send 27 OK, guard-bash 10 OK, guard-after-handback 7 OK, exit 0; claude plugin validate passes and lists the seven new hooks; guard files unchanged since the baseline; files within allowed; tests weakened NO"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone",
+          "diff_range": "a95746a..b6ccad7",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
           "command": "python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py",
           "scope": "tasks T1-T3",
           "result": "PASS (verifier: 16/18/27/10/7 OK, exit 0; .harness/evidence/M29-T3-verifier.log)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer, once, at b6ccad7: 50 files OK, no FAIL; .harness/evidence/M29-review.log)"
         }
       ],
       "follow_ups": [

@@ -482,7 +482,8 @@ def build(date, host, data, project, period, since_last_review, narrowed, previo
     what review_previous.find returned; `refused` counts Langfuse's refusals by reason;
     `history(previous_versions, current_versions, seen_versions)` is review_changes.changes for the plugin;
     `reread(previous_start)` gathers the runs from the previous report's period start on, and
-    `verdicts(host, data, rows, changes)` is the Verdicts section about those runs.
+    `verdicts(host, data, rows, changes, previous, current_versions)` is the Verdicts section about those
+    runs.
     """
     rows = [row for row in labelled(data) if project is None or _project(row[2]) == project]
     calls, problems, versions = _calls(data, rows), _problems(data, rows), _versions(data, rows)
@@ -501,7 +502,7 @@ def build(date, host, data, project, period, since_last_review, narrowed, previo
             lines += [""] + _changes(changes)
         lines += [""] + _most_expensive(host, data, rows, calls)
         if previous["name"]:
-            lines += [""] + verdicts(host, wider, seen, changes)
+            lines += [""] + verdicts(host, wider, seen, changes, previous, figures["versions"])
         lines += ["", "## Causes", "", CAUSES_MARKER, "", "## Suggested improvements", "", SUGGESTIONS_MARKER]
     else:
         when = "since the last review" if since_last_review else "in this period"

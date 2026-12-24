@@ -1,7 +1,9 @@
-"""The run review's verdicts on the listed harness changes (M38). No network, file access or git.
+"""The run review's verdicts on the listed harness changes and on the previous report's suggestions (M38).
+No network, file access or git.
 
-`section(host, data, rows, changes)` returns the lines of `## Verdicts`: `data` and `rows` are the runs
-from the previous report's period on, `changes` is what review_changes.changes returned about them.
+`section(host, data, rows, changes, previous, current)` returns the lines of `## Verdicts`: `data` and
+`rows` are the runs from the previous report's period on, `changes` is what review_changes.changes returned
+about them, `previous` is what review_previous.find returned and `current` are this report's versions.
 Every entry ends with one verdict line: decided here, or a marker the review skill replaces.
 Standard library only.
 """
@@ -15,6 +17,9 @@ TRACES = 5  # example sessions of a side
 UNCLEAR, FEW = "Verdict: **intent unclear**", "Verdict: **too little data**"
 JOINT = "These changes arrived in one harness update: this is a joint verdict and their effects cannot be told apart."
 OTHERS = "Arrived in one harness update with the changes of entry %s: their effects cannot be told apart."
+SHARED = ("The suggestion entries (S1, S2, ...) share their before/after split with everything else that changed "
+          "between these versions, so a verdict shows what happened after the update and not which change "
+          "caused it.")
 
 
 def _name(change):
@@ -94,43 +99,88 @@ def _split_lines(host, data, split, sides):
     return lines
 
 
-def _intent(entry):
-    quotes = [quote for change in entry for quote in change["intent"]]
-    if not quotes:
-        return ["Nothing written states an intended effect."]
+def _quotes(quotes):
     lines = ["Intended effect, quoted:"]
     for quote in quotes:
         lines += ["", "From %s:" % quote["source"], ""] + _quoted(quote["text"])
     return lines
 
 
-def _verdict(entry, number, sides):
-    if not entry[0]["intent"]:
+def _verdict(stated, label, sides):
+    if not stated:
         return UNCLEAR
     before, after = (figures["milestones"] for figures, _, _ in sides)
     if min(before, after) < ENOUGH:
         return "%s (milestones before: %d, after: %d; each side needs %d)" % (FEW, before, after, ENOUGH)
-    return "Verdict: <!-- review-runs: verdict C%d -->" % number
+    return "Verdict: <!-- review-runs: verdict %s -->" % label
 
 
-def section(host, data, rows, changes):
-    by_version = {}
-    for row in rows:
-        by_version.setdefault(report._version(data, row[0], row[2]), []).append(row)
-    lines, number = ["## Verdicts"], 0
+def _entry(host, data, by_version, label, name, intent, stated, split):
+    """One entry: `intent` are the lines before the sides, `stated` says an intended effect is written."""
+    sides = [_side(data, [row for v in side for row in by_version.get(v, [])]) for side in split[:2]]
+    lines = ["", "### %s: %s" % (label, name), ""] + intent + [""] + _split_lines(host, data, split, sides)
+    return lines + ["", _verdict(stated, label, sides)]
+
+
+def _change_entries(host, data, by_version, changes):
+    lines, number = [], 0
     for update in _updates(changes):
         split = _split(update, sorted(by_version))
-        sides = [_side(data, [row for v in side for row in by_version[v]]) for side in split[:2]]
         entries = [e for e in ([c for c in update if c["intent"]], [c for c in update if not c["intent"]]) if e]
         numbers = ["C%d" % (number + i) for i in range(1, len(entries) + 1)]
         for entry in entries:
             number += 1
-            lines += ["", "### C%d: %s" % (number, " + ".join(map(_name, entry))), ""]
+            label, notes = "C%d" % number, []
             if len(update) > 1:
-                others = ", ".join(n for n in numbers if n != "C%d" % number)
-                lines += [JOINT if len(entry) > 1 else OTHERS % others, ""]
-            lines += _intent(entry) + [""] + _split_lines(host, data, split, sides)
-            lines += ["", _verdict(entry, number, sides)]
-    if not number:
-        lines += ["", "There is no listed change to judge."]
+                others = ", ".join(n for n in numbers if n != label)
+                notes = [JOINT if len(entry) > 1 else OTHERS % others, ""]
+            quotes = [quote for change in entry for quote in change["intent"]]
+            intent = _quotes(quotes) if quotes else ["Nothing written states an intended effect."]
+            lines += _entry(host, data, by_version, label, " + ".join(map(_name, entry)), notes + intent,
+                            bool(quotes), split)
     return lines
+
+
+def _suggestion_split(changes, previous, current, seen):
+    """(before, after, neither) for every suggestion: before are the previous report's versions, after are
+    this report's others. An older checkout still in use, which holds none of the listed commits, is before."""
+    listed = changes["batches"] + changes["untied"]
+
+    def older(version):
+        return (changes["available"] and not version.endswith("-dirty") and version not in changes["unknown"]
+                and all(change["holds"].get(version) == "none" for change in listed))
+
+    new = set(current) - set(previous)
+    before = set(previous) | {v for v in new if older(v)}
+    after = new - before
+    neither = [(v, "no version label" if v == "unknown" else "not a version of either side")
+               for v in seen if v not in before | after]
+    return sorted(before), sorted(after), neither
+
+
+def _suggestion_entries(host, data, by_version, changes, previous, current):
+    split = _suggestion_split(changes, previous["figures"]["versions"], current, sorted(by_version))
+    lines = []
+    for number, (suggestion, benefit) in enumerate(previous["suggestions"], 1):
+        quotes = [{"source": "%s (report %s)" % (source, previous["name"]), "text": text}
+                  for source, text in (("the suggestion", suggestion), ("its expected benefit", benefit)) if text]
+        intent = _quotes(quotes) + ([] if benefit else ["", "No expected benefit is written."])
+        name = report._plain(suggestion.split("\n")[0])
+        lines += _entry(host, data, by_version, "S%d" % number, name, intent, bool(benefit), split)
+    return lines
+
+
+def section(host, data, rows, changes, previous, current):
+    by_version = {}
+    for row in rows:
+        by_version.setdefault(report._version(data, row[0], row[2]), []).append(row)
+    entries = _change_entries(host, data, by_version, changes)
+    lines = ["## Verdicts"]
+    if not entries:
+        lines += ["", "There is no listed change to judge."]
+    # what is said once stands before the first entry
+    lines += ["", SHARED if previous["suggestions"] else
+              "No suggestion could be read from the previous report (%s)." % previous["name"]]
+    if previous["suggestions"]:
+        entries += _suggestion_entries(host, data, by_version, changes, previous, current)
+    return lines + entries

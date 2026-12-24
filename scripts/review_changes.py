@@ -6,7 +6,8 @@
               "commits": [{sha, date, subject}]}],
  "untied": [{sha, date, subject}]}
 with commits newest first and batches ordered by their newest commit. A batch is the milestones one
-commit planned together.
+commit planned together. A batch also holds the commit that introduced its requirements, when that is
+listed and tied to nothing else.
 
 For the verdicts (M38) each batch and each untied commit also has
 "intent": [{"source": what is quoted, "text": the quote}], empty when nothing written states one, and
@@ -160,7 +161,7 @@ class _History:
         requirements = [r for r, m in self.state(planning, "requirements").items() if m in milestones]
         return {"milestones": milestones, "requirements": requirements}
 
-    def _goal(self, planning, requirements):
+    def goal(self, planning, requirements):
         """(commit, the Goal paragraphs it added) of the commit that brought the batch's requirements."""
         first = min(requirements, key=lambda r: [int(n) for n in re.findall(r"[0-9]+", r)] + [r])
         text = "- [%s]" % first
@@ -177,7 +178,7 @@ class _History:
         if not requirements:
             return []
         found = []
-        sha, goal = self._goal(planning, requirements)
+        sha, goal = self.goal(planning, requirements)
         if goal:
             found.append({"source": "the goal (commit %s)" % sha[:12], "text": goal})
         document = self.file_text(planning, REQUIREMENTS)
@@ -245,6 +246,12 @@ def _grouped(run, previous, current, seen):
     messages = _messages(run, previous, current)
     keys = {c["sha"]: history.planning(c["sha"], c["subject"]) for c in commits}
     listed = set(keys.values()) - {None}
+    # the commit that brought a batch's requirements names no milestone; the older-planned batch gets it first
+    for planning in sorted(listed, key=lambda sha: (len(history._ancestors(sha)), sha)):
+        requirements = history.batch(planning)["requirements"]
+        source = history.goal(planning, requirements)[0] if requirements else None
+        if source in keys and keys[source] is None and source not in listed:
+            keys[source] = planning
     groups = {}
     for commit in commits:  # a planning commit belongs to its own batch whatever its subject says
         key = commit["sha"] if commit["sha"] in listed else keys[commit["sha"]]

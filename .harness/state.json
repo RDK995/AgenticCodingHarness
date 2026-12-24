@@ -5510,28 +5510,83 @@
           "id": "M38-AC1",
           "status": "PENDING",
           "text": "With fixture traces from two harness versions, a previous report with suggestions and a fixture plugin git history, each listed change and each earlier suggestion gets its intended effect quoted from the batch goal, requirements, commit messages or earlier suggestion, exactly one of the six verdicts, before and after per-milestone figures and example trace links; text assertions show `skills/review-runs/SKILL.md` never guesses an intent — `.harness-dev/test-review-verdicts.py` (FR90, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-verdicts.py test_changes_and_both_suggestions_each_get_one_entry and test_one_batch_with_literal_figures_quotes_and_links: quoted intent, literal before/after rows, trace links and one Verdict line per entry (decided by the script, or one marker the skill replaces with one verdict); SkillText.test_verdicts: SKILL.md never guesses an intent (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
         },
         {
           "id": "M38-AC2",
           "status": "PENDING",
           "text": "Runs whose dates overlap across the two versions are split into before and after by their version labels, not by date — same test (FR90, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-verdicts.py test_versions_decide_the_side_when_dates_overlap: an old-version run after the new version's runs and a new-version run inside the previous period, with literal figures a date split would get wrong (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
         },
         {
           "id": "M38-AC3",
           "status": "PENDING",
           "text": "A change with fewer than 5 milestones on either side gets **too little data**, and one with no written intent gets **intent unclear** — same test (FR90, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-verdicts.py test_four_milestones_before, test_four_milestones_after, test_a_suggestion_with_under_five_milestones (too little data); test_a_change_without_written_intent, test_messages_that_state_nothing, test_a_suggestion_without_an_expected_benefit (intent unclear) (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
         },
         {
           "id": "M38-AC4",
           "status": "PENDING",
           "text": "Two batches arriving in one harness update get one joint verdict that says plainly their effects cannot be told apart — same test (FR90, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-verdicts.py test_two_batches_in_one_update_get_one_joint_verdict: one entry, one verdict, 'their effects cannot be told apart' (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Verdict entries for the listed harness changes, split by version label",
+          "packet": ".harness/tasks/M38-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "computed report section over git history and telemetry with several stated rules"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M38-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Verdict entries for the previous report's suggestions, and the skill's rules for judging",
+          "packet": ".harness/tasks/M38-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "tolerant parsing of hand-written suggestions and new skill instructions"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M38-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

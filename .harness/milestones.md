@@ -290,6 +290,12 @@ N/A (no architecture.md)
 446d50037083d54992c47b4162c3e7219c7d4fd6 on m38-review-verdicts
 
 ### Evidence
+- T1 — Verdict entries for the listed harness changes, split by version label: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M38-T1-verifier.log`.
+- T2 — Verdict entries for the previous report's suggestions, and the skill's rules for judging: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M38-T2-verifier.log`.
+- M38-AC1: test-review-verdicts.py test_changes_and_both_suggestions_each_get_one_entry and test_one_batch_with_literal_figures_quotes_and_links: quoted intent, literal before/after rows, trace links and one Verdict line per entry (decided by the script, or one marker the skill replaces with one verdict); SkillText.test_verdicts: SKILL.md never guesses an intent (.harness/evidence/M38-T2-verifier.log, exit 0)
+- M38-AC2: test-review-verdicts.py test_versions_decide_the_side_when_dates_overlap: an old-version run after the new version's runs and a new-version run inside the previous period, with literal figures a date split would get wrong (.harness/evidence/M38-T2-verifier.log, exit 0)
+- M38-AC3: test-review-verdicts.py test_four_milestones_before, test_four_milestones_after, test_a_suggestion_with_under_five_milestones (too little data); test_a_change_without_written_intent, test_messages_that_state_nothing, test_a_suggestion_without_an_expected_benefit (intent unclear) (.harness/evidence/M38-T2-verifier.log, exit 0)
+- M38-AC4: test-review-verdicts.py test_two_batches_in_one_update_get_one_joint_verdict: one entry, one verdict, 'their effects cannot be told apart' (.harness/evidence/M38-T2-verifier.log, exit 0)
 
 ### Validation
 

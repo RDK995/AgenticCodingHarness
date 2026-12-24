@@ -243,6 +243,7 @@ a95746a507ede7f708c740f7d9aeddd5b5a06d56 on m29-telemetry-live-send
 - T2 — per-user outbox and detached sender: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 27 OK, exit 0 on three runs; every packet case covered; no sender left running; real ~/.config/harness absent before and after; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T2-verifier.log`.
 
 ### Validation
+Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including `.harness-dev/test-telemetry-send.py` and the two guard tests). Targeted tests passed per task; the whole suite has not been run in this phase.
 
 ### Review
 
@@ -262,6 +263,7 @@ a95746a507ede7f708c740f7d9aeddd5b5a06d56 on m29-telemetry-live-send
 ### Follow-ups
 - For M35: the sender rewrites `sending.jsonl` after every batch, which is quadratic on a very large backlog; delivery is at-least-once, relying on stable event ids; records appended while a sender is giving up on an unreachable Langfuse wait for the next hook.
 - A forked or resumed-as-new session copies earlier transcript lines into a new file, so those calls would be sent again under the new trace and counted twice in spend (not seen here; check when costs arrive in M30).
+- For M35: a `Stop` or `SubagentStop` hook may wait 0.4 s for a lagging transcript and then 0.8 s for a busy session lock, so its worst case is over FR77's 1 second; and a closing hook that finds the lock busy for longer than 0.8 s loses that close, which only the next closing hook repairs.
 
 
 ## M30 — Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged

@@ -4641,12 +4641,12 @@
     },
     "M33": {
       "outcome": "Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "89af3c33acbc67c8ce348e3c76e40575e5192db1",
+        "branch": "m33-harness-events"
       },
       "as_built": {
         "artifact": null,
@@ -4679,7 +4679,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "status-change events",
+          "packet": ".harness/tasks/M33-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "establishes the harness-event module and hook wiring T2/T3 extend"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M33-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M33-T1-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

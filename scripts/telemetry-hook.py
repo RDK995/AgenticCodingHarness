@@ -160,6 +160,13 @@ def run():
         events, state = telemetry_records.collect(main, state, close, facts)
         if facts is not None:
             state["facts"] = facts
+        try:  # its own guard: a failure here never loses the transcript records (FR77)
+            import telemetry_events
+            more, state["harness"] = telemetry_events.harness_events(payload, project_dir(payload), main.stem,
+                                                                     state.get("harness"))
+            events = list(events) + more
+        except Exception:
+            pass
         if kind == "on":  # switched off: the offsets still advance, so nothing is backfilled after on
             box.append(events)  # before the state: a crash between them repeats events with the same ids
         save_state(state_path, state)

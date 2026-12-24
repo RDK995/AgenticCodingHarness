@@ -1,0 +1,35 @@
+commit: 89af3c33acbc67c8ce348e3c76e40575e5192db1
+command: python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-send.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 2.591s
+
+OK
+exit1=0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 27.248s
+
+OK
+exit2=0
+chain_exit=0
+=== python3 .harness-dev/test-telemetry-command.py
+exit=0
+Ran 20 tests in 13.921s
+OK
+=== python3 .harness-dev/test-telemetry-cost.py
+exit=0
+Ran 13 tests in 1.379s
+OK
+=== python3 .harness-dev/test-telemetry-labels.py
+exit=0
+Ran 53 tests in 37.030s
+OK
+=== python3 .harness-dev/test-telemetry-outbox-send.py
+exit=0
+Ran 27 tests in 14.467s
+OK
+=== python3 .harness-dev/test-telemetry-records.py
+exit=0
+Ran 18 tests in 0.059s
+OK

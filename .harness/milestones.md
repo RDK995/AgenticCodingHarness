@@ -242,7 +242,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M33 — Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 FR74's harness events, first half: the telemetry hooks derive status changes from writes to `.harness/state.json` / `.harness/milestones.md`, verifier results and review verdicts from those subagents' return contracts when they stop, and retries and tier escalations from the orchestrator re-dispatching the same task id (same tier = retry, higher tier = escalation). No agent or skill is asked to report telemetry. FR74's seven event kinds were planned as two milestones (this one and M34, which owns FR74) because one would have carried seven criteria. Depends on: M29. Operational-complexity signals: none.
@@ -260,8 +260,10 @@ N/A (no architecture.md)
 - [ ] M33-AC4: Text assertions show no file under `agents/` or `skills/` other than the telemetry and review-runs skills mentions telemetry or Langfuse, so no agent instruction asks for telemetry — same test (FR74, AC32).
 
 ### Baseline
+89af3c33acbc67c8ce348e3c76e40575e5192db1 on m33-harness-events
 
 ### Evidence
+- T1 — status-change events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M33-T1-verifier.log. Logs: `.harness/evidence/M33-T1-worker.log`.
 
 ### Validation
 

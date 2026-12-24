@@ -71,7 +71,27 @@
     "FR67": "M27",
     "FR69": "M27",
     "FR68": "M28",
-    "FR70": "M28"
+    "FR70": "M28",
+    "FR71": "M29",
+    "FR72": "M29",
+    "FR73": "M30",
+    "FR75": "M30",
+    "FR87": "M30",
+    "FR79": "M31",
+    "FR80": "M31",
+    "FR81": "M31",
+    "FR78": "M32",
+    "FR74": "M34",
+    "FR76": "M35",
+    "FR77": "M35",
+    "FR82": "M36",
+    "FR83": "M36",
+    "FR84": "M36",
+    "FR88": "M37",
+    "FR89": "M37",
+    "FR90": "M38",
+    "FR85": "M39",
+    "FR86": "M39"
   },
   "milestones": {
     "M1": {
@@ -3944,6 +3964,530 @@
         "Review OPTIONAL: `held-requirements.py fold` refuses holding files with indented sub-bullets with a misleading reason ('label every requirement', or 'ids already in requirements.md'); reproduced in both files' cases. Safe, nothing changes. Fix: count only column-0 bullets in requirements_ids.py, or name sub-bullets in the refusal.",
         "Review OPTIONAL: if earlier work finishes and the owner roasts again before `/harness:plan`, step 6 of skills/roast-requirements/SKILL.md does not number from `next-ids`, so new ids can repeat the holding file's and `fold` refuses. Fix: use `next-ids` whenever a holding file exists."
       ]
+    },
+    "M29": {
+      "outcome": "With a telemetry config present, a session in a harness project is sent live through the plugin's hooks to a fake local Langfuse as one trace of its model calls and tool calls, subagents nested under their parent; without the config or `.harness/` nothing is sent",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "CONCURRENCY_LIFECYCLE"
+      ],
+      "criteria": [
+        {
+          "id": "M29-AC1",
+          "status": "PENDING",
+          "text": "Replaying a fixture set of transcripts (a main session that dispatches subagents, one of which dispatches another) through the hook commands the plugin registers (hook-input JSON on stdin, `HOME` pointed at a temporary directory holding a per-user config that names a fake local Langfuse started by the test) produces exactly one trace per session in the fake Langfuse, each subagent's trace nested under the session that dispatched it — `.harness-dev/test-telemetry-send.py` (FR72, AC31).",
+          "evidence": []
+        },
+        {
+          "id": "M29-AC2",
+          "status": "PENDING",
+          "text": "In that replay each model-call record carries the model id, input, output, cache-read and cache-write tokens, its times as far as the transcript shows them, and only the messages new since the previous call (prompt, tool results, answer): no message text from one call is repeated in a later call's record; each tool-call record carries the tool name, full input, full output, duration and error (the fixture includes a failing tool call) — same test (FR72, AC31).",
+          "evidence": []
+        },
+        {
+          "id": "M29-AC3",
+          "status": "PENDING",
+          "text": "A hook only appends to the outbox and, when no sender holds the lock file, starts one detached sender; after the replay the outbox is empty, the fake Langfuse received the records in outbox order, and no telemetry process is left running — same test (FR72).",
+          "evidence": []
+        },
+        {
+          "id": "M29-AC4",
+          "status": "PENDING",
+          "text": "Nothing is sent and no outbox is written for a fixture directory without `.harness/`, or when no per-user telemetry config exists; the existing guard entries in `hooks/hooks.json` are unchanged, and `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR71, FR77, AC31).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M30": {
+      "outcome": "Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M30-AC1",
+          "status": "PENDING",
+          "text": "Replaying fixture sessions from a main checkout, a feature worktree on `feature/<name>`, a combined branch, a loop step, and a worker subagent dispatched with a tier and task id gives each trace the FR73 labels: project name, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known — `.harness-dev/test-telemetry-labels.py` (FR73, AC31).",
+          "evidence": []
+        },
+        {
+          "id": "M30-AC2",
+          "status": "PENDING",
+          "text": "Sessions of one milestone share one Langfuse session id built from project, checkout name and milestone id; two feature checkouts with the same milestone id get different session ids; a run with no milestone is grouped by project, checkout and skill — same test (FR73, AC31).",
+          "evidence": []
+        },
+        {
+          "id": "M30-AC3",
+          "status": "PENDING",
+          "text": "Each model call's cost equals the hand-computed value from one dated price table in `scripts/`, keyed by model id, with 5-minute and 1-hour cache writes priced differently, and is labelled a list-price estimate; a call from a model missing from the table is sent with no cost and flagged unpriced — `.harness-dev/test-telemetry-cost.py` (FR75, AC31).",
+          "evidence": []
+        },
+        {
+          "id": "M30-AC4",
+          "status": "PENDING",
+          "text": "Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M31": {
+      "outcome": "`/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M31-AC1",
+          "status": "PENDING",
+          "text": "`python3 scripts/telemetry.py start` with no `docker` on `PATH`, and with a fake `docker` reporting the daemon not running, prints one plain message and changes nothing (no config, no compose file, no outbox written); with the chosen port already taken it says so plainly and starts nothing — `.harness-dev/test-telemetry-command.py` (FR78, AC34).",
+          "evidence": []
+        },
+        {
+          "id": "M31-AC2",
+          "status": "PENDING",
+          "text": "The first `start` with a fake `docker` runs Docker Compose for a pinned Langfuse version bound only to 127.0.0.1 with data in named volumes, creates the account, project and API keys with no manual step, writes the address and keys to the per-user config under `~/.config/harness/telemetry/` (file readable only by the owner) and prints the web address and login; a second `start` keeps the same keys; text assertions show `skills/telemetry/SKILL.md` is an owner-run skill that runs `scripts/telemetry.py` with `start`, `stop`, `status`, `off` and `on` — same test (FR78).",
+          "evidence": []
+        },
+        {
+          "id": "M31-AC3",
+          "status": "PENDING",
+          "text": "`stop` stops Langfuse without removing its volumes; `status` reports whether Langfuse is running and reachable, its address, the number of records waiting in the outbox, when records were last sent and the date of the last review — same test, against the fake Langfuse (FR79, AC34).",
+          "evidence": []
+        },
+        {
+          "id": "M31-AC4",
+          "status": "PENDING",
+          "text": "After `off`, replayed hooks record and queue nothing new while records already in the outbox stay; after `on` those records are sent and later activity is recorded, with nothing from while it was off backfilled; config, Langfuse and its data are untouched by either — same test (FR80, AC34).",
+          "evidence": []
+        },
+        {
+          "id": "M31-AC5",
+          "status": "PENDING",
+          "text": "With the config naming a non-loopback address, sending stays off, nothing is delivered to that address, and the session shows one plain message saying so, once — same test (FR81, AC34).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M32": {
+      "outcome": "A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M32-AC1",
+          "status": "PENDING",
+          "text": "`python3 scripts/telemetry.py start` on this computer brings up the pinned Langfuse under Docker reachable only on loopback, and writes the address and keys to the per-user config with owner-only permissions; the command output, `docker compose ps` and `ls -l` of the config are recorded in `.harness/evidence/M32-live.md` (FR78, AC34).",
+          "evidence": []
+        },
+        {
+          "id": "M32-AC2",
+          "status": "PENDING",
+          "text": "A real harness session that dispatches at least one subagent, run with this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) in a scratch harness project outside `~/Projects`, appears in the real Langfuse web UI with its FR73 labels and its subagent nested under it; the trace's web address and the Langfuse API's view of that trace are recorded in the same evidence file (FR72, FR73, AC34).",
+          "evidence": []
+        },
+        {
+          "id": "M32-AC3",
+          "status": "PENDING",
+          "text": "After `python3 scripts/telemetry.py stop` then `start`, that same trace is still present; the API's view after restart is recorded in the same evidence file (FR79, AC34).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M33": {
+      "outcome": "Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M33-AC1",
+          "status": "PENDING",
+          "text": "A fixture session whose write changes a milestone's status in `.harness/state.json` and `.harness/milestones.md` produces one status-change event (milestone, old and new status) on that session's trace — `.harness-dev/test-telemetry-events.py` (FR74, AC32).",
+          "evidence": []
+        },
+        {
+          "id": "M33-AC2",
+          "status": "PENDING",
+          "text": "Fixture verifier returns of PASS and FAIL each produce one verifier-result event (task, command, exit status, pass or fail) and a fixture reviewer return produces one review-verdict event (verdict, finding count, review-cycle number), read from the return contracts when those subagents stop, on the trace of the run they happened in — same test (FR74, AC32).",
+          "evidence": []
+        },
+        {
+          "id": "M33-AC3",
+          "status": "PENDING",
+          "text": "A fixture orchestrator that dispatches the same task id again at the same tier produces one retry event, and again at a higher tier one escalation event; a first dispatch produces neither — same test (FR74, AC32).",
+          "evidence": []
+        },
+        {
+          "id": "M33-AC4",
+          "status": "PENDING",
+          "text": "Text assertions show no file under `agents/` or `skills/` other than the telemetry and review-runs skills mentions telemetry or Langfuse, so no agent instruction asks for telemetry — same test (FR74, AC32).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M34": {
+      "outcome": "Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M34-AC1",
+          "status": "PENDING",
+          "text": "A fixture loop run (a fake `claude` CLI as in `.harness-dev/test-implement-loop.py`) with a `BOUNDARY` step, a `HUMAN` step and a usage-limit step produces one loop-step event with its result and sentence for each step, and one usage-limit-wait event with the reset time, on the right trace — `.harness-dev/test-telemetry-loop-events.py` (FR74, AC32).",
+          "evidence": []
+        },
+        {
+          "id": "M34-AC2",
+          "status": "PENDING",
+          "text": "When `scripts/guard-bash.py` and `scripts/guard-after-handback.py` block a fixture action, one guard-block event with the guard and its reason is recorded on that session's trace, and each guard's output and exit status are byte-identical with telemetry on, with it off, and with the fake Langfuse down — same test (FR74, FR77, AC32).",
+          "evidence": []
+        },
+        {
+          "id": "M34-AC3",
+          "status": "PENDING",
+          "text": "With no telemetry config the loop and the guards write nothing under the per-user telemetry folder; `.harness-dev/test-implement-loop.py` passes, `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits, and the loop's deny rules are unchanged — same test (FR71, FR77, AC33).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M35": {
+      "outcome": "With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "CONCURRENCY_LIFECYCLE"
+      ],
+      "criteria": [
+        {
+          "id": "M35-AC1",
+          "status": "PENDING",
+          "text": "With the fake Langfuse down, every telemetry hook returns in under 1 second (measured by the test), the records land in the outbox with owner-only permissions on the file and folder, the session shows exactly one short warning that telemetry is waiting, and at most one sender runs at a time — `.harness-dev/test-telemetry-outbox.py` (FR76, FR77, AC33).",
+          "evidence": []
+        },
+        {
+          "id": "M35-AC2",
+          "status": "PENDING",
+          "text": "The default outbox cap is 1 GB (asserted); with the cap lowered through a test-only override, filling the outbox past it drops the oldest records first and `python3 scripts/telemetry.py status` shows the number dropped — same test (FR76, AC33).",
+          "evidence": []
+        },
+        {
+          "id": "M35-AC3",
+          "status": "PENDING",
+          "text": "When the fake Langfuse comes back, every queued record arrives in order with none duplicated, including records from two sessions replayed at the same time — same test (FR76, AC33).",
+          "evidence": []
+        },
+        {
+          "id": "M35-AC4",
+          "status": "PENDING",
+          "text": "Each telemetry hook entry point forced to raise internally exits 0, writes nothing that alters the tool call, and the tool call proceeds; `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR77, AC33).",
+          "evidence": []
+        },
+        {
+          "id": "M35-AC5",
+          "status": "PENDING",
+          "text": "A session whose last hook never fired is marked incomplete (never failed) by the next hook or by `status`, with its records already in the outbox sent; a missing or cut-short subagent transcript sends what exists and marks that trace incomplete — same test (FR72, FR76).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M36": {
+      "outcome": "`/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M36-AC1",
+          "status": "PENDING",
+          "text": "`python3 scripts/review-runs.py` against fixture data in the fake Langfuse writes `~/.config/harness/telemetry/run-reviews/<today>.md` (under the test's `HOME`), a second run the same day writes `<today>-2.md`, both from a main-checkout and a feature-worktree fixture into the same folder, and records the review date in the per-user telemetry state — `.harness-dev/test-review-runs.py` (FR82, AC35).",
+          "evidence": []
+        },
+        {
+          "id": "M36-AC2",
+          "status": "PENDING",
+          "text": "The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).",
+          "evidence": []
+        },
+        {
+          "id": "M36-AC3",
+          "status": "PENDING",
+          "text": "Text assertions show `skills/review-runs/SKILL.md` is owner-run, reads the full text of each trace it cites to explain causes, makes every suggestion state its evidence (numbers and trace links), expected benefit and risk, and closes by naming the report, suggesting `/harness:roast-requirements` for chosen suggestions, and telling the owner to `/clear` — same test (FR83, FR84, AC35).",
+          "evidence": []
+        },
+        {
+          "id": "M36-AC4",
+          "status": "PENDING",
+          "text": "Comparing snapshots of the checkout it runs from and of the per-user folder before and after the review shows only the new report and the review date changed — same test (FR84, AC35).",
+          "evidence": []
+        },
+        {
+          "id": "M36-AC5",
+          "status": "PENDING",
+          "text": "Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M37": {
+      "outcome": "The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M37-AC1",
+          "status": "PENDING",
+          "text": "With a previous report in the per-user folder written from a different project fixture, the new report shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side, previous and current — `.harness-dev/test-review-compare.py` (FR88, AC38).",
+          "evidence": []
+        },
+        {
+          "id": "M37-AC2",
+          "status": "PENDING",
+          "text": "With no earlier report, the report says it is the first review and has no comparison section — same test (FR88, AC38).",
+          "evidence": []
+        },
+        {
+          "id": "M37-AC3",
+          "status": "PENDING",
+          "text": "The report states the harness version(s) it covers, with a `<commit>-dirty` version shown as a separate version, and with a fixture git history of the plugin lists the commits between the previous report's version and the current one grouped by requirements batch — same test (FR87, FR89, AC38).",
+          "evidence": []
+        },
+        {
+          "id": "M37-AC4",
+          "status": "PENDING",
+          "text": "With a plugin directory that is not a git repository, the report names both versions and says plainly that no change history is available — same test (FR89, AC38).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M38": {
+      "outcome": "The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M38-AC1",
+          "status": "PENDING",
+          "text": "With fixture traces from two harness versions, a previous report with suggestions and a fixture plugin git history, each listed change and each earlier suggestion gets its intended effect quoted from the batch goal, requirements, commit messages or earlier suggestion, exactly one of the six verdicts, before and after per-milestone figures and example trace links; text assertions show `skills/review-runs/SKILL.md` never guesses an intent — `.harness-dev/test-review-verdicts.py` (FR90, AC38).",
+          "evidence": []
+        },
+        {
+          "id": "M38-AC2",
+          "status": "PENDING",
+          "text": "Runs whose dates overlap across the two versions are split into before and after by their version labels, not by date — same test (FR90, AC38).",
+          "evidence": []
+        },
+        {
+          "id": "M38-AC3",
+          "status": "PENDING",
+          "text": "A change with fewer than 5 milestones on either side gets **too little data**, and one with no written intent gets **intent unclear** — same test (FR90, AC38).",
+          "evidence": []
+        },
+        {
+          "id": "M38-AC4",
+          "status": "PENDING",
+          "text": "Two batches arriving in one harness update get one joint verdict that says plainly their effects cannot be told apart — same test (FR90, AC38).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
+    },
+    "M39": {
+      "outcome": "Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review",
+      "status": "TODO",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "",
+        "branch": ""
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "MULTIPLE_OUTCOMES"
+      ],
+      "criteria": [
+        {
+          "id": "M39-AC1",
+          "status": "PENDING",
+          "text": "The nudge entry point used by the implement skill's DONE step prints the one suggestion line when, since the last review, 10 milestones have become `DONE` across fixture projects, or 7 days have passed; it prints nothing at 9 milestones and 6 days, and nothing when telemetry is off or there is no config — `.harness-dev/test-telemetry-nudge.py` (FR85, AC36).",
+          "evidence": []
+        },
+        {
+          "id": "M39-AC2",
+          "status": "PENDING",
+          "text": "A second milestone becoming `DONE` on the same day as a nudge prints no line; the next day it does again — same test (FR85, AC36).",
+          "evidence": []
+        },
+        {
+          "id": "M39-AC3",
+          "status": "PENDING",
+          "text": "Text assertions show the closing message of the DONE step in `skills/implement/SKILL.md` includes that line when the nudge prints one — same test (FR85, AC36).",
+          "evidence": []
+        },
+        {
+          "id": "M39-AC4",
+          "status": "PENDING",
+          "text": "Text assertions show `README.md` documents setup (`/harness:telemetry start`, Docker needed, memory use), what is sent (full text, kept on this computer), cost as a list-price estimate, `stop`, `status`, `off` and `on`, the outbox and its cap, where reports are kept, the review skill with its comparison with the previous report and its verdicts on harness changes, and the nudge — `.harness-dev/test-readme-telemetry.py` (FR86, AC37).",
+          "evidence": []
+        },
+        {
+          "id": "M39-AC5",
+          "status": "PENDING",
+          "text": "With no telemetry config, every `.harness-dev/test-*.py` passes, with the tests that existed before this batch unchanged — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR71, AC37).",
+          "evidence": []
+        }
+      ],
+      "tasks": [],
+      "reviews": [],
+      "findings": [],
+      "validation": [],
+      "follow_ups": []
     }
   }
 }

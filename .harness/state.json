@@ -4119,7 +4119,7 @@
     },
     "M30": {
       "outcome": "Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4261,8 +4261,29 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-cost.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier: 52/18/16/13 OK, exit 0; .harness/evidence/M30-T3-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-labels.py",
+          "scope": "task T4",
+          "result": "PASS (verifier: 53 OK on three runs, exit 0; .harness/evidence/M30-T4-verifier.log)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "NOT RUN YET"
+        }
+      ],
+      "follow_ups": [
+        "For M32: Langfuse may work out its own cost for a model it knows when a record arrives without one. Check in the real Langfuse that an unpriced call shows no cost.",
+        "For M32: check in the real Langfuse that a re-sent trace replaces its labels and session id as expected.",
+        "`.harness-dev/measure-spend.py` lacks Opus 5.6 and Sonnet 5.6 and Haiku's over-100,000 price, so its figures leave out or understate that spend.",
+        "`test_git_failure_reading_branch_is_no_answer_not_detached` relies on git answering within 0.28 s and could fail on a heavily loaded machine; it passed on every verifier run."
+      ]
     },
     "M31": {
       "outcome": "`/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)",

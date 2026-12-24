@@ -226,7 +226,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M30 — Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Traces become usable for grouping and review: each is labelled with project, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known, and with the harness version (commit, `<commit>-dirty`, or the plugin version string). The Langfuse session id groups all runs of one milestone by project + checkout name + milestone id, and runs with no milestone by project, checkout and skill. Each model call gets a cost from one dated price table shipped in `scripts/`, labelled as a list-price estimate. Depends on: M29. Operational-complexity signals: none.
@@ -257,6 +257,7 @@ N/A (no architecture.md)
 - T4 — a git failure reading the branch is not a detached checkout: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS: labels 53 OK on three runs, exit 0; test additions only; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T4-verifier.log`.
 
 ### Validation
+Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including `.harness-dev/test-telemetry-labels.py` and `.harness-dev/test-telemetry-cost.py`). Not run in this phase; targeted tests passed per task (at T3: records 18, send 16, cost 13, outbox-send 27; at T4: labels 53).
 
 ### Review
 
@@ -267,8 +268,18 @@ N/A (no architecture.md)
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
 - Planning: `.harness-dev/measure-spend.py` (dev-only, FR64) already holds a dated `PRICES` table with separate 5-minute and 1-hour cache-write prices; the shipped table in `scripts/` may start from it, but `measure-spend.py` is not changed by this milestone.
 - Planning: if phase or role labels need the loop to pass something to step sessions, the step-session environment is pinned by the guard test `.harness-dev/test-implement-loop.py::test_builder_returns_locked_down_command`; a packet that changes it lists that test and says why. The deny-list is not changed.
+- Prices in `scripts/telemetry_prices.py` were read from the official pricing page on 2026-12-24. Beyond the plan's table it holds Opus 5.6, Sonnet 5.6 and Fable 5.2, Haiku 5.5's higher price for prompts over 100,000 tokens, and the 1.1x US-only multiplier. Fast-mode calls and models not in the table are sent unpriced with a reason.
+- The FR73 labels are Langfuse metadata: the main session's on the trace, each subagent's on its own observation. When a label becomes known or changes, the trace or span is sent again with the same id, so two M29 tests now count distinct trace ids instead of raw events.
+- A session keeps the checkout and milestone it started with. The milestone comes from `state.json` when `/harness:implement` is first seen; the branch label follows the current branch.
+- FR73 names three checkout kinds. A linked worktree outside `<main>.features/` is kind main, named after its own directory, because it numbers its milestones separately. The project is always the main checkout's directory name, so this worktree reports as AgenticCodingHarness/harness-in-dev.
+- `-dirty` counts only changes under `.claude-plugin`, `agents`, `hooks`, `scripts` and `skills`. The version is read once per session, and a plugin installed inside another repository uses its version string.
+- A forked session's copied history, marked by `requestSessionId` in real transcripts, is not recorded again, which closes the M29 follow-up on double counting. No change to `implement-loop.py` was needed.
 
 ### Follow-ups
+- For M32: Langfuse may work out its own cost for a model it knows when a record arrives without one. Check in the real Langfuse that an unpriced call shows no cost.
+- For M32: check in the real Langfuse that a re-sent trace replaces its labels and session id as expected.
+- `.harness-dev/measure-spend.py` lacks Opus 5.6 and Sonnet 5.6 and Haiku's over-100,000 price, so its figures leave out or understate that spend.
+- `test_git_failure_reading_branch_is_no_answer_not_detached` relies on git answering within 0.28 s and could fail on a heavily loaded machine; it passed on every verifier run.
 
 
 ## M31 — `/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)

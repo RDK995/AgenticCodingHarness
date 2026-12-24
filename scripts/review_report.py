@@ -1,4 +1,4 @@
-"""The run review's figures and report text (M36). No network and no file access.
+"""The run review's figures and report text (M36, M37). No network and no file access.
 
 `build(...)` takes what telemetry_read.gather returned and returns the whole report as text.
 Standard library only.
@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from urllib.parse import quote
 
+import review_previous
 from telemetry_read import flag, is_verdict, parse_time
 
 CAUSES_MARKER = "<!-- review-runs: causes -->"
@@ -64,13 +65,39 @@ def _gaps(host, data, rows):
     return reasons
 
 
+def _narrowed(narrowed):
+    return escape(narrowed) if narrowed else "nothing (every project)"
+
+
 def _listed(title, lines):
     if not lines:
         return ["- %s: none" % title]
     return ["- %s:" % title] + ["  - " + line for line in lines]
 
 
-def _coverage(host, data, rows, narrowed, period, refused, waiting, dropped):
+def _versions(data, rows):
+    """harness version (in full) -> the ids of its sessions."""
+    versions = {}
+    for record, _, labels in rows:
+        trace = data["traces"].get(record["trace"]) or {"meta": {}}
+        version = labels.get("harness_version") or trace["meta"].get("harness_version") or "unknown"
+        versions.setdefault(version, set()).add(record["trace"])
+    return versions
+
+
+def _previous_report(previous):
+    if previous["newest"] is None:
+        return "none; this is the first review"
+    if previous["name"] is None:
+        return ("%s is the newest, but none of the earlier reports holds figures to compare with, so there "
+                "is no comparison" % previous["newest"])
+    if previous["skipped"]:
+        return "%s; skipped as newer but holding no figures to compare with: %s" % (
+            previous["name"], ", ".join(previous["skipped"]))
+    return previous["name"]
+
+
+def _coverage(host, data, rows, narrowed, period, previous, versions, refused, waiting, dropped):
     every = " (all projects)" if narrowed else ""
     projects = {}
     for record, _, labels in rows:
@@ -78,10 +105,13 @@ def _coverage(host, data, rows, narrowed, period, refused, waiting, dropped):
     unpriced = Counter(r["model"] or r["name"] or "unknown" for r, _, _ in rows if r["unpriced"])
     lines = ["## Period and coverage", "",
              "- Period: %s to %s (local time)" % period,
-             "- Narrowed to: %s" % (escape(narrowed) if narrowed else "nothing (every project)")]
+             "- Narrowed to: %s" % _narrowed(narrowed),
+             "- Previous report: %s" % _previous_report(previous)]
     lines += _listed("Projects covered", ["%s: %s" % (escape(name), _count(len(ids), "session"))
                                           for name, ids in sorted(projects.items())])
     lines.append("- Sessions covered: %d" % len({record["trace"] for record, _, _ in rows}))
+    lines += _listed("Harness versions covered", ["%s: %s" % (escape(version), _count(len(ids), "session"))
+                                                  for version, ids in sorted(versions.items())])
     lines += _listed("Gaps (incomplete sessions and subagents)",
                      ["%s (%d): %s" % (escape(reason), len(links), ", ".join(links))
                       for reason, links in sorted(_gaps(host, data, rows).items())])
@@ -150,22 +180,30 @@ def _table(title, column, totals, name):
     return lines
 
 
-def _spend(calls):
-    milestones = _totals(calls, "milestone")
+def _average(milestones):
+    """(cost per milestone or None, milestones left out of it) of the per-milestone totals. A milestone
+    whose calls are all unpriced costs nothing that is known, so it is not averaged."""
+    costs = [cost for milestone, cost, number, unpriced in milestones
+             if milestone is not None and unpriced < number]
+    left_out = sum(1 for milestone, _, number, unpriced in milestones
+                   if milestone is not None and unpriced == number)
+    return (sum(costs) / len(costs) if costs else None), left_out
+
+
+def _per_milestone(cost, left_out):
+    note = " (%s with only unpriced calls left out)" % _count(left_out, "milestone") if left_out else ""
+    return ("none" if cost is None else _money(cost)) + note
+
+
+def _spend(calls, figures):
     lines = ["## Spend", "",
              "Every amount is a list-price estimate in US dollars. Unpriced calls are not in any amount, "
              "though they are counted as model calls."]
     for title, key in (("By project", "project"), ("By role", "role"), ("By model", "model")):
         lines += _table(title, key.capitalize(), _totals(calls, key), str)
-    lines += _table("Cost per milestone", "Milestone", milestones, _named)
-    # a milestone whose calls are all unpriced costs nothing that is known, so it is not averaged
-    costs = [cost for milestone, cost, number, unpriced in milestones
-             if milestone is not None and unpriced < number]
-    left_out = sum(1 for milestone, _, number, unpriced in milestones
-                   if milestone is not None and unpriced == number)
-    average = _money(sum(costs) / len(costs)) if costs else "none"
-    note = " (%s with only unpriced calls left out)" % _count(left_out, "milestone") if left_out else ""
-    lines += ["", "Average per milestone: %s%s" % (average, note)]
+    lines += _table("Cost per milestone", "Milestone", _totals(calls, "milestone"), _named)
+    lines += ["", "Average per milestone: %s" % _per_milestone(figures["cost_per_milestone"],
+                                                              figures["left_out"])]
     return lines
 
 
@@ -270,8 +308,7 @@ def _linked(links):
     return ", ".join(links[:LINKS]) + "".join(more)
 
 
-def _recurring(host, data, rows):
-    problems = _problems(data, rows)
+def _recurring(host, data, problems):
     lines = ["## Recurring problems", "", "| Problem | Count |", "|---|---|"]
     lines += ["| %s | %d |" % (title, len(found)) for title, found in problems]
     for title, found in problems:
@@ -325,19 +362,60 @@ def _most_expensive(host, data, rows, calls):
     return lines + (entries or ["- none"])
 
 
-def build(date, host, data, project, period, since_last_review, narrowed, refused, waiting, dropped):
+def _figures(data, rows, calls, problems, period, narrowed, versions):
+    """The headline figures, as the report's figures line records them."""
+    cost, left_out = _average(_totals(calls, "milestone"))
+    milestones = {_milestone(data, *row) for row in rows} - {None}
+    unpriced = bool(calls) and all(call["unpriced"] for call in calls)
+    return {"format": review_previous.FORMAT, "period": list(period), "narrowed": narrowed,
+            "versions": sorted(set(versions) - {"unknown"}), "milestones": len(milestones),
+            "spend": None if unpriced else sum(call["cost"] for call in calls),
+            "cost_per_milestone": cost, "left_out": left_out,
+            "problems": {title: len(found) for title, found in problems}}
+
+
+def _rate(figures, title):
+    if title not in figures["problems"]:
+        return "not recorded"
+    if not figures["milestones"]:
+        return "none"
+    return "%.2f" % (figures["problems"][title] / figures["milestones"])
+
+
+def _comparison(previous, figures):
+    name, old = previous["name"], previous["figures"]
+    lines = ["## Compared with the previous report", "", "Previous report: %s" % name, ""]
+    lines += ["- %s: %s to %s (local time); narrowed to: %s" % (
+        title, escape(one["period"][0]), escape(one["period"][1]), _narrowed(one["narrowed"]))
+        for title, one in (("Previous period", old), ("This period", figures))]
+    lines += ["", "Spend is the total of each period, and a rate is every occurrence in the period, inside a "
+              "milestone or not, divided by that period's milestones.",
+              "", "| Figure | Previous | This report |", "|---|---|---|"]
+    table = [("Milestones", lambda f: "%d" % f["milestones"]),
+             ("Spend", lambda f: "unpriced" if f["spend"] is None else _money(f["spend"])),
+             ("Cost per milestone", lambda f: _per_milestone(f["cost_per_milestone"], f["left_out"]))]
+    table += [(title + " per milestone", lambda f, title=title: _rate(f, title)) for title in figures["problems"]]
+    return lines + ["| %s | %s | %s |" % (title, shown(old), shown(figures)) for title, shown in table]
+
+
+def build(date, host, data, project, period, since_last_review, narrowed, previous, refused, waiting, dropped):
     """The report text.
 
     `project` keeps one project (None: all); `period` is (start, end) as shown; `since_last_review` says
-    the period starts at the last review; `narrowed` says what was asked for, or is empty; `refused`
-    counts Langfuse's refusals by reason.
+    the period starts at the last review; `narrowed` says what was asked for, or is empty; `previous` is
+    what review_previous.find returned; `refused` counts Langfuse's refusals by reason.
     """
     rows = [row for row in labelled(data) if project is None or _project(row[2]) == project]
+    calls, problems, versions = _calls(data, rows), _problems(data, rows), _versions(data, rows)
+    figures = _figures(data, rows, calls, problems, period, narrowed, versions) if rows else None
     lines = ["# Run review %s" % date, ""]
-    lines += _coverage(host, data, rows, narrowed, period, refused, waiting, dropped)
+    if figures:  # a report without data carries no figures, so a later review skips it
+        lines += [review_previous.line(figures), ""]
+    lines += _coverage(host, data, rows, narrowed, period, previous, versions, refused, waiting, dropped)
     if rows:
-        calls = _calls(data, rows)
-        lines += [""] + _spend(calls) + [""] + _recurring(host, data, rows)
+        lines += [""] + _spend(calls, figures) + [""] + _recurring(host, data, problems)
+        if previous["name"]:
+            lines += [""] + _comparison(previous, figures)
         lines += [""] + _most_expensive(host, data, rows, calls)
         lines += ["", "## Causes", "", CAUSES_MARKER, "", "## Suggested improvements", "", SUGGESTIONS_MARKER]
     else:

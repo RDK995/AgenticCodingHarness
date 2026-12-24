@@ -5378,12 +5378,12 @@
     },
     "M37": {
       "outcome": "The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "937566508cd4ce8821eee9faf0c3e51494ffd547",
+        "branch": "m37-review-compare"
       },
       "as_built": {
         "artifact": null,

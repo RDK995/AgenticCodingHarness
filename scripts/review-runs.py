@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # a review leaves no __pycache__ behind
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import review_previous  # noqa: E402
 import review_report  # noqa: E402
 import telemetry  # noqa: E402
 import telemetry_outbox as box  # noqa: E402
@@ -105,8 +106,9 @@ def review(client, args):
         ("from", args.from_day and args.from_day.strftime("%Y-%m-%d")),
         ("to", args.to_day and args.to_day.strftime("%Y-%m-%d"))) if value is not None)
     date = now.astimezone().strftime("%Y-%m-%d")
+    previous = review_previous.find(box.folder() / "run-reviews", date)  # before the new one is there
     text = review_report.build(date, client.host, data, args.project, (shown(start), shown(end)),
-                               since_last_review, narrowed, refused_records(), telemetry.count_records(),
+                               since_last_review, narrowed, previous, refused_records(), telemetry.count_records(),
                                box.dropped_records(box.load_state()))
     print(write_report(date, text))
     changes = {"last_review": now.strftime("%Y-%m-%dT%H:%M:%SZ")}

@@ -280,7 +280,7 @@ Failed last cycle: none
 
 ## M37 — The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The report finds the newest earlier report in the per-user `run-reviews/` folder and shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side; it states the harness version(s) it covers and lists the plugin's commits between the previous report's version and the current one, grouped by requirements batch, or names both versions when there is no git history. Depends on: M36. Operational-complexity signals: none.
@@ -298,6 +298,7 @@ N/A (no architecture.md)
 - [ ] M37-AC4: With a plugin directory that is not a git repository, the report names both versions and says plainly that no change history is available — same test (FR89, AC38).
 
 ### Baseline
+937566508cd4ce8821eee9faf0c3e51494ffd547 on m37-review-compare
 
 ### Evidence
 

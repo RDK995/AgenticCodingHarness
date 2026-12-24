@@ -13,7 +13,7 @@ Run it from the main checkout. Merge nothing into main yourself. Never merge int
 1. Take the feature names from the owner's arguments, in the order given. That order is the merge order.
    - No names: run the script with no arguments (step 2). It lists every feature worktree and changes nothing. Show the owner that list (name, path, branch, milestones DONE, loop) and stop. A feature whose worktree is not on its `feature/<name>` branch is listed too, marked with the branch it is on and how many commits `feature/<name>` is behind it, or that they have diverged.
    - One name: run the script anyway. It refuses, and step 4 covers that.
-2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/combine-features.py" <name> <name> ...` from the main checkout (the project directory, not a feature worktree). With no names, run it with no arguments. Exit 6 is handled in step 9.
+2. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/combine-features.py" <name> <name> ...` from the main checkout (the project directory, not a feature worktree). With no names, run it with no arguments. Exit 6 is handled in step 9 and exit 7 in step 10.
 3. Exit 0: report the combined branch name from stdout. Say that each feature's harness state is filed under `.harness/archive/features/<name>/`, that the guard-test and page-test lists are unioned, and that `.harness/combine.md` on the combined branch records the combine and its goal. `.harness/requirements.md` there is main's whole document with each feature's requirement changes merged in. Each feature is in the combined plan as one `Built on feature/<name>` milestone that owns its requirements; its own milestones stay in the archive. When main and a feature both changed the same requirement or section, that file is listed as a conflict like any other (step 5). Then go to step 8.
 4. Exit 1: show the `refused:` line to the owner in plain words and stop.
    - Catching up a left-behind feature: when the `refused:` line says a feature's worktree is on another branch and can be caught up, explain it to the owner in plain words: the feature's work is on another branch, and its `feature/<name>` branch is N commits behind it. Then ask the owner whether to catch the branch up.
@@ -41,6 +41,11 @@ Run it from the main checkout. Merge nothing into main yourself. Never merge int
    - Rerun the same command with `--update` or `--fresh`, only on the owner's explicit choice. On no answer, stop and change nothing.
    - Handle the rerun's exit code as for a first combine: exit 0 goes to step 3 and then step 8; exits 1, 3 and 4 follow steps 4, 6 and 5.
    - `--fresh` refuses with exit 1 when the main checkout is on a combined branch. Tell the owner they need to switch their main checkout back to the main branch first. Do not switch it yourself; stop.
+10. Exit 7: the features are merged and committed, but the combined plan has problems. Stderr has one `plan: <problem>` line for each. Do not test or build on the branch yet.
+   - Look up each problem in the feature's own records under `.harness/archive/features/<name>/` and on its `feature/<name>` branch.
+   - A requirement, section or milestone record the combine left behind, or a feature's DONE milestone still open here: restore it word for word from the feature. Change only files under `.harness/`, never a requirement's wording. Commit it by path, and tell the owner what was restored.
+   - Anything else, or when it is unclear which side is right: explain it to the owner in plain words and wait.
+   - Then go to step 8. `--test` makes the same check first and exits 7 again until the plan is right.
 
 ## Closing message
 

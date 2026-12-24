@@ -32,7 +32,8 @@ exists. When a named feature has milestones not
 DONE they are listed on stderr and the script exits 3 (needs the owner's yes)
 without creating anything; `--yes` continues. Exit codes: 0 done or listed, 1
 refusal, 3 needs the owner's yes, 4 stopped on conflicts, 5 tests failed (fix
-milestone added), 6 needs the owner's choice: update or start fresh.
+milestone added), 6 needs the owner's choice: update or start fresh, 7 the combined plan has
+problems.
 
 When `combine/<names>` already exists the script changes nothing, prints one stderr
 line `exists: ...` naming `--update` and `--fresh`, and exits 6 (this check comes
@@ -135,6 +136,17 @@ DONE when every one of the feature's own milestones is DONE, else DEFERRED; an u
 refreshes it. The feature's own plan stays filed in the archive. `--adopt-plans`
 does the same, on the current branch, for every feature filed under
 `.harness/archive/features/` (a branch combined before this existed), and commits.
+
+A feature may have been branched from a plan that already held its milestones. Such a
+milestone (same id and outcome as where the two branches met) that is DONE on the
+feature and not on the combined branch takes the feature's record, its artifact paths
+pointed at the archive; one the combined branch has DONE is never changed.
+
+Last, the combined plan is checked: `check-state.py`, plus every shared milestone a
+feature finished or replaced that is still open here. Each problem the base commit did
+not already have is one stderr line `plan: ...`, and the script exits 7 with the merges
+and the record committed. `--test` makes the same check first and exits 7 before running
+anything, so the plan is put right before the branch is tested or built on.
 """
 
 from __future__ import annotations
@@ -149,6 +161,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from requirements_ids import functional_requirement_ids  # noqa: E402
@@ -170,6 +183,10 @@ class NeedsYes(Exception):
 
 class Exists(Exception):
     """The combined branch already exists; the owner chooses update or start fresh."""
+
+
+class PlanProblems(Exception):
+    """The combined plan contradicts itself or has lost finished work."""
 
 
 class Stopped(Exception):
@@ -496,6 +513,13 @@ def split_requirements(root, name):
     return None
 
 
+def from_holding_file(root, start, name):
+    """Whether `name`'s requirements were written for it in the holding file (`--held`)."""
+    notes = [p for p in tree_files(root, start, ".harness/archive")
+             if re.fullmatch(r"\.harness/archive/held-[^/]+/feature-split\.md", p)]
+    return any(re.search(rf"(?m)\u2192 {re.escape(name)}$", show_text(root, start, p) or "") for p in notes)
+
+
 def merge_requirements(root, name):
     """Bring feature `name`'s requirement changes into the combined branch's document.
 
@@ -517,13 +541,15 @@ def merge_requirements(root, name):
                   ref).stdout.split()
         start = log[-1] if log else None
         base = reference = None
+        held = False
         if start:
             reference = show_text(root, f"{start}^", REQUIREMENTS)
             if git(root, "merge-base", "--is-ancestor", start, "HEAD", check=False).returncode == 0:
                 base = show_text(root, git(root, "merge-base", "HEAD", ref).stdout.strip(), REQUIREMENTS)
             else:
                 base = show_text(root, start, REQUIREMENTS)
-        result, conflicted = merge_requirement_changes(ours, base, theirs, reference, ref)
+                held = from_holding_file(root, start, name)
+        result, conflicted = merge_requirement_changes(ours, base, theirs, reference, ref, held)
     if result is None:
         return []
     path.parent.mkdir(exist_ok=True)
@@ -573,7 +599,8 @@ def merge_feature(root, name):
     file_state(root, name)
     merge_lists(root, name)
     unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split() + merge_requirements(root, name)
-    staged = adopt_feature_plan(root, name, f"combined on `{current}`")
+    staged = bring_back_finished(root, name)
+    staged += adopt_feature_plan(root, name, f"combined on `{current}`")
     if staged:
         git(root, "add", "--", *staged)
     if unmerged:
@@ -689,8 +716,10 @@ def merge_all(root, branch, names, base=None):
     for name in names:
         merge_feature(root, name)
     found, merged = combine_history(root, names)
-    record(root, branch, base or prior or found, names, [(n, merged[n]) for n in names],
+    base = base or prior or found
+    record(root, branch, base, names, [(n, merged[n]) for n in names],
            merged_since_record(root, names) if prior else None)
+    check_plan(root, base, names)
 
 
 def combine_branch(root):
@@ -1120,6 +1149,132 @@ def built_milestone_text(mid, name, where, listed, status, criterion):
             "### Review\n\n### Review Cycles\n0\n\n### Decisions\n\n### Follow-ups\n")
 
 
+def plan_at(root, rev):
+    """The milestones in `.harness/state.json` at a commit, or {}."""
+    try:
+        found = json.loads(show_text(root, rev, ".harness/state.json") or "{}").get("milestones")
+    except (ValueError, AttributeError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def same_work(*entries):
+    """Whether milestone entries are copies of one milestone; an id alone proves nothing,
+    since features plan apart and may number alike."""
+    return all(isinstance(e, dict) for e in entries) and len({e.get("outcome") for e in entries}) == 1
+
+
+def bring_back_finished(root, name):
+    """Give a milestone planned before the feature branched its DONE record from the
+    feature, when the combined branch still has an open copy. Returns the paths it wrote."""
+    ref, h = f"feature/{name}", root / ".harness"
+    state = read_state(root)
+    shared = plan_at(root, git(root, "merge-base", "HEAD", ref).stdout.strip())
+    theirs = plan_at(root, ref)
+    ours = (state or {}).get("milestones") or {}
+    done = [m for m in shared if same_work(shared[m], ours.get(m), theirs.get(m))
+            and theirs[m].get("status") == "DONE" and ours[m].get("status") != "DONE"]
+    if not done:
+        return []
+
+    def moved(match):
+        path = match.group(0)
+        filed = f".harness/archive/features/{name}/" + path[len(".harness/"):]
+        if not (root / path.rstrip(".")).exists() and (root / filed.rstrip(".")).exists():
+            return filed
+        return path
+
+    def repoint(text):
+        return re.sub(r"\.harness/(?:evidence|tasks|reviews)/[\w./+-]+", moved, text)
+
+    md_path = h / "milestones.md"
+    md = md_path.read_text() if md_path.exists() else "# Milestones\n"
+    feature_md = show_text(root, ref, ".harness/milestones.md") or ""
+    sections = {m: feature_md[a:b] for m, a, b in milestone_headings(feature_md)}
+    for mid in done:
+        ours[mid] = json.loads(repoint(json.dumps(theirs[mid], ensure_ascii=False)))
+        if mid not in sections:
+            continue  # the plan check reports the index mismatch
+        a, b = next(((a, b) for m, a, b in milestone_headings(md) if m == mid), (len(md), len(md)))
+        after = md[b:].lstrip("\n")
+        md = (md[:a].rstrip("\n") + "\n\n" + repoint(sections[mid]).rstrip("\n") + "\n"
+              + ("\n" + after if after else ""))
+    if state.get("current_milestone") in done:
+        state["current_milestone"] = next((m for m, e in ours.items() if isinstance(e, dict)
+                                           and e.get("status") not in ("DONE", "DEFERRED")), None)
+    md_path.write_text(md)
+    (h / "state.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
+    return [".harness/milestones.md", ".harness/state.json"]
+
+
+PLAN_FILES = (("state.json", None), ("milestones.md", "--milestones"), ("requirements.md", "--requirements"))
+
+
+def check_state_errors(folder):
+    """check-state.py's errors for the plan in `folder`/.harness, one per id where it lists
+    ids. Requirements no milestone owns are left out: each combined feature's own are given
+    an owner, so the rest are unplanned, or belong to a feature that is not in this combine."""
+    h = folder / ".harness"
+    if not (h / "state.json").exists():
+        return []
+    command = [sys.executable, str(Path(__file__).resolve().parent / "check-state.py")]
+    for name, flag in PLAN_FILES:
+        if (h / name).exists():
+            command += ([flag] if flag else []) + [str(h / name)]
+    run = subprocess.run(command, capture_output=True, text=True)
+    out = []
+    for line in run.stderr.splitlines():
+        line = line.removeprefix("ERROR: ")
+        head, _, ids = line.partition(": ")
+        if head == "state maps requirements absent from document":
+            out += [f"{head}: {i}" for i in ids.split(", ")]
+        elif head != "requirements missing milestone ownership":
+            out.append(line)
+    if run.returncode and not run.stderr.strip():
+        out.append(f"check-state.py exited {run.returncode}")
+    return out
+
+
+def plan_problems(root, base, names):
+    """What is wrong with the combined plan that was not already wrong at `base`."""
+    found = check_state_errors(root)
+    if found:
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, _ in PLAN_FILES:
+                text = show_text(root, base, f".harness/{name}")
+                if text is not None:
+                    (Path(tmp) / ".harness").mkdir(exist_ok=True)
+                    (Path(tmp) / ".harness" / name).write_text(text)
+            known = check_state_errors(Path(tmp))
+        # only the plan was copied out, so an artifact "missing" there may well exist at base
+        known = {e for e in known if " names missing artifact " not in e
+                 or not tree_files(root, base, e.split(" names missing artifact ")[1])}
+        found = [e for e in found if e not in known]
+    ours = plan_at(root, "HEAD")
+    for name in names:
+        ref = f"feature/{name}"
+        shared = plan_at(root, git(root, "merge-base", base, ref).stdout.strip())
+        shared = {m: e for m, e in shared.items() if same_work(e, ours.get(m))}
+        theirs = plan_at(root, ref)
+        if not any(same_work(e, theirs.get(m)) for m, e in shared.items()):
+            continue  # the feature started with a plan of its own
+        for mid, entry in shared.items():
+            status = ours[mid].get("status")
+            if status in ("DONE", "DEFERRED"):
+                continue
+            if mid not in theirs:
+                found.append(f"{mid} is {status} here but {ref} replaced it (split or renumbered)")
+            elif same_work(entry, theirs[mid]) and theirs[mid].get("status") == "DONE":
+                found.append(f"{mid} is {status} here but DONE on {ref}")
+    return found
+
+
+def check_plan(root, base, names):
+    problems = plan_problems(root, base, names)
+    if problems:
+        raise PlanProblems(problems)
+
+
 def adopt_feature_plan(root, name, where):
     """Record a combined feature in the combined branch's plan as one milestone.
 
@@ -1238,6 +1393,7 @@ def test_combined(root, full_suite):
     if full_suite and not str(settings.get("full_suite_command") or "").strip():
         raise Refused('--full-suite needs "full_suite_command" in .harness/settings.json.')
     names = combine_names(root, branch)
+    check_plan(root, base.group(1), names)
     tests, changed = feature_test_files(root, base.group(1), names)
     rules = file_command_rules(settings)
     single = str(settings.get("test_file_command") or "").strip()
@@ -1451,6 +1607,12 @@ def main():
         return 3
     except TestsFailed:
         return 5
+    except PlanProblems as exc:
+        for problem in exc.args[0]:
+            print(f"plan: {problem}", file=sys.stderr)
+        print("the features are combined, but the combined plan has these problems; put them right "
+              "in .harness/ and commit before --test.", file=sys.stderr)
+        return 7
     except Stopped as stop:
         for path in stop.args[0]:
             print(f"conflict: {path}", file=sys.stderr)

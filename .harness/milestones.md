@@ -280,7 +280,7 @@ Failed last cycle: none
 
 ## M37 — The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The report finds the newest earlier report in the per-user `run-reviews/` folder and shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side; it states the harness version(s) it covers and lists the plugin's commits between the previous report's version and the current one, grouped by requirements batch, or names both versions when there is no git history. Depends on: M36. Operational-complexity signals: none.
@@ -309,6 +309,8 @@ N/A (no architecture.md)
 - M37-AC4: test-review-compare.py Changes.test_a_plugin_that_is_not_a_git_repository_names_both_versions: both versions named and 'No change history is available.' (.harness/evidence/M37-T2-verifier.log, exit 0)
 
 ### Validation
+- `python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py` (tasks T1, T2): PASS (verifier at T2: 15 and 49 OK, exit 0)
+- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): not run yet
 
 ### Review
 
@@ -317,9 +319,13 @@ N/A (no architecture.md)
 
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
+- The figures compared are read from one hidden line each report with data carries (`<!-- review-runs: figures {json} -->`). A report without data carries none, so the next review skips it, names it, and compares with the newest earlier report that has figures.
+- Reports can cover several harness versions, so the listed commits are those reachable from any version of this report and from none of the previous report's; with one version each this is the plain range.
+- A commit's requirements batch is found from the plugin's own history: the milestone id its subject starts with, and the commit that first planned that milestone in `.harness/state.json`. Commits with no such link are listed as not tied to a batch.
 
 ### Follow-ups
-
+- A commit subject or label holding the literal text `<!-- review-runs: causes -->` or the suggestions marker would put a second copy of that marker in the report; `escape` leaves HTML comments alone. No such commit subject is known.
+- M38: `review_changes.changes` returns each batch's planning commit, requirement ids, milestones and full shas for the verdicts; the batch's goal text is not read yet.
 
 ## M38 — The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version
 

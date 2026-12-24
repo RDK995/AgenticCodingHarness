@@ -37,6 +37,12 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             pass  # the sender went away
 
+    def do_GET(self):
+        server = self.server.fake
+        if self.path != "/api/public/health":
+            return self.reply(404, {"message": "not found"})
+        self.reply(server.status or 200, {"status": "OK", "version": "fake"})
+
     def do_POST(self):
         server = self.server.fake
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))

@@ -10,6 +10,7 @@ import http.client
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -95,6 +96,12 @@ class Sender:
             os.close(fd)
         os.replace(str(temp), str(self.sending))
 
+    def record_sent(self):
+        try:
+            box.update_state(last_sent=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        except OSError:
+            pass  # never let a state-file problem stop delivery
+
     def send(self, config, batch):
         """Send one batch. Returns (kept_events, stop). Refused events go to rejected.jsonl."""
         result = post(config, batch)
@@ -117,6 +124,9 @@ class Sender:
                     kept_ids.add(id(event))  # a 5xx or odd status: keep it and stop
                     stop = True
             # events named in no error were delivered, those refused with 4xx are in rejected.jsonl
+            failed = {error.get("id") for error in reply["errors"] if isinstance(error, dict)}
+            if any(event.get("id") not in failed for event in batch):
+                self.record_sent()
             return [event for event in batch if id(event) in kept_ids], stop
         if status in (400, 413):
             if len(batch) == 1:

@@ -5,6 +5,7 @@ Runs Langfuse with Docker Compose on this computer only. Everything per-user liv
 ~/.config/harness/telemetry/. Standard library only.
 """
 import argparse
+import http.client
 import json
 import os
 import secrets
@@ -284,6 +285,79 @@ def cmd_start(args) -> int:
     return 0
 
 
+def docker_problem():
+    """A plain sentence when Docker cannot be used, else None."""
+    if shutil.which("docker") is None:
+        return "Docker is not installed."
+    info = run_docker(["info"], 60)
+    if info is None or info.returncode != 0:
+        return "Docker is installed but not running."
+    return None
+
+
+def cmd_stop(args) -> int:
+    problem = docker_problem()
+    if problem:
+        return say(problem + " Start Docker and run stop again.", 1)
+    directory = box.folder() / "langfuse"
+    if not (directory / "docker-compose.yml").exists():
+        return say("Langfuse has not been set up yet. Run start first.", 1)
+    stopped = run_docker(compose_args(directory) + ["stop"], 300)
+    if stopped is None or stopped.returncode != 0:
+        return say("Docker could not stop Langfuse.", 1)
+    return say("Langfuse is stopped. Its data is kept; run start to bring it back.")
+
+
+def reachable(host: str) -> bool:
+    """GET <host>/api/public/health directly (no proxy), 2 second timeout."""
+    try:
+        parsed = urlparse(host)
+        cls = http.client.HTTPSConnection if parsed.scheme == "https" else http.client.HTTPConnection
+        connection = cls(parsed.hostname, parsed.port, timeout=2)
+        try:
+            connection.request("GET", parsed.path.rstrip("/") + "/api/public/health")
+            return connection.getresponse().status == 200
+        finally:
+            connection.close()
+    except (OSError, ValueError, http.client.HTTPException, TypeError):
+        return False
+
+
+def count_records(directory: Path) -> int:
+    total = 0
+    for name in ("outbox.jsonl", "sending.jsonl"):
+        try:
+            total += sum(1 for line in (directory / name).read_text(errors="replace").splitlines() if line.strip())
+        except OSError:
+            pass
+    return total
+
+
+def cmd_status(args) -> int:
+    directory = box.folder()
+    try:
+        host = json.loads((directory / "config.json").read_text()).get("host")
+    except (OSError, ValueError, AttributeError):
+        host = None
+    host = host if isinstance(host, str) and host else None
+    if shutil.which("docker") is None:
+        running = "no (Docker is not installed)"
+    elif (info := run_docker(["info"], 60)) is None or info.returncode != 0:
+        running = "no (Docker is not running)"
+    else:
+        running = "yes" if web_running(directory / "langfuse") else "no"
+    state = box.load_state()
+    last_sent = state.get("last_sent")
+    last_review = state.get("last_review")
+    print("Running: %s" % running)
+    print("Reachable: %s" % ("yes" if host and reachable(host) else "no"))
+    print("Address: %s" % (host or "not set up"))
+    print("Records waiting: %d" % count_records(directory))
+    print("Last sent: %s" % (last_sent if isinstance(last_sent, str) and last_sent else "never"))
+    print("Last review: %s" % (last_review if isinstance(last_review, str) and last_review else "never"))
+    return 0
+
+
 def not_implemented(args) -> int:
     return say("%s is not implemented yet." % args.command, 2)
 
@@ -294,7 +368,9 @@ def main(argv=None) -> int:
     start = sub.add_parser("start", help="start Langfuse with Docker on this computer")
     start.add_argument("--port", type=int, default=None, help="web port on this computer (default 3000)")
     start.set_defaults(func=cmd_start)
-    for name in ("stop", "status", "off", "on"):
+    sub.add_parser("stop", help="stop Langfuse and keep its data").set_defaults(func=cmd_stop)
+    sub.add_parser("status", help="show whether Langfuse is up and what is waiting").set_defaults(func=cmd_status)
+    for name in ("off", "on"):
         sub.add_parser(name).set_defaults(func=not_implemented)
     args = parser.parse_args(argv)
     return args.func(args)

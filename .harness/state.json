@@ -4365,6 +4365,29 @@
             ".harness/evidence/M31-T1-verifier.log"
           ],
           "verifier": "python3 .harness-dev/test-telemetry-command.py exit 0, 6 tests OK"
+        },
+        {
+          "id": "T2",
+          "title": "stop, status and last-sent state",
+          "packet": ".harness/tasks/M31-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "shared per-user state file written by command and detached sender; stop/status"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M31-T2-verifier.log"
+          ],
+          "verifier": "test-telemetry-command (13), test-telemetry-outbox-send (27), test-telemetry-send (16): exit 0"
         }
       ],
       "reviews": [],

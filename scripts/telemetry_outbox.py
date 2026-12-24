@@ -80,6 +80,34 @@ def lock_file(name: str, blocking: bool = True):
     return fd
 
 
+def load_state() -> dict:
+    """The per-user state (state.json), or {} when it is missing or unreadable."""
+    try:
+        state = json.loads((folder() / "state.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def update_state(**changes) -> None:
+    """Merge changes into state.json under state.lock; written atomically, mode 0600."""
+    lock = lock_file("state.lock")
+    try:
+        state = load_state()
+        state.update(changes)
+        path = folder() / "state.json"
+        temp = path.with_name("state.json.tmp")
+        fd = open_private(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
+        try:
+            os.write(fd, (json.dumps(state, indent=2) + "\n").encode())
+        finally:
+            os.close(fd)
+        os.chmod(str(temp), 0o600)
+        os.replace(str(temp), str(path))
+    finally:
+        os.close(lock)
+
+
 def append(events) -> None:
     """Append one JSON line per event to outbox.jsonl, under outbox.lock."""
     if not events:

@@ -16,6 +16,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fake_langfuse import PUBLIC_KEY, SECRET_KEY, FakeLangfuse  # noqa: E402
 SCRIPT = ROOT / "scripts" / "telemetry.py"
 SKILL = ROOT / "skills" / "telemetry" / "SKILL.md"
 
@@ -63,6 +66,11 @@ class Base(unittest.TestCase):
         (self.ctl / "info_exit").write_text("0")
         (self.ctl / "up_exit").write_text("0")
         self.telemetry = self.home / ".config" / "harness" / "telemetry"
+
+    def run_sub(self, command, *args):
+        env = {"HOME": str(self.home), "PATH": str(self.bin), "FAKE_DOCKER_DIR": str(self.ctl)}
+        return subprocess.run([sys.executable, str(SCRIPT), command, *args],
+                              env=env, capture_output=True, text=True, timeout=60)
 
     def run_start(self, *args, docker=True, port=None):
         env = {
@@ -170,6 +178,112 @@ class StartTests(Base):
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("Traceback", result.stdout + result.stderr)
         self.assertFalse((self.telemetry / "config.json").exists())
+
+
+class StopStatusTests(Base):
+    def write_state(self, **state):
+        self.telemetry.mkdir(parents=True, exist_ok=True)
+        (self.telemetry / "state.json").write_text(json.dumps(state))
+
+    def test_stop_keeps_data(self):
+        self.assertEqual(self.run_start(port=free_port()).returncode, 0)
+        compose_file = self.telemetry / "langfuse" / "docker-compose.yml"
+        compose_before = compose_file.read_text()
+        config_before = (self.telemetry / "config.json").read_text()
+        volumes = re.findall(r"(?m)^  (langfuse_\w+):$", compose_before)
+        self.assertTrue(volumes)
+        result = self.run_sub("stop")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("data is kept", result.stdout)
+        stops = [c for c in self.calls() if c.startswith("compose") and c.split()[-1] == "stop"]
+        self.assertEqual(len(stops), 1, self.calls())
+        for call in self.calls():
+            self.assertNotIn("down", call.split())
+            self.assertNotIn("-v", call.split())
+            self.assertNotIn("volume", call.split())
+        self.assertEqual(re.findall(r"(?m)^  (langfuse_\w+):$", compose_file.read_text()), volumes)
+        self.assertEqual((self.telemetry / "config.json").read_text(), config_before)
+
+    def test_stop_never_set_up(self):
+        result = self.run_sub("stop")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("start", result.stdout)
+        self.assertEqual([c for c in self.calls() if c.startswith("compose")], [])
+
+    def test_stop_without_docker(self):
+        env = {"HOME": str(self.home), "PATH": str(self.empty)}
+        result = subprocess.run([sys.executable, str(SCRIPT), "stop"], env=env,
+                                capture_output=True, text=True, timeout=60)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(len(result.stdout.strip().splitlines()), 1)
+        self.assertNotIn("Traceback", result.stdout + result.stderr)
+
+    def test_status_running(self):
+        with FakeLangfuse() as server:
+            self.telemetry.mkdir(parents=True)
+            (self.telemetry / "config.json").write_text(json.dumps(
+                {"enabled": True, "host": server.host, "public_key": PUBLIC_KEY, "secret_key": SECRET_KEY}))
+            (self.telemetry / "outbox.jsonl").write_text('{"id":"a"}\n{"id":"b"}\n')
+            (self.telemetry / "sending.jsonl").write_text('{"id":"c"}\n\n{"id":"d"}\n{"id":"e"}\n')
+            self.write_state(last_sent="2026-12-24T10:15:00Z", last_review="2026-12-01")
+            (self.ctl / "running").write_text("1")
+            result = self.run_sub("status")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        out = result.stdout
+        self.assertIn("Running: yes", out)
+        self.assertIn("Reachable: yes", out)
+        self.assertIn("Address: " + server.host, out)
+        self.assertIn("Records waiting: 5", out)
+        self.assertIn("Last sent: 2026-12-24T10:15:00Z", out)
+        self.assertIn("Last review: 2026-12-01", out)
+        self.assertNotIn(SECRET_KEY, out)
+
+    def test_status_not_running(self):
+        port = free_port()
+        self.telemetry.mkdir(parents=True)
+        (self.telemetry / "config.json").write_text(json.dumps(
+            {"enabled": False, "host": "http://127.0.0.1:%d" % port, "public_key": "p", "secret_key": "s"}))
+        result = self.run_sub("status")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        out = result.stdout
+        self.assertIn("Running: no", out)
+        self.assertIn("Reachable: no", out)
+        self.assertIn("Address: http://127.0.0.1:%d" % port, out)
+        self.assertIn("Records waiting: 0", out)
+        self.assertIn("Last sent: never", out)
+        self.assertIn("Last review: never", out)
+
+    def test_status_writes_nothing(self):
+        result = self.run_sub("status")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("Address: not set up", result.stdout)
+        self.assertFalse((self.home / ".config").exists())
+
+
+class SenderStateTests(unittest.TestCase):
+    def test_sender_records_last_sent(self):
+        import telemetry_outbox as box
+        with tempfile.TemporaryDirectory() as tmp:
+            saved = os.environ.get("HOME")
+            os.environ["HOME"] = tmp
+            try:
+                with FakeLangfuse() as server:
+                    box.ensure_folder()
+                    (box.folder() / "config.json").write_text(json.dumps(
+                        {"enabled": True, "host": server.host, "public_key": PUBLIC_KEY, "secret_key": SECRET_KEY}))
+                    box.append([{"id": "e1", "type": "trace-create", "body": {}}])
+                    proc = box.ensure_sender()
+                    self.assertIsNotNone(proc)
+                    proc.wait(timeout=30)
+                    self.assertEqual(server.ids(), ["e1"])
+                state_path = box.folder() / "state.json"
+                self.assertRegex(box.load_state().get("last_sent", ""), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+                self.assertEqual(stat.S_IMODE(state_path.stat().st_mode), 0o600)
+            finally:
+                if saved is None:
+                    os.environ.pop("HOME", None)
+                else:
+                    os.environ["HOME"] = saved
 
 
 class SkillTests(unittest.TestCase):

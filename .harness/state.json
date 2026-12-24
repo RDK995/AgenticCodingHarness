@@ -5622,7 +5622,7 @@
     },
     "M39": {
       "outcome": "Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {

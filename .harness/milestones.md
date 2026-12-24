@@ -304,6 +304,8 @@ b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
 - `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): not run in this phase
 
 ### Review
+Cycle 1 — Mid (sonnet), report `.harness/reviews/M36-cycle1.md`, log `.harness/evidence/M36-review.log` — CHANGES REQUIRED: AC1, AC3-AC5 PASS, AC2 FAIL; F1, F2 IMPORTANT, F3-F5 OPTIONAL.
+Pre-correction: 4ff00d10fea3f85c7cf0e79c6d584f45722cd24c
 
 ### Review Cycles
 0

@@ -422,6 +422,19 @@ class World:
         event["timestamp"] = event["body"]["startTime"] = march(day, 2)
         self.events.append(event)
 
+    def verdict(self, trace_id, day, cycle=None, verdict="CHANGES REQUIRED", milestone="M1", checkout="main",
+                minute=2):
+        """A reviewer subagent and its return as agents/reviewer.md words it, through the real producer.
+        A PASS names no report (`cycle` None)."""
+        name = self.next()
+        self.agent(trace_id, name, day, role="reviewer", checkout=checkout, milestone=milestone)
+        report = ".harness/reviews/%s-cycle%d.md" % (milestone, cycle) if cycle else "NONE"
+        returned = ("Verdict: %s\nReport: %s\nPer-Criterion: %s-AC1=PASS\nFindings: 0, %d, 0\n"
+                    "Scope: SUBSTANTIVE\nResult: %s" % (verdict, report, milestone, bool(cycle), verdict))
+        event, = telemetry_events._review_verdict({"agent_id": name, "last_assistant_message": returned}, trace_id)
+        event["timestamp"] = event["body"]["startTime"] = march(day, minute)
+        self.events.append(event)
+
 
 def figures_world():
     """The period under test is 2026-03-02 to 2026-03-20."""
@@ -644,6 +657,89 @@ class Figures(Base):
         self.assertIn("Average per milestone: $4.60", text)
         self.assertEqual(self.counts(text), [0, 1, 1, 1, 2, 2, 0, 0, 0])
         self.assertEqual(len(self.part(text, "### Sessions").strip().splitlines()), 2)
+
+    def reviewed(self, w, *args):
+        """The report of the period for the world `w`, its review cycle count and its earlier-verdict requests."""
+        self.deliver(*w.events)
+        text = self.report(*(args or PERIOD))
+        return text, self.counts(text)[1], [g for g in self.server.gets if "name=review-verdict" in g]
+
+    def test_later_cycle_that_passes(self):
+        w = World()
+        w.session("s1", 5)
+        w.verdict("s1", 5, cycle=1)
+        w.verdict("s1", 5, verdict="PASS", minute=3)
+        # cycle 1 CHANGES REQUIRED, then the PASS is cycle 2: 1
+        text, count, asked = self.reviewed(w)
+        self.assertEqual(count, 1)
+        self.assertEqual(self.rows(text, "Review cycles beyond the first"),
+                         [("M1 (alpha, checkout main)", 1, ["s1"])])
+        self.assertEqual(len(asked), 1, asked)
+        for part in ("type=EVENT", "name=review-verdict", "toStartTime=2026-03-02T00%3A00%3A00.000Z"):
+            self.assertIn(part, asked[0])
+        self.assertNotIn("fromStartTime", asked[0])
+
+    def test_first_time_pass(self):
+        w = World()
+        w.session("s1", 5)
+        w.verdict("s1", 5, verdict="PASS")
+        # one verdict, cycle 1: 0
+        self.assertEqual(self.reviewed(w)[1], 0)
+
+    def test_two_failed_cycles_then_a_pass(self):
+        w = World()
+        w.session("s1", 5)
+        w.verdict("s1", 5, cycle=1)
+        w.verdict("s1", 6, cycle=2, verdict="`changes_required`")
+        w.verdict("s1", 7, verdict="**PASS**")
+        # cycles 1, 2 and (derived) 3; 2 and 3 are beyond the first: 2
+        self.assertEqual(self.reviewed(w)[1], 2)
+
+    def test_failed_cycle_before_the_period(self):
+        w = World()
+        w.session("s0", 1, incomplete=True, incomplete_reason="cut short")
+        w.call("s0", 1, 100.0)
+        w.verdict("s0", 1, cycle=1)
+        w.session("s2", 6)
+        w.call("s2", 6, 0.50)
+        w.verdict("s2", 6, verdict="PASS")
+        # the CHANGES REQUIRED of 03-01 is not counted itself; the PASS of 03-06 is cycle 2: 1
+        text, count, _ = self.reviewed(w)
+        self.assertEqual(count, 1)
+        self.assertEqual(self.counts(text), [0, 1, 0, 0, 0, 0, 0, 0, 0])
+        self.assertEqual(self.rows(text, "Review cycles beyond the first"),
+                         [("M1 (alpha, checkout main)", 1, ["s2"])])
+        self.assertIn("alpha: 1 session", text)
+        self.assertIn("Sessions covered: 1", text)
+        self.assertNotIn("cut short", text)
+        self.assertNotIn("s0", text)
+        self.assertEqual(self.table(text, "### By project"), [("alpha", "$0.50", "1")])
+
+    def test_same_milestone_id_in_another_checkout(self):
+        w = World()
+        w.session("s1", 5)
+        w.verdict("s1", 5, cycle=1)
+        w.session("s2", 6, checkout="login")
+        w.verdict("s2", 6, verdict="PASS", checkout="login")
+        # main's M1 is at cycle 1; login's own M1 passes first time, cycle 1: 0
+        self.assertEqual(self.reviewed(w)[1], 0)
+
+    def test_pass_after_a_pass(self):
+        w = World()
+        w.session("s1", 5)
+        w.verdict("s1", 5, verdict="PASS")
+        w.verdict("s1", 6, verdict="PASS")
+        # a verdict after a PASS starts again at cycle 1: 0
+        self.assertEqual(self.reviewed(w)[1], 0)
+
+    def test_no_earlier_read_when_every_verdict_has_its_cycle(self):
+        w = World()
+        w.session("s1", 5)
+        w.verdict("s1", 5, cycle=1)
+        w.verdict("s1", 6, cycle=2)
+        # cycle 2 is beyond the first: 1
+        _, count, asked = self.reviewed(w)
+        self.assertEqual((count, asked), (1, []))
 
     def test_long_lists_are_cut(self):
         w = World()

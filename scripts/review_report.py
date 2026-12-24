@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from urllib.parse import quote
 
-from telemetry_read import flag, parse_time
+from telemetry_read import flag, is_verdict, parse_time
 
 CAUSES_MARKER = "<!-- review-runs: causes -->"
 SUGGESTIONS_MARKER = "<!-- review-runs: suggestions -->"
@@ -26,10 +26,11 @@ def link(host, trace, identifier, text):
     return "[%s](%s%s)" % (escape(text), host.rstrip("/"), quote(path, safe="/%?=&-._~:"))
 
 
-def labelled(data):
-    """(record, subagent span or None, labels) for every record of the period. The labels are the
-    record's own when it is a subagent's span, else the direct parent subagent span's, else the trace's."""
-    for record in data["records"].values():
+def labelled(data, records=None):
+    """(record, subagent span or None, labels) for every record of the period, or of `records`. The labels
+    are the record's own when it is a subagent's span, else the direct parent subagent span's, else the
+    trace's."""
+    for record in (data["records"] if records is None else records).values():
         span = record if "agent_id" in record["meta"] else None
         if span is None:
             parent = data["records"].get(record["parent"]) or data["parents"].get(record["parent"])
@@ -195,6 +196,27 @@ def _retries(rows, continuations):
     return found
 
 
+def _review_cycles(data, rows):
+    """(row, cycle) for each review verdict of `rows`. A verdict without a cycle of its own (a PASS writes
+    no report) is one more than its milestone's previous verdict if that one required changes, else 1.
+    The previous verdict may be before the period."""
+    inside = [row for row in rows if is_verdict(row[0])]
+    verdicts = inside + list(labelled(data, data["earlier_verdicts"]))
+    failed, found = {}, []  # failed: milestone -> cycle of its last verdict, if that required changes
+    for row in sorted(verdicts, key=lambda row: (str(row[0]["start"]), row[0]["id"])):
+        record, milestone = row[0], _milestone(data, *row)
+        try:
+            cycle = int(record["meta"].get("review_cycle"))
+        except (TypeError, ValueError):
+            cycle = failed.get(milestone, 0) + 1
+        if milestone:
+            words = re.findall(r"[A-Z]+", str(record["meta"].get("verdict")).upper())
+            failed[milestone] = cycle if words == ["CHANGES", "REQUIRED"] else 0
+        if record["id"] in data["records"]:
+            found.append((row, cycle))
+    return found
+
+
 def _problems(data, rows):
     """[(title, [(where, trace)])]: one entry per occurrence of each kind of problem."""
     events = {}
@@ -214,14 +236,9 @@ def _problems(data, rows):
     def by_name(found, key):
         return [(str(row[0]["meta"].get(key) or "unknown"), row[0]["trace"]) for row in found]
 
-    def cycle(row):
-        try:
-            return int(row[0]["meta"].get("review_cycle"))
-        except (TypeError, ValueError):
-            return 0
-
     failures = [r for r in events.get("verifier-result", []) if r[0]["meta"].get("result") != "PASS"]
-    cycles = [r for r in events.get("review-verdict", []) if cycle(r) > 1]
+    cycles = [(row, cycle) for row, cycle in _review_cycles(data, rows) if cycle > 1]
+    beyond = {(_milestone(data, *row), cycle): row for row, cycle in reversed(cycles)}  # the first of each
     blocked = [r for r in events.get("status-change", []) if r[0]["meta"].get("new_status") == "BLOCKED"]
     continuations = _continuations(data, rows)
     stops = events.get("usage-limit-wait", []) + [
@@ -230,7 +247,7 @@ def _problems(data, rows):
               if r["type"] == "SPAN" and r["meta"].get("kind") == "tool" and flag(r["meta"].get("is_error"))]
     return [
         ("Verifier failures", placed(failures)),
-        ("Review cycles beyond the first", first_of_each(cycles, lambda r: (_milestone(data, *r), cycle(r)))),
+        ("Review cycles beyond the first", placed(beyond.values())),
         ("BLOCKED milestones", first_of_each(blocked, lambda r: _milestone(data, *r))),
         ("Continuations", placed(continuations)),
         ("Worker retries", placed(_retries(rows, continuations))),

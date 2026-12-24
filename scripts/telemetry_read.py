@@ -95,6 +95,11 @@ def trace_facts(item):
     return {"id": item["id"], "time": item.get("timestamp"), "meta": _metadata(item), "path": item.get("htmlPath")}
 
 
+def is_verdict(item):
+    """Of an observation, as Langfuse has it or as `observation` keeps it."""
+    return item.get("type") == "EVENT" and item.get("name") == "review-verdict"
+
+
 def _is_record(item):
     return isinstance(item, dict) and isinstance(item.get("id"), str)
 
@@ -161,11 +166,14 @@ class Client:
 
 
 def gather(client, start, end):
-    """{"records", "parents", "traces"} for the period from `start` (None: the beginning) to before `end`.
+    """{"records", "earlier_verdicts", "parents", "traces"} for the period from `start` (None: the
+    beginning) to before `end`.
 
-    records  id -> observation that started in the period
-    parents  id -> direct parent of a record that is not itself in the period
-    traces   id -> trace of the records
+    records           id -> observation that started in the period
+    earlier_verdicts  id -> review-verdict event from before the period; read only when one of the period's
+                      has no review cycle of its own, and part of no figure by itself
+    parents           id -> direct parent of one of those two that is not itself in the period
+    traces            id -> trace of those two
     """
     params = {"toStartTime": iso(end)}
     if start:
@@ -175,7 +183,16 @@ def gather(client, start, end):
         for item in page:
             records[item["id"]] = observation(item)
 
-    wanted = {r["trace"] for r in records.values() if r["trace"]}
+    earlier = {}
+    if start and any(is_verdict(r) and not r["meta"].get("review_cycle") for r in records.values()):
+        asked = {"toStartTime": iso(start), "type": "EVENT", "name": "review-verdict"}
+        for page in client.pages("/api/public/observations", asked):
+            for item in page:
+                if is_verdict(item) and item["id"] not in records:
+                    earlier[item["id"]] = observation(item)
+    read = list(records.values()) + list(earlier.values())
+
+    wanted = {r["trace"] for r in read if r["trace"]}
     traces = {}
     if wanted:  # newest first, and not from `start` on: a session may have begun before the period
         for page in client.pages("/api/public/traces", {"orderBy": "timestamp.desc", "toTimestamp": iso(end)}):
@@ -188,9 +205,9 @@ def gather(client, start, end):
 
     parents = {}
     # A subagent's own span carries its labels; anything else takes them from its parent.
-    missing = {r["parent"] for r in records.values() if r["parent"] and "agent_id" not in r["meta"]}
+    missing = {r["parent"] for r in read if r["parent"] and "agent_id" not in r["meta"]}
     for identifier in sorted(missing - set(records)):
         item = client.one("observations", identifier)
         if item is not None:
             parents[identifier] = observation(item)
-    return {"records": records, "parents": parents, "traces": traces}
+    return {"records": records, "earlier_verdicts": earlier, "parents": parents, "traces": traces}

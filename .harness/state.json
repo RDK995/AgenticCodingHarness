@@ -4298,7 +4298,7 @@
     },
     "M31": {
       "outcome": "`/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4315,31 +4315,41 @@
           "id": "M31-AC1",
           "status": "PENDING",
           "text": "`python3 scripts/telemetry.py start` with no `docker` on `PATH`, and with a fake `docker` reporting the daemon not running, prints one plain message and changes nothing (no config, no compose file, no outbox written); with the chosen port already taken it says so plainly and starts nothing — `.harness-dev/test-telemetry-command.py` (FR78, AC34).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-command.py RefusalTests.test_no_docker, test_daemon_not_running, test_port_taken_and_not_running (one line, non-zero exit, no folder/config/compose/.env/outbox, no compose up) — verifier PASS, .harness/evidence/M31-T1-verifier.log"
+          ]
         },
         {
           "id": "M31-AC2",
           "status": "PENDING",
           "text": "The first `start` with a fake `docker` runs Docker Compose for a pinned Langfuse version bound only to 127.0.0.1 with data in named volumes, creates the account, project and API keys with no manual step, writes the address and keys to the per-user config under `~/.config/harness/telemetry/` (file readable only by the owner) and prints the web address and login; a second `start` keeps the same keys; text assertions show `skills/telemetry/SKILL.md` is an owner-run skill that runs `scripts/telemetry.py` with `start`, `stop`, `status`, `off` and `on` — same test (FR78).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-command.py StartTests.test_first_and_second_start (pinned LANGFUSE_VERSION 3.29.0, only 127.0.0.1:<port>:3000 published, named volumes, LANGFUSE_INIT_*, compose up -d, config.json 0600 with pk-lf/sk-lf keys, address and login printed, second start keeps keys), SkillTests.test_skill_text — verifier PASS, .harness/evidence/M31-T1-verifier.log"
+          ]
         },
         {
           "id": "M31-AC3",
           "status": "PENDING",
           "text": "`stop` stops Langfuse without removing its volumes; `status` reports whether Langfuse is running and reachable, its address, the number of records waiting in the outbox, when records were last sent and the date of the last review — same test, against the fake Langfuse (FR79, AC34).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-command.py StopStatusTests.test_stop_keeps_data (compose stop only; no down/-v/volume), test_status_running (Running/Reachable yes against FakeLangfuse, Address, Records waiting 5, Last sent, Last review), test_status_not_running — verifier PASS, .harness/evidence/M31-T2-verifier.log"
+          ]
         },
         {
           "id": "M31-AC4",
           "status": "PENDING",
           "text": "After `off`, replayed hooks record and queue nothing new while records already in the outbox stay; after `on` those records are sent and later activity is recorded, with nothing from while it was off backfilled; config, Langfuse and its data are untouched by either — same test (FR80, AC34).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-command.py SwitchTests.test_off_and_on (outbox keeps 3 pre records and nothing new while off; after on exactly pre0-pre2 delivered then post-on MARKs, no off-period-only MARKs; config.json bytes identical; no docker call) — verifier PASS, .harness/evidence/M31-T3-verifier.log"
+          ]
         },
         {
           "id": "M31-AC5",
           "status": "PENDING",
           "text": "With the config naming a non-loopback address, sending stays off, nothing is delivered to that address, and the session shows one plain message saying so, once — same test (FR81, AC34).",
-          "evidence": []
+          "evidence": [
+            "test-telemetry-command.py SwitchTests.test_not_local_says_so_once_per_session (host http://0.0.0.0:P, which the verifier showed does reach the loopback fake; fake got no requests; outbox unchanged; one systemMessage per session id) — verifier PASS, .harness/evidence/M31-T3-verifier.log"
+          ]
         }
       ],
       "tasks": [
@@ -4415,8 +4425,29 @@
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-command.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier: 6/13/17 OK across T1/T2/T3, exit 0; .harness/evidence/M31-T3-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-labels.py",
+          "scope": "tasks T2-T3 (existing telemetry tests, unedited)",
+          "result": "PASS (verifier: 27/16 at T2; 27/18/53 at T3, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "Langfuse 3.29.0 and the supporting image tags in scripts/telemetry.py were chosen without checking a registry; M32's real run must confirm or re-pin them.",
+        "scripts/telemetry-hook.py module docstring still describes only the pre-M31 behaviour (prints nothing, off means exit); it should mention the switched-off collect-and-discard and the one not-local systemMessage.",
+        "After `on`, the first model call's input may quote tool results that arrived while off (they are part of that call's new messages); no record from while off is sent on its own. Owner may want to confirm this reading of 'nothing backfilled'.",
+        "FR76 outbox cap and dropped count shown by `status` are not part of M31."
+      ]
     },
     "M32": {
       "outcome": "A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start",

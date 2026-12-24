@@ -236,7 +236,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M31 — `/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The owner-run `/harness:telemetry` skill, backed by `scripts/telemetry.py`, takes `start`, `stop`, `status`, `off` and `on`. `start` checks Docker, brings up a pinned Langfuse with Docker Compose bound to loopback with data kept in volumes, creates the account, project and API keys without manual steps, and writes the address and keys to the per-user config (owner-only). Sending is gated on that config being on and naming a loopback address. All of it is proved here against a fake `docker` on `PATH` and the fake Langfuse; the real run is M32. Depends on: M29. Operational-complexity signals: none (the live-environment proof is split out into M32).
@@ -261,8 +261,14 @@ N/A (no architecture.md)
 - T1 — start command, skill and refusal tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: python3 .harness-dev/test-telemetry-command.py exit 0, 6 tests OK. Logs: `.harness/evidence/M31-T1-verifier.log`.
 - T2 — stop, status and last-sent state: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: test-telemetry-command (13), test-telemetry-outbox-send (27), test-telemetry-send (16): exit 0. Logs: `.harness/evidence/M31-T2-verifier.log`.
 - T3 — off/on with no backfill; non-loopback address refused once per session: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: test-telemetry-command (17), outbox-send (27), records (18), labels (53): exit 0. Logs: `.harness/evidence/M31-T3-verifier.log`.
+- M31-AC1: test-telemetry-command.py RefusalTests.test_no_docker, test_daemon_not_running, test_port_taken_and_not_running (one line, non-zero exit, no folder/config/compose/.env/outbox, no compose up) — verifier PASS, .harness/evidence/M31-T1-verifier.log
+- M31-AC2: test-telemetry-command.py StartTests.test_first_and_second_start (pinned LANGFUSE_VERSION 3.29.0, only 127.0.0.1:<port>:3000 published, named volumes, LANGFUSE_INIT_*, compose up -d, config.json 0600 with pk-lf/sk-lf keys, address and login printed, second start keeps keys), SkillTests.test_skill_text — verifier PASS, .harness/evidence/M31-T1-verifier.log
+- M31-AC3: test-telemetry-command.py StopStatusTests.test_stop_keeps_data (compose stop only; no down/-v/volume), test_status_running (Running/Reachable yes against FakeLangfuse, Address, Records waiting 5, Last sent, Last review), test_status_not_running — verifier PASS, .harness/evidence/M31-T2-verifier.log
+- M31-AC4: test-telemetry-command.py SwitchTests.test_off_and_on (outbox keeps 3 pre records and nothing new while off; after on exactly pre0-pre2 delivered then post-on MARKs, no off-period-only MARKs; config.json bytes identical; no docker call) — verifier PASS, .harness/evidence/M31-T3-verifier.log
+- M31-AC5: test-telemetry-command.py SwitchTests.test_not_local_says_so_once_per_session (host http://0.0.0.0:P, which the verifier showed does reach the loopback fake; fake got no requests; outbox unchanged; one systemMessage per session id) — verifier PASS, .harness/evidence/M31-T3-verifier.log
 
 ### Validation
+Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including the new `.harness-dev/test-telemetry-command.py`). Not run in this phase; targeted tests passed per task (test-telemetry-command 6/13/17 at T1/T2/T3; outbox-send 27, send 16, records 18, labels 53 unedited).
 
 ### Review
 
@@ -278,6 +284,10 @@ N/A (no architecture.md)
 - Implementation: the compose project, its secrets env file and the compose file live under `~/.config/harness/telemetry/langfuse/`; only the Langfuse web port is published, on 127.0.0.1. `start` treats a port held by its own running compose project as not taken.
 
 ### Follow-ups
+- Langfuse 3.29.0 and the supporting image tags in scripts/telemetry.py were chosen without checking a registry; M32's real run must confirm or re-pin them.
+- scripts/telemetry-hook.py module docstring still describes only the pre-M31 behaviour (prints nothing, off means exit); it should mention the switched-off collect-and-discard and the one not-local systemMessage.
+- After `on`, the first model call's input may quote tool results that arrived while off (they are part of that call's new messages); no record from while off is sent on its own. Owner may want to confirm this reading of "nothing backfilled".
+- FR76 outbox cap and dropped count shown by `status` are not part of M31.
 
 
 ## M32 — A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start

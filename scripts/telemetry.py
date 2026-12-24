@@ -342,6 +342,13 @@ def count_records() -> int:
 
 
 def cmd_status(args) -> int:
+    try:
+        if box.config_status()[0] == "on":
+            import telemetry_sessions
+            if telemetry_sessions.sweep():
+                box.ensure_sender()
+    except Exception:
+        pass  # the report still prints
     directory = box.folder()
     try:
         host = json.loads((directory / "config.json").read_text()).get("host")

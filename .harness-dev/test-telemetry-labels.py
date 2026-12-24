@@ -682,7 +682,8 @@ class SubagentTests(HookBase):
         self.assertEqual(strip(spans[w]), dict(common, agent_role="worker", milestone="M29", task_id="T3",
                                                worker_tier="Mid", phase="implementation", model="claude-sonnet-5"))
         self.assertEqual(strip(spans[v]), dict(common, agent_role="verifier", milestone="M1b", task_id="T2",
-                                               phase="implementation", model="claude-haiku-5-5"))
+                                               phase="implementation", model="claude-haiku-5-5", incomplete=True,
+                                               incomplete_reason="subagent transcript cut short"))
         self.assertEqual(spans[w]["agent_type"], "harness:worker")  # the keys already there stay
 
     def test_reviewer_and_fix_cycle_orchestrators(self):

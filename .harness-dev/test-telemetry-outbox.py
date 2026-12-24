@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import telemetry_fixtures as fx  # noqa: E402
 import telemetry_outbox as box  # noqa: E402
 from fake_langfuse import PUBLIC_KEY, SECRET_KEY, FakeLangfuse, Handler  # noqa: E402
+from telemetry_records import observation_id  # noqa: E402
 
 
 def load(name, file):
@@ -737,6 +738,383 @@ class Broken(HookBase):
                         self.assertEqual(expected[1:], (b"", 0))
                         self.assertEqual(b'"deny"' in expected[0], blocked)
         self.assertTrue(send.wait_for(lambda: guards.lock_free() and not guards.sender_processes()))
+
+
+OTHER_SESSION = "33333333-aaaa-4bbb-8ccc-000000000003"
+KILLED = "session ended without its last hook"
+MISSING = "subagent transcript missing"
+SHORT = "subagent transcript cut short"
+
+
+class SessionsBase(HookBase):
+    """A tracked session in the outbox (Langfuse down), aged with os.utime instead of waiting."""
+
+    def setUp(self):
+        super().setUp()
+        self.host = self.down_host()
+        self.sessions_dir = self.dir / "sessions"
+
+    def marker(self, session=fx.SESSION):
+        return self.sessions_dir / (session + ".open")
+
+    def done(self, event, main, **extra):
+        """Run the hook and wait for its detached child, which holds the hook's HOME and lock."""
+        self.hook(event, main, **extra)
+        self.assertTrue(wait_for(lambda: not self.hook_processes()), "hook child still running")
+
+    def hook_processes(self):
+        out = subprocess.run(["ps", "eww", "-ax", "-o", "pid=,command="], capture_output=True, text=True).stdout
+        return [l for l in out.splitlines() if "telemetry-hook.py" in l and "HOME=%s " % self.home in l + " "]
+
+    def lines(self, name, *texts):
+        main = self.transcripts / name / (fx.SESSION + ".jsonl")
+        for text in texts:
+            fx.append(main, text)
+        return main
+
+    def simple(self, name="a", session=fx.SESSION):
+        main = self.transcripts / name / (session + ".jsonl")
+        fx.append(main, fx.user(1, "MARK-PROMPT-1"))
+        fx.append(main, fx.assistant(2, "msg_1", fx.text("MARK-ONE"), "m1"))
+        return main
+
+    def age(self, main, seconds=7200):
+        then = time.time() - seconds
+        paths = [main, self.marker(main.stem)] + list((main.with_suffix("") / "subagents").rglob("*.jsonl"))
+        for path in paths:
+            if path.exists():
+                os.utime(str(path), (then, then))
+
+    def another_hook(self):
+        self.done("PostToolUse", self.simple("other", OTHER_SESSION))
+
+    def traces(self, session=fx.SESSION):
+        return [e for e in self.records() if e["type"] == "trace-create" and e["body"]["id"] == session]
+
+    def metadata(self, kind, obs):
+        out = {}
+        for e in self.records():
+            if e["type"] == kind and e["body"]["id"] == obs:
+                out.update(e["body"].get("metadata", {}))
+        return out
+
+    def trace_metadata(self, session=fx.SESSION):
+        return self.metadata("trace-create", session)
+
+    def span(self, agent=fx.AGENT_A):
+        return self.metadata("span-create", observation_id(fx.SESSION, agent))
+
+    def marked(self, metadata, reason):
+        self.assertEqual((metadata.get("incomplete"), metadata.get("incomplete_reason")), (True, reason))
+
+    def assert_clean(self):
+        for e in self.records():
+            self.assertNotIn("incomplete", e["body"].get("metadata", {}), e)
+
+    def assert_nothing_failed(self):
+        for e in self.records():
+            body = e["body"]
+            self.assertNotIn("failed", json.dumps(body.get("metadata", {})))
+            self.assertNotIn("level", body)
+            self.assertNotIn("statusMessage", body)
+
+
+class KilledSessions(SessionsBase):
+    def killed(self):
+        """A session with one hook run, then more transcript that no hook ever saw."""
+        main = self.simple()
+        self.done("PostToolUse", main)
+        fx.append(main, fx.assistant(3, "msg_2", fx.text("MARK-UNREAD-TAIL"), "m2"))
+        return main
+
+    def test_marked_by_another_sessions_hook_with_the_unread_tail(self):
+        main = self.killed()
+        self.assertEqual(stat.S_IMODE(self.marker().stat().st_mode), 0o600)
+        queued = [e["id"] for e in self.records()]
+        self.assertNotIn("MARK-UNREAD-TAIL", json.dumps(self.records()))
+        self.age(main)
+        self.another_hook()
+        self.marked(self.trace_metadata(), KILLED)
+        self.assertIn("MARK-UNREAD-TAIL", json.dumps(self.records()))
+        self.assertEqual([e["id"] for e in self.records()][:len(queued)], queued)
+        self.assertFalse(self.marker().exists())
+        self.assertNotIn("incomplete", self.trace_metadata(OTHER_SESSION))
+        self.assert_nothing_failed()
+
+    def test_marked_by_status_and_delivered(self):
+        main = self.killed()
+        self.assertTrue(self.senders_gone())
+        self.age(main)
+        server = self.come_back(self.host)
+        self.status()
+        self.settle()
+        sent = json.dumps(server.events)
+        self.assertIn("MARK-ONE", sent)
+        self.assertIn("MARK-UNREAD-TAIL", sent)
+        self.assertEqual(merged_metadata(server.events, fx.SESSION)["incomplete"], True)
+        self.assertFalse(self.marker().exists())
+
+    def status(self):
+        done = subprocess.run([sys.executable, str(ROOT / "scripts" / "telemetry.py"), "status"],
+                              env=dict(self.env(), PATH=str(self.tmp)), capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("Records waiting: ", done.stdout)
+        return done.stdout
+
+    def test_status_survives_a_broken_sweep(self):
+        main = self.killed()
+        self.age(main)
+        (self.sessions_dir / (OTHER_SESSION + ".open")).mkdir()
+        os.utime(str(self.sessions_dir / (OTHER_SESSION + ".open")), (0, 0))
+        (self.sessions_dir / (OTHER_SESSION + ".json")).write_text("{not json")
+        self.status()
+        self.marked(self.trace_metadata(), KILLED)  # one bad session does not stop the others
+
+    def test_recent_session_or_recent_transcript_is_not_marked(self):
+        main = self.killed()
+        self.age(main, 3000)
+        self.another_hook()
+        self.age(main)
+        os.utime(str(main))  # only the transcript is recent
+        self.another_hook()
+        self.assertNotIn("incomplete", self.trace_metadata())
+        self.assertTrue(self.marker().exists())
+
+    def test_held_session_lock_is_skipped(self):
+        main = self.killed()
+        self.age(main)
+        fd = os.open(str(self.sessions_dir / (fx.SESSION + ".lock")), os.O_RDWR)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            self.another_hook()
+        finally:
+            os.close(fd)
+        self.assertNotIn("incomplete", self.trace_metadata())
+        self.assertTrue(self.marker().exists())
+
+    def test_marked_once(self):
+        main = self.killed()
+        self.age(main)
+        self.another_hook()
+        count = len(self.traces())
+        self.age(main)
+        self.another_hook()
+        self.status()
+        self.assertEqual(len(self.traces()), count)
+
+    def test_deleted_transcript_still_gives_the_mark(self):
+        main = self.killed()
+        self.age(main)
+        main.unlink()
+        self.another_hook()
+        self.marked(self.trace_metadata(), KILLED)
+        self.assertFalse(self.marker().exists())
+
+    def test_state_with_no_trace_only_removes_the_marker(self):
+        self.sessions_dir.mkdir(mode=0o700)
+        self.marker().write_text("")
+        os.utime(str(self.marker()), (0, 0))
+        self.status()
+        self.assertFalse(self.marker().exists())
+        self.assertEqual(self.records(), [])
+
+    def test_resumed_session_is_healed(self):
+        main = self.killed()
+        self.age(main)
+        self.another_hook()
+        self.done("UserPromptSubmit", main)
+        metadata = self.trace_metadata()
+        self.assertIs(metadata["incomplete"], False)
+        self.assertTrue(self.marker().exists())
+        self.age(main)
+        self.another_hook()
+        self.marked(self.trace_metadata(), KILLED)
+        self.done("PostToolUse", main)
+        self.assertIs(self.trace_metadata()["incomplete"], False)
+        found = [e["id"] for e in self.traces()]
+        self.assertEqual(len(found), len(set(found)))  # every flip has its own event id
+
+    def test_session_end_is_never_marked_also_after_a_late_post_tool_use(self):
+        main = self.simple()
+        self.done("PostToolUse", main)
+        self.done("SessionEnd", main)
+        self.assertFalse(self.marker().exists())
+        for event_name in ("PostToolUse", "Stop", "SubagentStop", "SessionEnd", "PostToolUse"):
+            self.done(event_name, main)
+        self.assertFalse(self.marker().exists())
+        self.age(main)
+        self.another_hook()
+        self.assert_clean()
+        self.done("SessionStart", main)
+        self.assertTrue(self.marker().exists())
+
+    def test_session_end_waits_for_a_busy_lock(self):
+        main = self.simple()
+        self.done("PostToolUse", main)
+        fd = os.open(str(self.sessions_dir / (fx.SESSION + ".lock")), os.O_RDWR)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            self.hook("SessionEnd", main)
+            time.sleep(1.2)
+        finally:
+            os.close(fd)
+        self.assertTrue(wait_for(lambda: not self.marker().exists(), 10))
+
+    def test_a_hook_while_sending_is_off_stops_tracking(self):
+        main = self.killed()
+        (self.dir / "state.json").write_text(json.dumps({"sending": "off"}))
+        self.done("PostToolUse", main)
+        self.assertFalse(self.marker().exists())
+
+
+class SubagentTranscripts(SessionsBase):
+    def session_with_agent(self, *texts):
+        main = self.simple()
+        sub = main.with_suffix("") / "subagents" / ("agent-%s.jsonl" % fx.AGENT_A)
+        fx.write_metas({sub.with_suffix(".meta.json"): {"agentType": "worker", "toolUseId": "toolu_3"}})
+        for text in texts:
+            fx.append(sub, text)
+        return main, sub
+
+    def stop(self, main):
+        self.done("SubagentStop", main, agent_id=fx.AGENT_A)
+
+    def assert_cut(self, main, reason=SHORT):
+        self.marked(self.span(), reason)
+        self.marked(self.trace_metadata(), reason)
+        self.assert_nothing_failed()
+
+    PROMPT = fx.user(3, "MARK-SA-PROMPT")
+    CALL = fx.assistant(4, "msg_a1", fx.tool("toolu_a1", "Read", path="/f"), "a1")
+    ANSWER = fx.assistant(6, "msg_a2", fx.text("MARK-SA-ANSWER"), "a2")
+
+    def test_missing(self):
+        main = self.simple()
+        self.stop(main)
+        self.assert_cut(main, MISSING)
+        sub = main.with_suffix("") / "subagents" / ("agent-%s.jsonl" % fx.AGENT_A)
+        fx.write_metas({sub.with_suffix(".meta.json"): {"agentType": "worker"}})
+        fx.append(sub, self.PROMPT)
+        fx.append(sub, self.ANSWER)
+        self.done("PostToolUse", main)
+        self.assertIs(self.span()["incomplete"], False)
+        self.assertIs(self.trace_metadata()["incomplete"], False)
+        self.done("SessionEnd", main)
+        self.assertIn("MARK-SA-ANSWER", json.dumps(self.records()))
+        self.assertIs(self.span()["incomplete"], False)
+
+    def test_partial_last_line_then_completed(self):
+        main, sub = self.session_with_agent(self.PROMPT, self.ANSWER, '{"type": "assist')
+        self.stop(main)
+        self.assert_cut(main)
+        self.assertIn("MARK-SA-ANSWER", json.dumps(self.records()))
+        fx.append(sub, 'ant"}\n')
+        self.done("PostToolUse", main)
+        self.assertIs(self.span()["incomplete"], False)
+        self.assertIs(self.trace_metadata()["incomplete"], False)
+        spans = [e["id"] for e in self.records() if e["type"] == "span-create"]
+        self.assertEqual(len(spans), len(set(spans)))
+
+    def test_unresolved_tool_call(self):
+        main, _ = self.session_with_agent(self.PROMPT, self.CALL)
+        self.stop(main)
+        self.assert_cut(main)
+
+    def test_ends_after_an_ordinary_tool_result(self):
+        main, _ = self.session_with_agent(self.PROMPT, self.CALL, fx.result(5, "toolu_a1", "MARK-R"))
+        self.done("SessionEnd", main)
+        self.assert_cut(main)
+
+    def test_hand_back_ending_is_complete(self):
+        main, _ = self.session_with_agent(
+            self.PROMPT, fx.assistant(4, "msg_a1", fx.tool("toolu_h", "SubagentHandback"), "a1"),
+            fx.result(5, "toolu_h", "MARK-HANDED"))
+        self.stop(main)
+        self.done("SessionEnd", main)
+        self.assert_clean()
+
+    def test_not_judged_while_not_closed_and_a_resumed_one_does_not_flicker(self):
+        main, sub = self.session_with_agent(self.PROMPT, self.ANSWER)
+        self.stop(main)
+        fx.append(sub, fx.assistant(7, "msg_a3", fx.tool("toolu_a3", "Read", path="/f"), "a1"))
+        self.done("PostToolUse", main)
+        self.assert_clean()
+
+    def test_a_killed_session_marks_its_running_subagent(self):
+        main, _ = self.session_with_agent(self.PROMPT, self.CALL)
+        self.done("PostToolUse", main)
+        self.assert_clean()
+        self.age(main)
+        self.another_hook()
+        self.marked(self.span(), SHORT)
+        self.marked(self.trace_metadata(), KILLED)
+
+    def test_an_internal_helper_without_transcript_or_sidecar_gives_no_span(self):
+        main = self.simple()
+        given = str(main.with_suffix("") / "subagents" / ("agent-%s.jsonl" % fx.AGENT_A))
+        self.done("SubagentStop", main, agent_id=fx.AGENT_A, agent_type="", agent_transcript_path=given)
+        self.done("SessionEnd", main)
+        self.assertEqual(self.span(), {})
+        self.assert_clean()
+
+    def test_an_empty_agent_type_with_a_transcript_or_a_sidecar_is_closed(self):
+        main, sub = self.session_with_agent()  # only the sidecar
+        self.done("SubagentStop", main, agent_id=fx.AGENT_A, agent_type="")
+        self.assert_cut(main, MISSING)
+        sub.with_suffix(".meta.json").unlink()
+        fx.append(sub, self.PROMPT + self.ANSWER)
+        self.done("SubagentStop", main, agent_id=fx.AGENT_A, agent_type="")
+        self.assertIn("MARK-SA-ANSWER", json.dumps(self.records()))
+        self.assertIs(self.span()["incomplete"], False)
+
+    def test_a_transcript_deleted_before_it_ended_marks_its_span_which_keeps_its_name_and_parent(self):
+        main, sub = self.session_with_agent(self.PROMPT, self.CALL)
+        self.done("PostToolUse", main)
+        sub.unlink()
+        sub.with_suffix(".meta.json").unlink()
+        self.done("SessionEnd", main)
+        self.assert_cut(main, MISSING)
+        spans = [e["body"] for e in self.records() if e["body"]["id"] == observation_id(fx.SESSION, fx.AGENT_A)]
+        self.assertEqual(len(spans), 2)
+        for key in ("name", "parentObservationId", "startTime"):
+            self.assertEqual(spans[0][key], spans[1][key])
+
+    def test_a_lifted_mark_is_newer_than_the_mark_when_no_line_was_added(self):
+        """Langfuse merges by event time, so equal times would leave the result to chance."""
+        main, sub = self.session_with_agent(self.PROMPT, self.ANSWER, '{"type": "assist')
+        self.done("PostToolUse", main)
+        self.stop(main)
+        fx.append(sub, 'ant"}\n')
+        self.done("PostToolUse", main)
+        for obs in (fx.SESSION, observation_id(fx.SESSION, fx.AGENT_A)):
+            sent = [e for e in self.records() if e["body"]["id"] == obs and "incomplete" in e["body"]["metadata"]]
+            self.assertEqual([e["body"]["metadata"]["incomplete"] for e in sent], [True, False])
+            self.assertLess(sent[0]["timestamp"], sent[1]["timestamp"])
+
+    def test_a_mark_lifted_by_a_rewritten_shorter_transcript_has_its_own_event_id(self):
+        main, sub = self.session_with_agent(self.PROMPT, fx.user(3.5, "x" * 2000), self.CALL)
+        self.stop(main)
+        sub.write_text(self.PROMPT + self.ANSWER)
+        self.done("PostToolUse", main)
+        self.assertIs(self.span()["incomplete"], False)
+        spans = [e["id"] for e in self.records() if e["body"]["id"] == observation_id(fx.SESSION, fx.AGENT_A)]
+        self.assertEqual(len(spans), len(set(spans)))
+
+    def test_a_normal_session_has_no_incomplete_key(self):
+        main, steps, metas = send.steps_with_long_tool(self.transcripts)
+        fx.write_metas(metas)
+        self.seven_events(main, steps)
+        self.assertTrue(wait_for(lambda: not self.hook_processes()))
+        self.assertGreater(len(self.records()), 15)
+        self.assert_clean()
+
+
+def merged_metadata(events, trace):
+    out = {}
+    for e in events:
+        if e["type"] == "trace-create" and e["body"]["id"] == trace:
+            out.update(e["body"]["metadata"])
+    return out
 
 
 if __name__ == "__main__":

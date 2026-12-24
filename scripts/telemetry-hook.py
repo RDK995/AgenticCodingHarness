@@ -12,13 +12,18 @@ it down a pipe and the parent alone writes it to stdout, whole or not at all. An
 caught up by the next hook.
 
 Busy per-session lock: an ordinary event exits (the next one catches up). Stop, SubagentStop and
-SessionEnd wait up to 0.8 s instead, since a lost close would strand the session's last message.
-We chose the wait over a pending-close file because it is far less code, and the lock is only held
-for one collect and append.
+SessionEnd wait up to 5 s instead, since a lost close would strand the session's last message, and a
+SessionEnd that gave up would leave the session looking killed. The child is detached, so the wait
+does not delay the hook. We chose the wait over a pending-close file because it is far less code, and
+the lock is only held for one collect and append. The child gives itself CHILD_LIMIT seconds in all.
+
+While sending is on, each hook of a session keeps `sessions/<session>.open` touched until SessionEnd;
+after its own append the child marks the sessions left open and idle as incomplete (telemetry_sessions).
 """
 import json
 import os
 import select
+import signal
 import sys
 import time
 from pathlib import Path
@@ -27,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 CLOSING = {"Stop", "SubagentStop", "SessionEnd"}
 PARENT_WAIT = 0.6  # leaves room for Python to start within the 1 second
+CHILD_LIMIT = 60  # seconds; a stuck lock must not leave hook processes behind
 MESSAGES = None  # in the child: the pipe to the parent
 
 
@@ -40,6 +46,16 @@ def subagent_transcript(main, payload):
         found = sorted((main.with_suffix("") / "subagents").rglob("agent-%s.jsonl" % agent))
         return found[0] if found else None
     return None
+
+
+def is_helper(main, payload):
+    """Whether this SubagentStop is for one of Claude Code's own helpers: an empty agent type, and neither
+    a transcript nor a sidecar was ever written. A payload without the key is an ordinary subagent."""
+    if payload.get("agent_type") != "":
+        return False
+    folder, agent = main.with_suffix("") / "subagents", payload["agent_id"]
+    names = {"agent-%s.jsonl" % agent, "agent-%s.meta.json" % agent}
+    return not any(path.name in names for path in folder.rglob("agent-*"))
 
 
 def wait_for_last_message(event, main, payload):
@@ -65,39 +81,6 @@ def wait_for_last_message(event, main, payload):
         time.sleep(0.05)
 
 
-def take_lock(path, seconds):
-    import fcntl
-    from telemetry_outbox import open_private
-    fd = open_private(path, os.O_RDWR | os.O_CREAT)
-    deadline = time.monotonic() + seconds
-    while True:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return fd
-        except OSError:
-            if time.monotonic() >= deadline:
-                os.close(fd)
-                return None
-            time.sleep(0.01)
-
-
-def load_state(path):
-    try:
-        state = json.loads(path.read_text())
-    except (OSError, ValueError):
-        return {}
-    return state if isinstance(state, dict) else {}
-
-
-def save_state(path, state):
-    from telemetry_outbox import open_private
-    temp = path.with_name(path.name + ".tmp")
-    fd = open_private(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
-    with os.fdopen(fd, "w") as f:
-        json.dump(state, f)
-    os.replace(str(temp), str(path))
-
-
 def run(data):
     payload = json.loads(data)
     if not isinstance(payload, dict):
@@ -112,6 +95,7 @@ def run(data):
     if not isinstance(session, str) or not box.SESSION_ID.match(session) or not isinstance(given, str) or not given:
         return
     if kind == "not-local":
+        stop_tracking(box, session)
         say_not_local(box, session, config["host"])
         return
     if kind == "on" and event != "SessionEnd":  # nobody would see it at SessionEnd
@@ -120,7 +104,9 @@ def run(data):
         except Exception:
             pass  # the records still get collected
     main = box.main_transcript(Path(given))
-    if not main.is_file():
+    if not main.is_file() and not (box.folder() / "sessions" / (session + ".json")).is_file():
+        if kind == "on" and sweep():
+            box.ensure_sender()
         return
     wait_for_last_message(event, main, payload)
 
@@ -129,19 +115,31 @@ def run(data):
     if event == "Stop":
         close = {""}
     elif event == "SubagentStop" and isinstance(payload.get("agent_id"), str):
-        close = {payload["agent_id"]}
+        close = set() if is_helper(main, payload) else {payload["agent_id"]}
     elif event == "SessionEnd":
         close = "all"
 
+    import telemetry_sessions as files
     folder = box.ensure_folder()
     sessions = folder / "sessions"
     sessions.mkdir(mode=0o700, exist_ok=True)
-    lock = take_lock(sessions / (session + ".lock"), 0.8 if event in CLOSING else 0.4)
+    lock = files.take_lock(sessions / (session + ".lock"), 5 if event in CLOSING else 0.4)
     if lock is None:
         return
     try:
         state_path = sessions / (session + ".json")
-        state = load_state(state_path)
+        state = files.load_state(state_path)
+        # A slow child can finish after SessionEnd's: only these two open an ended session again.
+        if event == "SessionEnd":
+            state["ended"] = True
+        elif event in ("SessionStart", "UserPromptSubmit"):
+            state.pop("ended", None)
+        tracked = kind == "on" and not state.get("ended")
+        if tracked:
+            files.mark_open(sessions, session)
+        if kind == "on":
+            state.pop("killed", None)  # it is alive after all: collect sends the trace again without the mark
+        state["transcript"] = str(main)
         try:
             import telemetry_labels
             facts = telemetry_labels.session_facts(box.project_dir(payload), Path(__file__).resolve().parent.parent,
@@ -160,11 +158,38 @@ def run(data):
             pass
         if kind == "on":  # switched off: the offsets still advance, so nothing is backfilled after on
             box.append(events)  # before the state: a crash between them repeats events with the same ids
-        save_state(state_path, state)
+        files.save_state(state_path, state)
+        if not tracked:  # ended, or sending is off: nothing for a sweep to find
+            files.close_marker(sessions, session)
     finally:
         os.close(lock)
     if kind == "on":
+        sweep()
         box.ensure_sender()
+
+
+def sweep():
+    """Mark killed sessions; True when one was. Its own guard: a failure never stops the sending."""
+    try:
+        import telemetry_sessions
+        return telemetry_sessions.sweep()
+    except Exception:
+        return False
+
+
+def stop_tracking(box, session):
+    """Sending is off (not-local): this session is not tracked."""
+    import telemetry_sessions as files
+    sessions = box.folder() / "sessions"
+    if not files.open_marker(sessions, session).exists():
+        return
+    lock = files.take_lock(sessions / (session + ".lock"), 0.4)
+    if lock is None:
+        return
+    try:
+        files.close_marker(sessions, session)
+    finally:
+        os.close(lock)
 
 
 def say_not_local(box, session, host):
@@ -224,6 +249,8 @@ def main():
             os.close(read_end)
             os.dup2(devnull, 0)
             os.setsid()
+            signal.signal(signal.SIGALRM, signal.SIG_DFL)
+            signal.alarm(CHILD_LIMIT)
             MESSAGES = write_end
             run(data)
         else:

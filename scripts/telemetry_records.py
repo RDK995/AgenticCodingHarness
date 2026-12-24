@@ -12,6 +12,10 @@ as several lines sharing `message.id`; it is emitted once a line of another mess
 `close` covers its transcript. Per transcript the state keeps a byte offset at the start of the last
 emitted message (so its late lines and pending tool results stay in view) plus the little needed to
 avoid repeats. Ids are hashes, so the same input and state always give the same events.
+
+A trace or subagent span can be marked incomplete (M35), in its metadata only: the trace when the caller
+puts `killed` (the reason) in the state or a subagent is incomplete; a subagent when its transcript, once
+closed, is missing or cut short. A lifted mark is sent as `incomplete: false`.
 """
 
 from __future__ import annotations
@@ -20,7 +24,7 @@ import hashlib
 import json
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -28,6 +32,11 @@ import telemetry_labels  # noqa: E402
 import telemetry_prices  # noqa: E402
 
 TOOL_RESULT = "tool_result"
+MISSING = "subagent transcript missing"
+CUT_SHORT = "subagent transcript cut short"
+MARK_KEYS = ("cut", "flips", "span", "sent", "sent_cut", "sidecar", "newest")
+SIDECAR_KEYS = ("agentType", "description", "toolUseId", "parentAgentId", "model")
+AGENT_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
 
 
 def _hash(*parts):
@@ -180,8 +189,11 @@ def _process(trace, parent, st, path, closing, own=None, main=False):
     """Events for one transcript; updates `st` in place."""
     size = path.stat().st_size
     if size < st.get("offset", 0):
+        # A mark already sent can still be lifted: the span is sent again, not as if for the first time.
+        kept = {k: st[k] for k in MARK_KEYS if k in st} if st.get("flips") else {}
         st.clear()
-    if st.get("size") == size and not (closing and st.get("open")):
+        st.update(kept)
+    if st.get("size") == size and not (closing and st.get("open")) and (main or "whole" in st):
         return []
     everything, cut = _read(path, st.get("offset", 0), own)
     entries = everything[cut:]
@@ -228,11 +240,62 @@ def _process(trace, parent, st, path, closing, own=None, main=False):
         g.setdefault("start", previous["start"] if previous and previous["id"] == g["id"] else g["lines"][0]["ts"])
         st["last"] = {"id": g["id"], "lines": len(g["lines"]), "start": g["start"]}
         st["offset"] = g["lines"][0]["pos"]
+    if not main and entries:
+        st["whole"] = _ends_whole(entries[-1], groups, uses, done)
     offset = st.get("offset", 0)
     st["tools_done"] = {k: v for k, v in done.items() if v >= offset}
     st["pending"] = {k: {f: u[f] for f in ("name", "input", "time")} for k, u in uses.items()
                      if k not in done and u.get("pos", -1) < offset}
     return events
+
+
+def _ends_whole(last, groups, uses, done):
+    """Whether this line can be a subagent's last: an assistant message whose tool calls all have results,
+    or the result of a SubagentHandback call."""
+    if last["type"] == "assistant":
+        group = next(g for g in groups if g["lines"][-1] is last)
+        return all(b.get("id") in done for e in group["lines"] for b in _blocks(e) if b.get("type") == "tool_use")
+    return any(uses.get(b.get("tool_use_id"), {}).get("name") == "SubagentHandback"
+               for b in _blocks(last) if b.get("type") == TOOL_RESULT)
+
+
+def _set_cut(st, reason):
+    """Set or lift (None) a subagent's mark; `flips` gives each change its own event id."""
+    if st.get("cut") != reason:
+        st["flips"] = st.get("flips", 0) + 1
+        if reason:
+            st["cut"] = reason
+        else:
+            del st["cut"]
+
+
+def _judge(st, path, closing):
+    """A transcript is judged only when closed; while open a mark can be lifted but never set."""
+    if not (closing or st.get("cut")):
+        return
+    with open(path, "rb") as f:
+        f.seek(max(0, f.seek(0, 2) - 1))
+        whole = f.read() == b"\n" and st.get("whole")  # no partial line trails
+    if whole:
+        _set_cut(st, None)
+    elif closing:
+        _set_cut(st, CUT_SHORT)
+
+
+def _later(stamp, flips):
+    """`stamp` plus a millisecond per flip. Langfuse merges by event time, and a mark can be lifted when no
+    line was added, so without this the two events could be merged in either order."""
+    try:
+        moved = datetime.fromisoformat(stamp.replace("Z", "+00:00")) + timedelta(milliseconds=flips)
+    except (ValueError, AttributeError):
+        return stamp
+    return moved.isoformat(timespec="milliseconds").replace("+00:00", "Z") if flips else stamp
+
+
+def _mark(reason, flips):
+    if reason:
+        return {"incomplete": True, "incomplete_reason": reason}
+    return {"incomplete": False} if flips else {}
 
 
 PHASES = {"implement": "implementation", "plan": "planning", "roast-requirements": "roasting",
@@ -357,12 +420,13 @@ def _meta(path):
         return None
 
 
-def _agent_span(trace, agent, meta, started, labels, newest=None):
-    """The subagent's span; with `newest` (the newest line time read), the same span again with new labels."""
+def _agent_span(trace, agent, meta, st, started, labels, newest=None):
+    """The subagent's span; with `newest` (the newest line time read), the same span again with new labels
+    or a changed mark."""
     obs = observation_id(trace, agent)
     meta = meta or {}
     metadata = {"agent_id": agent, "agent_type": meta.get("agentType"), "description": meta.get("description"),
-                **labels}
+                **labels, **_mark(st.get("cut"), st.get("flips"))}
     body = {"id": obs, "traceId": trace, "name": meta.get("agentType") or "subagent", "startTime": started,
             "metadata": metadata}
     if meta.get("toolUseId"):
@@ -370,7 +434,9 @@ def _agent_span(trace, agent, meta, started, labels, newest=None):
     else:
         metadata["dispatch"] = "unknown"
     if newest:
-        return _event("span-create", obs, _labels_key(labels, newest), newest, body)
+        flips = st.get("flips", 0)
+        flip = " flip %d" % flips if flips else ""
+        return _event("span-create", obs, _labels_key(labels, newest) + flip, _later(newest, flips), body)
     return _event("span-create", obs, "agent", started, body)
 
 
@@ -414,9 +480,28 @@ def collect(transcript_path, state, close, outside=None):
         meta = _meta(source)
         if meta is None and not closing(agent):
             continue  # hold back until the sidecar appears
-        agents.append((agent, meta) + run(agent, source, observation_id(trace, agent)))
+        ast, found = run(agent, source, observation_id(trace, agent))
+        try:
+            _judge(ast, source, closing(agent))
+        except OSError:
+            pass
+        agents.append((agent, meta, ast, found))
 
     newest = max([f.get("newest", "") for f in files.values()] + [st["started"]])
+    present = {a for a, _, _, _ in agents}
+    if close == "all":  # gone before it was ever seen to end well
+        missing = [a for a, ast in files.items() if a and not ast.get("whole")]
+    else:
+        missing = [a for a in close if AGENT_ID.match(a)]
+    for agent in sorted(set(missing) - present):
+        sidecars = sorted((path.with_suffix("") / "subagents").rglob("agent-%s.meta.json" % agent))
+        meta = _meta(sidecars[0].with_name("agent-%s.jsonl" % agent)) if sidecars else None
+        ast = files.setdefault(agent, {})
+        _set_cut(ast, MISSING)
+        agents.append((agent, meta or ast.get("sidecar"), ast, []))
+    for _, _, ast, _ in agents:
+        if ast.get("cut") and not ast.get("started"):
+            ast.setdefault("at", newest)  # the start of a span with no line to take it from
     try:
         seen = st.setdefault("seen", {})
         if outside is not None and seen.get("skill") == "implement" and "milestone" not in seen:
@@ -428,22 +513,36 @@ def collect(transcript_path, state, close, outside=None):
         session, labels = {}, {a: {} for a, _, _, _ in agents}
 
     events = []
+    cuts = sorted(f["cut"] for key, f in files.items() if key and f.get("cut"))
+    reason = state.get("killed") or (cuts[0] if cuts else None)
+    changed = reason != state.get("mark")
+    if changed:
+        state["mark"] = reason
+        state["mark_flips"] = state.get("mark_flips", 0) + 1
+    flips = state.get("mark_flips", 0)
     body = _trace_body(trace, st["started"], session)
+    body["metadata"] = {**session, **_mark(reason, flips)}  # not in `session`: subagents inherit that
     if not state.get("trace"):
         state["trace"] = True
         state["trace_sent"] = session
         events.append(_event("trace-create", trace, "trace", st["started"], body))
-    elif state.get("trace_sent") != session:
+    elif state.get("trace_sent") != session or changed:
         state["trace_sent"] = session
-        events.append(_event("trace-create", trace, _labels_key(session, newest), newest, body))
+        flip = " mark %d" % flips if flips else ""
+        events.append(_event("trace-create", trace, _labels_key(session, newest) + flip,
+                             _later(newest, flips), body))
     events += main_events
     for agent, meta, ast, found in agents:
-        if ast.get("started") and not ast.get("span"):
+        started = ast.get("started") or ast.get("at")
+        sent = (labels[agent], ast.get("cut"))
+        if meta:  # kept for when the sidecar is deleted along with the transcript
+            ast["sidecar"] = {k: meta[k] for k in SIDECAR_KEYS if k in meta}
+        if started and not ast.get("span"):
             ast["span"] = True
-            ast["sent"] = labels[agent]
-            events.append(_agent_span(trace, agent, meta, ast["started"], labels[agent]))
-        elif ast.get("span") and ast.get("sent") != labels[agent]:
-            ast["sent"] = labels[agent]
-            events.append(_agent_span(trace, agent, meta, ast["started"], labels[agent], newest))
+            ast["sent"], ast["sent_cut"] = sent
+            events.append(_agent_span(trace, agent, meta, ast, started, labels[agent]))
+        elif ast.get("span") and (ast.get("sent"), ast.get("sent_cut")) != sent:
+            ast["sent"], ast["sent_cut"] = sent
+            events.append(_agent_span(trace, agent, meta, ast, started, labels[agent], newest))
         events += found
     return events, state

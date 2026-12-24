@@ -358,8 +358,21 @@ def cmd_status(args) -> int:
     return 0
 
 
-def not_implemented(args) -> int:
-    return say("%s is not implemented yet." % args.command, 2)
+def switch(value, message):
+    if not (box.folder() / "config.json").exists():
+        return say("Telemetry is not set up yet. Run start first.", 1)
+    box.update_state(sending=value)
+    if value == "on":
+        box.ensure_sender()
+    return say(message)
+
+
+def cmd_off(args) -> int:
+    return switch("off", "Telemetry sending is off. Records already waiting are kept and sent after on.")
+
+
+def cmd_on(args) -> int:
+    return switch("on", "Telemetry sending is on. Records already waiting are being sent now.")
 
 
 def main(argv=None) -> int:
@@ -370,8 +383,8 @@ def main(argv=None) -> int:
     start.set_defaults(func=cmd_start)
     sub.add_parser("stop", help="stop Langfuse and keep its data").set_defaults(func=cmd_stop)
     sub.add_parser("status", help="show whether Langfuse is up and what is waiting").set_defaults(func=cmd_status)
-    for name in ("off", "on"):
-        sub.add_parser(name).set_defaults(func=not_implemented)
+    sub.add_parser("off", help="stop sending; keep config, Langfuse and waiting records").set_defaults(func=cmd_off)
+    sub.add_parser("on", help="resume sending").set_defaults(func=cmd_on)
     args = parser.parse_args(argv)
     return args.func(args)
 

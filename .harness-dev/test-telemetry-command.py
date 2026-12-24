@@ -12,14 +12,17 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import telemetry_fixtures as fx  # noqa: E402
 from fake_langfuse import PUBLIC_KEY, SECRET_KEY, FakeLangfuse  # noqa: E402
 SCRIPT = ROOT / "scripts" / "telemetry.py"
+HOOK = ROOT / "scripts" / "telemetry-hook.py"
 SKILL = ROOT / "skills" / "telemetry" / "SKILL.md"
 
 FAKE_DOCKER = """#!%s
@@ -284,6 +287,111 @@ class SenderStateTests(unittest.TestCase):
                     os.environ.pop("HOME", None)
                 else:
                     os.environ["HOME"] = saved
+
+
+class SwitchTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.project = Path(self.tmp.name) / "project"
+        (self.project / ".harness").mkdir(parents=True)
+        self.transcripts = Path(self.tmp.name) / "transcripts"
+
+    def configure(self, host):
+        self.telemetry.mkdir(parents=True, exist_ok=True)
+        (self.telemetry / "config.json").write_text(json.dumps(
+            {"enabled": True, "host": host, "public_key": PUBLIC_KEY, "secret_key": SECRET_KEY}))
+
+    def hook(self, session, transcript, event="PostToolUse"):
+        env = {"HOME": str(self.home), "PATH": str(self.bin), "CLAUDE_PROJECT_DIR": str(self.project)}
+        payload = {"hook_event_name": event, "session_id": session, "transcript_path": str(transcript),
+                   "cwd": str(self.project)}
+        result = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(payload), env=env,
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def outbox_lines(self):
+        path = self.telemetry / "outbox.jsonl"
+        return [x for x in path.read_text().splitlines() if x.strip()] if path.exists() else []
+
+    def wait_for(self, check, seconds=20):
+        for _ in range(int(seconds * 10)):
+            if check():
+                return True
+            time.sleep(0.1)
+        return check()
+
+    def test_off_and_on(self):
+        with FakeLangfuse() as server:
+            self.configure(server.host)
+            pre = [{"id": "pre%d" % i, "type": "trace-create", "body": {"id": "pre%d" % i}} for i in range(3)]
+            (self.telemetry / "outbox.jsonl").write_text("".join(json.dumps(e) + "\n" for e in pre))
+            config_before = (self.telemetry / "config.json").read_bytes()
+            off = self.run_sub("off")
+            self.assertEqual(off.returncode, 0, off.stdout + off.stderr)
+            self.assertEqual(len(off.stdout.strip().splitlines()), 1)
+            self.assertEqual(self.calls(), [])
+            main, steps, metas = fx.session(self.transcripts)
+            fx.write_metas(metas)
+            during, after = steps[:10], steps[10:]
+            for _ in fx.replay(during):
+                self.assertEqual(self.hook(fx.SESSION, main), "")
+            self.assertEqual(len(self.outbox_lines()), 3)
+            time.sleep(1)
+            self.assertEqual(server.ids(), [])
+            on = self.run_sub("on")
+            self.assertEqual(on.returncode, 0, on.stdout + on.stderr)
+            self.assertEqual(len(on.stdout.strip().splitlines()), 1)
+            self.assertTrue(self.wait_for(lambda: server.ids() == ["pre0", "pre1", "pre2"]), server.ids())
+            for _ in fx.replay(after):
+                self.assertEqual(self.hook(fx.SESSION, main), "")
+            self.assertEqual(self.hook(fx.SESSION, main, "SessionEnd"), "")
+            self.assertTrue(self.wait_for(lambda: "MARK-FINAL" in json.dumps(server.events)))
+            delivered = json.dumps(server.events)
+            # Later records may quote a tool result written while off as their input; these texts
+            # appear only in records for what happened while off (msg_1 and the prompt).
+            for mark in ("MARK-PROMPT-1", "MARK-THINK-1", "msg_1"):
+                self.assertNotIn(mark, delivered)
+            for mark in ("MARK-SA-ANSWER", "MARK-SC-ANSWER", "MARK-FINAL"):
+                self.assertIn(mark, delivered)
+            self.assertEqual(server.ids()[:3], ["pre0", "pre1", "pre2"])
+        self.assertEqual((self.telemetry / "config.json").read_bytes(), config_before)
+        self.assertEqual(self.calls(), [])
+
+    def test_off_on_without_config(self):
+        for command in ("off", "on"):
+            result = self.run_sub(command)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(len(result.stdout.strip().splitlines()), 1)
+            self.assertIn("start", result.stdout)
+        self.assertFalse(self.telemetry.exists())
+
+    def test_not_local_says_so_once_per_session(self):
+        with FakeLangfuse() as server:
+            host = "http://0.0.0.0:" + server.host.rsplit(":", 1)[1]
+            self.configure(host)
+            (self.telemetry / "outbox.jsonl").write_text('{"id":"pre0","type":"trace-create","body":{}}\n')
+            main, steps, metas = fx.session(self.transcripts)
+            fx.write_metas(metas)
+            outputs = [self.hook(fx.SESSION, main) for _ in fx.replay(steps[:6])]
+            self.assertEqual(len(outputs[0].strip().splitlines()), 1, outputs[0])
+            self.assertIn(host, json.loads(outputs[0])["systemMessage"])
+            self.assertEqual(outputs[1:], [""] * 5)
+            other = "22222222-aaaa-4bbb-8ccc-000000000002"
+            main2, steps2, _ = fx.session(self.transcripts / "two", other)
+            outputs2 = [self.hook(other, main2) for _ in fx.replay(steps2[:3])]
+            self.assertIn("systemMessage", json.loads(outputs2[0]))
+            self.assertEqual(outputs2[1:], [""] * 2)
+            self.assertEqual(len(self.outbox_lines()), 1)
+            time.sleep(1)
+            self.assertEqual(server.ids(), [])
+            self.assertEqual(server.requests, [])
+
+    def test_no_config_hook_prints_and_creates_nothing(self):
+        main, steps, metas = fx.session(self.transcripts)
+        for _ in fx.replay(steps[:3]):
+            self.assertEqual(self.hook(fx.SESSION, main), "")
+        self.assertFalse((self.telemetry / "sessions").exists())
 
 
 class SkillTests(unittest.TestCase):

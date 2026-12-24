@@ -53,20 +53,28 @@ def is_loopback(host) -> bool:
     return address == ipaddress.ip_address("::1")
 
 
-def load_config():
-    """The config dict, or None when telemetry is off (silently)."""
+def config_status():
+    """(kind, config): "on", "off" (switched off, M31), "not-local" (host not on this computer), or (None, None)."""
     try:
         config = json.loads((folder() / "config.json").read_text())
     except (OSError, ValueError):
-        return None
+        return None, None
     if not isinstance(config, dict) or config.get("enabled") is not True:
-        return None
+        return None, None
     for key in ("host", "public_key", "secret_key"):
         if not isinstance(config.get(key), str) or not config[key]:
-            return None
+            return None, None
     if not is_loopback(config["host"]):
-        return None
-    return config
+        return "not-local", config
+    if load_state().get("sending") == "off":
+        return "off", config
+    return "on", config
+
+
+def load_config():
+    """The config dict, or None when telemetry is off (silently)."""
+    kind, config = config_status()
+    return config if kind == "on" else None
 
 
 def lock_file(name: str, blocking: bool = True):

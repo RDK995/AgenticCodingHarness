@@ -4388,6 +4388,29 @@
             ".harness/evidence/M31-T2-verifier.log"
           ],
           "verifier": "test-telemetry-command (13), test-telemetry-outbox-send (27), test-telemetry-send (16): exit 0"
+        },
+        {
+          "id": "T3",
+          "title": "off/on with no backfill; non-loopback address refused once per session",
+          "packet": ".harness/tasks/M31-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "hook gating for off and not-local plus off/on; FR77 print-nothing contract"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M31-T3-verifier.log"
+          ],
+          "verifier": "test-telemetry-command (17), outbox-send (27), records (18), labels (53): exit 0"
         }
       ],
       "reviews": [],

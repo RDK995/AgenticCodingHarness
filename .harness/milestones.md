@@ -260,6 +260,7 @@ N/A (no architecture.md)
 ### Evidence
 - T1 — start command, skill and refusal tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: python3 .harness-dev/test-telemetry-command.py exit 0, 6 tests OK. Logs: `.harness/evidence/M31-T1-verifier.log`.
 - T2 — stop, status and last-sent state: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: test-telemetry-command (13), test-telemetry-outbox-send (27), test-telemetry-send (16): exit 0. Logs: `.harness/evidence/M31-T2-verifier.log`.
+- T3 — off/on with no backfill; non-loopback address refused once per session: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: test-telemetry-command (17), outbox-send (27), records (18), labels (53): exit 0. Logs: `.harness/evidence/M31-T3-verifier.log`.
 
 ### Validation
 

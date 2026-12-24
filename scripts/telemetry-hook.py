@@ -117,12 +117,16 @@ def run():
     if not isinstance(payload, dict):
         return
     import telemetry_outbox as box
-    if box.load_config() is None or project_dir(payload) is None:
+    kind, config = box.config_status()
+    if kind is None or project_dir(payload) is None:
         return
     event = payload.get("hook_event_name")
     session = payload.get("session_id")
     given = payload.get("transcript_path")
     if not isinstance(session, str) or not SESSION_ID.match(session) or not isinstance(given, str) or not given:
+        return
+    if kind == "not-local":
+        say_not_local(box, session, config["host"])
         return
     main = main_transcript(Path(given))
     if not main.is_file():
@@ -156,15 +160,35 @@ def run():
         events, state = telemetry_records.collect(main, state, close, facts)
         if facts is not None:
             state["facts"] = facts
-        box.append(events)  # before the state: a crash between them repeats events with the same ids
+        if kind == "on":  # switched off: the offsets still advance, so nothing is backfilled after on
+            box.append(events)  # before the state: a crash between them repeats events with the same ids
         save_state(state_path, state)
     finally:
         os.close(lock)
-    box.ensure_sender()
+    if kind == "on":
+        box.ensure_sender()
+
+
+def say_not_local(box, session, host):
+    """Once per session: one systemMessage on the real stdout saying nothing is sent."""
+    sessions = box.ensure_folder() / "sessions"
+    sessions.mkdir(mode=0o700, exist_ok=True)
+    try:
+        os.close(box.open_private(sessions / (session + ".not-local"), os.O_WRONLY | os.O_CREAT | os.O_EXCL))
+    except FileExistsError:
+        return
+    message = ("Harness telemetry is off: its settings point at %s, which is not on this computer, so nothing is sent. "
+               "Run /harness:telemetry start to set it up locally." % host)
+    os.write(REAL_STDOUT, (json.dumps({"systemMessage": message}) + "\n").encode())
+
+
+REAL_STDOUT = None
 
 
 def main():
+    global REAL_STDOUT
     try:
+        REAL_STDOUT = os.dup(1)
         devnull = os.open(os.devnull, os.O_RDWR)
         os.dup2(devnull, 1)
         os.dup2(devnull, 2)

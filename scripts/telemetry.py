@@ -147,7 +147,14 @@ def web_running(directory: Path) -> bool:
 
 
 def port_free(port: int) -> bool:
+    """Free when nothing listens. Connections left in TIME_WAIT do not count."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            return False  # something is listening (specific or wildcard address)
+    except OSError:
+        pass
     with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             probe.bind(("127.0.0.1", port))
         except OSError:

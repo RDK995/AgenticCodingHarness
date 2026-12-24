@@ -129,6 +129,31 @@ class RefusalTests(Base):
         self.assertIn(str(port), result.stdout + result.stderr)
         self.assertFalse(self.telemetry.exists())
 
+    def test_wildcard_listener_is_refused(self):
+        with socket.socket() as held:
+            held.bind(("", 0))
+            held.listen()
+            port = held.getsockname()[1]
+            result = self.run_start(port=port)
+        self.assert_refused(result)
+        self.assertIn("already in use", result.stdout + result.stderr)
+
+    def test_time_wait_only_port_is_free(self):
+        listener = socket.socket()
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        port = listener.getsockname()[1]
+        client = socket.create_connection(("127.0.0.1", port))
+        served, _ = listener.accept()
+        served.close()  # server side closes first: TIME_WAIT lands on the server's port
+        time.sleep(0.2)
+        client.close()
+        listener.close()
+        result = self.run_start(port=port)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("already in use", result.stdout + result.stderr)
+        self.assertTrue(any(c.startswith("compose") and "up" in c.split() for c in self.calls()), self.calls())
+
 
 class StartTests(Base):
     def test_every_image_is_pinned_and_minio_is_not_the_removed_hub_name(self):

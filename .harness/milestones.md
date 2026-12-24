@@ -265,6 +265,7 @@ b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e on m32-live-telemetry-run
 - M32-AC2: .harness/evidence/M32-live.md section M32-AC2 (claude -p run in /tmp scratch project, trace 85397ea3-127b-4cd5-9576-52d0db6467fa API view, web address); verifier .harness/evidence/M32-T2-verifier.log
 - T3 — trace survives real stop then start: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: readback trace 85397ea3 200, 10 observations after restart; status Running yes Reachable yes; volumes CreatedAt 17:06:20 before stop. Logs: `.harness/evidence/M32-T3-verifier.log`.
 - M32-AC3: .harness/evidence/M32-live.md section M32-AC3 (before/after read-back, stop, ps -a, volume ls, status, start); verifier .harness/evidence/M32-T3-verifier.log
+- T4 — start right after stop no longer refused by TIME_WAIT on the port: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: test-telemetry-command.py exit 0 20 OK; red at 57a4dd4 exit 1 on test_time_wait_only_port_is_free; live status and readback 200. Logs: `.harness/evidence/M32-T4-verifier.log`.
 
 ### Validation
 

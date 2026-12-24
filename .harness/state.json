@@ -4571,6 +4571,29 @@
             ".harness/evidence/M32-T3-verifier.log"
           ],
           "verifier": "readback trace 85397ea3 200, 10 observations after restart; status Running yes Reachable yes; volumes CreatedAt 17:06:20 before stop"
+        },
+        {
+          "id": "T4",
+          "title": "start right after stop no longer refused by TIME_WAIT on the port",
+          "packet": ".harness/tasks/M32-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "port probe fix found by the live run; macOS socket semantics"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M32-T4-verifier.log"
+          ],
+          "verifier": "test-telemetry-command.py exit 0 20 OK; red at 57a4dd4 exit 1 on test_time_wait_only_port_is_free; live status and readback 200"
         }
       ],
       "reviews": [],

@@ -597,3 +597,45 @@ exit=0
 ### Comparison
 
 Before: 200, 10 observations; After: 200, 10 observations; same id/sessionId/metadata: yes
+
+## Fix found by the live run — start right after stop
+
+Defect: T3 saw `start` refuse with "Port 3300 ... already in use" shortly after `stop` although nothing listened; `port_free()` bound a probe without `SO_REUSEADDR`, so TIME_WAIT connections made the bind fail on macOS. Fix: `port_free` now returns taken if a connect to 127.0.0.1:<port> succeeds (catches specific and wildcard listeners), else binds with `SO_REUSEADDR`.
+
+### Red (before fix), `python3 .harness-dev/test-telemetry-command.py`
+```
+FAIL: test_time_wait_only_port_is_free
+AssertionError: 1 != 0 : Port 64733 on this computer is already in use by another program, so Langfuse was not started. ...
+Ran 20 tests in 13.886s
+FAILED (failures=1)
+```
+
+### Green (after fix)
+```
+Ran 20 tests in 13.610s
+OK
+```
+
+### Live: status -> stop -> start -> read-back (password redacted)
+```
+Running: yes
+Reachable: yes
+Address: http://127.0.0.1:3300
+Records waiting: 0
+Last sent: 2026-12-24T17:12:12Z
+Last review: never
+exit=0
+Langfuse is stopped. Its data is kept; run start to bring it back.
+exit=0
+Langfuse is up.
+Web address: http://127.0.0.1:3300
+Login: owner@harness.local  Password: REDACTED
+exit=0
+attempts: 1
+HTTP status: 200
+id: 85397ea3-127b-4cd5-9576-52d0db6467fa
+sessionId: scratch-app/main/M1
+metadata: {"agent_role": "main", "checkout_kind": "main", "checkout_name": "main", "git_branch": "main", "harness_version": "05f39b3b1eda0fdae170e620e57d30e842fe05f2", "milestone": "M1", "model": "claude-haiku-5-5", "phase": "implementation", "project": "scratch-app", "skill": "implement"}
+observations: 10
+exit=0
+```

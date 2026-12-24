@@ -1,0 +1,93 @@
+# M32-T4 verifier log
+commit: 57a4dd42f5b96d7a83fd3080d4dcf8730be0d4ee
+command: python3 .harness-dev/test-telemetry-command.py
+exit status: 0
+test_daemon_not_running (__main__.RefusalTests.test_daemon_not_running) ... ok
+test_no_docker (__main__.RefusalTests.test_no_docker) ... ok
+test_port_taken_and_not_running (__main__.RefusalTests.test_port_taken_and_not_running) ... ok
+test_time_wait_only_port_is_free (__main__.RefusalTests.test_time_wait_only_port_is_free) ... ok
+test_wildcard_listener_is_refused (__main__.RefusalTests.test_wildcard_listener_is_refused) ... ok
+test_sender_records_last_sent (__main__.SenderStateTests.test_sender_records_last_sent) ... ok
+test_skill_text (__main__.SkillTests.test_skill_text) ... ok
+test_compose_failure_writes_no_config (__main__.StartTests.test_compose_failure_writes_no_config) ... ok
+test_every_image_is_pinned_and_minio_is_not_the_removed_hub_name (__main__.StartTests.test_every_image_is_pinned_and_minio_is_not_the_removed_hub_name) ... ok
+test_first_and_second_start (__main__.StartTests.test_first_and_second_start) ... ok
+test_status_not_running (__main__.StopStatusTests.test_status_not_running) ... ok
+test_status_running (__main__.StopStatusTests.test_status_running) ... ok
+test_status_writes_nothing (__main__.StopStatusTests.test_status_writes_nothing) ... ok
+test_stop_keeps_data (__main__.StopStatusTests.test_stop_keeps_data) ... ok
+test_stop_never_set_up (__main__.StopStatusTests.test_stop_never_set_up) ... ok
+test_stop_without_docker (__main__.StopStatusTests.test_stop_without_docker) ... ok
+test_no_config_hook_prints_and_creates_nothing (__main__.SwitchTests.test_no_config_hook_prints_and_creates_nothing) ... ok
+test_not_local_says_so_once_per_session (__main__.SwitchTests.test_not_local_says_so_once_per_session) ... ok
+test_off_and_on (__main__.SwitchTests.test_off_and_on) ... ok
+test_off_on_without_config (__main__.SwitchTests.test_off_on_without_config) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 13.113s
+
+OK
+
+===== RED CHECK: new tests against HEAD scripts/telemetry.py (copy in /tmp/m32t4-red, working tree untouched)
+commit: 57a4dd42f5b96d7a83fd3080d4dcf8730be0d4ee
+command: cd /tmp/m32t4-red && python3 .harness-dev/test-telemetry-command.py -v
+exit status: 1
+test_daemon_not_running (__main__.RefusalTests.test_daemon_not_running) ... ok
+test_no_docker (__main__.RefusalTests.test_no_docker) ... ok
+test_port_taken_and_not_running (__main__.RefusalTests.test_port_taken_and_not_running) ... ok
+test_time_wait_only_port_is_free (__main__.RefusalTests.test_time_wait_only_port_is_free) ... FAIL
+test_wildcard_listener_is_refused (__main__.RefusalTests.test_wildcard_listener_is_refused) ... ok
+test_sender_records_last_sent (__main__.SenderStateTests.test_sender_records_last_sent) ... ok
+test_skill_text (__main__.SkillTests.test_skill_text) ... ok
+test_compose_failure_writes_no_config (__main__.StartTests.test_compose_failure_writes_no_config) ... ok
+test_every_image_is_pinned_and_minio_is_not_the_removed_hub_name (__main__.StartTests.test_every_image_is_pinned_and_minio_is_not_the_removed_hub_name) ... ok
+test_first_and_second_start (__main__.StartTests.test_first_and_second_start) ... ok
+test_status_not_running (__main__.StopStatusTests.test_status_not_running) ... ok
+test_status_running (__main__.StopStatusTests.test_status_running) ... ok
+test_status_writes_nothing (__main__.StopStatusTests.test_status_writes_nothing) ... ok
+test_stop_keeps_data (__main__.StopStatusTests.test_stop_keeps_data) ... ok
+test_stop_never_set_up (__main__.StopStatusTests.test_stop_never_set_up) ... ok
+test_stop_without_docker (__main__.StopStatusTests.test_stop_without_docker) ... ok
+test_no_config_hook_prints_and_creates_nothing (__main__.SwitchTests.test_no_config_hook_prints_and_creates_nothing) ... ok
+test_not_local_says_so_once_per_session (__main__.SwitchTests.test_not_local_says_so_once_per_session) ... ok
+test_off_and_on (__main__.SwitchTests.test_off_and_on) ... ok
+test_off_on_without_config (__main__.SwitchTests.test_off_on_without_config) ... ok
+
+======================================================================
+FAIL: test_time_wait_only_port_is_free (__main__.RefusalTests.test_time_wait_only_port_is_free)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m32t4-red/.harness-dev/test-telemetry-command.py", line 153, in test_time_wait_only_port_is_free
+    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Port 64932 on this computer is already in use by another program, so Langfuse was not started. Free it or run start --port <another>.
+
+
+----------------------------------------------------------------------
+Ran 20 tests in 13.248s
+
+FAILED (failures=1)
+
+===== TIME_WAIT PROOF (independent script)
+command: python3 -I /tmp/m32t4-timewait-check.py
+port 64978
+tcp4       0      0  127.0.0.1.64978        127.0.0.1.64979        TIME_WAIT  
+exit status: 0
+
+===== LIVE READ-ONLY
+command: python3 scripts/telemetry.py status
+Running: yes
+Reachable: yes
+Address: http://127.0.0.1:3300
+Records waiting: 0
+Last sent: 2026-12-24T17:12:12Z
+Last review: never
+exit status: 0
+command: python3 -I /tmp/m32-t3/readback.py
+attempts: 1
+HTTP status: 200
+id: 85397ea3-127b-4cd5-9576-52d0db6467fa
+sessionId: scratch-app/main/M1
+metadata: {"agent_role": "main", "checkout_kind": "main", "checkout_name": "main", "git_branch": "main", "harness_version": "05f39b3b1eda0fdae170e620e57d30e842fe05f2", "milestone": "M1", "model": "claude-haiku-5-5", "phase": "implementation", "project": "scratch-app", "skill": "implement"}
+observations: 10
+exit status: 0

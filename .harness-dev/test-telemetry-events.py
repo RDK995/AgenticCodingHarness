@@ -73,6 +73,90 @@ class StatusChangeTests(send.Base):
         self.assertEqual(self.changes(server), [])
 
 
+VERIFIER_PASS = """Command:
+python3 .harness-dev/test-x.py
+
+Exit Status:
+0
+
+Output:
+Ran 3 tests OK
+
+Validation Artifact:
+.harness/evidence/M9-T1-verifier.log
+
+Files Changed:
+- a.py (allowed)
+
+Tests Weakened:
+NO
+
+Criteria Exercised:
+- AC1: test_x
+
+Result:
+PASS
+
+Discrepancies With The Worker's Claim:
+- NONE"""
+VERIFIER_FAIL = """**Command:**
+python3 -m pytest t.py
+  -k one
+**Exit Status:** 1
+**Validation Artifact:** NONE
+**Result:** FAIL
+"""
+REVIEW = """Verdict: CHANGES REQUIRED
+Report: .harness/reviews/M9-cycle2.md
+Per-Criterion: AC1=PASS; AC2=FAIL
+Findings: 1, 2, 3
+Scope: SUBSTANTIVE
+Result: CHANGES REQUIRED"""
+
+
+class SubagentReturnTests(send.Base):
+    session = StatusChangeTests.session
+
+    def stop(self, main, agent, kind, text, **extra):
+        self.fire("SubagentStop", main, agent_id=agent, agent_type=kind, last_assistant_message=text, **extra)
+
+    def named(self, server, name):
+        self.settle()
+        return [e for e in server.events if e["type"] == "event-create" and e["body"]["name"] == name]
+
+    def test_verifier_results_pass_and_fail(self):
+        server, main = self.session()
+        self.fire("SessionStart", main)
+        self.stop(main, fx.AGENT_A, "harness:verifier", VERIFIER_PASS)
+        self.stop(main, fx.AGENT_A, "harness:verifier", VERIFIER_PASS)
+        task = self.transcripts / "agent-task.jsonl"
+        fx.append(task, fx.user(1.0, "Verify .harness/tasks/M9-T7.md please"))
+        self.stop(main, fx.AGENT_B, "verifier", VERIFIER_FAIL, agent_transcript_path=str(task))
+        found = {e["body"]["parentObservationId"]: e["body"] for e in self.named(server, "verifier-result")}
+        self.assertEqual(len(found), 2)
+        a, b = (found[observation_id(fx.SESSION, x)] for x in (fx.AGENT_A, fx.AGENT_B))
+        self.assertEqual(a["traceId"], fx.SESSION)
+        self.assertEqual(a["metadata"], {"task": "M9-T1", "command": "python3 .harness-dev/test-x.py",
+                                         "exit_status": 0, "result": "PASS", "passed": True})
+        self.assertEqual(b["metadata"], {"task": "M9-T7", "command": "python3 -m pytest t.py\n-k one",
+                                         "exit_status": 1, "result": "FAIL", "passed": False})
+        # the repeated stop re-sends the same id, which Langfuse stores once
+        self.assertEqual(len({e["body"]["id"] for e in self.named(server, "verifier-result")}), 2)
+
+    def test_reviewer_verdict_and_other_roles(self):
+        server, main = self.session()
+        self.fire("SessionStart", main)
+        self.stop(main, fx.AGENT_A, "harness:reviewer", REVIEW)
+        self.stop(main, fx.AGENT_B, "navigator", VERIFIER_PASS)
+        self.stop(main, "cccc", "verifier", "no contract here")
+        (event,) = self.named(server, "review-verdict")
+        self.assertEqual(event["body"]["parentObservationId"], observation_id(fx.SESSION, fx.AGENT_A))
+        self.assertEqual(event["body"]["metadata"], {
+            "verdict": "CHANGES REQUIRED", "findings": 6, "blocker": 1, "important": 2, "optional": 3,
+            "review_cycle": 2, "milestone": "M9"})
+        self.assertEqual(self.named(server, "verifier-result"), [])
+
+
 class NoAgentAsksForTelemetryTests(unittest.TestCase):
     def test_only_telemetry_and_review_runs_skills_mention_it(self):
         found = []

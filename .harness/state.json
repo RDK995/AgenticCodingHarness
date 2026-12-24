@@ -4702,6 +4702,27 @@
             ".harness/evidence/M33-T1-worker.log"
           ],
           "verifier": ".harness/evidence/M33-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "verifier-result and review-verdict events",
+          "packet": ".harness/tasks/M33-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "parse verifier/reviewer return contracts at SubagentStop"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [],
+          "verifier": ".harness/evidence/M33-T2-verifier.log"
         }
       ],
       "reviews": [],

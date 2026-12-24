@@ -5074,12 +5074,12 @@
     },
     "M36": {
       "outcome": "`/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "b126d510bf8d09e12fe61a38e4d1e19ddd892bb1",
+        "branch": "m36-review-runs-report"
       },
       "as_built": {
         "artifact": null,
@@ -5118,7 +5118,54 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "The review reads the period, writes a dated report with coverage and records the date",
+          "packet": ".harness/tasks/M36-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Read-only client and report file handling under a settled design"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "The report shows spend, recurring problems and the most expensive milestones and sessions",
+          "packet": ".harness/tasks/M36-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Figures with settled definitions and hand-computed expected values"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

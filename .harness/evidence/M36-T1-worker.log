@@ -1,0 +1,41 @@
+commit: b126d510bf8d09e12fe61a38e4d1e19ddd892bb1
+command: python3 .harness-dev/test-review-runs.py && python3 .harness-dev/test-telemetry-outbox-send.py (plus test files importing fake_langfuse.py)
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 19.991s
+
+OK
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 13.669s
+
+OK
+exit: 0
+== .harness-dev/test-telemetry-command.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 14.522s
+
+OK
+exit: 0
+== .harness-dev/test-telemetry-loop-events.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 66.407s
+
+OK
+exit: 0
+== .harness-dev/test-telemetry-outbox.py
+..........................................................
+----------------------------------------------------------------------
+Ran 58 tests in 63.338s
+
+OK
+exit: 0
+== .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 25.229s
+
+OK
+exit: 0

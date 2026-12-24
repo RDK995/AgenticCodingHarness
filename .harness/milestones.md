@@ -267,7 +267,7 @@ bac1c7da20a81ffead4772130523928f7f908584 on m35-telemetry-outbox
 
 ## M36 — `/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The owner-run review, backed by `scripts/review-runs.py`: it reads telemetry for all projects since the last review (or one project, or a date range), writes `~/.config/harness/telemetry/run-reviews/<YYYY-MM-DD>.md` (`-2`, `-3` for a later same-day review) whichever checkout it runs from, and records the review date. The script computes the figures; the skill reads the full text of the traces it cites and writes the causes and suggestions. Comparison with the previous report is M37 and verdicts M38. Depends on: M30, M33, M34, M35. Operational-complexity signals: none.
@@ -286,8 +286,11 @@ N/A (no architecture.md)
 - [ ] M36-AC5: Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).
 
 ### Baseline
+b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
 
 ### Evidence
+- T1 — The review reads the period, writes a dated report with coverage and records the date: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-T1-verifier.log`.
+- T2 — The report shows spend, recurring problems and the most expensive milestones and sessions: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-T2-verifier.log`.
 
 ### Validation
 
@@ -299,6 +302,9 @@ N/A (no architecture.md)
 ### Decisions
 - Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
 - Planning: FR82 and the later owner decision put reports in the one per-user folder; the earlier "report under `.harness/run-reviews/`" line in the first 24 Dec decision block is superseded by it.
+- Planning (M36): `last_review` records every review; only a full review (no `--project`, `--from`, `--to`) moves `reviewed_to`, the next default start, so a one-project review never makes the next full review skip other projects. Records still waiting in the outbox are reported as not in the figures.
+- T1 and T2 share one commit: T1 was verified on its own, but its commit failed on a mistyped record command (orchestrator error) and T2 was built on the uncommitted tree.
+- A continuation is read from a subagent's `SubagentHandback` message when it made one, else from its last model call's text; many real subagents answer only through the hand-back. This extends T2's packet and is accepted.
 
 ### Follow-ups
 

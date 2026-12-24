@@ -1,0 +1,321 @@
+"""The run review's figures and report text (M36). No network and no file access.
+
+`build(...)` takes what telemetry_read.gather returned and returns the whole report as text.
+Standard library only.
+"""
+import re
+from collections import Counter
+from urllib.parse import quote
+
+from telemetry_read import flag, parse_time
+
+CAUSES_MARKER = "<!-- review-runs: causes -->"
+SUGGESTIONS_MARKER = "<!-- review-runs: suggestions -->"
+ROWS, LINKS, TOP = 10, 5, 5  # rows of a problem list, trace links of a row, entries of a "most expensive" list
+
+
+def escape(text):
+    """Text that goes into a list line, table cell or link label."""
+    return re.sub(r"([\\|\[\]])", r"\\\1", re.sub(r"[\r\n]+", " ", str(text)))
+
+
+def link(host, trace, identifier, text):
+    path = trace.get("path") if trace else None
+    if not path:
+        return "%s (trace %s)" % (escape(text), escape(identifier))
+    return "[%s](%s%s)" % (escape(text), host.rstrip("/"), quote(path, safe="/%?=&-._~:"))
+
+
+def labelled(data):
+    """(record, subagent span or None, labels) for every record of the period. The labels are the
+    record's own when it is a subagent's span, else the direct parent subagent span's, else the trace's."""
+    for record in data["records"].values():
+        span = record if "agent_id" in record["meta"] else None
+        if span is None:
+            parent = data["records"].get(record["parent"]) or data["parents"].get(record["parent"])
+            span = parent if parent and "agent_id" in parent["meta"] else None
+        trace = data["traces"].get(record["trace"])
+        yield record, span, (span or trace or {"meta": {}})["meta"]
+
+
+def _project(labels):
+    return labels.get("project") or "unknown"
+
+
+def _count(number, word):
+    return "%d %s%s" % (number, word, "" if number == 1 else "s")
+
+
+def _gaps(host, data, rows):
+    """reason -> links of the covered sessions and subagents marked incomplete."""
+    sessions = {record["trace"] for record, _, _ in rows if record["trace"] in data["traces"]}
+    marked = [(t, data["traces"][t]["meta"], None) for t in sorted(sessions)]
+    agents = {span["id"]: span for _, span, _ in rows if span}
+    marked += [(span["trace"], span["meta"], span["meta"].get("agent_role") or span["name"] or "subagent")
+               for _, span in sorted(agents.items())]
+    reasons = {}
+    for identifier, meta, role in marked:
+        if flag(meta.get("incomplete")):
+            name = "session %s" % str(identifier)[:8]
+            name = "%s in %s" % (role, name) if role else name
+            reasons.setdefault(meta.get("incomplete_reason") or "no reason given", []).append(
+                link(host, data["traces"].get(identifier), identifier, name))
+    return reasons
+
+
+def _listed(title, lines):
+    if not lines:
+        return ["- %s: none" % title]
+    return ["- %s:" % title] + ["  - " + line for line in lines]
+
+
+def _coverage(host, data, rows, narrowed, period, refused, waiting, dropped):
+    every = " (all projects)" if narrowed else ""
+    projects = {}
+    for record, _, labels in rows:
+        projects.setdefault(_project(labels), set()).add(record["trace"])
+    unpriced = Counter(r["model"] or r["name"] or "unknown" for r, _, _ in rows if r["unpriced"])
+    lines = ["## Period and coverage", "",
+             "- Period: %s to %s (local time)" % period,
+             "- Narrowed to: %s" % (escape(narrowed) if narrowed else "nothing (every project)")]
+    lines += _listed("Projects covered", ["%s: %s" % (escape(name), _count(len(ids), "session"))
+                                          for name, ids in sorted(projects.items())])
+    lines.append("- Sessions covered: %d" % len({record["trace"] for record, _, _ in rows}))
+    lines += _listed("Gaps (incomplete sessions and subagents)",
+                     ["%s (%d): %s" % (escape(reason), len(links), ", ".join(links))
+                      for reason, links in sorted(_gaps(host, data, rows).items())])
+    lines += _listed("Unpriced model calls", ["%s: %d" % (escape(model), count)
+                                              for model, count in sorted(unpriced.items())])
+    lines.append("- Records Langfuse refused%s: %d" % (every, sum(refused.values())))
+    lines += ["  - %s: %d" % (escape(reason[:200]), count) for reason, count in sorted(refused.items())]
+    lines.append("- Records waiting in the outbox%s: %d. They are not in the figures." % (every, waiting))
+    lines.append("- Records dropped since telemetry was set up%s: %d" % (every, dropped))
+    return lines
+
+
+def _money(amount):
+    return "under $0.01" if 0 < amount < 0.00999999 else "$%.2f" % amount
+
+
+def _meta(data, record, span, key):
+    """The record's own metadata value, else its parent subagent's, else its trace's."""
+    for holder in (record, span, data["traces"].get(record["trace"])):
+        if holder and holder["meta"].get(key):
+            return holder["meta"][key]
+    return None
+
+
+def _milestone(data, record, span, labels, identifier=None):
+    """(project, checkout name, id), since feature checkouts number their own; None without a milestone."""
+    identifier = identifier or _meta(data, record, span, "milestone")
+    return (_project(labels), labels.get("checkout_name") or "unknown", identifier) if identifier else None
+
+
+def _named(milestone):
+    if milestone is None:
+        return "no milestone"
+    return "%s (%s, checkout %s)" % (milestone[2], milestone[0], milestone[1])
+
+
+def _session(host, data, identifier):
+    return link(host, data["traces"].get(identifier), identifier, "session %s" % str(identifier)[:8])
+
+
+def _calls(data, rows):
+    """One dict per model call: who spent what. An unpriced call costs nothing."""
+    return [{"project": _project(labels), "role": (span["meta"].get("agent_role") or "subagent") if span else "main",
+             "model": record["model"] or record["name"] or "unknown", "cost": record["cost"],
+             "milestone": _milestone(data, record, span, labels), "trace": record["trace"]}
+            for record, span, labels in rows if record["type"] == "GENERATION"]
+
+
+def _totals(calls, key):
+    """[(value of `key`, cost, number of calls)]."""
+    totals = {}
+    for call in calls:
+        total = totals.setdefault(call[key], [0, 0])
+        total[0] += call["cost"]
+        total[1] += 1
+    return [(value, cost, number) for value, (cost, number) in totals.items()]
+
+
+def _table(title, column, totals, name):
+    lines = ["", "### %s" % title, "", "| %s | Cost | Model calls |" % column, "|---|---|---|"]
+    lines += ["| %s | %s | %d |" % (escape(name(value)), _money(cost), number)
+              for value, cost, number in sorted(totals, key=lambda t: (-t[1], name(t[0])))]
+    return lines
+
+
+def _spend(calls):
+    milestones = _totals(calls, "milestone")
+    lines = ["## Spend", "",
+             "Every amount is a list-price estimate in US dollars. Unpriced calls are not in any amount, "
+             "though they are counted as model calls."]
+    for title, key in (("By project", "project"), ("By role", "role"), ("By model", "model")):
+        lines += _table(title, key.capitalize(), _totals(calls, key), str)
+    lines += _table("Cost per milestone", "Milestone", milestones, _named)
+    costs = [cost for milestone, cost, _ in milestones if milestone is not None]
+    lines += ["", "Average per milestone: %s" % (_money(sum(costs) / len(costs)) if costs else "none")]
+    return lines
+
+
+def _continuations(data, rows):
+    """The (record, span, labels) of each worker or orchestrator subagent whose final answer says CONTINUE:
+    its latest hand-back message, else the text of its last model call."""
+    answers = {}
+    for record, span, labels in rows:
+        if record["type"] == "GENERATION" and span and span["meta"].get("agent_role") in ("worker", "orchestrator"):
+            answers.setdefault(span["id"], (span, labels, []))[2].append(record)
+    found = []
+    for span, labels, calls in answers.values():
+        calls.sort(key=lambda r: (str(r["start"]), str(r["end"]), r["id"]))
+        handed = [r["handback_continue"] for r in calls if r["handback_continue"] is not None]
+        if handed[-1] if handed else calls[-1]["says_continue"]:
+            found.append((calls[-1], span, labels))
+    return found
+
+
+def _retries(rows, continuations):
+    """The retry events that are real retries: a hand-off's follow-up dispatch is also sent as `retry`,
+    so each worker continuation of the same task in the same trace takes one away."""
+    handed_off = Counter((record["trace"], "%s-%s" % (span["meta"].get("milestone"), span["meta"].get("task_id")))
+                         for record, span, _ in continuations if span["meta"].get("agent_role") == "worker")
+    found = []
+    for row in sorted(rows, key=lambda row: (str(row[0]["start"]), row[0]["id"])):
+        record = row[0]
+        if record["type"] == "EVENT" and record["name"] == "retry":
+            task = (record["trace"], record["meta"].get("task"))
+            if handed_off[task]:
+                handed_off[task] -= 1
+            else:
+                found.append(row)
+    return found
+
+
+def _problems(data, rows):
+    """[(title, [(where, trace)])]: one entry per occurrence of each kind of problem."""
+    events = {}
+    for row in sorted(rows, key=lambda row: (str(row[0]["start"]), row[0]["id"])):
+        if row[0]["type"] == "EVENT":
+            events.setdefault(row[0]["name"], []).append(row)
+
+    def placed(found):
+        return [(_named(_milestone(data, *row)), row[0]["trace"]) for row in found]
+
+    def first_of_each(found, key):
+        kept = {}
+        for row in found:
+            kept.setdefault(key(row), row)
+        return placed(kept.values())
+
+    def by_name(found, key):
+        return [(str(row[0]["meta"].get(key) or "unknown"), row[0]["trace"]) for row in found]
+
+    def cycle(row):
+        try:
+            return int(row[0]["meta"].get("review_cycle"))
+        except (TypeError, ValueError):
+            return 0
+
+    failures = [r for r in events.get("verifier-result", []) if r[0]["meta"].get("result") != "PASS"]
+    cycles = [r for r in events.get("review-verdict", []) if cycle(r) > 1]
+    blocked = [r for r in events.get("status-change", []) if r[0]["meta"].get("new_status") == "BLOCKED"]
+    continuations = _continuations(data, rows)
+    stops = events.get("usage-limit-wait", []) + [
+        r for r in events.get("loop-step", []) if str(r[0]["meta"].get("outcome")).startswith("usage limit")]
+    errors = [(str(r["name"] or "unknown"), r["trace"]) for r, _, _ in rows
+              if r["type"] == "SPAN" and r["meta"].get("kind") == "tool" and flag(r["meta"].get("is_error"))]
+    return [
+        ("Verifier failures", placed(failures)),
+        ("Review cycles beyond the first", first_of_each(cycles, lambda r: (_milestone(data, *r), cycle(r)))),
+        ("BLOCKED milestones", first_of_each(blocked, lambda r: _milestone(data, *r))),
+        ("Continuations", placed(continuations)),
+        ("Worker retries", placed(_retries(rows, continuations))),
+        ("Escalations", placed(events.get("escalation", []))),
+        ("Tool errors", errors),
+        ("Guard blocks", by_name(events.get("guard-block", []), "guard")),
+        ("Usage-limit stops", first_of_each(stops, lambda r: r[0]["trace"])),
+    ]
+
+
+def _linked(links):
+    """At most LINKS of the links, then how many more there are."""
+    more = [", and %d more" % (len(links) - LINKS)] if len(links) > LINKS else []
+    return ", ".join(links[:LINKS]) + "".join(more)
+
+
+def _recurring(host, data, rows):
+    problems = _problems(data, rows)
+    lines = ["## Recurring problems", "", "| Problem | Count |", "|---|---|"]
+    lines += ["| %s | %d |" % (title, len(found)) for title, found in problems]
+    for title, found in problems:
+        if not found:
+            continue
+        places = {}
+        for where, trace in found:
+            places.setdefault(where, []).append(trace)
+        ordered = sorted(places.items(), key=lambda p: (-len(p[1]), p[0]))
+        lines += ["", "### %s" % title, ""]
+        lines += ["- %s: %d; %s" % (escape(where), len(traces),
+                                    _linked([_session(host, data, t) for t in sorted(set(traces))]))
+                  for where, traces in ordered[:ROWS]]
+        if len(ordered) > ROWS:
+            lines.append("- %s not shown." % _count(len(ordered) - ROWS, "more row"))
+        if title == "Guard blocks":
+            lines += ["", "A blocked call may also appear as a tool error."]
+    return lines
+
+
+def _costliest(costs, name=str):
+    """[(key, cost)] of what cost something, the most expensive first."""
+    return sorted(((k, c) for k, c in costs.items() if c > 0), key=lambda p: (-p[1], name(p[0])))
+
+
+def _most_expensive(host, data, rows, calls):
+    milestones, sessions = {}, Counter()
+    for call in calls:
+        sessions[call["trace"]] += call["cost"]
+        if call["milestone"] is not None:
+            milestones.setdefault(call["milestone"], Counter())[call["trace"]] += call["cost"]
+    totals = {milestone: sum(traces.values()) for milestone, traces in milestones.items()}
+    lines = ["## Most expensive", "", "### Milestones", ""]
+    top = _costliest(totals, _named)[:TOP]
+    lines += ["- %s: %s; %s" % (escape(_named(milestone)), _money(cost), _linked(
+        ["%s %s" % (_session(host, data, trace), _money(part))
+         for trace, part in _costliest(milestones[milestone])]))
+        for milestone, cost in top] or ["- none"]
+
+    lines += ["", "### Sessions", ""]
+    projects = {record["trace"]: _project(labels) for record, _, labels in rows}
+    entries = []
+    for identifier, cost in _costliest(sessions)[:TOP]:
+        trace = data["traces"].get(identifier) or {"meta": {}, "time": None}
+        meta, started = trace["meta"], parse_time(trace["time"])
+        entries.append("- %s: %s, %s, started %s; %s" % (
+            _money(cost), escape(meta.get("project") or projects[identifier]),
+            escape(meta.get("milestone") or meta.get("skill") or "no milestone or skill"),
+            started.astimezone().strftime("%Y-%m-%d %H:%M %z") if started else "at an unknown time",
+            _session(host, data, identifier)))
+    return lines + (entries or ["- none"])
+
+
+def build(date, host, data, project, period, since_last_review, narrowed, refused, waiting, dropped):
+    """The report text.
+
+    `project` keeps one project (None: all); `period` is (start, end) as shown; `since_last_review` says
+    the period starts at the last review; `narrowed` says what was asked for, or is empty; `refused`
+    counts Langfuse's refusals by reason.
+    """
+    rows = [row for row in labelled(data) if project is None or _project(row[2]) == project]
+    lines = ["# Run review %s" % date, ""]
+    lines += _coverage(host, data, rows, narrowed, period, refused, waiting, dropped)
+    if rows:
+        calls = _calls(data, rows)
+        lines += [""] + _spend(calls) + [""] + _recurring(host, data, rows)
+        lines += [""] + _most_expensive(host, data, rows, calls)
+        lines += ["", "## Causes", "", CAUSES_MARKER, "", "## Suggested improvements", "", SUGGESTIONS_MARKER]
+    else:
+        when = "since the last review" if since_last_review else "in this period"
+        lines += ["", "There is no data %s." % when, "", "## Suggested improvements", "",
+                  "There are none, because there is no data."]
+    return "\n".join(lines) + "\n"

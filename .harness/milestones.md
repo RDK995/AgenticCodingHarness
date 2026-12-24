@@ -239,7 +239,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M32 — A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The one recorded real check the owner agreed (AC34): run on this computer against the real Docker and a real Langfuse, never in an automated test. Whatever the real Langfuse exposes that the fake did not is fixed here, with a fake-Langfuse test reproducing it. Depends on: M30, M31. This milestone owns the AC34 live run. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the command's implementation is M31, so only fixes found by the live run land here.
@@ -256,8 +256,11 @@ N/A (no architecture.md)
 - [ ] M32-AC3: After `python3 scripts/telemetry.py stop` then `start`, that same trace is still present; the API's view after restart is recorded in the same evidence file (FR79, AC34).
 
 ### Baseline
+b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e on m32-live-telemetry-run
 
 ### Evidence
+- T1 — live start on real Docker; MinIO image pin fixed: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NOT_EASILY_VERIFIED. Verifier: test-telemetry-command.py exit 0 18 OK; live compose ps 6 up, web 127.0.0.1:3300 only; config.json 0600; health OK 3.29.0; keyed projects 200. Logs: `.harness/evidence/M32-T1-verifier.log`.
+- M32-AC1: .harness/evidence/M32-live.md section M32-AC1 (start output, compose ps, ls -l, health, keyed check, lsof); verifier .harness/evidence/M32-T1-verifier.log
 
 ### Validation
 

@@ -131,6 +131,17 @@ class RefusalTests(Base):
 
 
 class StartTests(Base):
+    def test_every_image_is_pinned_and_minio_is_not_the_removed_hub_name(self):
+        self.assertEqual(self.run_start(port=free_port()).returncode, 0)
+        text = (self.telemetry / "langfuse" / "docker-compose.yml").read_text()
+        images = re.findall(r"(?m)^\s+image:\s*(\S+)\s*$", text)
+        self.assertEqual(len(images), 6, images)
+        for image in images:
+            self.assertRegex(image, r"(:[\w][\w.-]*|@sha256:[0-9a-f]{64})$", image)
+            self.assertFalse(image.endswith(":latest"), image)
+        # Docker Hub no longer serves minio/minio (pull access denied on the live run).
+        self.assertNotIn("minio/minio", " ".join(i for i in images if not i.startswith(("quay.io/", "cgr.dev/"))))
+
     def test_first_and_second_start(self):
         port = free_port()
         result = self.run_start(port=port)

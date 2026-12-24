@@ -4462,24 +4462,28 @@
     },
     "M32": {
       "outcome": "A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e",
+        "branch": "m32-live-telemetry-run"
       },
       "as_built": {
         "artifact": null,
         "result": "N/A"
       },
-      "complexity_signals": [],
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
       "criteria": [
         {
           "id": "M32-AC1",
           "status": "PENDING",
           "text": "`python3 scripts/telemetry.py start` on this computer brings up the pinned Langfuse under Docker reachable only on loopback, and writes the address and keys to the per-user config with owner-only permissions; the command output, `docker compose ps` and `ls -l` of the config are recorded in `.harness/evidence/M32-live.md` (FR78, AC34).",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M32-live.md section M32-AC1 (start output, compose ps, ls -l, health, keyed check, lsof); verifier .harness/evidence/M32-T1-verifier.log"
+          ]
         },
         {
           "id": "M32-AC2",
@@ -4494,7 +4498,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "live start on real Docker; MinIO image pin fixed",
+          "packet": ".harness/tasks/M32-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NOT_EASILY_VERIFIED",
+            "detail": "live run against real Docker; real-environment failures must be diagnosed"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M32-T1-verifier.log"
+          ],
+          "verifier": "test-telemetry-command.py exit 0 18 OK; live compose ps 6 up, web 127.0.0.1:3300 only; config.json 0600; health OK 3.29.0; keyed projects 200"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

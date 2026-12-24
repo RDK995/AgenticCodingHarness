@@ -25,7 +25,8 @@ LANGFUSE_VERSION = "3.29.0"
 POSTGRES_IMAGE = "postgres:16.4"
 CLICKHOUSE_IMAGE = "clickhouse/clickhouse-server:24.8.4.13"
 REDIS_IMAGE = "redis:7.4.1"
-MINIO_IMAGE = "minio/minio:RELEASE.2024-10-13T13-34-11Z"
+# minio/minio is gone from Docker Hub and quay; Langfuse itself uses this Chainguard image.
+MINIO_IMAGE = "cgr.dev/chainguard/minio@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7"
 PROJECT = "harness-telemetry"
 DEFAULT_PORT = 3000
 EMAIL = "owner@harness.local"

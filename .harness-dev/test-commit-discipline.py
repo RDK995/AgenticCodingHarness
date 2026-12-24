@@ -12,7 +12,7 @@ class CommitDisciplineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.orchestrator = (ROOT / "agents" / "orchestrator.md").read_text()
-        cls.fix_cycle = (ROOT / "agents" / "references" / "fix-cycle.md").read_text()
+        cls.fix_cycle = (ROOT / "skills" / "implement" / "references" / "fix-cycle.md").read_text()
         cls.skill = (ROOT / "skills" / "implement" / "SKILL.md").read_text()
         cls.runtime = "\n".join((cls.orchestrator, cls.fix_cycle, cls.skill))
 

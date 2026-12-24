@@ -23,6 +23,11 @@ Do not fix any failing test yourself.
 8. Run `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py" .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md`. If it fails, say so and show the error.
 9. Report what you did: passed, refused (loop running), added `<id>`, or updated `<id>`.
 
+## Closing message
+
+Each stop that ends this skill (step 1 exit 2, step 2 PASS, step 4 refusal and the step 9 report) ends with one more line: tell the owner to run `/clear` before the next step, so it starts in a fresh context. After a fix milestone is added or updated, the next step is `/harness:implement`. After a refusal the next step is `/harness:full-suite` again.
+When the report follows the step 7 question, the owner answers that question first, so this session can record the yes. Only after that answer does the owner run `/clear`. Do not add the `/clear` line to the question itself.
+
 ## Fix milestone identity
 
 - id `M<N>`: N is one more than the highest integer in any existing milestone id (ignore letter suffixes: `M6b` counts as 6). Renumber nothing.

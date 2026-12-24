@@ -41,3 +41,7 @@ Run it from the main checkout. Merge nothing into main yourself. Never merge int
    - Rerun the same command with `--update` or `--fresh`, only on the owner's explicit choice. On no answer, stop and change nothing.
    - Handle the rerun's exit code as for a first combine: exit 0 goes to step 3 and then step 8; exits 1, 3 and 4 follow steps 4, 6 and 5.
    - `--fresh` refuses with exit 1 when the main checkout is on a combined branch. Tell the owner they need to switch their main checkout back to the main branch first. Do not switch it yourself; stop.
+
+## Closing message
+
+Every stop that ends this skill and hands control back to the owner (the reports in steps 5, 8 and 9, and every refusal or stop in steps 4, 6, 8 and 9) ends with one more line: tell the owner to run `/clear` before the next step, so it starts in a fresh context. The next step depends on the stop. After the reports in steps 5, 8 and 9, it is the owner's testing of the combined branch, or after the exit 5 report `/harness:implement` or `/harness:implement-loop` on the combined branch. After a refusal or stop (step 4 exit 1, step 6 stop, step 9 stops), the owner deals with the stated reason and runs `/harness:combine-features` again. After an abort (step 5 `--abort`), the owner may test what is already on the combined branch instead. Do not add the `/clear` line to a question this skill is waiting on (steps 4, 5, 6, 8 and 9); the owner answers it first.

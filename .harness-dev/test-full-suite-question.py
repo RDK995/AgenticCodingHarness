@@ -52,7 +52,7 @@ class PlanningAsksOwnerOncePerBatch(unittest.TestCase):
     """M5-AC1."""
 
     PHRASES = {
-        "agents/references/planning.md": [
+        "skills/implement/references/milestone-generation.md": [
             "### Full browser suite: ask once per batch",
             "planning hand-back",
             "Full suite: runs here (end of batch) — owner chose on <date>",
@@ -111,7 +111,7 @@ class RetiredSuiteSettingsGone(unittest.TestCase):
         )
 
     def test_full_suite_command_documented(self):
-        for name in ("agents/references/planning.md", "agents/reviewer.md"):
+        for name in ("skills/implement/references/milestone-generation.md", "agents/reviewer.md"):
             text = read(name)
             for phrase in ("full_suite_command", "scripts/full-suite.py"):
                 with self.subTest(file=name, phrase=phrase):
@@ -138,7 +138,7 @@ class AddingABatchAsksAndStops(unittest.TestCase):
         self.assertIn("for a missing plan below, from BLOCKED through the planning-boundary STOP", text)
 
     def test_planning_and_orchestrator_describe_adding_a_batch(self):
-        planning = read("agents/references/planning.md")
+        planning = read("skills/implement/references/milestone-generation.md")
         self.assertIn("### Adding a batch", planning)
         self.assertIn("Existing milestones are not renumbered, rewritten or reordered", planning)
         self.assertIn("the return ends with the full browser suite question", planning)

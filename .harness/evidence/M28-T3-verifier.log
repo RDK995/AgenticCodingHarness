@@ -1,0 +1,73 @@
+commit: caaad0a9821371d81a2ab3a61c2c5e6b9409b98c
+command: python3 .harness-dev/test-readme-held.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py
+Wed Dec 23 08:21:25 GMT 2026
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+[exit readme-held: 0]
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK
+[exit reference-layout: 0]
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 245.715s
+
+OK
+[exit combine-features: 0]
+overall: readme-held=0 reference-layout=0 combine-features=0
+
+=== other README-reading .harness-dev tests ===
+--- python3 .harness-dev/test-archive-milestones.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.334s
+
+OK
+[exit test-archive-milestones: 0]
+--- python3 .harness-dev/test-design-skill.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+[exit test-design-skill: 0]
+--- python3 .harness-dev/test-implement-loop-skill.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+[exit test-implement-loop-skill: 0]
+--- python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+[exit test-no-project-review: 0]
+--- python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+[exit test-plan-skill: 0]
+--- python3 .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.385s
+
+OK
+[exit test-tidy: 0]
+--- python3 .harness-dev/test-full-suite.py ReadmePipelineTests (class only)
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+[exit test-full-suite ReadmePipelineTests: 0]

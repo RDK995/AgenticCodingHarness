@@ -18,7 +18,9 @@ given, and what you read to route the corrections — not the planning, the pack
 or the task results that produced the work, which are in `.harness/milestones.md`
 where they belong.
 
-Reconstruct what you need and no more:
+The cycle opens with one `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/phase-brief.py
+<milestone>` call, in place of hand-written state probes. Reconstruct what else
+you need and no more:
 
 - the milestone entry — criteria, `Evidence`, `Validation`, `Review Cycles`, and
   the tier recorded against each task;
@@ -125,6 +127,12 @@ End the invocation in one of three states, and say which in your return:
 **You cannot return `DONE`.** Only a passing review can complete a milestone, and
 the skill records that directly from the reviewer's verdict. There is no path to
 `DONE` through this invocation.
+
+Status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`
+(`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/state.py`); hand edits are allowed only for
+free-text notes (decisions, follow-ups). `### Validation` lines and the
+`### Review Cycles` count have no `state.py` command: write them to both files
+and check them with `check-state.py`.
 
 Allow at most **2 review/fix cycles per milestone**, counted in authoritative
 `.harness/state.json` and mirrored under `### Review Cycles`. Update both in the

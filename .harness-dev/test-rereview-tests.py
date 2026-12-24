@@ -59,7 +59,7 @@ class SecondCycleTestSetInFixCycle(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.text = read("agents/references/fix-cycle.md")
+        cls.text = read("skills/implement/references/fix-cycle.md")
 
     def test_phrases_present(self):
         for phrase in self.PHRASES:

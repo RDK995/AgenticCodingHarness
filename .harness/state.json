@@ -49,7 +49,29 @@
     "FR45": "M17",
     "FR46": "M17",
     "FR47": "M17",
-    "FR48": "M17"
+    "FR48": "M17",
+    "FR49": "M18",
+    "FR50": "M18",
+    "FR51": "M19",
+    "FR52": "M19",
+    "FR53": "M19",
+    "FR54": "M19",
+    "FR55": "M20",
+    "FR56": "M21",
+    "FR57": "M21",
+    "FR58": "M22",
+    "FR62": "M23",
+    "FR63": "M23",
+    "FR59": "M24",
+    "FR60": "M24",
+    "FR61": "M24",
+    "FR64": "M25",
+    "FR65": "M26",
+    "FR66": "M26",
+    "FR67": "M27",
+    "FR69": "M27",
+    "FR68": "M28",
+    "FR70": "M28"
   },
   "milestones": {
     "M1": {
@@ -2573,6 +2595,1354 @@
         "T2 measures the sample page inside an exact-size iframe rather than with device emulation; media queries and 100vh follow the frame size.",
         "Review OPTIONAL: the box-height test cannot fail for the sample page — its boxes are 420 px even on a wide screen, so removing the phone-size height limit still passes; make a sample box taller than 844 px (e.g. 900 px) so only the limit keeps it under 844 minus the bar (.harness-dev/fixtures/design-options-page/index.html, test_narrow_scrolling_boxes_shorter_than_screen_minus_bar).",
         "Review OPTIONAL: the six new step 6 bullets in skills/design/SKILL.md (lines 36-41) are indented 4 spaces where the surrounding bullets use 3; re-indent to match."
+      ]
+    },
+    "M18": {
+      "outcome": "The orchestrator takes a dispatched agent's report as the `Agent` call's result, ends its turn only for a backgrounded dispatch, and no longer mentions `TaskOutput`",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "73f98209ad78f2bbd2eeff7ce5d62226deedbb08",
+        "branch": "m18-orchestrator-direct-report"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M18-AC1",
+          "status": "PASS",
+          "text": "No `TaskOutput`, no `ToolSearch`: `agents/orchestrator.md` contains neither string. Text assertion in the rewritten `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
+          "evidence": [
+            "test-dispatch-collect.py test_no_taskoutput_or_toolsearch (fails on baseline text, passes at 50bad8f)"
+          ]
+        },
+        {
+          "id": "M18-AC2",
+          "status": "PASS",
+          "text": "Direct report and background fallback: `agents/orchestrator.md` states that a dispatched subagent normally returns its report as the `Agent` call's result; that when a dispatch returns only a \"started in the background\" notice the orchestrator ends its turn and the completion notification delivers the report; that this wake-up does not reset the 20-turn count; that waiting by sleeping, polling a file or arming a Monitor stays forbidden; and that ending a turn is allowed only to await such a backgrounded dispatch. Text assertions in `.harness-dev/test-dispatch-collect.py` (FR49, AC19).",
+          "evidence": [
+            "test-dispatch-collect.py test_a_dispatch_returns_its_report_as_the_agent_result, test_a_background_notice_means_ending_the_turn, test_the_wake_up_does_not_reset_the_turn_count, test_waiting_by_sleeping_or_polling_is_forbidden, test_ending_the_turn_only_awaits_a_backgrounded_dispatch"
+          ]
+        },
+        {
+          "id": "M18-AC3",
+          "status": "PASS",
+          "text": "No overlapping attempts: the orchestrator's rule against overlapping attempts names the completion notice, or the report having arrived, as what shows the earlier agent finished, and does not name `TaskOutput`. Text assertion in `.harness-dev/test-dispatch-collect.py` (FR50, AC19).",
+          "evidence": [
+            "test-dispatch-collect.py test_the_overlap_rule_waits_for_notice_or_report, test_the_overlap_rule_does_not_use_taskoutput"
+          ]
+        },
+        {
+          "id": "M18-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including the rewritten `.harness-dev/test-dispatch-collect.py` and the 720-line cap checks on `agents/orchestrator.md` (AC19).",
+          "evidence": [
+            "reviewer cycle 1 whole-suite run: all 34 .harness-dev/test-*.py files OK (.harness/evidence/M18-review.log); orchestrator.md 714 lines"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Rewrite orchestrator collect-what-you-dispatch section and overlap rule; rewrite test-dispatch-collect.py (AC1-AC3)",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "instruction text rewrite with stated text assertions; guard tests pin constraints"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (test-dispatch-collect.py 13 OK; Red reproduced by verifier on baseline orchestrator.md: 7 test methods fail; guard tests inventory/validation-ownership/archive-milestones/milestone-branch/tidy/plan-skill/combine-features TestOwnerOnlyText+TestNoFeatureProject OK; orchestrator.md 714 lines; M18-T1-verifier.log)"
+          ],
+          "commit": "50bad8f",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "REVIEW_FLOOR",
+          "detail": "cycle-1 review; only task T1 Cheap (haiku); whole milestone",
+          "diff_range": "73f9820..2e54a8e",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-dispatch-collect.py",
+          "status": "PASS",
+          "note": "harness:verifier at T1: 13 OK; Red on baseline text reproduced",
+          "artifact": ".harness/evidence/M18-T1-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PASS",
+          "note": "reviewer cycle 1: all 34 files OK, no FAIL/Error",
+          "artifact": ".harness/evidence/M18-review.log"
+        }
+      ],
+      "follow_ups": [
+        "test_the_overlap_rule_waits_for_notice_or_report also passes on the baseline text (the old sentence already named the completion notice and a report); M18-AC3's discriminating check is test_the_overlap_rule_does_not_use_taskoutput."
+      ]
+    },
+    "M19": {
+      "outcome": "When a loop step stops on a usage limit that resets within 12 hours, the loop waits, says so once, and starts the next step by itself",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "fdd855f85d02960c740931e99a7b5f43acb304e4",
+        "branch": "m19-usage-limit-wait"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "CONCURRENCY_LIFECYCLE"
+      ],
+      "criteria": [
+        {
+          "id": "M19-AC1",
+          "status": "PASS",
+          "text": "Wait and resume: in a loop test in `.harness-dev/test-implement-loop.py` with a fake `claude` and the test clock, a first step that stops on a usage limit with a reset 1 minute ahead of the test clock leads to exactly one notification naming the reset time, no failure or human-stop notification for the wait, and the next step starting at or after reset plus 2 minutes of test-clock time and not before. A second case with the reset already in the past when read waits only the 2-minute margin, then starts the next step (FR51, FR52, AC20).",
+          "evidence": [
+            "T1: test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step, test_usage_limit_with_a_past_reset_waits_only_the_margin (M19-T1-verifier.log)",
+            "reviewer cycle 1 PASS: wait_for_reset + run continue branch; near/past-reset tests"
+          ]
+        },
+        {
+          "id": "M19-AC2",
+          "status": "PASS",
+          "text": "Status and stop during the wait: while the loop is waiting, `implement-loop.py status` reports \"waiting for the usage limit to reset at <time>\" with the reset time, and `implement-loop.py stop` ends the wait promptly (the driver is gone within 10 seconds of real time) with no further step started. Same test file (FR52, AC20).",
+          "evidence": [
+            "T1: test_status_reports_the_wait_and_stop_ends_it (M19-T1-verifier.log)",
+            "reviewer cycle 1 PASS: command_status reads waiting.json; stop_requested ends wait; test_status_reports_the_wait_and_stop_ends_it"
+          ]
+        },
+        {
+          "id": "M19-AC3",
+          "status": "PASS",
+          "text": "Unchanged stop: a usage-limit stop with no readable reset time, and one whose reset is 13 hours ahead of the test clock, each end the loop after that one step with today's outcome text and today's stop notification, and no wait. Same test file (FR53, AC20).",
+          "evidence": [
+            "T1: test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait (M19-T1-verifier.log)",
+            "reviewer cycle 1 PASS: wait_for_reset returns False when unreadable or > WAIT_LIMIT; no-wait test"
+          ]
+        },
+        {
+          "id": "M19-AC4",
+          "status": "PASS",
+          "text": "Docs: `skills/implement-loop/SKILL.md` and `README.md` each say that after a usage-limit stop the loop waits for the reset when it is at most 12 hours away, then 2 minutes more, and carries on by itself; that it sends one notification naming the reset time; that `status` shows the wait and `stop` ends it; and that otherwise it stops as before. Text assertions in a `.harness-dev/` test (FR54, AC20).",
+          "evidence": [
+            "T2: test_skill_describes_usage_limit_wait, test_readme_describes_usage_limit_wait (M19-T2-verifier.log)",
+            "reviewer cycle 1 PASS: SKILL.md and README.md paragraphs; skill/readme text tests"
+          ]
+        },
+        {
+          "id": "M19-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); the existing usage-limit tests (the `resets 3pm (Europe/London)`, `|<epoch>` and bare `Usage limit reached` cases) still pass with the test clock pinned so their reset is unreadable or more than 12 hours away (AC20).",
+          "evidence": [
+            "T1: existing usage-limit tests pinned with HARNESS_LOOP_TEST_NOW, expected texts unchanged; full-suite loop pending reviewer",
+            "reviewer cycle 1 PASS: whole .harness-dev/test-*.py loop passed, existing usage-limit tests pinned via HARNESS_LOOP_TEST_NOW"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Usage-limit wait in the driver, test clock seam, status and stop during the wait; pin existing usage-limit tests (AC1, AC2, AC3, AC5 pins)",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "driver gains a waiting state seen by signal-driven stop and file-driven status; clear test oracle, not difficult concurrency"
+          },
+          "attempts": [
+            "Mid attempt 3 PASS (test-implement-loop.py 115 OK; Red reproduced by verifier on baseline driver: 3 new tests fail; guard tests builder/check-session/label tests OK; M19-T1-verifier.log)"
+          ],
+          "commit": "3e3b728",
+          "status": "ACCEPTED"
+        },
+        {
+          "id": "T2",
+          "title": "Document the usage-limit wait in skills/implement-loop/SKILL.md and README.md with text assertions (AC4)",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "documentation text plus stated text assertions"
+          },
+          "attempts": [
+            "Cheap attempt 1 PASS (test-implement-loop-skill.py 5 OK; Red reproduced on baseline docs: 2 new tests fail; guard test-combine-features.py 135 OK; M19-T2-verifier.log)"
+          ],
+          "commit": "2b193df",
+          "status": "ACCEPTED"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "fdd855f..6aec30e",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-implement-loop.py",
+          "status": "PASS",
+          "note": "harness:verifier at T1: 115 OK; Red on baseline driver reproduced",
+          "artifact": ".harness/evidence/M19-T1-verifier.log"
+        },
+        {
+          "command": "python3 .harness-dev/test-implement-loop-skill.py && python3 .harness-dev/test-combine-features.py",
+          "status": "PASS",
+          "note": "harness:verifier at T2: 5 OK, 135 OK; Red on baseline docs reproduced",
+          "artifact": ".harness/evidence/M19-T2-verifier.log"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "status": "PASS",
+          "note": "run by harness:reviewer cycle 1: every file passed (output not saved)",
+          "artifact": null
+        }
+      ],
+      "follow_ups": []
+    },
+    "M20": {
+      "outcome": "The closing messages of five owner-run skills tell the owner to `/clear` before the next step",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "20a2f71182182339370287d27235bf25405522fe",
+        "branch": "m20-clear-before-next-step"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M20-AC1",
+          "status": "PASS",
+          "text": "`/clear` line: in each of `skills/roast-requirements/SKILL.md`, `skills/plan/SKILL.md`, `skills/design/SKILL.md`, `skills/combine-features/SKILL.md` and `skills/full-suite/SKILL.md`, the text of the skill's closing message to the owner includes a line telling the owner to run `/clear` before the next step. Text assertions in a `.harness-dev/` test, one per skill, each locating the closing message rather than matching `/clear` anywhere in the file (FR55, AC21).",
+          "evidence": [
+            "T1/T2: .harness-dev/test-clear-line.py, 5 tests, one per skill locating the closing message (M20-T1-verifier.log, M20-T2-verifier.log)",
+            "reviewer cycle 1 PASS: ran test-clear-line.py, 5 tests OK"
+          ]
+        },
+        {
+          "id": "M20-AC2",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC21).",
+          "evidence": [
+            "reviewer cycle 1 PASS: full suite, 35 files, exit 0 (M20-review.log, tail only)",
+            "implement session re-ran the exact AC2 command: all 35 test files ok, EXIT 0"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "packet": ".harness/tasks/M20-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "prompt-text change across five skills needing judgement about which messages end each skill, plus a new text-assertion test"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M20-T1-worker.log",
+            ".harness/evidence/M20-T1-worker-combine.log",
+            ".harness/evidence/M20-T1-verifier.log"
+          ],
+          "verifier": "PASS: test-clear-line 5 OK, test-plan-skill 35 OK, test-design-skill 22 OK, test-full-suite-skill 6 OK, test-full-suite-question 9 OK, test-combine-features 135 OK; exit 0; files in scope; tests weakened NO; mutation check: /clear moved outside each closing section fails each per-skill test"
+        },
+        {
+          "id": "T2",
+          "packet": ".harness/tasks/M20-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "two-sentence wording correction in two closing sections plus stated assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M20-T2-worker.log",
+            ".harness/evidence/M20-T2-verifier.log"
+          ],
+          "verifier": "PASS: test-clear-line 5 OK, test-plan-skill 35 OK, test-full-suite-question 9 OK, guard TestNoFeatureProject 3 OK; exit 0; files in scope; tests weakened NO (zero removed lines)"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "20a2f71..fee4ea5",
+          "verdict": "PASS (AC1-AC2 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (M20-AC2), for the reviewer to run once",
+          "focused": "python3 .harness-dev/test-clear-line.py (M20-AC1)"
+        }
+      ],
+      "follow_ups": [
+        "test-clear-line.py checks that plan/combine-features closing sections name the rerun step after a refusal by phrase presence, not per-stop mapping (verifier T2 observation)."
+      ]
+    },
+    "M21": {
+      "outcome": "`scripts/phase-brief.py <milestone>` prints everything a phase needs to start in one read-only call, and refuses inconsistent state with a plain message",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "9bbe8ecee63828952423fd9cae1295eb3c80a3cd",
+        "branch": "m21-phase-brief"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M21-AC1",
+          "status": "PASS",
+          "text": "Every part, nothing cut: on fixture projects a `.harness-dev/` test builds as temporary git repositories, `python3 scripts/phase-brief.py <milestone>` exits 0 and prints, for an implementation-phase milestone with accepted tasks, task packets and a `### Handoff` block: the phase; the milestone's `milestones.md` section byte-identical to the file; its `state.json` record with the history fields the script names as bulky left out; each owned requirement's full text byte-identical to `.harness/requirements.md`; the branch, `HEAD`, the baseline commit and the uncommitted changes; the accepted and remaining tasks; the task packet paths; and that `### Handoff` block. For a milestone at `REVIEW` with a review report recorded, it prints the fix-cycle phase and the report path (FR56, AC22).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
+        },
+        {
+          "id": "M21-AC2",
+          "status": "PASS",
+          "text": "Read-only: after each run every file in the fixture project is byte-identical (hashed before and after) and `git status --porcelain` is unchanged. Same test (FR56, AC22).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
+        },
+        {
+          "id": "M21-AC3",
+          "status": "PASS",
+          "text": "Refusals: fixtures with requirement ids that differ between `state.json` and `milestones.md`, with an owned id missing from `.harness/requirements.md`, and with an unknown milestone id each make the script exit non-zero with one plain message on stderr and nothing on stdout. Same test (FR57, AC22).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
+        },
+        {
+          "id": "M21-AC4",
+          "status": "PASS",
+          "text": "Older and id-less milestones: a milestone recorded before this batch (no `### Handoff` block, task records in the older shapes found in this repository's own `.harness/state.json`) still prints a brief that says there is no handoff; a milestone owning no requirement ids (e.g. a fix milestone) prints a brief that says it owns none and exits 0, since matching empty sets is not a mismatch. Same test (FR56, FR57).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
+        },
+        {
+          "id": "M21-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC22).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); .harness/evidence/M21-review.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "packet": ".harness/tasks/M21-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new stdlib CLI script parsing state.json, milestones.md, requirements.md and git, plus a fixture-repository test; ordinary implementation with clear test oracle"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M21-T1-worker.log",
+            ".harness/evidence/M21-T1-verifier.log"
+          ],
+          "verifier": "PASS: test-phase-brief 12 OK exit 0; files in scope; tests weakened NO; real-repo M20/M22 briefs exit 0, M20 section and FR55 bullet byte-identical in stdout, porcelain unchanged"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "9bbe8ec..2bcf036",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
+      "follow_ups": [
+        "phase-brief.py reads state[\"requirements\"].items() outside its refusal handling; a non-object requirements map gives a traceback instead of a one-line refusal (verifier T1 note).",
+        "test-phase-brief.py state-record assertion checks bulky markers are absent but not that every non-bulky key is present (verifier T1 note)."
+      ]
+    },
+    "M22": {
+      "outcome": "`scripts/state.py` records a milestone's status, accepted tasks, evidence, baseline and handoff in both state files at once, or changes neither",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "b6a099f3de7e1fe6478e814c5ed2e3afebce2d55",
+        "branch": "m22-state-py"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M22-AC1",
+          "status": "PASS",
+          "text": "Both files, then valid: in a `.harness-dev/` test, each `scripts/state.py` command (status, accepted task, evidence, baseline, handoff), run on a fixture copy of a `.harness/` directory, changes the named milestone in both `state.json` and `milestones.md` in the documented way, and `python3 scripts/check-state.py .harness/state.json --milestones .harness/milestones.md --requirements .harness/requirements.md` exits 0 afterwards (FR58, AC23).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
+        },
+        {
+          "id": "M22-AC2",
+          "status": "PASS",
+          "text": "All or nothing: a command that would make the state invalid (an unknown status, an unknown milestone, an accepted task without structured routing, and a case where the written pair fails the `check-state.py` validation) exits non-zero with a plain message and leaves both files byte-identical (hashed before and after). Same test (FR58, AC23).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
+        },
+        {
+          "id": "M22-AC3",
+          "status": "PASS",
+          "text": "Handoff block: the handoff command writes a `### Handoff` block holding accepted tasks, remaining tasks, the next action and the baseline into the milestone's `milestones.md` section, a later handoff replacing the earlier one, and `skills/implement/references/milestones-template.md` names `### Handoff` as the optional block only `state.py` writes. Same test, plus a text assertion on the template (FR58, FR60).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
+        },
+        {
+          "id": "M22-AC4",
+          "status": "PASS",
+          "text": "Older records accepted: run on a copy of this repository's own `.harness/` (milestones recorded by hand, archived stubs, older task shapes), a status command changes only the targeted milestone's status line and record, and every other line of both files is unchanged. Same test (FR58).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
+        },
+        {
+          "id": "M22-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`), including `.harness-dev/test-state.py` (AC23).",
+          "evidence": [
+            "cycle-1 review PASS (sonnet); reviewer envelope, full .harness-dev/test-*.py loop exit 0"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "packet": ".harness/tasks/M22-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new stdlib CLI editing state.json and milestones.md together with validate-and-restore, plus a fixture test; clear test oracle"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M22-T1-worker.log",
+            ".harness/evidence/M22-T1-verifier.log"
+          ],
+          "verifier": "PASS: test-state-cli 11 OK exit 0; test-state 13 OK; test-phase-brief 12 OK; files in scope; tests weakened NO; imports check-state validate via importlib; restore exercised by DONE-with-PENDING; gap: AC4 test does not assert the changed line is the target's status line (routed to T2)"
+        },
+        {
+          "id": "T2",
+          "packet": ".harness/tasks/M22-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "template paragraph plus two test assertions stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M22-T2-worker.log",
+            ".harness/evidence/M22-T2-verifier.log"
+          ],
+          "verifier": "PASS: test-state-cli 12 OK; test-rewording-record 4 OK; test-archive-milestones 22 OK; test-no-project-review 4 OK; template paragraph verbatim, fenced block unchanged; 0 deletions in tests; tests weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "b6a099f..9e8d039",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
+      "follow_ups": [
+        "test-combine-features.py full run errored once (1 error in 135, unidentified) and passed on rerun during M22-T2 verification; diff did not touch its area. Possible flaky test (verifier T2 note).",
+        "state.py writes routing.detail as \"\" when --detail is omitted, and baseline/evidence refuse when the section lacks a ### Baseline/### Evidence subsection rather than creating one (worker T1 note).",
+        "test-state-cli.py's phase-brief cross-check in test_handoff_replaces_earlier is conditional on phase-brief exit 0 (optional per packet; M24-AC3 will test it properly)."
+      ]
+    },
+    "M23": {
+      "outcome": "The orchestrator's reference files live outside `agents/`, and the implementation phase reads a planning reference with no milestone-generation material",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "a9e1092d0a7f0337870a37ada9db29d821dcb002",
+        "branch": "m23-references-out-of-agents"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M23-AC1",
+          "status": "PASS",
+          "text": "Nothing under `agents/` but agents: `agents/references/` no longer exists, and every file under `agents/` begins with agent frontmatter naming `name` and `description`. Assertion in a `.harness-dev/` test (FR63, AC25).",
+          "evidence": [
+            "test-reference-layout.py::AgentsDirHoldsOnlyAgents passes (verifier, .harness/evidence/M23-T1-verifier.log); ls agents/ shows no references/"
+          ]
+        },
+        {
+          "id": "M23-AC2",
+          "status": "PASS",
+          "text": "No stale path: no file under `agents/`, `skills/`, `scripts/`, `docs/` or `fixtures/`, no `.harness-dev/test-*.py`, and not `README.md` contains `agents/references/`; and every reference-file path named in `agents/orchestrator.md` and `skills/plan/SKILL.md` resolves to an existing file. Assertions in the same test (FR63, AC25).",
+          "evidence": [
+            "test-reference-layout.py::NoStalePaths passes; grep -rn agents/references/ over agents skills scripts docs fixtures README.md .harness-dev/test-*.py returns no match (verifier log)"
+          ]
+        },
+        {
+          "id": "M23-AC3",
+          "status": "PASS",
+          "text": "Implementation phase reads only its own material: the implementation-phase planning reference contains no \"Generating milestones\", \"Adding a batch\", \"Every criterion checked before the plan is written\" or \"Full browser suite: ask once per batch\" section, and `skills/implement/references/milestone-generation.md` contains each of them; `agents/orchestrator.md`'s dispatch table sends milestone generation and adding a batch to the generation file and the implementation phase to the implementation-phase file only; `skills/plan/SKILL.md`'s \"Adding a batch\" pointer names the generation file. Assertions in the same test (FR62, AC25).",
+          "evidence": [
+            "test-reference-layout.py::SplitPlanning (headings moved, dispatch-table rows, plan-skill pointer) passes (verifier log)"
+          ]
+        },
+        {
+          "id": "M23-AC4",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); existing tests that read `agents/references/*.md` now read the moved files, and none of their assertions is removed (AC25).",
+          "evidence": [
+            "nine moved-path tests pass with only path/read-helper changes plus the plan-skill phrase the packet names, verifier diff review: Tests Weakened NO (verifier log); full suite loop left to the reviewer"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "move references to skills/implement/references, split planning.md, update paths, add layout test",
+          "packet": ".harness/tasks/M23-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "one coherent move+split across ~15 files; mostly path edits, one content split decided in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M23-T1-verifier.log"
+          ],
+          "verifier": "PASS: 12 targeted test files exit 0 (test-reference-layout 7 OK; test-combine-features 135 OK); orchestrator.md 714 lines; no agents/references/ match; Tests Weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "a9e1092..c16ebcb",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer: all 38 test files exit 0; .harness/evidence/M23-review.log)"
+        }
+      ],
+      "follow_ups": [
+        "The installed plugin copy at /Users/ryankenny/Tools/AgenticCodingHarness still carries agents/references/ (and so still loads harness:references:* agent types) until it is re-synced from this repository; outside M23's diff."
+      ]
+    },
+    "M24": {
+      "outcome": "An orchestrator phase starts from one `phase-brief.py` call, records state only through `state.py`, and a continuation resumes from its handoff alone",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0",
+        "branch": "m24-phase-brief-opening"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M24-AC1",
+          "status": "PASS",
+          "text": "Phase-brief opening: `agents/orchestrator.md` and `skills/implement/references/fix-cycle.md` each say a phase starts with one `phase-brief.py <milestone>` call, in place of hand-written state probes, and the orchestrator no longer asks the navigator for the opening state brief. Text assertions in a `.harness-dev/` test (FR59, AC24).",
+          "evidence": [
+            "test-phase-brief-opening.py Text.test_ac1_opening_call OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M24-AC2",
+          "status": "PASS",
+          "text": "`state.py` only: both files say that status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`, and that hand edits are allowed only for free-text notes (decisions, follow-ups). Text assertions in the same test (FR59, AC24).",
+          "evidence": [
+            "test-phase-brief-opening.py Text.test_ac2_recording_through_state_py OK (verifier, exit 0) — .harness/evidence/M24-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M24-AC3",
+          "status": "PASS",
+          "text": "Handoff and continuation: `agents/orchestrator.md` says that on `CONTINUE` it writes a `### Handoff` block through `state.py` with accepted tasks, remaining tasks, the next action and the baseline, and that a continuation starts from `phase-brief.py` alone and reads no reference file. Text assertions; and on a fixture project, a handoff written by `scripts/state.py` appears verbatim in the next `scripts/phase-brief.py` output. Same test (FR60, AC24).",
+          "evidence": [
+            "test-phase-brief-opening.py Text.test_ac3_continue_handoff_text + Handoff.test_handoff_appears_in_next_brief (fixture: state.py handoff appears verbatim under == Handoff == in phase-brief.py output) OK — .harness/evidence/M24-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M24-AC4",
+          "status": "PASS",
+          "text": "Unchanged turn rule: `agents/orchestrator.md` keeps the \"At 20\" hand-off rule and `maxTurns: 30`, and stays at or under 720 lines; the existing checks in `.harness-dev/test-agent-guards.py`, `test-orchestrator-inventory.py` and the 720-line cap tests pass (FR61, AC24).",
+          "evidence": [
+            "Text.test_ac4_guards_kept OK; test-orchestrator-inventory.py (3 OK), test-agent-guards.py (3 OK), test-combine-features.py incl. 720 cap (135 OK); orchestrator.md 715 lines — .harness/evidence/M24-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M24-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC24).",
+          "evidence": [
+            "reviewer cycle 1: full .harness-dev/test-*.py loop exit 0, 39 files — .harness/evidence/M24-review.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "phase-brief opening, state.py recording, handoff continuation + test",
+          "packet": ".harness/tasks/M24-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "rewrite of orchestrator/fix-cycle opening and recording text under the 720-line cap"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M24-T1-verifier.log"
+          ],
+          "verifier": "PASS, exit 0, 6 test files OK; commit 80f9b51"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "3e51c1f..da68939",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer: all 39 test files exit 0; .harness/evidence/M24-review.log)"
+        }
+      ],
+      "follow_ups": [
+        "scripts/state.py has no validation or review-cycles command; adding them would let FR59's \"hand edits only for free-text notes\" hold without the exception recorded under Decisions."
+      ],
+      "handoff": {
+        "accepted": [
+          "T1 (Mid/sonnet attempt 3 PASS",
+          "verifier PASS exit 0",
+          "commit 80f9b51)"
+        ],
+        "remaining": [
+          "none — implementation complete"
+        ],
+        "next": "Status REVIEW: the skill invokes the reviewer; reviewer runs the milestone validation command (M24-AC5)",
+        "baseline": "3e51c1f8761e8d684dd8eb8e28d5621c2627d9d0 on m24-phase-brief-opening"
+      }
+    },
+    "M25": {
+      "outcome": "A dev-only `measure-spend.py` reports token spend by role, model and milestone for given projects and dates, pricing each record by its own model",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "7fa341e26fdfefa395e6e1bf8227101519dab793",
+        "branch": "m25-measure-spend"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M25-AC1",
+          "status": "PASS",
+          "text": "Hand-computed totals: on a small fixture set of transcripts under `.harness-dev/fixtures/`, a `.harness-dev/` test runs `measure-spend.py` and gets the dollar totals written by hand in the test (overall, and by role and by model), with a message id repeated across records counted once (FR64, AC26).",
+          "evidence": [
+            "test-measure-spend.py::test_hand_computed_report asserts total_usd 16.992, by_role, by_model, calls 13; repeated message id A priced once (6.00); verifier recomputed 16.992 from fixture tokens x PRICES (.harness/evidence/M25-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M25-AC2",
+          "status": "PASS",
+          "text": "Two cache-write prices: in the same fixtures, a 1-hour cache write and a 5-minute cache write of the same size for the same model are priced at the table's two different prices; the table is one dict carrying the date its prices were taken. Same test (FR64, AC26).",
+          "evidence": [
+            "test_cache_write_prices_differ: sonnet 5m write 1M = 2.50, 1h write 1M = 4.00, worker role 8.0 (would be 6.50 if both 5m); test_price_table_is_one_dated_dict checks PRICES['date']"
+          ]
+        },
+        {
+          "id": "M25-AC3",
+          "status": "PASS",
+          "text": "Unknown model named: records from a model id absent from the table are counted and the model id is named in the report, and they are not added to any dollar total. Same test (FR64, AC26).",
+          "evidence": [
+            "test_unknown_model_named_and_not_priced: unknown_models == {claude-mystery-1: 1}, absent from by_model, total unchanged 16.992; test_text_report_names_unknown_model"
+          ]
+        },
+        {
+          "id": "M25-AC4",
+          "status": "PASS",
+          "text": "The rest of the report: on the fixtures the report gives the milestones touched, cost per milestone, orchestrator cache rebuilds, orchestrator calls before the first worker and the continuation share, each equal to the value the test states; records from a feature worktree of a given project are included; records outside the date range are excluded. Same test (FR64).",
+          "evidence": [
+            "test_hand_computed_report: milestones [M25, M26a], by_milestone M25 7.492 / M26a 1.5, cache rebuilds 1, calls before first worker runs [2] median 2, continuation_share 0.2/0.992; worktree -tmp-demo-features-x haiku 1.50 included; 2026-12-12 call and -tmp-demo2/-tmp-other excluded"
+          ]
+        },
+        {
+          "id": "M25-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`); no file under `agents/` or `skills/` names `measure-spend.py` (FR64, AC26).",
+          "evidence": [
+            "verifier ran every .harness-dev/test-*.py exit 0; test_no_skill_or_agent_names_the_script passes (.harness/evidence/M25-T1-verifier.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "measure-spend.py, fixtures and test",
+          "packet": ".harness/tasks/M25-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new stdlib script + hand-computed fixtures/test; clear oracle"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M25-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M25-T1-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "7fa341e..18e3b36",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-measure-spend.py",
+          "scope": "task T1",
+          "result": "PASS (worker and verifier: 6 tests OK, exit 0; .harness/evidence/M25-T1-verifier.log)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer cycle 1 re-ran the full .harness-dev/test-*.py loop: no FAIL; test-measure-spend.py 6 tests OK)"
+        }
+      ],
+      "follow_ups": [
+        "test-measure-spend.py has a tautological assertNotEqual(2.5 * 2, 2.5 + 4.0) under the AC2 test; the real check is the worker-role 8.0 sum. Remove or replace in a later tidy.",
+        "Haiku 5.5's >100k-prompt price tier is not modelled in PRICES (documented in a comment)."
+      ]
+    },
+    "M26": {
+      "outcome": "While earlier work is unfinished, newly agreed requirements go to a holding file that the loop ignores and never commits",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "f4861e1f7a1dbc178a3cdf1ab0e2250f263c93d7",
+        "branch": "m26-held-requirements"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M26-AC1",
+          "status": "PASS",
+          "text": "Unfinished detected: `python3 scripts/held-requirements.py status` run against git fixture checkouts prints `unfinished:` with a reason naming the milestone when `.harness/milestones.md` has a milestone not `DONE` (one case `TODO`, one `BLOCKED`), and naming the loop when a live implement-loop driver is recorded in `.harness/loop/driver.pid` (as `implement-loop.py`'s `running_driver` sees it); it prints `finished` when every milestone is `DONE` and no driver runs, or when there is no `milestones.md`. A `.harness-dev/` test runs each case, one of them inside a linked worktree (FR65, AC27).",
+          "evidence": [
+            "test-held-requirements.py Status.* (TODO, BLOCKED, all DONE, no milestones.md, live driver, stale pid left in place, linked worktree) via the real script; 16 OK exit 0 — .harness/evidence/M26-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M26-AC2",
+          "status": "PASS",
+          "text": "Ids continue: `python3 scripts/held-requirements.py next-ids` prints the next FR and AC ids after the highest in `.harness/requirements.md` and, when present, `.harness/next-requirements.md`; the test covers a fixture without a holding file and one whose holding file already holds higher ids (FR66, AC27).",
+          "evidence": [
+            "test-held-requirements.py NextIds.* (no holding file -> FR3 AC4, higher holding file -> FR9 AC12, M9-AC12 ignored, none -> FR1 AC1); live repo next-ids -> FR71 AC31 — .harness/evidence/M26-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M26-AC3",
+          "status": "PASS",
+          "text": "Roasting instructions: text assertions on `skills/roast-requirements/SKILL.md` show that before writing it runs `held-requirements.py status`; when unfinished it writes `.harness/next-requirements.md` with the same template and requirements gate, adds to that file when it exists (never a second holding file), takes ids from `next-ids`, runs `held-requirements.py keep-out`, leaves `.harness/requirements.md`, `.harness/milestones.md` and `.harness/state.json` unchanged and commits nothing; and when nothing is unfinished it writes `.harness/requirements.md` exactly as before (FR65, FR66, AC27, AC30).",
+          "evidence": [
+            "test-roast-held-requirements.py 6 OK (red at HEAD with 8 failures); plan-skill 35, clear-line 5, design-skill 22 OK unedited — .harness/evidence/M26-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M26-AC4",
+          "status": "PASS",
+          "text": "Loop ignores it and never commits it: in a git fixture with a milestone not `DONE`, writing a holding file and running `held-requirements.py keep-out` leaves `.harness/requirements.md`, `milestones.md` and `state.json` byte-identical (hashes before and after), `check_documents` from `scripts/implement-loop.py` returns no problem with the holding file present, and `git add .harness` (the form the orchestrator's record commits use) does not stage `.harness/next-requirements.md`; no file under `agents/`, `skills/implement/` or `skills/implement-loop/`, nor `scripts/implement-loop.py`, names `next-requirements.md` (FR66, AC27).",
+          "evidence": [
+            "test-held-requirements.py KeepOut.test_keep_out_and_loop_ignores, KeepOut.test_applies_in_linked_worktree, Isolation.test_loop_side_files_never_name_the_holding_file — .harness/evidence/M26-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M26-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes (`for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`) (AC30).",
+          "evidence": [
+            "Reviewer (cycle 1, sonnet) ran `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done`: all 42 test files OK, exit 0. Output not kept: a second, accidental run was writing .harness/evidence/M26-review.log and was stopped incomplete, so that partial log was deleted rather than committed."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "held-requirements.py status, next-ids, keep-out + fixtures",
+          "packet": ".harness/tasks/M26-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new stdlib CLI touching git info/exclude and live-process detection"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M26-T1-verifier.log"
+          ],
+          "verifier": "PASS: test-held-requirements.py 16 OK exit 0; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T2",
+          "title": "roast-requirements held-write rule + text assertions",
+          "packet": ".harness/tasks/M26-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "skill instruction text plus stated text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M26-T2-verifier.log"
+          ],
+          "verifier": "PASS: roast-held 6 OK, plan-skill 35 OK, clear-line 5 OK, design-skill 22 OK; files within allowed; tests weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "f4861e1..69ddd1c",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-held-requirements.py",
+          "scope": "task T1",
+          "result": "PASS (worker and verifier: 16 tests OK, exit 0; .harness/evidence/M26-T1-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-design-skill.py",
+          "scope": "task T2",
+          "result": "PASS (worker and verifier: 6/35/5/22 OK, exit 0; .harness/evidence/M26-T2-verifier.log)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "NOT RUN (M26-AC5; reviewer runs once)"
+        }
+      ],
+      "follow_ups": [
+        "test-roast-held-requirements.py: the 'requirements gate', 'unchanged' and '.harness/requirements.md' substring checks also match pre-edit text, so they are not scoped to the unfinished branch (the skill text does satisfy them). Tighten in a later tidy.",
+        "Planned T3 (loop-ignores-it fixture) was not dispatched: T1's KeepOut and Isolation tests already cover M26-AC4.",
+        "Review OPTIONAL: skills/roast-requirements/SKILL.md 'Closing message' still says `.harness/requirements.md` was written and to run /harness:plan, which is wrong when requirements went to `.harness/next-requirements.md`. Add a held-case closing line when M27 lands."
+      ]
+    },
+    "M27": {
+      "outcome": "With earlier work unfinished, an agreed holding file becomes its own feature worktree branched from main, and the current checkout is left exactly as it was",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "f692265b5f4be3dd228eb0156e7a4587e9a05511",
+        "branch": "m27-held-feature-worktrees"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M27-AC1",
+          "status": "PASS",
+          "text": "From main, even as one feature: in a git fixture whose checkout is on a milestone branch ahead of `main`, with a milestone not `DONE` and a one-feature batch in `.harness/next-requirements.md`, `python3 scripts/start-features.py <split> --root <checkout> --held` creates `feature/<name>` at `main`'s current commit (not the checkout's `HEAD`) and a worktree whose `.harness/requirements.md` holds exactly that batch's FR and AC ids, with earlier-batch state archived as FR2 does; a two-feature split of the same file makes two such worktrees, each from `main`. A `.harness-dev/` test checks both (FR67, FR69, AC28).",
+          "evidence": [
+            "test-start-held-features.py TestAC1.* (one feature and two features fork at main's commit, not the checkout's HEAD; exact FR/AC id sets; earlier state and requirements under before-<name>), TestDefaultBranch.*; 12 OK exit 0 — .harness/evidence/M27-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M27-AC2",
+          "status": "PASS",
+          "text": "Current checkout untouched: after that run the holding file is gone from the original checkout, its `HEAD` is unchanged, `git status --porcelain` lists nothing it did not list before, and its tracked files are byte-identical; on each feature branch the batch's requirements are filed under `.harness/archive/` with a note of which feature took each id, committed on that branch. Same test (FR69, AC28).",
+          "evidence": [
+            "test-start-held-features.py TestAC2.* (holding file gone, HEAD/branch/porcelain/tracked hashes unchanged, with and without keep-out; whole batch and id note in archive/held-<first feature>/ on each feature branch) — .harness/evidence/M27-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M27-AC3",
+          "status": "PASS",
+          "text": "Refusal creates nothing: a held split that names an existing branch, an existing worktree path or a bad name, or that gives an id of the holding file to no feature, is refused with one stderr line; no branch, worktree or commit is created, and `.harness/next-requirements.md` is still in place and byte-identical. Same test (FR67).",
+          "evidence": [
+            "test-start-held-features.py TestAC3.test_refusals (10 cases: one stderr line, refs, worktrees, commit count and holding file bytes unchanged) — .harness/evidence/M27-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M27-AC4",
+          "status": "PASS",
+          "text": "Inside a feature worktree: run with `--root` set to a linked feature worktree that has a milestone not `DONE`, held mode still branches the new feature from `main`'s current commit, and the feature worktree it ran from keeps its `HEAD` and tracked files unchanged. Same test (FR65, FR67).",
+          "evidence": [
+            "test-start-held-features.py TestAC4.test_run_from_a_feature_worktree (branches from main, source worktree and main checkout unchanged, milestone-branch.py prints feature/solo in the new worktree) — .harness/evidence/M27-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M27-AC5",
+          "status": "PASS",
+          "text": "Plan skill: text assertions on `skills/plan/SKILL.md` show that when `.harness/next-requirements.md` exists and `held-requirements.py status` reports unfinished work the batch always gets its own feature worktree even as one feature (the one-feature \"no split\" rule does not apply there), two or more independent groups get one feature each, the owner answers yes, adjust or no, *no* or no answer creates nothing, leaves the holding file in place and never adds the batch to the current checkout's plan, and on yes the skill runs `start-features.py --held`; every `.harness-dev/test-*.py` passes (FR67, AC29).",
+          "evidence": [
+            "test-plan-held.py 14 OK (algorithm routes to the held section only on unfinished; points 1-6 asserted on that section); plan-skill 35 OK unedited — .harness/evidence/M27-T2-verifier.log. The whole-suite clause is left to the reviewer's single run."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "start-features.py --held + fixtures",
+          "packet": ".harness/tasks/M27-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new mode in an existing git-worktree script, real git fixtures"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M27-T1-verifier.log"
+          ],
+          "verifier": "PASS: held 12 OK, start-features 21 OK, combine-features 135 OK, plan-skill 35 OK, exit 0; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T2",
+          "title": "plan skill: planning a held batch + text assertions",
+          "packet": ".harness/tasks/M27-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "skill instruction text plus stated text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M27-T2-verifier.log"
+          ],
+          "verifier": "PASS: plan-held 14 OK, plan-skill 35 OK, clear-line 5 OK, full-suite-question 9 OK, reference-layout 7 OK, combine-features 135 OK, exit 0; files within allowed; tests weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "f692265..4c49323",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-start-held-features.py && python3 .harness-dev/test-start-features.py",
+          "scope": "task T1",
+          "result": "PASS (worker and verifier: 12/21 OK, exit 0; .harness/evidence/M27-T1-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py",
+          "scope": "task T2",
+          "result": "PASS (worker and verifier: 14/35/5/9/7/135 OK, exit 0; .harness/evidence/M27-T2-verifier.log)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer, once, at 4c49323: 44 files OK, exit 0; .harness/evidence/M27-review.log)"
+        }
+      ],
+      "follow_ups": [
+        "Carried from M26's review: `skills/roast-requirements/SKILL.md` 'Closing message' still says `.harness/requirements.md` was written, which is wrong when requirements went to the holding file. No M27 criterion covers it, so it was not changed.",
+        "Pre-existing, both modes: if a worktree folder was deleted by hand but is still registered in git, `start-features.py` passes its checks and `git worktree add` may then fail with a traceback. Reported by the T1 worker from reading, not reproduced.",
+        "Held mode: if the main branch itself tracks `.harness/next-requirements.md`, new feature branches inherit that file. Not handled; `keep-out` normally prevents it.",
+        "skills/plan/SKILL.md 'Planning a held batch' point 6 reads awkwardly ('never add to the current checkout's plan'); wording only.",
+        "Review OPTIONAL: skills/plan/SKILL.md 'Closing message' does not cover an explicit *no* to a held batch; the next step there should be /harness:plan again, not /harness:implement.",
+        "Review OPTIONAL: test-plan-held.py `test_does_not_mention_folding_or_dependency_warnings` forbids wording M28 (FR68, FR70) may need in the held section; M28 may have to change or remove it.",
+        "Record: T1's task record shows attempt 3, while the orchestrator reported it passed first time. Not reconciled; the accepted result was verified either way."
+      ]
+    },
+    "M28": {
+      "outcome": "Once earlier work has finished, /harness:plan folds the holding file into the requirements and plans as before, flags new work that needs an unfinished milestone first, and the README explains both",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "6192e99e36659bb256bc61f9d49fd3c6c18dc221",
+        "branch": "m28-fold-held-requirements"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M28-AC1",
+          "status": "PASS",
+          "text": "Fold-in: in a git fixture with every milestone `DONE` and a holding file, `python3 scripts/held-requirements.py fold` leaves every FR and AC id of the holding file once in the matching section of `.harness/requirements.md`, every line already there unchanged and in order, `Open Questions` still `None`, and no holding file; `check-state.py` then reports exactly those FR ids under `requirements missing milestone ownership`. A `.harness-dev/` test checks it (FR70, AC29).",
+          "evidence": [
+            "test-fold-held.py FoldIn.* (ids once in the matching section, old lines unchanged and in order, holding file gone, real check-state.py lists exactly the new FR ids) — .harness/evidence/M28-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M28-AC2",
+          "status": "PASS",
+          "text": "Fold refuses: with a milestone not `DONE`, or with the holding file's `Open Questions` not `None`, `fold` prints one line saying why, exits non-zero and changes no file. Same test (FR70, FR66).",
+          "evidence": [
+            "test-fold-held.py Refusals.* (TODO, BLOCKED, M6a TODO, live loop, open questions and others: one line, non-zero exit, .harness byte-identical) — .harness/evidence/M28-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M28-AC3",
+          "status": "PASS",
+          "text": "Plan skill: text assertions on `skills/plan/SKILL.md` show that before showing held features the skill decides whether any new requirement depends on work only an unfinished milestone delivers, names the requirement and the milestone, and offers **own copy anyway** (continue to the features) or **wait** (create nothing and keep the holding file); and that when a holding file exists and nothing is unfinished it runs `fold` first and then plans as before this batch, one-feature \"no split\" rule included (FR68, FR70, AC29).",
+          "evidence": [
+            "test-plan-fold.py FoldInAlgorithm.*, HeldDependencyCheck.*, ClosingMessageCoversWait.* — .harness/evidence/M28-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M28-AC4",
+          "status": "PASS",
+          "text": "Nothing unfinished, nothing held: text assertions show the held paths in the roast and plan skills apply only when a holding file exists or work is unfinished, and the one-feature \"no split\" rule still governs ordinary planning; `.harness-dev/test-plan-skill.py` and `.harness-dev/test-start-features.py` pass with their pre-batch assertions unchanged (FR65, FR66, FR67, FR68, FR69, FR70, AC30).",
+          "evidence": [
+            "test-plan-fold.py HeldScopeAndRoastWrites.*, FoldInAlgorithm.test_fold_appears_only_in_holding_block; test-plan-skill.py 35 OK and test-start-features.py 21 OK, both unedited since 6192e99 — .harness/evidence/M28-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M28-AC5",
+          "status": "PASS",
+          "text": "README: text assertions show `README.md` describes `.harness/next-requirements.md`, that roasting writes it when earlier work is unfinished, that the loop ignores it, and that planning then gives the new work its own copy from main, or folds it in once nothing is unfinished; every `.harness-dev/test-*.py` passes (FR70, AC30).",
+          "evidence": [
+            "test-readme-held.py 10 OK, asserted within the new README section — .harness/evidence/M28-T3-verifier.log. The whole-suite clause is left to the reviewer's single run."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "held-requirements.py fold + fixtures",
+          "packet": ".harness/tasks/M28-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new file-merging mode in an existing script, real git fixtures"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M28-T1-verifier.log"
+          ],
+          "verifier": "PASS: fold-held 18 OK, held-requirements 17 OK, plan-held 14 OK, roast-held 6 OK, start-held-features 12 OK, exit 0; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T2",
+          "title": "plan skill: fold-in path and dependency check + text assertions",
+          "packet": ".harness/tasks/M28-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "skill instruction text plus stated text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M28-T2-verifier.log"
+          ],
+          "verifier": "PASS: plan-fold 20 OK, plan-held 14 OK, plan-skill 35 OK, start-features 21 OK, roast-held 6 OK, clear-line 5 OK, full-suite-question 9 OK, reference-layout 7 OK, combine-features 135 OK, exit 0; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T3",
+          "title": "README section on the holding file + text assertions",
+          "packet": ".harness/tasks/M28-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "README section with stated content plus text assertions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M28-T3-verifier.log"
+          ],
+          "verifier": "PASS: readme-held 10 OK, reference-layout 7 OK, combine-features 135 OK, other README-reading tests OK, exit 0; files within allowed; tests weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task T1 Mid (sonnet); whole milestone",
+          "diff_range": "6192e99..01ace2f",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-fold-held.py && python3 .harness-dev/test-held-requirements.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 18/17 OK, exit 0; .harness/evidence/M28-T1-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-plan-fold.py && python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-start-features.py && python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py",
+          "scope": "task T2",
+          "result": "PASS (verifier: 20/14/35/21/6/5/9/7 OK, exit 0; .harness/evidence/M28-T2-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-readme-held.py && python3 .harness-dev/test-reference-layout.py && python3 .harness-dev/test-combine-features.py",
+          "scope": "task T3",
+          "result": "PASS (verifier: 10/7/135 OK, exit 0; .harness/evidence/M28-T3-verifier.log)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer, once, at 01ace2f: 47 files OK, 1 test skipped in test-state-cli.py, exit 0; .harness/evidence/M28-review.log)"
+        }
+      ],
+      "follow_ups": [
+        "fold: no test makes the final merge check in check_merge fire on changed existing lines; it is a safety net behind the tested refusals.",
+        "fold: indented sub-bullets under a requirement in the holding file may be refused, because the shared id helper (requirements_ids.py) counts them as extra unlabelled requirements; check-state.py reads them the same way.",
+        "The dependency check looks at milestones that are not DONE. Work that is DONE but not yet merged into main is also missing from a new copy, and FR68 does not cover it.",
+        "Review OPTIONAL: `held-requirements.py fold` refuses holding files with indented sub-bullets with a misleading reason ('label every requirement', or 'ids already in requirements.md'); reproduced in both files' cases. Safe, nothing changes. Fix: count only column-0 bullets in requirements_ids.py, or name sub-bullets in the refusal.",
+        "Review OPTIONAL: if earlier work finishes and the owner roasts again before `/harness:plan`, step 6 of skills/roast-requirements/SKILL.md does not number from `next-ids`, so new ids can repeat the holding file's and `fold` refuses. Fix: use `next-ids` whenever a holding file exists."
       ]
     }
   }

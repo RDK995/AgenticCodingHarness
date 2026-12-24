@@ -1,0 +1,47 @@
+commit: 20a2f71182182339370287d27235bf25405522fe
+command: python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-design-skill.py && python3 .harness-dev/test-full-suite-skill.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-combine-features.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit clear-line=0
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+exit plan=0
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+exit design=0
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.048s
+
+OK
+exit full-suite=0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+OK
+exit full-suite-question=0
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 243.396s
+
+OK
+exit combine-features=0
+---
+commit: 20a2f71182182339370287d27235bf25405522fe
+command: python3 -B .harness-dev/test-combine-features.py TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+OK
+exit=0

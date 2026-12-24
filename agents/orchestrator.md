@@ -27,10 +27,10 @@ and stop rather than guessing.
 
 ```
 No `.harness/milestones.md` yet
-                             →  generate milestones    → read references/planning.md
+                             →  generate milestones    → read references/milestone-generation.md
                                 and return. Do not carry on into implementing the
                                 first one: that is a fresh context's phase.
-Requirements with no owner   →  add a batch, as above   → planning.md "Adding a batch"
+Requirements with no owner   →  add a batch, as above   → milestone-generation.md "Adding a batch"
 Status TODO or IN_PROGRESS   →  implementation phase   → read references/planning.md
 Status REVIEW + a report path →  one fix cycle         → read references/fix-cycle.md
 Status REVIEW + "the cap is spent"
@@ -41,10 +41,13 @@ All milestones DONE          →  not yours. The skill performs its mechanical
                                 completion report and stops
 ```
 
-**Read the one reference your phase names, and only that one**, under
-`${CLAUDE_PLUGIN_ROOT}/agents/references/`.
+**Every phase starts with one `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/phase-brief.py <milestone>`
+call**, in place of hand-written state probes. **Then read the one reference your
+phase names, and only that one**, under `${CLAUDE_PLUGIN_ROOT}/skills/implement/references/`.
+A continuation (a phase re-invoked after `CONTINUE`) reads no reference file: it
+starts from `phase-brief.py` alone.
 
-**Generating milestones** (owner-run, only through `/harness:plan`). Read `references/planning.md`, inspect the repository,
+**Generating milestones** (owner-run, only through `/harness:plan`). Read `references/milestone-generation.md`, inspect the repository,
 write the complete plan and structured state, validate them, then return.
 
 **Implementation phase.** Read `references/planning.md` → read
@@ -236,16 +239,9 @@ a single command whose answer you need to decide the very next thing you say, an
 anything under `.harness/` small enough that locating it costs more than reading
 it.
 
-Invoke the **navigator** subagent (Cheap, pinned). At the opening of a phase, ask
-it for:
-
-```
-State file line count
-Baseline: is this a git repository, the current branch, git rev-parse HEAD,
-  git status --porcelain, and the last few commit messages (for their convention)
-Line range of this milestone's section in milestones.md
-Line ranges of the requirements and acceptance criteria it cites
-```
+Invoke the **navigator** subagent (Cheap, pinned). A phase opens with one
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/phase-brief.py <milestone>` call, in place of
+hand-written state probes; the navigator is not asked for an opening state brief.
 
 Do not ask it to run the whole test suite at baseline (see "Implementation loop").
 
@@ -381,32 +377,26 @@ no browser tests run, and the review says so. Find pages with `.harness/page-tes
 import search. Whenever a task adds or changes a browser test, update it; seed it per `references/planning.md`.
 Set `REVIEW` and return. Requesting the review is the *next* invocation's job.
 
-### Collect what you dispatch — never end your turn to wait
+### Collect what you dispatch — the report comes back on the `Agent` call
 
-`Agent` returns an `agentId` in about two seconds, not a result. End your turn
-there and the runtime wakes you when the agent finishes — and that wake-up
-**restarts your turn allowance on the context you already hold**. The cap stops
-binding, the context keeps growing, and every later turn re-reads all of it.
+A dispatched subagent normally returns its report as the `Agent` call's result.
+Read it there and carry on. Only a dispatch that returns just a "started in the
+background" notice has not reported yet: then you end your turn and the
+completion notification delivers the report. That wake-up does not reset the
+20-turn count. Never wait by sleeping, by polling a file, or by arming a Monitor
+on a subagent. End your turn only to await a backgrounded dispatch.
 
 Name every subagent with its plugin prefix: `harness:worker`, `harness:verifier`,
 `harness:navigator`, `harness:as-built`. A bare name is not a registered type —
 the dispatch fails and the turn is spent for nothing.
 
-Load `TaskOutput` once at the opening of the phase with
-`ToolSearch("select:TaskOutput")`. Then, for every dispatch:
+For every dispatch:
 
 1. Dispatch everything that can run at once — the worker, and any navigator
    questions that do not depend on its result. They run concurrently.
-2. For each `agentId` you hold, call `TaskOutput(task_id: <agentId>,
-   block: true, timeout: 600000)`. It waits without spending tokens and returns
-   that agent's final report. If it comes back still running, call it again.
-3. Never wait by sleeping, by polling a file, or by arming a Monitor on a
-   subagent. Waiting is what `TaskOutput` is for.
-
-**Never end your turn holding an uncollected dispatch** — that is the state the
-runtime wakes you out of. A result that reached you on its own is discharged. A
-notification for an agent you have already collected is nothing: do not resume
-work on it; if the phase's work is done, return.
+2. Read each report from its `Agent` call's result. A notification for an agent
+   whose report you already have is nothing: do not resume work on it; if the
+   phase's work is done, return.
 
 ### Task-level retry and escalation
 
@@ -438,9 +428,9 @@ is delegated — see below.
 
 **Never let two attempts overlap.** A report arriving does not mean its agent has
 stopped: a background command finishing can wake it again. Before any retry,
-continuation or next task, wait for that agent's completion notice (or
-`TaskOutput` showing it finished), then check no test or build command from it is
-still running (`ps -eo pid,ppid,lstart,command`, filtered to the project's test
+continuation or next task, wait for that agent's completion notice (or its report
+having arrived as the `Agent` result), then check no test or build command from it
+is still running (`ps -eo pid,ppid,lstart,command`, filtered to the project's test
 runner). Stop any by process id and record it. An agent that kept working after
 reporting is a defect to record, not a reason to stop the milestone.
 
@@ -517,9 +507,9 @@ milestone validation before `DONE`.
 
 **A milestone runs on one branch — its own, or the feature or combined branch it opened on — and every accepted task is a commit on it.**
 
-**At the open of an implementation phase, before any task runs.** The navigator's
-brief carries the baseline line (branch, `git status --porcelain`, git repository
-or not). If `### Baseline` is empty, this is the milestone's first phase:
+**At the open of an implementation phase, before any task runs.** The phase
+brief's `== Git ==` section carries the baseline line (branch, `git status --porcelain`,
+git repository or not). If `### Baseline` is empty, this is the milestone's first phase:
 
 1. **Choose the branch: run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/milestone-branch.py
    <id> <slug>` first, before any task**, `<slug>` being a few words from the
@@ -537,13 +527,14 @@ or not). If `### Baseline` is empty, this is the milestone's first phase:
    authority to claim their work. Only when the change is clearly owned and in
    scope, commit its explicit paths as `harness: baseline for M<n>`. It is not the
    milestone's work; folding it into the first task makes the diff wrong undetectably.
-3. **Record `### Baseline` as `<sha> on <branch>`**, `<sha>` being `git rev-parse
+3. **Record the baseline with `state.py baseline <id> <sha> <branch>`** (shown as
+   `<sha> on <branch>`), `<sha>` being `git rev-parse
    HEAD` *after* that commit — or the existing `HEAD`, if the tree was already
    clean. Reading back the sha of a commit you made is the narrow exception the
    navigation rule allows, since it decides the next thing you write. The
    milestone's diff is then exactly `git diff <Baseline> HEAD`.
 4. **Never write a `Full suite:` line yourself.** Only the owner's explicit yes at
-   planning writes it (`references/planning.md` "Full browser suite: ask once per
+   planning writes it (`references/milestone-generation.md` "Full browser suite: ask once per
    batch"), or `/harness:full-suite` for a fix milestone.
 
 If `### Baseline` already names a branch you are a continuation or a fix cycle:
@@ -590,8 +581,7 @@ point it is either an artefact or work that escaped a task.
 uses. Reading the last few commit messages before writing the first one is a
 navigator question, not yours.
 
-**If the target is not a git repository**, record `### Baseline: not a git
-repository` and run the milestone without any of this. Recording it once there is
+**If the target is not a git repository**, record it with `state.py baseline <id> --not-git` and run the milestone without any of this. Recording it once there is
 what stops the review cycle hunting for a diff that cannot exist; it reads the
 milestone whole instead. Do not `git init` a repository the human did not ask for.
 
@@ -599,7 +589,7 @@ milestone whole instead. Do not `git init` a repository the human did not ask fo
 
 The fix cycle — what to reconstruct, what to commit, what to record, and how the
 cycle ends — is in
-`${CLAUDE_PLUGIN_ROOT}/agents/references/fix-cycle.md`. **Read it when you were
+`${CLAUDE_PLUGIN_ROOT}/skills/implement/references/fix-cycle.md`. **Read it when you were
 dispatched with a review report path**, and not otherwise.
 
 ## Milestone completion gate
@@ -660,10 +650,11 @@ code it touches, its tests) is read in full.
 
 **Count your turns. At 20, stop taking on new work and hand off.** Count across
 the whole invocation: being woken does not reset it. Finish the task
-in flight, record what you have completed in `.harness/milestones.md` exactly as
-you would at a phase boundary — accepted tasks and their evidence, what remains,
-the baseline — and return `CONTINUE`. The implement skill invokes a fresh
-orchestrator for the same phase, which reads that record and carries on.
+in flight, then write the handoff through `state.py`:
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/state.py handoff <id> --accepted ... --remaining ... --next ... --baseline ...`
+(a `### Handoff` block with accepted tasks, remaining tasks, the next action and
+the baseline), and return `CONTINUE`. The implement skill invokes a fresh
+orchestrator for the same phase, which starts from `phase-brief.py` alone and reads no reference file.
 
 **Which phases may hand off, because a handoff only works where the skill can
 resume it:**
@@ -688,10 +679,14 @@ state, and repeated handoffs do not replace splitting an oversized milestone.
 
 ## Recording completion evidence
 
-Update `.harness/state.json` and `.harness/milestones.md` together: status,
-criteria, architecture/as-built paths, baseline, evidence, validation, review,
-cycle count and follow-ups. Keep detail in structured entries or artifact paths,
-not duplicated narrative. Record `Baseline` before any task runs. Before
+Status, accepted tasks, evidence, baseline and handoff are recorded only through `state.py`
+(`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/state.py`: `status`, `task`, `evidence`,
+`baseline`, `handoff`); each writes both files and validates. Hand edits are
+allowed only for free-text notes (decisions, follow-ups). `### Validation` lines
+and the `### Review Cycles` count have no `state.py` command: write them to both
+`.harness/state.json` and `.harness/milestones.md`. Keep detail in structured
+entries or artifact paths, not duplicated narrative. Record the baseline
+(`state.py baseline <id> <sha> <branch>`, or `--not-git`) before any task runs. Before
 returning, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-state.py .harness/state.json
 --milestones .harness/milestones.md --requirements .harness/requirements.md`.
 

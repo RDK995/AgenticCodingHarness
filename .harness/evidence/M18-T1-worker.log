@@ -1,0 +1,49 @@
+M18-T1 worker validation, commit 73f98209ad78f2bbd2eeff7ce5d62226deedbb08
+===== python3 .harness-dev/test-dispatch-collect.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+
+OK
+===== python3 .harness-dev/test-orchestrator-inventory.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+===== python3 .harness-dev/test-validation-ownership.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+===== python3 .harness-dev/test-archive-milestones.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.355s
+
+OK
+===== python3 .harness-dev/test-milestone-branch.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 3.366s
+
+OK
+===== python3 .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.429s
+
+OK
+===== python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+===== python3 .harness-dev/test-combine-features.py TestOwnerOnlyText
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.018s
+
+OK

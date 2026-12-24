@@ -1,0 +1,13 @@
+commit 6192e99e36659bb256bc61f9d49fd3c6c18dc221
+$ python3 .harness-dev/test-fold-held.py && python3 .harness-dev/test-held-requirements.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 2.481s
+
+OK
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 3.552s
+
+OK
+exit 0

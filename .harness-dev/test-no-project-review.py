@@ -11,7 +11,7 @@ RUNTIME_FILES = [
     ROOT / "agents" / "as-built.md",
     ROOT / "agents" / "orchestrator.md",
     ROOT / "agents" / "reviewer.md",
-    ROOT / "agents" / "references" / "fix-cycle.md",
+    ROOT / "skills" / "implement" / "references" / "fix-cycle.md",
     ROOT / "skills" / "implement" / "SKILL.md",
     ROOT / "skills" / "implement" / "references" / "milestones-template.md",
     ROOT / "skills" / "scope-mvp" / "SKILL.md",

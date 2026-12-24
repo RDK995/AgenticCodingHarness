@@ -1,0 +1,114 @@
+commit: d29a17f5db29b3b3fccb03aaa9bee1241384773d
+date: Tue Dec 15 17:48:13 GMT 2026
+== git diff d29a17f -- skills/ .harness-dev/test-state-cli.py
+diff --git a/.harness-dev/test-state-cli.py b/.harness-dev/test-state-cli.py
+index 839bda1..b331019 100644
+--- a/.harness-dev/test-state-cli.py
++++ b/.harness-dev/test-state-cli.py
+@@ -244,6 +244,16 @@ class RefusalTests(Base):
+         self.assertIn("is DONE but M1-AC1 is not PASS", done.stderr)
+ 
+ 
++class TemplateTests(unittest.TestCase):
++    def test_template_names_handoff(self):
++        text = (ROOT / "skills/implement/references/milestones-template.md").read_text()
++        self.assertIn("### Handoff", text)
++        self.assertIn("scripts/state.py", text)
++        self.assertIn("optional", text)
++        collapsed = re.sub(r"\s+", " ", text)
++        self.assertIn("optional `### Handoff` block, which only `scripts/state.py` writes", collapsed)
++
++
+ class RealRepositoryTests(unittest.TestCase):
+     def test_older_records_accepted(self):
+         real = ROOT / ".harness"
+@@ -267,6 +277,18 @@ class RealRepositoryTests(unittest.TestCase):
+                 self.assertEqual(len(old), len(new))
+                 diff = [(a, b) for a, b in zip(old, new) if a != b]
+                 self.assertEqual(len(diff), 1, (f, diff))
++                index = [i for i, (a, b) in enumerate(zip(old, new)) if a != b][0]
++                if f == "milestones.md":
++                    self.assertEqual(diff[0], ("Status: TODO", "Status: IN_PROGRESS"))
++                    start = next(i for i, line in enumerate(old) if line.startswith(f"## {target} — "))
++                    end = next((i for i in range(start + 1, len(old)) if old[i].startswith("## ")), len(old))
++                    self.assertTrue(start < index < end, (index, start, end))
++                else:
++                    self.assertEqual(diff[0][0].strip(), '"status": "TODO",')
++                    self.assertEqual(diff[0][1].strip(), '"status": "IN_PROGRESS",')
++                    expected = json.loads(orig[f].decode())
++                    expected["milestones"][target]["status"] = "IN_PROGRESS"
++                    self.assertEqual(json.loads((root / ".harness" / f).read_text()), expected)
+             for f in files:
+                 (root / ".harness" / f).write_bytes(orig[f])
+             done = run("status", "M3", "DONE")
+diff --git a/skills/implement/references/milestones-template.md b/skills/implement/references/milestones-template.md
+index ea183e5..3bc2c70 100644
+--- a/skills/implement/references/milestones-template.md
++++ b/skills/implement/references/milestones-template.md
+@@ -36,6 +36,12 @@ Status: TODO
+ 
+ Repeat the `## M<n> — <Outcome>` block for each milestone.
+ 
++A milestone section may also hold one optional `### Handoff` block, which only
++`scripts/state.py` writes (`state.py handoff`): it records the accepted tasks,
++the remaining tasks, the next action and the baseline when a phase hands off
++with `CONTINUE`. Never write or edit it by hand; a later handoff replaces the
++earlier one.
++
+ ## Valid milestone states
+ 
+ ```
+== status
+ M .harness-dev/test-state-cli.py
+ M skills/implement/references/milestones-template.md
+?? .harness-dev/notes/2026-12-10-feature-branch-left-behind.md
+?? .harness-dev/notes/2026-12-11-token-spend-review/
+?? .harness/evidence/M22-T2-verifier.log
+?? .harness/evidence/M22-T2-worker.log
+?? .harness/tasks/M22-T2.md
+== command: python3 .harness-dev/test-state-cli.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 1.679s
+
+OK
+exit status: 0
+== command: python3 .harness-dev/test-rewording-record.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.048s
+
+OK
+exit status: 0
+== command: python3 .harness-dev/test-archive-milestones.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.398s
+
+OK
+exit status: 0
+== command: python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit status: 0
+
+== guard run 1: python3 .harness-dev/test-combine-features.py (full file, tail only captured)
+exit status: 0 (first run reported 'Ran 135 tests in 247.879s / FAILED (errors=1)'; its errored test name was not captured)
+== guard run 2: python3 .harness-dev/test-combine-features.py TestNoFeatureProject TestOwnerOnlyText
+== command: python3 .harness-dev/test-combine-features.py TestNoFeatureProject TestOwnerOnlyText (guard classes)
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.369s
+
+OK
+exit status: 0
+== guard run 3: python3 .harness-dev/test-combine-features.py (full file rerun)
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 243.508s
+
+OK
+== verifier checks: paragraph verbatim PASS; lines 1-37 of template identical to d29a17f; removed lines in diff: 0

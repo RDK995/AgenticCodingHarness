@@ -1,0 +1,59 @@
+=== VERIFIER LOG M27-T1 ===
+commit: f692265b5f4be3dd228eb0156e7a4587e9a05511
+date: Wed Dec 23 07:30:12 GMT 2026
+--- git status --porcelain ---
+ M .harness/milestones.md
+ M .harness/state.json
+ M scripts/start-features.py
+?? .harness-dev/notes/2026-12-10-feature-branch-left-behind.md
+?? .harness-dev/notes/2026-12-11-token-spend-review/
+?? .harness-dev/test-start-held-features.py
+?? .harness/evidence/M27-T1-verifier.log
+?? .harness/evidence/M27-T1-worker.log
+?? .harness/tasks/M27-T1.md
+?? .harness/tasks/M27-T2.md
+
+$ sh -c python3 .harness-dev/test-start-held-features.py && python3 .harness-dev/test-start-features.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 13.404s
+
+OK
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 8.881s
+
+OK
+[exit 0]
+
+$ python3 .harness-dev/test-start-held-features.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 13.385s
+
+OK
+[exit 0]
+
+$ python3 .harness-dev/test-start-features.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 8.787s
+
+OK
+[exit 0]
+
+$ python3 .harness-dev/test-combine-features.py
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 240.222s
+
+OK
+[exit 0]
+
+$ python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+[exit 0]

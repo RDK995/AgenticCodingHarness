@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read(name):
-    return " ".join((ROOT / "agents" / name).read_text().split())
+    base = ROOT / "skills" / "implement" if name.startswith("references/") else ROOT / "agents"
+    return " ".join((base / name).read_text().split())
 
 
 class RelatedAndGuardTestsInWorkerAndVerifier(unittest.TestCase):

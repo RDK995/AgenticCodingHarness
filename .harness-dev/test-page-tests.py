@@ -104,7 +104,7 @@ class PageRulesForOrchestrator(unittest.TestCase):
         self.assertIn("seed", text)
 
     def test_planning_seeds_the_map(self):
-        text = read("agents/references/planning.md")
+        text = read("skills/implement/references/planning.md")
         for phrase in self.PLANNING:
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)

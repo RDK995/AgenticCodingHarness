@@ -1,0 +1,56 @@
+# M28-T2 verifier log
+commit: b421a35518cfebb9bd0c286a258adae106403538
+date: Wed Dec 23 08:07:09 GMT 2026
+
+## Command 1 (packet Tests)
+$ python3 .harness-dev/test-plan-fold.py && python3 .harness-dev/test-plan-held.py && python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-start-features.py && python3 .harness-dev/test-roast-held-requirements.py && python3 .harness-dev/test-clear-line.py && python3 .harness-dev/test-full-suite-question.py && python3 .harness-dev/test-reference-layout.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.001s
+
+OK
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.001s
+
+OK
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 8.820s
+
+OK
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+OK
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.014s
+
+OK
+exit status: 0
+
+## Command 2
+$ python3 .harness-dev/test-combine-features.py
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 244.642s
+
+OK
+exit status: 0

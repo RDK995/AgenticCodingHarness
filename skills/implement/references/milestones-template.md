@@ -36,6 +36,12 @@ Status: TODO
 
 Repeat the `## M<n> — <Outcome>` block for each milestone.
 
+A milestone section may also hold one optional `### Handoff` block, which only
+`scripts/state.py` writes (`state.py handoff`): it records the accepted tasks,
+the remaining tasks, the next action and the baseline when a phase hands off
+with `CONTINUE`. Never write or edit it by hand; a later handoff replaces the
+earlier one.
+
 ## Valid milestone states
 
 ```

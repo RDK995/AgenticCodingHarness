@@ -1,0 +1,68 @@
+COMMIT: fdd855f85d02960c740931e99a7b5f43acb304e4
+COMMAND: python3 .harness-dev/test-implement-loop.py
+EXIT: 0
+...................................................................................................................
+----------------------------------------------------------------------
+Ran 115 tests in 99.464s
+
+OK
+
+=== RED CHECK (baseline scripts/implement-loop.py from fdd855f, temp copy at /tmp/m19-red-85601, working tree not modified) ===
+COMMAND: (in /tmp/m19-red-85601; scripts/ = working tree copies except scripts/implement-loop.py = baseline from fdd855f) python3 .harness-dev/test-implement-loop.py -v -k near_reset -k past_reset -k status_reports_the_wait -k without_a_readable_reset
+EXIT: 1
+test_status_reports_the_wait_and_stop_ends_it (__main__.ImplementLoopTests.test_status_reports_the_wait_and_stop_ends_it) ... FAIL
+test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step (__main__.ImplementLoopTests.test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step) ... FAIL
+test_usage_limit_with_a_past_reset_waits_only_the_margin (__main__.ImplementLoopTests.test_usage_limit_with_a_past_reset_waits_only_the_margin) ... FAIL
+test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait (__main__.ImplementLoopTests.test_usage_limit_without_a_readable_reset_or_over_twelve_hours_away_does_not_wait) ... ok
+
+======================================================================
+FAIL: test_status_reports_the_wait_and_stop_ends_it (__main__.ImplementLoopTests.test_status_reports_the_wait_and_stop_ends_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m19-red-85601/.harness-dev/test-implement-loop.py", line 903, in test_status_reports_the_wait_and_stop_ends_it
+    self.assertTrue(wait_for(lambda: (self.loop / "waiting.json").exists()), "the loop never began waiting")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : the loop never began waiting
+
+======================================================================
+FAIL: test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step (__main__.ImplementLoopTests.test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m19-red-85601/.harness-dev/test-implement-loop.py", line 872, in test_usage_limit_with_a_near_reset_waits_then_starts_the_next_step
+    self.assertEqual(outcome, "finished: every milestone is DONE")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'usage limit reached (resets 2027-01-15 08:01 GMT)' != 'finished: every milestone is DONE'
+- usage limit reached (resets 2027-01-15 08:01 GMT)
++ finished: every milestone is DONE
+
+
+======================================================================
+FAIL: test_usage_limit_with_a_past_reset_waits_only_the_margin (__main__.ImplementLoopTests.test_usage_limit_with_a_past_reset_waits_only_the_margin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m19-red-85601/.harness-dev/test-implement-loop.py", line 890, in test_usage_limit_with_a_past_reset_waits_only_the_margin
+    self.assertEqual(outcome, "finished: every milestone is DONE")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'usage limit reached (resets 2027-01-15 07:00 GMT)' != 'finished: every milestone is DONE'
+- usage limit reached (resets 2027-01-15 07:00 GMT)
++ finished: every milestone is DONE
+
+
+----------------------------------------------------------------------
+Ran 4 tests in 13.474s
+
+FAILED (failures=3)
+
+=== GUARD AND LABEL TESTS (working tree) ===
+COMMIT: fdd855f85d02960c740931e99a7b5f43acb304e4
+COMMAND: python3 .harness-dev/test-implement-loop.py -v -k builder_returns_locked_down -k check_session_is_built -k check_subcommand_reports -k announces_each_milestone
+EXIT: 0
+test_builder_returns_locked_down_command (__main__.ImplementLoopTests.test_builder_returns_locked_down_command) ... ok
+test_check_session_is_built_like_a_step_session (__main__.ImplementLoopTests.test_check_session_is_built_like_a_step_session) ... ok
+test_check_subcommand_reports_without_starting (__main__.ImplementLoopTests.test_check_subcommand_reports_without_starting) ... ok
+test_loop_announces_each_milestone_start_and_finish_once_in_order (__main__.ImplementLoopTests.test_loop_announces_each_milestone_start_and_finish_once_in_order) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.243s
+
+OK

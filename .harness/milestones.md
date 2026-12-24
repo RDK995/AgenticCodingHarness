@@ -242,7 +242,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M34 — Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 FR74's harness events, second half: `scripts/implement-loop.py` emits each step's result (`BOUNDARY` or `HUMAN` and its sentence) and each usage-limit wait (FR51) with its reset time, and the guard hooks record each block with the guard and reason, all through the outbox and without changing any decision. Owns FR74, whose first half is M33. Depends on: M33. Operational-complexity signals: none.
@@ -259,8 +259,10 @@ N/A (no architecture.md)
 - [ ] M34-AC3: With no telemetry config the loop and the guards write nothing under the per-user telemetry folder; `.harness-dev/test-implement-loop.py` passes, `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits, and the loop's deny rules are unchanged — same test (FR71, FR77, AC33).
 
 ### Baseline
+31853cc679e3fe76a57d0332b1b719f5095644a2 on m34-loop-and-guard-events
 
 ### Evidence
+- T1 — guard-block events: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M34-T1-verifier.log. Logs: `.harness/evidence/M34-T1-worker.log`.
 
 ### Validation
 

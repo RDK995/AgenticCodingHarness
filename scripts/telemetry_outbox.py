@@ -8,12 +8,15 @@ import fcntl
 import ipaddress
 import json
 import os
+import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
 SENDER = Path(__file__).resolve().with_name("telemetry-send.py")
+SESSION_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
 
 
 def folder() -> Path:
@@ -31,6 +34,28 @@ def ensure_folder() -> Path:
 def open_private(path: Path, flags: int) -> int:
     """Open a file for this user only (0600)."""
     return os.open(str(path), flags | os.O_CLOEXEC, 0o600)
+
+
+def project_dir(payload):
+    start = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd")
+    if not isinstance(start, str) or not start:
+        return None
+    home = Path.home()
+    here = Path(start)
+    while True:
+        if (here / ".harness").is_dir():
+            return here
+        if (here / ".git").exists() or here == home or here.parent == here:
+            return None
+        here = here.parent
+
+
+def main_transcript(path):
+    """The main session's transcript, given a path that may point inside <session>/subagents/."""
+    for parent in path.parents:
+        if parent.name == "subagents":
+            return parent.parent.parent / (parent.parent.name + ".jsonl")
+    return path
 
 
 def is_loopback(host) -> bool:
@@ -116,12 +141,24 @@ def update_state(**changes) -> None:
         os.close(lock)
 
 
-def append(events) -> None:
-    """Append one JSON line per event to outbox.jsonl, under outbox.lock."""
+def append(events, wait=None) -> None:
+    """Append one JSON line per event to outbox.jsonl, under outbox.lock.
+
+    `wait` bounds the wait for the lock in seconds (None: wait for it). Past it, nothing is appended.
+    """
     if not events:
         return
     data = "".join(json.dumps(event, separators=(",", ":")) + "\n" for event in events).encode()
-    lock = lock_file("outbox.lock")
+    if wait is None:
+        lock = lock_file("outbox.lock")
+    else:
+        deadline = time.monotonic() + wait
+        lock = lock_file("outbox.lock", blocking=False)
+        while lock is None and time.monotonic() < deadline:
+            time.sleep(0.01)
+            lock = lock_file("outbox.lock", blocking=False)
+        if lock is None:
+            return
     try:
         fd = open_private(folder() / "outbox.jsonl", os.O_RDWR | os.O_CREAT | os.O_APPEND)
         try:

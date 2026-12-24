@@ -12,40 +12,17 @@ for one collect and append.
 """
 import json
 import os
-import re
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-SESSION_ID = re.compile(r"[A-Za-z0-9_-]+\Z")
 CLOSING = {"Stop", "SubagentStop", "SessionEnd"}
 
 
-def project_dir(payload):
-    start = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd")
-    if not isinstance(start, str) or not start:
-        return None
-    home = Path.home()
-    here = Path(start)
-    while True:
-        if (here / ".harness").is_dir():
-            return here
-        if (here / ".git").exists() or here == home or here.parent == here:
-            return None
-        here = here.parent
-
-
-def main_transcript(path):
-    """The main session's transcript, given a path that may point inside <session>/subagents/."""
-    for parent in path.parents:
-        if parent.name == "subagents":
-            return parent.parent.parent / (parent.parent.name + ".jsonl")
-    return path
-
-
 def subagent_transcript(main, payload):
+    from telemetry_outbox import SESSION_ID
     agent = payload.get("agent_id")
     given = payload.get("agent_transcript_path")
     if isinstance(given, str) and given:
@@ -118,17 +95,17 @@ def run():
         return
     import telemetry_outbox as box
     kind, config = box.config_status()
-    if kind is None or project_dir(payload) is None:
+    if kind is None or box.project_dir(payload) is None:
         return
     event = payload.get("hook_event_name")
     session = payload.get("session_id")
     given = payload.get("transcript_path")
-    if not isinstance(session, str) or not SESSION_ID.match(session) or not isinstance(given, str) or not given:
+    if not isinstance(session, str) or not box.SESSION_ID.match(session) or not isinstance(given, str) or not given:
         return
     if kind == "not-local":
         say_not_local(box, session, config["host"])
         return
-    main = main_transcript(Path(given))
+    main = box.main_transcript(Path(given))
     if not main.is_file():
         return
     wait_for_last_message(event, main, payload)
@@ -153,7 +130,7 @@ def run():
         state = load_state(state_path)
         try:
             import telemetry_labels
-            facts = telemetry_labels.session_facts(project_dir(payload), Path(__file__).resolve().parent.parent,
+            facts = telemetry_labels.session_facts(box.project_dir(payload), Path(__file__).resolve().parent.parent,
                                                    state.get("facts"))
         except Exception:
             facts = state.get("facts")  # send without the labels that failed
@@ -162,7 +139,7 @@ def run():
             state["facts"] = facts
         try:  # its own guard: a failure here never loses the transcript records (FR77)
             import telemetry_events
-            more, state["harness"] = telemetry_events.harness_events(payload, project_dir(payload), main.stem,
+            more, state["harness"] = telemetry_events.harness_events(payload, box.project_dir(payload), main.stem,
                                                                      state.get("harness"))
             events = list(events) + more
         except Exception:

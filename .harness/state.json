@@ -4786,12 +4786,12 @@
     },
     "M34": {
       "outcome": "Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "31853cc679e3fe76a57d0332b1b719f5095644a2",
+        "branch": "m34-loop-and-guard-events"
       },
       "as_built": {
         "artifact": null,
@@ -4818,7 +4818,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "guard-block events",
+          "packet": ".harness/tasks/M34-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "guard hooks must stay byte-identical; sets up the direct-to-outbox path T2 reuses"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M34-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M34-T1-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

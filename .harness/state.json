@@ -5074,7 +5074,7 @@
     },
     "M36": {
       "outcome": "`/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 1,
       "review_override": null,
       "baseline": {
@@ -5089,7 +5089,7 @@
       "criteria": [
         {
           "id": "M36-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`python3 scripts/review-runs.py` against fixture data in the fake Langfuse writes `~/.config/harness/telemetry/run-reviews/<today>.md` (under the test's `HOME`), a second run the same day writes `<today>-2.md`, both from a main-checkout and a feature-worktree fixture into the same folder, and records the review date in the per-user telemetry state — `.harness-dev/test-review-runs.py` (FR82, AC35).",
           "evidence": [
             "test_first_report and test_reports_review_date_and_nothing_else_changes (main checkout and linked feature worktree, <today>.md, -2, -3 in one folder, last_review and reviewed_to recorded): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log"
@@ -5097,7 +5097,7 @@
         },
         {
           "id": "M36-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).",
           "evidence": [
             "Figures, Narrowing, Coverage and NoData tests (hand-computed literals for every spend table and all nine problem kinds; narrowing by project and dates; no data): .harness/evidence/M36-T2-verifier.log, M36-T3-verifier.log; coverage first run in M36-T1-verifier.log",
@@ -5106,7 +5106,7 @@
         },
         {
           "id": "M36-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Text assertions show `skills/review-runs/SKILL.md` is owner-run, reads the full text of each trace it cites to explain causes, makes every suggestion state its evidence (numbers and trace links), expected benefit and risk, and closes by naming the report, suggesting `/harness:roast-requirements` for chosen suggestions, and telling the owner to `/clear` — same test (FR83, FR84, AC35).",
           "evidence": [
             "ReviewSkillText tests on skills/review-runs/SKILL.md: .harness/evidence/M36-T3-verifier.log"
@@ -5114,7 +5114,7 @@
         },
         {
           "id": "M36-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Comparing snapshots of the checkout it runs from and of the per-user folder before and after the review shows only the new report and the review date changed — same test (FR84, AC35).",
           "evidence": [
             "test_reports_review_date_and_nothing_else_changes (path, content and mode snapshots of both checkouts, the plugin's scripts and the per-user folder): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log"
@@ -5122,7 +5122,7 @@
         },
         {
           "id": "M36-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).",
           "evidence": [
             "ReviewRunsStaysOutOfTheLoop tests: .harness/evidence/M36-T3-verifier.log"
@@ -5264,13 +5264,23 @@
           ],
           "files_not_named_by_a_finding": [],
           "failed_last_cycle": []
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-2 review; correction diff only, every criterion graded; highest correction task Mid (sonnet); log .harness/evidence/M36-review.log",
+          "diff_range": "4ff00d10fea3f85c7cf0e79c6d584f45722cd24c..65ce620",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "IMPORTANT",
-          "status": "FIXED_PENDING_REVIEW",
+          "status": "RESOLVED",
           "summary": "a later review cycle that passes is not counted: a PASS verdict has no review_cycle",
           "fix": {
             "task": "M36-C1",
@@ -5285,7 +5295,7 @@
         {
           "id": "F2",
           "severity": "IMPORTANT",
-          "status": "FIXED_PENDING_REVIEW",
+          "status": "RESOLVED",
           "summary": "orchestrator continuations that open with CONTINUE are not counted",
           "fix": {
             "task": "M36-C2",
@@ -5307,7 +5317,7 @@
         {
           "id": "F4",
           "severity": "OPTIONAL",
-          "status": "FIXED_PENDING_REVIEW",
+          "status": "RESOLVED",
           "summary": "average per milestone includes wholly unpriced milestones at $0",
           "fix": {
             "task": "M36-C2",
@@ -5322,7 +5332,7 @@
         {
           "id": "F5",
           "severity": "OPTIONAL",
-          "status": "FIXED_PENDING_REVIEW",
+          "status": "RESOLVED",
           "summary": "the refused count is all-time but does not say so",
           "fix": {
             "task": "M36-C2",
@@ -5350,6 +5360,11 @@
           "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
           "scope": "milestone (reviewer runs once)",
           "result": "PASS (cycle-1 review at 4ff00d1, no FAIL lines, `.harness/evidence/M36-review.log`); not rerun after the corrections"
+        },
+        {
+          "command": "python3 .harness-dev/test-review-runs.py && python3 .harness-dev/test-telemetry-events.py",
+          "scope": "cycle 2 review",
+          "result": "PASS (reviewer: 49 and 8 OK); full suite passed in cycle 1 at 4ff00d1, not rerun after the corrections"
         }
       ],
       "follow_ups": [
@@ -5357,7 +5372,8 @@
         "Records still in the outbox at a full review, dated before it, are in no later default review; the report counts them as waiting and `--from` brings them back.",
         "M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.",
         "`test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree.",
-        "A full review sets the next default start to now, so a record that began earlier but was not yet sent (a call still in progress in a live session) is in no later default review (cycle-1 F3, OPTIONAL). Run the review with no loop working, or use `--from` to read that time again."
+        "A full review sets the next default start to now, so a record that began earlier but was not yet sent (a call still in progress in a live session) is in no later default review (cycle-1 F3, OPTIONAL). Run the review with no loop working, or use `--from` to read that time again.",
+        "Cycle 2 review (OPTIONAL): `_review_cycles` in `scripts/review_report.py` lets an `INCOMPLETE` review return reset the last verdict, so a passing second cycle is missed when the period starts between that return and the retry. Leave the state unchanged for any verdict other than `PASS` or `CHANGES REQUIRED`, with a test."
       ]
     },
     "M37": {

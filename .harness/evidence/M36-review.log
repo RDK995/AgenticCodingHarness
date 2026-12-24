@@ -342,3 +342,12 @@ OK
 Ran 5 tests in 0.001s
 
 OK
+
+## Cycle 2 re-review at 65ce620 (temporary HOME)
+python3 .harness-dev/test-review-runs.py: Ran 49 tests, OK
+python3 .harness-dev/test-telemetry-events.py:
+........
+----------------------------------------------------------------------
+Ran 8 tests in 7.102s
+
+OK

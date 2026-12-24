@@ -208,66 +208,11 @@ Detail: `.harness/archive/M34.md`
 
 Status: DONE
 
-### Outcome
-Telemetry never slows, blocks or fails harness work (FR77), and records survive Langfuse being unreachable (FR76): the outbox is safe under concurrent writers, owner-only, capped with oldest-first dropping that `status` reports, delivered with stable ids so nothing appears twice, and a killed session or cut-short subagent transcript leaves a trace marked incomplete, never failed. Depends on: M29, M31. Operational-complexity signals: CONCURRENCY_LIFECYCLE (concurrent outbox writers, one sender at a time); seam checked: the sending path itself is M29, so this milestone is only the failure behaviour.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M35-AC1: With the fake Langfuse down, every telemetry hook returns in under 1 second (measured by the test), the records land in the outbox with owner-only permissions on the file and folder, the session shows exactly one short warning that telemetry is waiting, and at most one sender runs at a time — `.harness-dev/test-telemetry-outbox.py` (FR76, FR77, AC33).
-- [x] M35-AC2: The default outbox cap is 1 GB (asserted); with the cap lowered through a test-only override, filling the outbox past it drops the oldest records first and `python3 scripts/telemetry.py status` shows the number dropped — same test (FR76, AC33).
-- [x] M35-AC3: When the fake Langfuse comes back, every queued record arrives in order with none duplicated, including records from two sessions replayed at the same time — same test (FR76, AC33).
-- [x] M35-AC4: Each telemetry hook entry point forced to raise internally exits 0, writes nothing that alters the tool call, and the tool call proceeds; `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR77, AC33).
-- [x] M35-AC5: A session whose last hook never fired is marked incomplete (never failed) by the next hook or by `status`, with its records already in the outbox sent; a missing or cut-short subagent transcript sends what exists and marks that trace incomplete — same test (FR72, FR76).
-
-### Baseline
-bac1c7da20a81ffead4772130523928f7f908584 on m35-telemetry-outbox
-
-### Evidence
-- T1 — segmented outbox with a 1 GB cap and a dropped count: Top (opus), attempt 4 Top PASS — routed Top: DIFFICULT_CONCURRENCY. Verifier: .harness/evidence/M35-T1-verifier.log. Logs: `.harness/evidence/M35-T1-worker.log`.
-- T2 — hooks bounded under 1 second, one waiting warning, broken telemetry harmless: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M35-T2-verifier.log. Logs: `.harness/evidence/M35-T2-worker.log`.
-- T3 — killed sessions and cut-short subagents marked incomplete: Mid (sonnet), attempt 4 Top PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M35-T3-verifier.log. Logs: `.harness/evidence/M35-T3-worker-a4.log`.
-- M35-AC1: LangfuseDown tests (each of the seven events under 1 s, 0600/0700 modes, one warning, max 1 sender sampled; also a server that never answers and a held lock): .harness/evidence/M35-T2-verifier.log, rerun in M35-T3-verifier.log
-- M35-AC2: Cap tests (default 1_000_000_000 asserted; lowered cap keeps the newest contiguous records; status prints the dropped number): .harness/evidence/M35-T1-verifier.log
-- M35-AC3: ComesBack.test_every_queued_record_arrives_once_and_in_order (two sessions at once, queued order kept, no id twice, same result as with Langfuse up): .harness/evidence/M35-T2-verifier.log
-- M35-AC4: Broken tests (seven events x four breakages, failing fork and pipe; guards' output unchanged); test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK, both unedited: .harness/evidence/M35-T2-verifier.log, M35-T3-verifier.log
-- M35-AC5: Incomplete-mark tests (marked by another session's hook and by status with queued records and unread tail sent; missing and cut-short subagent transcripts; healed; never an error level): .harness/evidence/M35-T3-verifier.log
-
-### Validation
-- `python3 .harness-dev/test-telemetry-outbox.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-cost.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-loop-events.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py` (tasks T1-T3): PASS (verifier at T3: 58, 18, 53, 13, 16, 20, 8, 27, 13, 10 and 7 OK, exit 0)
-- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): not run in this phase
-
-### Review
-- Cycle 1 — Top (opus), reason DIFFICULT_CONCURRENCY (highest task Top/opus); diff bac1c7d..41613c5, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL (recorded under Follow-ups). No report file (PASS). Reviewer ran every .harness-dev/test-*.py once, all passed — .harness/evidence/M35-review.log.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
-- Planning: the test-only cap override exists so the cap can be tested without writing 1 GB; it does not change the default (FR76).
-- Outbox split into segment files (4 MB): the cap is enforced by deleting whole files, oldest first, so a hook never rewrites a large file and the sender no longer rereads the whole backlog. 1 GB is 1,000,000,000 bytes. Test-only override: `HARNESS_TELEMETRY_TEST_OUTBOX_CAP`.
-- The hook forks: a detached child (60 s at most) does the work and the parent waits at most 0.6 s for it. This keeps the hook under 1 second with a large transcript or a busy lock. The child is short-lived, so FR72's "no long-running telemetry process" still holds.
-- `ensure_sender` hands its held lock to the new sender, so two can never start at once.
-- "Last hook never fired" is judged as: no `SessionEnd` and nothing written for 1 hour. A wrong guess heals at that session's next hook (`incomplete: false`). Sessions last seen while sending was off are not tracked.
-- A subagent is a span inside its session's trace (M29), so an incomplete one marks both its span and the session's trace. Complete means its last line is a finished assistant message or a `SubagentHandback` result; 295 of 300 real transcripts on this computer end that way. A `SubagentStop` with an empty `agent_type` and no files is taken as a Claude Code helper and ignored.
-- One existing assertion was extended: `.harness-dev/test-telemetry-labels.py` `test_nested_worker_verifier_and_session_fallback` closes a subagent that never replied, so its span now carries the mark. The exact comparison stays.
-- T3: attempt 3 (Mid) BLOCKED on that test, attempt 4 (Top) PASS.
-
-### Follow-ups
-- Cap overshoot: while one slow delivery is in progress the outbox can pass the cap until the sender finishes that file, because only the holder of sender.lock may delete the oldest file.
-- A real Langfuse was not used: that it merges a lifted incomplete mark by event time is assumed (the harness moves the event 1 ms later per flip). Check once against the live one.
-- The telemetry skill text and README do not yet mention `Records dropped` or the incomplete marks (README points belong to the README milestone, FR86).
-- Review cycle 1, OPTIONAL: the broken-telemetry tests never break the new `telemetry_sessions` module; the catch-all in `main()` of `scripts/telemetry-hook.py` covers it today, but no test would catch a regression. Suggested: add `"telemetry_sessions"` to `MODULES` in `.harness-dev/test-telemetry-outbox.py`.
-- Review cycle 1, OPTIONAL: `say_waiting` in `scripts/telemetry-hook.py` reads the `waiting` flag the last sender left, so a new session's first hook can warn that Langfuse is not taking records after it has come back (found by reading, not reproduced; no records affected). Suggested: reword to "at the last try", or ignore a flag older than the latest attempt.
+Detail: `.harness/archive/M35.md`
 
 ## M36 — `/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The owner-run review, backed by `scripts/review-runs.py`: it reads telemetry for all projects since the last review (or one project, or a date range), writes `~/.config/harness/telemetry/run-reviews/<YYYY-MM-DD>.md` (`-2`, `-3` for a later same-day review) whichever checkout it runs from, and records the review date. The script computes the figures; the skill reads the full text of the traces it cites and writes the causes and suggestions. Comparison with the previous report is M37 and verdicts M38. Depends on: M30, M33, M34, M35. Operational-complexity signals: none.
@@ -279,11 +224,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M36-AC1: `python3 scripts/review-runs.py` against fixture data in the fake Langfuse writes `~/.config/harness/telemetry/run-reviews/<today>.md` (under the test's `HOME`), a second run the same day writes `<today>-2.md`, both from a main-checkout and a feature-worktree fixture into the same folder, and records the review date in the per-user telemetry state — `.harness-dev/test-review-runs.py` (FR82, AC35).
-- [ ] M36-AC2: The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).
-- [ ] M36-AC3: Text assertions show `skills/review-runs/SKILL.md` is owner-run, reads the full text of each trace it cites to explain causes, makes every suggestion state its evidence (numbers and trace links), expected benefit and risk, and closes by naming the report, suggesting `/harness:roast-requirements` for chosen suggestions, and telling the owner to `/clear` — same test (FR83, FR84, AC35).
-- [ ] M36-AC4: Comparing snapshots of the checkout it runs from and of the per-user folder before and after the review shows only the new report and the review date changed — same test (FR84, AC35).
-- [ ] M36-AC5: Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).
+- [x] M36-AC1: `python3 scripts/review-runs.py` against fixture data in the fake Langfuse writes `~/.config/harness/telemetry/run-reviews/<today>.md` (under the test's `HOME`), a second run the same day writes `<today>-2.md`, both from a main-checkout and a feature-worktree fixture into the same folder, and records the review date in the per-user telemetry state — `.harness-dev/test-review-runs.py` (FR82, AC35).
+- [x] M36-AC2: The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).
+- [x] M36-AC3: Text assertions show `skills/review-runs/SKILL.md` is owner-run, reads the full text of each trace it cites to explain causes, makes every suggestion state its evidence (numbers and trace links), expected benefit and risk, and closes by naming the report, suggesting `/harness:roast-requirements` for chosen suggestions, and telling the owner to `/clear` — same test (FR83, FR84, AC35).
+- [x] M36-AC4: Comparing snapshots of the checkout it runs from and of the per-user folder before and after the review shows only the new report and the review date changed — same test (FR84, AC35).
+- [x] M36-AC5: Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).
 
 ### Baseline
 b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
@@ -305,6 +250,7 @@ b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
 - `python3 .harness-dev/test-review-runs.py` (tasks T1-T3, corrections C1, C2): PASS (verifier at C2: 49 OK, exit 0)
 - `python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py` (shared fake Langfuse): PASS (verifier at T1: 27, 16 and 20 OK, exit 0)
 - `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 4ff00d1, no FAIL lines, `.harness/evidence/M36-review.log`); not rerun after the corrections
+- `python3 .harness-dev/test-review-runs.py && python3 .harness-dev/test-telemetry-events.py` (cycle 2 review): PASS (reviewer: 49 and 8 OK); full suite passed in cycle 1 at 4ff00d1, not rerun after the corrections
 
 ### Review
 Cycle 1 — Mid (sonnet), report `.harness/reviews/M36-cycle1.md`, log `.harness/evidence/M36-review.log` — CHANGES REQUIRED: AC1, AC3-AC5 PASS, AC2 FAIL; F1, F2 IMPORTANT, F3-F5 OPTIONAL.
@@ -312,6 +258,7 @@ Pre-correction: 4ff00d10fea3f85c7cf0e79c6d584f45722cd24c
 Corrections: F1 → C1 (1f5152e); F2, F4, F5 → C2 (33762d0); F3 (OPTIONAL) not changed, recorded as a known limit under Follow-ups. Tiers, attempts and logs are under Evidence.
 Files changed by corrections (`git diff --name-only 4ff00d1 HEAD`, excluding `.harness/`): `scripts/review_report.py` (F1, F4, F5), `scripts/telemetry_read.py` (F1, F2), `.harness-dev/test-review-runs.py` (F1; tests for F2, F4, F5). No correction changed a file that no finding named. `scripts/telemetry_read.py` is named by F2 only; F1's correction also changed it, to read verdicts from before the period. The shared fake Langfuse is unchanged.
 Failed last cycle: none
+- Cycle 2 — Mid (sonnet), highest correction task Mid; correction diff 4ff00d1..65ce620, every criterion graded. Verdict PASS: AC1-AC5 PASS; F1, F2, F4, F5 resolved; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (recorded under Follow-ups). No report file (PASS). Log `.harness/evidence/M36-review.log`.
 
 ### Review Cycles
 1
@@ -329,6 +276,7 @@ Failed last cycle: none
 - M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.
 - `test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree.
 - A full review sets the next default start to now, so a record that began earlier but was not yet sent (a call still in progress in a live session) is in no later default review (cycle-1 F3, OPTIONAL). Run the review with no loop working, or use `--from` to read that time again.
+- Cycle 2 review (OPTIONAL): `_review_cycles` in `scripts/review_report.py` lets an `INCOMPLETE` review return reset the last verdict, so a passing second cycle is missed when the period starts between that return and the retry. Leave the state unchanged for any verdict other than `PASS` or `CHANGES REQUIRED`, with a test.
 
 ## M37 — The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions
 

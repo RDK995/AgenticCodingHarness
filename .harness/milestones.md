@@ -178,65 +178,11 @@ Detail: `.harness/archive/M29.md`
 
 Status: DONE
 
-### Outcome
-Traces become usable for grouping and review: each is labelled with project, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known, and with the harness version (commit, `<commit>-dirty`, or the plugin version string). The Langfuse session id groups all runs of one milestone by project + checkout name + milestone id, and runs with no milestone by project, checkout and skill. Each model call gets a cost from one dated price table shipped in `scripts/`, labelled as a list-price estimate. Depends on: M29. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M30-AC1: Replaying fixture sessions from a main checkout, a feature worktree on `feature/<name>`, a combined branch, a loop step, and a worker subagent dispatched with a tier and task id gives each trace the FR73 labels: project name, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known — `.harness-dev/test-telemetry-labels.py` (FR73, AC31).
-- [x] M30-AC2: Sessions of one milestone share one Langfuse session id built from project, checkout name and milestone id; two feature checkouts with the same milestone id get different session ids; a run with no milestone is grouped by project, checkout and skill — same test (FR73, AC31).
-- [x] M30-AC3: Each model call's cost equals the hand-computed value from one dated price table in `scripts/`, keyed by model id, with 5-minute and 1-hour cache writes priced differently, and is labelled a list-price estimate; a call from a model missing from the table is sent with no cost and flagged unpriced — `.harness-dev/test-telemetry-cost.py` (FR75, AC31).
-- [x] M30-AC4: Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).
-
-### Baseline
-649808c22c767dd9ef2114ddd73eac3c7693aad1 on m30-telemetry-labels-and-cost
-
-### Evidence
-- T2 — checkout, version, milestone and session-id helpers: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 30 OK, exit 0; every packet case present; milestone rule matches implement-loop.py; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T2-verifier.log`.
-- T1 — list-price cost and forked-session history: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: cost 13 OK, records 18 OK, send 16 OK, exit 0; price table matches the packet; a real fork and its original share 0 calls; a real session of 31 calls recomputed independently, equal to 10 places; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T1-verifier.log`.
-- M30-AC3: test-telemetry-cost.py (13 tests: hand-computed literals for every price kind and model, Haiku at 100,000 and 100,001, unknown model unpriced, cost arriving through the registered hook) — .harness/evidence/M30-T1-verifier.log
-- T3 — labels on traces and subagents through the registered hook: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: labels 52 OK, records 18 OK, send 16 OK, cost 13 OK, outbox-send 27 OK, exit 0; six seeded faults all caught in a scratch copy; the nine subagents of the real M29 session labelled correctly; longest hook run 0.193 s excluding interpreter startup; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T3-verifier.log`.
-- M30-AC1: test-telemetry-labels.py test_main_checkout, test_feature_worktree_on_feature_branch, test_combined_branch, test_loop_step_with_sdk_entrypoint, test_nested_worker_verifier_and_session_fallback; real M29 session labels — .harness/evidence/M30-T3-verifier.log
-- M30-AC2: test-telemetry-labels.py test_sessions_of_one_milestone_share_an_id_and_checkouts_differ, test_no_milestone_groups_by_skill_then_other, test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change — .harness/evidence/M30-T3-verifier.log
-- M30-AC4: test-telemetry-labels.py test_clean_dirty_and_not_a_repository (through the hook, from a copied plugin), test_each_kind_of_dirty, test_nested_in_another_repository_uses_version_string — .harness/evidence/M30-T3-verifier.log
-- T4 — a git failure reading the branch is not a detached checkout: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS: labels 53 OK on three runs, exit 0; test additions only; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T4-verifier.log`.
-
-### Validation
-Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including `.harness-dev/test-telemetry-labels.py` and `.harness-dev/test-telemetry-cost.py`). Not run in this phase; targeted tests passed per task (at T3: records 18, send 16, cost 13, outbox-send 27; at T4: labels 53).
-- Whole dev suite: PASS (reviewer, once, at 78c5226: 52 files OK, no FAIL; .harness/evidence/M30-review.log)
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task Mid/sonnet); diff 649808c..78c5226, whole milestone. Verdict PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Note: reviewer read the code diff but not the bodies of the two new test files; the implementing session then checked their assertions. Full suite: .harness/evidence/M30-review.log.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
-- Planning: `.harness-dev/measure-spend.py` (dev-only, FR64) already holds a dated `PRICES` table with separate 5-minute and 1-hour cache-write prices; the shipped table in `scripts/` may start from it, but `measure-spend.py` is not changed by this milestone.
-- Planning: if phase or role labels need the loop to pass something to step sessions, the step-session environment is pinned by the guard test `.harness-dev/test-implement-loop.py::test_builder_returns_locked_down_command`; a packet that changes it lists that test and says why. The deny-list is not changed.
-- Prices in `scripts/telemetry_prices.py` were read from the official pricing page on 2026-12-24. Beyond the plan's table it holds Opus 5.6, Sonnet 5.6 and Fable 5.2, Haiku 5.5's higher price for prompts over 100,000 tokens, and the 1.1x US-only multiplier. Fast-mode calls and models not in the table are sent unpriced with a reason.
-- The FR73 labels are Langfuse metadata: the main session's on the trace, each subagent's on its own observation. When a label becomes known or changes, the trace or span is sent again with the same id, so two M29 tests now count distinct trace ids instead of raw events.
-- A session keeps the checkout and milestone it started with. The milestone comes from `state.json` when `/harness:implement` is first seen; the branch label follows the current branch.
-- FR73 names three checkout kinds. A linked worktree outside `<main>.features/` is kind main, named after its own directory, because it numbers its milestones separately. The project is always the main checkout's directory name, so this worktree reports as AgenticCodingHarness/harness-in-dev.
-- `-dirty` counts only changes under `.claude-plugin`, `agents`, `hooks`, `scripts` and `skills`. The version is read once per session, and a plugin installed inside another repository uses its version string.
-- A forked session's copied history, marked by `requestSessionId` in real transcripts, is not recorded again, which closes the M29 follow-up on double counting. No change to `implement-loop.py` was needed.
-
-### Follow-ups
-- For M32: Langfuse may work out its own cost for a model it knows when a record arrives without one. Check in the real Langfuse that an unpriced call shows no cost.
-- For M32: check in the real Langfuse that a re-sent trace replaces its labels and session id as expected.
-- `.harness-dev/measure-spend.py` lacks Opus 5.6 and Sonnet 5.6 and Haiku's over-100,000 price, so its figures leave out or understate that spend.
-- `test_git_failure_reading_branch_is_no_answer_not_detached` relies on git answering within 0.28 s and could fail on a heavily loaded machine; it passed on every verifier run.
-
+Detail: `.harness/archive/M30.md`
 
 ## M31 — `/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The owner-run `/harness:telemetry` skill, backed by `scripts/telemetry.py`, takes `start`, `stop`, `status`, `off` and `on`. `start` checks Docker, brings up a pinned Langfuse with Docker Compose bound to loopback with data kept in volumes, creates the account, project and API keys without manual steps, and writes the address and keys to the per-user config (owner-only). Sending is gated on that config being on and naming a loopback address. All of it is proved here against a fake `docker` on `PATH` and the fake Langfuse; the real run is M32. Depends on: M29. Operational-complexity signals: none (the live-environment proof is split out into M32).
@@ -248,11 +194,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M31-AC1: `python3 scripts/telemetry.py start` with no `docker` on `PATH`, and with a fake `docker` reporting the daemon not running, prints one plain message and changes nothing (no config, no compose file, no outbox written); with the chosen port already taken it says so plainly and starts nothing — `.harness-dev/test-telemetry-command.py` (FR78, AC34).
-- [ ] M31-AC2: The first `start` with a fake `docker` runs Docker Compose for a pinned Langfuse version bound only to 127.0.0.1 with data in named volumes, creates the account, project and API keys with no manual step, writes the address and keys to the per-user config under `~/.config/harness/telemetry/` (file readable only by the owner) and prints the web address and login; a second `start` keeps the same keys; text assertions show `skills/telemetry/SKILL.md` is an owner-run skill that runs `scripts/telemetry.py` with `start`, `stop`, `status`, `off` and `on` — same test (FR78).
-- [ ] M31-AC3: `stop` stops Langfuse without removing its volumes; `status` reports whether Langfuse is running and reachable, its address, the number of records waiting in the outbox, when records were last sent and the date of the last review — same test, against the fake Langfuse (FR79, AC34).
-- [ ] M31-AC4: After `off`, replayed hooks record and queue nothing new while records already in the outbox stay; after `on` those records are sent and later activity is recorded, with nothing from while it was off backfilled; config, Langfuse and its data are untouched by either — same test (FR80, AC34).
-- [ ] M31-AC5: With the config naming a non-loopback address, sending stays off, nothing is delivered to that address, and the session shows one plain message saying so, once — same test (FR81, AC34).
+- [x] M31-AC1: `python3 scripts/telemetry.py start` with no `docker` on `PATH`, and with a fake `docker` reporting the daemon not running, prints one plain message and changes nothing (no config, no compose file, no outbox written); with the chosen port already taken it says so plainly and starts nothing — `.harness-dev/test-telemetry-command.py` (FR78, AC34).
+- [x] M31-AC2: The first `start` with a fake `docker` runs Docker Compose for a pinned Langfuse version bound only to 127.0.0.1 with data in named volumes, creates the account, project and API keys with no manual step, writes the address and keys to the per-user config under `~/.config/harness/telemetry/` (file readable only by the owner) and prints the web address and login; a second `start` keeps the same keys; text assertions show `skills/telemetry/SKILL.md` is an owner-run skill that runs `scripts/telemetry.py` with `start`, `stop`, `status`, `off` and `on` — same test (FR78).
+- [x] M31-AC3: `stop` stops Langfuse without removing its volumes; `status` reports whether Langfuse is running and reachable, its address, the number of records waiting in the outbox, when records were last sent and the date of the last review — same test, against the fake Langfuse (FR79, AC34).
+- [x] M31-AC4: After `off`, replayed hooks record and queue nothing new while records already in the outbox stay; after `on` those records are sent and later activity is recorded, with nothing from while it was off backfilled; config, Langfuse and its data are untouched by either — same test (FR80, AC34).
+- [x] M31-AC5: With the config naming a non-loopback address, sending stays off, nothing is delivered to that address, and the session shows one plain message saying so, once — same test (FR81, AC34).
 
 ### Baseline
 1877ad793e12ff714c2ef6ac066ece0dfec48497 on m31-telemetry-command
@@ -271,6 +217,7 @@ N/A (no architecture.md)
 Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including the new `.harness-dev/test-telemetry-command.py`). Not run in this phase; targeted tests passed per task (test-telemetry-command 6/13/17 at T1/T2/T3; outbox-send 27, send 16, records 18, labels 53 unedited).
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task Mid/sonnet); diff 1877ad7..afce3c6, whole milestone. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Reviewer re-ran test-telemetry-command.py (17 OK) and every .harness-dev/test-*.py (no failures); the real-Docker part of AC34 is M32.
 
 ### Review Cycles
 0

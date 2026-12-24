@@ -1,0 +1,14 @@
+commit: b5c0475afe386f4b227ce0a2144dcb87a0ab046a
+command: python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 22.796s
+
+OK
+exit-1: 0
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 36.329s
+
+OK
+exit-2: 0

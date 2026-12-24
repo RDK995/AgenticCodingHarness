@@ -301,6 +301,12 @@ N/A (no architecture.md)
 937566508cd4ce8821eee9faf0c3e51494ffd547 on m37-review-compare
 
 ### Evidence
+- T1 — Harness versions covered and side-by-side comparison with the newest earlier report: Mid (sonnet) — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M37-T1-verifier.log`.
+- T2 — Harness commits between the two reports' versions, grouped by requirements batch: Mid (sonnet) — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M37-T2-verifier.log`.
+- M37-AC1: test-review-compare.py Comparison.test_figures_side_by_side_with_the_previous_report_of_another_project: beta report from another checkout, then alpha; literal previous/current rows for spend, cost per milestone and all nine problems (.harness/evidence/M37-T2-verifier.log, exit 0)
+- M37-AC2: test-review-compare.py Comparison.test_first_review_and_reports_without_data and the first report of the side-by-side test: first review stated, no comparison section (.harness/evidence/M37-T2-verifier.log, exit 0)
+- M37-AC3: test-review-compare.py: versions listed in full with -dirty separate (side-by-side test); Changes.test_commits_are_grouped_by_requirements_batch checks exact commits per batch from a real fixture git history (.harness/evidence/M37-T2-verifier.log, exit 0)
+- M37-AC4: test-review-compare.py Changes.test_a_plugin_that_is_not_a_git_repository_names_both_versions: both versions named and 'No change history is available.' (.harness/evidence/M37-T2-verifier.log, exit 0)
 
 ### Validation
 

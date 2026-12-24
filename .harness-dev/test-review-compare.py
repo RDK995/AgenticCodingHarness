@@ -6,7 +6,9 @@ Uses the fixtures of test-review-runs.py: a temporary HOME and the fake Langfuse
 """
 import importlib.util
 import json
+import os
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -21,6 +23,9 @@ BEFORE = ("--from", "2026-03-01", "--to", "2026-03-10")
 AFTER = ("--from", "2026-03-11", "--to", "2026-03-20")
 EMPTY = ("--from", "2026-01-01", "--to", "2026-01-02")
 COMPARED = "## Compared with the previous report"
+CHANGES = "## Harness changes since the previous report"
+UNTIED = "Not tied to a requirements batch"
+NO_HISTORY = "No change history is available."
 LINE = re.compile(r"(?m)^<!-- review-runs: figures (.*) -->$")
 
 
@@ -125,8 +130,8 @@ class Comparison(Compare):
         name = self.today() + ".md"
         self.assertEqual(self.previous_line(text), name)
         headings = re.findall(r"(?m)^## (.*)$", text)
-        self.assertEqual(headings[headings.index("Recurring problems"):][:3],
-                         ["Recurring problems", "Compared with the previous report", "Most expensive"])
+        self.assertEqual(headings[headings.index("Recurring problems"):][:4],
+                         ["Recurring problems", "Compared with the previous report", CHANGES[3:], "Most expensive"])
         section = self.part(text, COMPARED)
         self.assertIn(name, section)
         self.assertIn("2026-03-01 00:00 +0000 to 2026-03-11 00:00 +0000", section)
@@ -257,6 +262,195 @@ class Comparison(Compare):
         again = self.report()
         self.assertEqual(self.previous_line(again), self.today() + ".md")
         self.assertIn("project " + project, self.part(again, COMPARED))
+
+
+class PluginRepo:
+    """A git history in the plugin directory, with a fixed author and one day per commit."""
+
+    def __init__(self, directory):
+        self.directory = directory
+        self.sha, self.subject, self.date = {}, {}, {}
+        self.number = 0
+        self.git("init", "-q", "-b", "main")
+
+    def git(self, *args):
+        self.number += 1
+        day = "2026-02-%02dT12:00:00+00:00" % min(self.number, 28)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@example.invalid", GIT_AUTHOR_DATE=day, GIT_COMMITTER_DATE=day,
+                   GIT_CONFIG_NOSYSTEM="1")
+        return subprocess.run(["git", "-C", str(self.directory)] + list(args), env=env, check=True,
+                              capture_output=True, text=True).stdout
+
+    def commit(self, key, subject, state=None):
+        """Commit every change; `state` is milestone -> its requirement ids, written as state.json."""
+        if state is not None:
+            path = self.directory / ".harness" / "state.json"
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(json.dumps({
+                "requirements": {r: m for m, ids in state.items() for r in ids},
+                "milestones": {m: {"criteria": {m + "-AC1": "PENDING"}} for m in state}}, indent=2))
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", subject)
+        self.note(key, subject)
+
+    def note(self, key, subject):
+        sha, date = self.git("log", "-1", "--format=%H %cs").split()
+        self.sha[key], self.subject[key], self.date[key] = sha, subject, date
+
+
+def history(directory):
+    """Two batches, after an earlier plan whose milestone id M1 the first of them reuses."""
+    repo = PluginRepo(directory)
+    a = {"M1": ["FR10", "FR11"], "M2": ["FR12"]}
+    both = dict(a, M3a=["FR20", "FR22"])
+    repo.commit("start", "initial")
+    repo.commit("oldplan", "harness: plan M1", {"M1": ["FR1"]})
+    repo.commit("old", "M1: old work")
+    repo.commit("tidy", "archive the old plan", {})
+    repo.commit("plan_a", "Plan batch A", a)
+    repo.commit("a1", "M1: first [part] | one")
+    repo.commit("a2", "harness: baseline for M2")
+    repo.commit("middle", "fix a | thing ] about M1 too")
+    repo.commit("plan_b", "harness: plan M3a", both)
+    repo.git("checkout", "-q", "-b", "side")
+    repo.commit("side", "M3a: on a side branch")
+    repo.git("checkout", "-q", "main")
+    repo.commit("b1", "M3a: split work")
+    repo.git("merge", "-q", "--no-ff", "-m", "Merge side", "side")
+    repo.note("merge", "Merge side")
+    repo.commit("never", "M9: never planned")
+    repo.commit("a3", "M2: later")
+    return repo
+
+
+class Changes(Compare):
+    def reviewed(self, previous, current):
+        """The second report, after one of sessions labelled `previous` and then `current`."""
+        w = runs.World()
+        for day, versions in ((5, previous), (15, current)):
+            for number, version in enumerate(versions):
+                session = "s%d-%d" % (day, number)
+                w.session(session, day, harness_version=version)
+                w.call(session, day, 1.0)
+        self.deliver(*w.events)
+        first = self.report(*BEFORE)
+        self.assertNotIn(CHANGES, first)
+        return self.report(*AFTER)
+
+    def repo(self):
+        return history(self.plugin)
+
+    def groups(self, text):
+        """[(heading, commit lines)] of the changes section."""
+        found = []
+        for line in self.part(text, CHANGES).splitlines():
+            if line.startswith("### "):
+                found.append((line[4:], []))
+            elif found and line:
+                found[-1][1].append(line)
+        return found
+
+    def lines(self, repo, *keys):
+        return ["- %s %s %s" % (repo.sha[k][:12], repo.date[k],
+                                re.sub(r"([\\|\[\]])", r"\\\1", repo.subject[k])) for k in keys]
+
+    def test_commits_are_grouped_by_requirements_batch(self):
+        repo = self.repo()
+        start, head = repo.sha["start"], repo.sha["a3"]
+        w = runs.World()
+        for session, day, version in (("p", 5, start), ("q", 15, head)):
+            w.session(session, day, harness_version=version)
+            w.call(session, day, 1.0)
+        self.deliver(*w.events)
+        self.report(*BEFORE)
+        before = runs.snapshot(self.plugin)
+        text = self.report(*AFTER)
+        self.assertEqual(runs.snapshot(self.plugin), before)
+        headings = re.findall(r"(?m)^## (.*)$", text)
+        self.assertEqual(headings[headings.index("Compared with the previous report"):][:3],
+                         ["Compared with the previous report", CHANGES[3:], "Most expensive"])
+        section = self.part(text, CHANGES)
+        self.assertIn(start, section)
+        self.assertIn(head, section)
+        for absent in (NO_HISTORY, "did not change", "add no commits", "uncommitted", "not in the plugin"):
+            self.assertNotIn(absent, section.lower() if absent.islower() else section)
+
+        def heading(requirements, milestones, key):
+            return "%s; %s; planned in %s: %s" % (requirements, milestones, repo.sha[key][:12], repo.subject[key])
+
+        groups = self.groups(text)
+        self.assertEqual([g[0] for g in groups], [
+            heading("FR10-FR12", "milestones M1, M2", "plan_a"),
+            heading("FR20, FR22", "milestone M3a", "plan_b"),
+            heading("FR1", "milestone M1", "oldplan"),
+            UNTIED])
+        self.assertEqual(groups[0][1], self.lines(repo, "a3", "a2", "a1", "plan_a"))
+        self.assertEqual(groups[1][1], self.lines(repo, "b1", "side", "plan_b"))
+        self.assertEqual(groups[2][1], self.lines(repo, "old", "oldplan"))
+        self.assertEqual(groups[3][1], self.lines(repo, "never", "merge", "middle", "tidy"))
+
+    def test_several_versions_on_each_side_and_an_unknown_one(self):
+        repo = self.repo()
+        unknown = "0" * 40
+        previous = [repo.sha["old"], repo.sha["tidy"], unknown]
+        text = self.reviewed(previous, [repo.sha["a1"], repo.sha["side"] + "-dirty"])
+        section = self.part(text, CHANGES)
+        self.assertIn("Not in the plugin's history: %s." % unknown, section)
+        self.assertIn("uncommitted changes that no commit shows", section)
+        listed = [line for _, lines in self.groups(text) for line in lines]
+        self.assertEqual(sorted(listed), sorted(self.lines(repo, "plan_a", "a1", "a2", "middle", "plan_b", "side")))
+
+    def test_only_uncommitted_changes_differ(self):
+        head = self.repo().sha["a3"]
+        section = self.part(self.reviewed([head], [head + "-dirty"]), CHANGES)
+        self.assertIn(head + "-dirty", section)
+        self.assertIn("This report's versions add no commits.", section)
+        self.assertIn("uncommitted changes that no commit shows", section)
+        self.assertNotIn("did not change", section)
+        self.assertNotIn("###", section)
+
+    def test_the_same_version(self):
+        head = self.repo().sha["a3"]
+        section = self.part(self.reviewed([head], [head]), CHANGES)
+        self.assertIn("The harness version did not change.", section)
+        for absent in ("add no commits", "###", "uncommitted", NO_HISTORY):
+            self.assertNotIn(absent, section)
+
+    def unavailable(self, previous, current):
+        section = self.part(self.reviewed(previous, current), CHANGES)
+        for version in previous + current:
+            self.assertIn(version, section)
+        self.assertIn(NO_HISTORY, section)
+        self.assertNotIn("###", section)
+        self.assertNotIn("add no commits", section)
+
+    def test_a_plugin_that_is_not_a_git_repository_names_both_versions(self):
+        self.unavailable(["1.0.0"], ["1.1.0"])
+
+    def test_a_plugin_nested_in_another_repository_has_no_history(self):
+        repo = history(self.plugin.parent)
+        self.unavailable([repo.sha["start"]], [repo.sha["a3"]])
+
+    def test_no_usable_version_on_one_side(self):
+        head = self.repo().sha["a3"]
+        self.unavailable(["0" * 40], [head])
+
+    def test_git_missing_does_not_stop_the_review(self):
+        repo = self.repo()
+        saved = os.environ["PATH"]
+        self.addCleanup(os.environ.__setitem__, "PATH", saved)
+        os.environ["PATH"] = str(self.home)
+        self.unavailable([repo.sha["start"]], [repo.sha["a3"]])
+
+    def test_without_harness_state_every_commit_is_untied(self):
+        repo = PluginRepo(self.plugin)
+        repo.commit("start", "initial")
+        repo.commit("one", "M1: work")
+        repo.commit("two", "more")
+        text = self.reviewed([repo.sha["start"]], [repo.sha["two"]])
+        self.assertEqual(self.groups(text), [(UNTIED, self.lines(repo, "two", "one"))])
 
 
 if __name__ == "__main__":

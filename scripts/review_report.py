@@ -398,12 +398,70 @@ def _comparison(previous, figures):
     return lines + ["| %s | %s | %s |" % (title, shown(old), shown(figures)) for title, shown in table]
 
 
-def build(date, host, data, project, period, since_last_review, narrowed, previous, refused, waiting, dropped):
+def _ranges(identifiers):
+    """"FR1-FR3, FR7" for FR7, FR2, FR1, FR3."""
+    numbered, others = [], []
+    for identifier in identifiers:
+        hit = re.fullmatch(r"([A-Za-z]+)([0-9]+)", identifier)
+        if hit:
+            numbered.append((hit.group(1), int(hit.group(2))))
+        else:
+            others.append(identifier)
+    runs = []  # [prefix, first, last]
+    for prefix, number in sorted(numbered):
+        if runs and runs[-1][0] == prefix and number == runs[-1][2] + 1:
+            runs[-1][2] = number
+        else:
+            runs.append([prefix, number, number])
+    return ", ".join(["%s%d" % (p, a) if a == b else "%s%d-%s%d" % (p, a, p, b) for p, a, b in runs]
+                     + sorted(others))
+
+
+def _commit_lines(commits):
+    return ["- %s %s %s" % (c["sha"][:12], c["date"], escape(c["subject"])) for c in commits]
+
+
+def _batch(batch):
+    milestones = sorted(batch["milestones"], key=lambda m: [int(n) for n in re.findall(r"[0-9]+", m)] + [m])
+    requirements = _ranges(batch["requirements"]) or "no requirement ids recorded"
+    named = "%s %s" % ("milestone" if len(milestones) == 1 else "milestones",
+                       ", ".join(milestones) or "not recorded")
+    heading = "### %s; %s; planned in %s: %s" % (
+        escape(requirements), escape(named), batch["planning"]["sha"][:12], escape(batch["planning"]["subject"]))
+    return ["", heading, ""] + _commit_lines(batch["commits"])
+
+
+def _changes(changes):
+    previous, current = changes["previous"], changes["current"]
+    lines = ["## Harness changes since the previous report", ""]
+    lines += ["- %s versions: %s" % (title, ", ".join(escape(v) for v in versions) or "none recorded")
+              for title, versions in (("Previous report's", previous), ("This report's", current))]
+    same = bool(previous) and set(previous) == set(current)
+    if same:
+        lines += ["", "The harness version did not change."]
+    if any(v.endswith("-dirty") for v in previous + current):
+        lines += ["", "A `-dirty` version had uncommitted changes that no commit shows."]
+    if not changes["available"]:
+        return lines + ["", "No change history is available."]
+    if changes["unknown"]:
+        lines += ["", "Not in the plugin's history: %s." % ", ".join(escape(v) for v in changes["unknown"])]
+    if not (changes["batches"] or changes["untied"] or same):
+        lines += ["", "This report's versions add no commits."]
+    for batch in changes["batches"]:
+        lines += _batch(batch)
+    if changes["untied"]:
+        lines += ["", "### Not tied to a requirements batch", ""] + _commit_lines(changes["untied"])
+    return lines
+
+
+def build(date, host, data, project, period, since_last_review, narrowed, previous, refused, waiting, dropped,
+          history):
     """The report text.
 
     `project` keeps one project (None: all); `period` is (start, end) as shown; `since_last_review` says
     the period starts at the last review; `narrowed` says what was asked for, or is empty; `previous` is
-    what review_previous.find returned; `refused` counts Langfuse's refusals by reason.
+    what review_previous.find returned; `refused` counts Langfuse's refusals by reason;
+    `history(previous_versions, current_versions)` is review_changes.changes for the plugin.
     """
     rows = [row for row in labelled(data) if project is None or _project(row[2]) == project]
     calls, problems, versions = _calls(data, rows), _problems(data, rows), _versions(data, rows)
@@ -416,6 +474,7 @@ def build(date, host, data, project, period, since_last_review, narrowed, previo
         lines += [""] + _spend(calls, figures) + [""] + _recurring(host, data, problems)
         if previous["name"]:
             lines += [""] + _comparison(previous, figures)
+            lines += [""] + _changes(history(previous["figures"]["versions"], figures["versions"]))
         lines += [""] + _most_expensive(host, data, rows, calls)
         lines += ["", "## Causes", "", CAUSES_MARKER, "", "## Suggested improvements", "", SUGGESTIONS_MARKER]
     else:

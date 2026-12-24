@@ -5395,28 +5395,71 @@
           "id": "M37-AC1",
           "status": "PENDING",
           "text": "With a previous report in the per-user folder written from a different project fixture, the new report shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side, previous and current — `.harness-dev/test-review-compare.py` (FR88, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-compare.py Comparison.test_figures_side_by_side_with_the_previous_report_of_another_project: beta report from another checkout, then alpha; literal previous/current rows for spend, cost per milestone and all nine problems (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
         },
         {
           "id": "M37-AC2",
           "status": "PENDING",
           "text": "With no earlier report, the report says it is the first review and has no comparison section — same test (FR88, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-compare.py Comparison.test_first_review_and_reports_without_data and the first report of the side-by-side test: first review stated, no comparison section (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
         },
         {
           "id": "M37-AC3",
           "status": "PENDING",
           "text": "The report states the harness version(s) it covers, with a `<commit>-dirty` version shown as a separate version, and with a fixture git history of the plugin lists the commits between the previous report's version and the current one grouped by requirements batch — same test (FR87, FR89, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-compare.py: versions listed in full with -dirty separate (side-by-side test); Changes.test_commits_are_grouped_by_requirements_batch checks exact commits per batch from a real fixture git history (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
         },
         {
           "id": "M37-AC4",
           "status": "PENDING",
           "text": "With a plugin directory that is not a git repository, the report names both versions and says plainly that no change history is available — same test (FR89, AC38).",
-          "evidence": []
+          "evidence": [
+            "test-review-compare.py Changes.test_a_plugin_that_is_not_a_git_repository_names_both_versions: both versions named and 'No change history is available.' (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Harness versions covered and side-by-side comparison with the newest earlier report",
+          "packet": ".harness/tasks/M37-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Attempt 3 (Mid) returned BLOCKED on a contradiction in the packet, which asked no-data reports to carry a figures line; packet corrected, fresh Mid run PASS"
+          },
+          "attempts": [],
+          "evidence": [
+            ".harness/evidence/M37-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Harness commits between the two reports' versions, grouped by requirements batch",
+          "packet": ".harness/tasks/M37-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Git history reading with several failure cases; first Mid run PASS"
+          },
+          "attempts": [],
+          "evidence": [
+            ".harness/evidence/M37-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

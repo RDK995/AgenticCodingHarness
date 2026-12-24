@@ -4462,7 +4462,7 @@
     },
     "M32": {
       "outcome": "A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4479,7 +4479,7 @@
       "criteria": [
         {
           "id": "M32-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "`python3 scripts/telemetry.py start` on this computer brings up the pinned Langfuse under Docker reachable only on loopback, and writes the address and keys to the per-user config with owner-only permissions; the command output, `docker compose ps` and `ls -l` of the config are recorded in `.harness/evidence/M32-live.md` (FR78, AC34).",
           "evidence": [
             ".harness/evidence/M32-live.md section M32-AC1 (start output, compose ps, ls -l, health, keyed check, lsof); verifier .harness/evidence/M32-T1-verifier.log"
@@ -4487,7 +4487,7 @@
         },
         {
           "id": "M32-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A real harness session that dispatches at least one subagent, run with this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) in a scratch harness project outside `~/Projects`, appears in the real Langfuse web UI with its FR73 labels and its subagent nested under it; the trace's web address and the Langfuse API's view of that trace are recorded in the same evidence file (FR72, FR73, AC34).",
           "evidence": [
             ".harness/evidence/M32-live.md section M32-AC2 (claude -p run in /tmp scratch project, trace 85397ea3-127b-4cd5-9576-52d0db6467fa API view, web address); verifier .harness/evidence/M32-T2-verifier.log"
@@ -4495,7 +4495,7 @@
         },
         {
           "id": "M32-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "After `python3 scripts/telemetry.py stop` then `start`, that same trace is still present; the API's view after restart is recorded in the same evidence file (FR79, AC34).",
           "evidence": [
             ".harness/evidence/M32-live.md section M32-AC3 (before/after read-back, stop, ps -a, volume ls, status, start); verifier .harness/evidence/M32-T3-verifier.log"
@@ -4596,7 +4596,18 @@
           "verifier": "test-telemetry-command.py exit 0 20 OK; red at 57a4dd4 exit 1 on test_time_wait_only_port_is_free; live status and readback 200"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "NOT_EASILY_VERIFIED",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer re-ran every .harness-dev/test-*.py (no failures) and check-state.py, and read trace 85397ea3 back from the live Langfuse on 127.0.0.1:3300",
+          "diff_range": "b4793ca..531b92e",
+          "verdict": "PASS (AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {

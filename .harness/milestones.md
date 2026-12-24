@@ -214,73 +214,11 @@ Detail: `.harness/archive/M35.md`
 
 Status: DONE
 
-### Outcome
-The owner-run review, backed by `scripts/review-runs.py`: it reads telemetry for all projects since the last review (or one project, or a date range), writes `~/.config/harness/telemetry/run-reviews/<YYYY-MM-DD>.md` (`-2`, `-3` for a later same-day review) whichever checkout it runs from, and records the review date. The script computes the figures; the skill reads the full text of the traces it cites and writes the causes and suggestions. Comparison with the previous report is M37 and verdicts M38. Depends on: M30, M33, M34, M35. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M36-AC1: `python3 scripts/review-runs.py` against fixture data in the fake Langfuse writes `~/.config/harness/telemetry/run-reviews/<today>.md` (under the test's `HOME`), a second run the same day writes `<today>-2.md`, both from a main-checkout and a feature-worktree fixture into the same folder, and records the review date in the per-user telemetry state — `.harness-dev/test-review-runs.py` (FR82, AC35).
-- [x] M36-AC2: The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).
-- [x] M36-AC3: Text assertions show `skills/review-runs/SKILL.md` is owner-run, reads the full text of each trace it cites to explain causes, makes every suggestion state its evidence (numbers and trace links), expected benefit and risk, and closes by naming the report, suggesting `/harness:roast-requirements` for chosen suggestions, and telling the owner to `/clear` — same test (FR83, FR84, AC35).
-- [x] M36-AC4: Comparing snapshots of the checkout it runs from and of the per-user folder before and after the review shows only the new report and the review date changed — same test (FR84, AC35).
-- [x] M36-AC5: Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).
-
-### Baseline
-b126d510bf8d09e12fe61a38e4d1e19ddd892bb1 on m36-review-runs-report
-
-### Evidence
-- T1 — The review reads the period, writes a dated report with coverage and records the date: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-T1-verifier.log`.
-- T2 — The report shows spend, recurring problems and the most expensive milestones and sessions: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-T2-verifier.log`.
-- T3 — /harness:review-runs is an owner-run skill that explains causes from full traces and writes evidenced suggestions: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M36-T3-verifier.log`.
-- M36-AC1: test_first_report and test_reports_review_date_and_nothing_else_changes (main checkout and linked feature worktree, <today>.md, -2, -3 in one folder, last_review and reviewed_to recorded): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log
-- M36-AC2: Figures, Narrowing, Coverage and NoData tests (hand-computed literals for every spend table and all nine problem kinds; narrowing by project and dates; no data): .harness/evidence/M36-T2-verifier.log, M36-T3-verifier.log; coverage first run in M36-T1-verifier.log
-- M36-AC3: ReviewSkillText tests on skills/review-runs/SKILL.md: .harness/evidence/M36-T3-verifier.log
-- M36-AC4: test_reports_review_date_and_nothing_else_changes (path, content and mode snapshots of both checkouts, the plugin's scripts and the per-user folder): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log
-- M36-AC5: ReviewRunsStaysOutOfTheLoop tests: .harness/evidence/M36-T3-verifier.log
-- C1 — F1: a later review cycle that passes counts as a cycle beyond the first: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M36-C1-verifier.log`.
-- C2 — F2, F4, F5: real orchestrator hand-offs count as continuations; unpriced milestones left out of the average; refused count says its span: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M36-C2-verifier.log`.
-- M36-AC2: Cycle-1 corrections: review verdicts built by the real producer (test_later_cycle_that_passes, test_two_failed_cycles_then_a_pass, test_failed_cycle_before_the_period) and real orchestrator hand-offs counted (test_orchestrator_hand_back_that_starts_with_continue_is_a_continuation): .harness/evidence/M36-C1-verifier.log, M36-C2-verifier.log
-
-### Validation
-- `python3 .harness-dev/test-review-runs.py` (tasks T1-T3, corrections C1, C2): PASS (verifier at C2: 49 OK, exit 0)
-- `python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py` (shared fake Langfuse): PASS (verifier at T1: 27, 16 and 20 OK, exit 0)
-- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 4ff00d1, no FAIL lines, `.harness/evidence/M36-review.log`); not rerun after the corrections
-- `python3 .harness-dev/test-review-runs.py && python3 .harness-dev/test-telemetry-events.py` (cycle 2 review): PASS (reviewer: 49 and 8 OK); full suite passed in cycle 1 at 4ff00d1, not rerun after the corrections
-
-### Review
-Cycle 1 — Mid (sonnet), report `.harness/reviews/M36-cycle1.md`, log `.harness/evidence/M36-review.log` — CHANGES REQUIRED: AC1, AC3-AC5 PASS, AC2 FAIL; F1, F2 IMPORTANT, F3-F5 OPTIONAL.
-Pre-correction: 4ff00d10fea3f85c7cf0e79c6d584f45722cd24c
-Corrections: F1 → C1 (1f5152e); F2, F4, F5 → C2 (33762d0); F3 (OPTIONAL) not changed, recorded as a known limit under Follow-ups. Tiers, attempts and logs are under Evidence.
-Files changed by corrections (`git diff --name-only 4ff00d1 HEAD`, excluding `.harness/`): `scripts/review_report.py` (F1, F4, F5), `scripts/telemetry_read.py` (F1, F2), `.harness-dev/test-review-runs.py` (F1; tests for F2, F4, F5). No correction changed a file that no finding named. `scripts/telemetry_read.py` is named by F2 only; F1's correction also changed it, to read verdicts from before the period. The shared fake Langfuse is unchanged.
-Failed last cycle: none
-- Cycle 2 — Mid (sonnet), highest correction task Mid; correction diff 4ff00d1..65ce620, every criterion graded. Verdict PASS: AC1-AC5 PASS; F1, F2, F4, F5 resolved; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (recorded under Follow-ups). No report file (PASS). Log `.harness/evidence/M36-review.log`.
-
-### Review Cycles
-1
-
-### Decisions
-- Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
-- Planning: FR82 and the later owner decision put reports in the one per-user folder; the earlier "report under `.harness/run-reviews/`" line in the first 24 Dec decision block is superseded by it.
-- Planning (M36): `last_review` records every review; only a full review (no `--project`, `--from`, `--to`) moves `reviewed_to`, the next default start, so a one-project review never makes the next full review skip other projects. Records still waiting in the outbox are reported as not in the figures.
-- T1 and T2 share one commit: T1 was verified on its own, but its commit failed on a mistyped record command (orchestrator error) and T2 was built on the uncommitted tree.
-- A continuation is read from a subagent's `SubagentHandback` message when it made one, else from its last model call's text; many real subagents answer only through the hand-back. This extends T2's packet and is accepted.
-
-### Follow-ups
-- Not run against a real Langfuse: the read endpoints follow the 3.29.0 API spec and source, but metadata parsing, `htmlPath` and paging are only proven on the fake. Run one real review and check it.
-- Records still in the outbox at a full review, dated before it, are in no later default review; the report counts them as waiting and `--from` brings them back.
-- M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.
-- `test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree.
-- A full review sets the next default start to now, so a record that began earlier but was not yet sent (a call still in progress in a live session) is in no later default review (cycle-1 F3, OPTIONAL). Run the review with no loop working, or use `--from` to read that time again.
-- Cycle 2 review (OPTIONAL): `_review_cycles` in `scripts/review_report.py` lets an `INCOMPLETE` review return reset the last verdict, so a passing second cycle is missed when the period starts between that return and the retry. Leave the state unchanged for any verdict other than `PASS` or `CHANGES REQUIRED`, with a test.
+Detail: `.harness/archive/M36.md`
 
 ## M37 — The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The report finds the newest earlier report in the per-user `run-reviews/` folder and shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side; it states the harness version(s) it covers and lists the plugin's commits between the previous report's version and the current one, grouped by requirements batch, or names both versions when there is no git history. Depends on: M36. Operational-complexity signals: none.
@@ -292,10 +230,10 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M37-AC1: With a previous report in the per-user folder written from a different project fixture, the new report shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side, previous and current — `.harness-dev/test-review-compare.py` (FR88, AC38).
-- [ ] M37-AC2: With no earlier report, the report says it is the first review and has no comparison section — same test (FR88, AC38).
-- [ ] M37-AC3: The report states the harness version(s) it covers, with a `<commit>-dirty` version shown as a separate version, and with a fixture git history of the plugin lists the commits between the previous report's version and the current one grouped by requirements batch — same test (FR87, FR89, AC38).
-- [ ] M37-AC4: With a plugin directory that is not a git repository, the report names both versions and says plainly that no change history is available — same test (FR89, AC38).
+- [x] M37-AC1: With a previous report in the per-user folder written from a different project fixture, the new report shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side, previous and current — `.harness-dev/test-review-compare.py` (FR88, AC38).
+- [x] M37-AC2: With no earlier report, the report says it is the first review and has no comparison section — same test (FR88, AC38).
+- [x] M37-AC3: The report states the harness version(s) it covers, with a `<commit>-dirty` version shown as a separate version, and with a fixture git history of the plugin lists the commits between the previous report's version and the current one grouped by requirements batch — same test (FR87, FR89, AC38).
+- [x] M37-AC4: With a plugin directory that is not a git repository, the report names both versions and says plainly that no change history is available — same test (FR89, AC38).
 
 ### Baseline
 937566508cd4ce8821eee9faf0c3e51494ffd547 on m37-review-compare
@@ -310,9 +248,10 @@ N/A (no architecture.md)
 
 ### Validation
 - `python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py` (tasks T1, T2): PASS (verifier at T2: 15 and 49 OK, exit 0)
-- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): not run yet
+- `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 2e2f3b2, 58 files, no failures, run in two parts: the first call was stopped at its time limit during test-telemetry-outbox.py, and that file and the four after it were then run in the foreground; `.harness/evidence/M37-review.log`)
 
 ### Review
+Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 9375665..2e2f3b2. Verdict PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (recorded under Follow-ups). No report file (PASS). Log `.harness/evidence/M37-review.log`.
 
 ### Review Cycles
 0
@@ -326,6 +265,7 @@ N/A (no architecture.md)
 ### Follow-ups
 - A commit subject or label holding the literal text `<!-- review-runs: causes -->` or the suggestions marker would put a second copy of that marker in the report; `escape` leaves HTML comments alone. No such commit subject is known.
 - M38: `review_changes.changes` returns each batch's planning commit, requirement ids, milestones and full shas for the verdicts; the batch's goal text is not read yet.
+- Cycle-1 review (OPTIONAL): when a milestone is later split (M2 into M2a and M2b), `_History.batch` in `scripts/review_changes.py` lists the parts as a batch of their own, repeating the original batch's requirement ids. Trace split parts back to the commit that planned the original milestone. Matters for M38's one verdict per batch; no split milestone exists in this repository's current state.
 
 ## M38 — The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version
 

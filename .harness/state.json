@@ -5378,7 +5378,7 @@
     },
     "M37": {
       "outcome": "The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -5393,7 +5393,7 @@
       "criteria": [
         {
           "id": "M37-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "With a previous report in the per-user folder written from a different project fixture, the new report shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side, previous and current — `.harness-dev/test-review-compare.py` (FR88, AC38).",
           "evidence": [
             "test-review-compare.py Comparison.test_figures_side_by_side_with_the_previous_report_of_another_project: beta report from another checkout, then alpha; literal previous/current rows for spend, cost per milestone and all nine problems (.harness/evidence/M37-T2-verifier.log, exit 0)"
@@ -5401,7 +5401,7 @@
         },
         {
           "id": "M37-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "With no earlier report, the report says it is the first review and has no comparison section — same test (FR88, AC38).",
           "evidence": [
             "test-review-compare.py Comparison.test_first_review_and_reports_without_data and the first report of the side-by-side test: first review stated, no comparison section (.harness/evidence/M37-T2-verifier.log, exit 0)"
@@ -5409,7 +5409,7 @@
         },
         {
           "id": "M37-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The report states the harness version(s) it covers, with a `<commit>-dirty` version shown as a separate version, and with a fixture git history of the plugin lists the commits between the previous report's version and the current one grouped by requirements batch — same test (FR87, FR89, AC38).",
           "evidence": [
             "test-review-compare.py: versions listed in full with -dirty separate (side-by-side test); Changes.test_commits_are_grouped_by_requirements_batch checks exact commits per batch from a real fixture git history (.harness/evidence/M37-T2-verifier.log, exit 0)"
@@ -5417,7 +5417,7 @@
         },
         {
           "id": "M37-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "With a plugin directory that is not a git repository, the report names both versions and says plainly that no change history is available — same test (FR89, AC38).",
           "evidence": [
             "test-review-compare.py Changes.test_a_plugin_that_is_not_a_git_repository_names_both_versions: both versions named and 'No change history is available.' (.harness/evidence/M37-T2-verifier.log, exit 0)"
@@ -5460,7 +5460,18 @@
           "verifier": "PASS"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; log .harness/evidence/M37-review.log",
+          "diff_range": "937566508cd4ce8821eee9faf0c3e51494ffd547..2e2f3b2",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -5471,12 +5482,13 @@
         {
           "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "not run yet"
+          "result": "PASS (cycle-1 review at 2e2f3b2, 58 files, no failures, run in two parts: the first call was stopped at its time limit during test-telemetry-outbox.py, and that file and the four after it were then run in the foreground; `.harness/evidence/M37-review.log`)"
         }
       ],
       "follow_ups": [
         "A commit subject or label holding the literal text `<!-- review-runs: causes -->` or the suggestions marker would put a second copy of that marker in the report; `escape` leaves HTML comments alone. No such commit subject is known.",
-        "M38: `review_changes.changes` returns each batch's planning commit, requirement ids, milestones and full shas for the verdicts; the batch's goal text is not read yet."
+        "M38: `review_changes.changes` returns each batch's planning commit, requirement ids, milestones and full shas for the verdicts; the batch's goal text is not read yet.",
+        "Cycle-1 review (OPTIONAL): when a milestone is later split (M2 into M2a and M2b), `_History.batch` in `scripts/review_changes.py` lists the parts as a batch of their own, repeating the original batch's requirement ids. Trace split parts back to the commit that planned the original milestone. Matters for M38's one verdict per batch; no split milestone exists in this repository's current state."
       ]
     },
     "M38": {

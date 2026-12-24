@@ -4119,7 +4119,7 @@
     },
     "M30": {
       "outcome": "Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4134,7 +4134,7 @@
       "criteria": [
         {
           "id": "M30-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Replaying fixture sessions from a main checkout, a feature worktree on `feature/<name>`, a combined branch, a loop step, and a worker subagent dispatched with a tier and task id gives each trace the FR73 labels: project name, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known — `.harness-dev/test-telemetry-labels.py` (FR73, AC31).",
           "evidence": [
             "test-telemetry-labels.py test_main_checkout, test_feature_worktree_on_feature_branch, test_combined_branch, test_loop_step_with_sdk_entrypoint, test_nested_worker_verifier_and_session_fallback; real M29 session labels — .harness/evidence/M30-T3-verifier.log"
@@ -4142,7 +4142,7 @@
         },
         {
           "id": "M30-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Sessions of one milestone share one Langfuse session id built from project, checkout name and milestone id; two feature checkouts with the same milestone id get different session ids; a run with no milestone is grouped by project, checkout and skill — same test (FR73, AC31).",
           "evidence": [
             "test-telemetry-labels.py test_sessions_of_one_milestone_share_an_id_and_checkouts_differ, test_no_milestone_groups_by_skill_then_other, test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change — .harness/evidence/M30-T3-verifier.log"
@@ -4150,7 +4150,7 @@
         },
         {
           "id": "M30-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Each model call's cost equals the hand-computed value from one dated price table in `scripts/`, keyed by model id, with 5-minute and 1-hour cache writes priced differently, and is labelled a list-price estimate; a call from a model missing from the table is sent with no cost and flagged unpriced — `.harness-dev/test-telemetry-cost.py` (FR75, AC31).",
           "evidence": [
             "test-telemetry-cost.py (13 tests: hand-computed literals for every price kind and model, Haiku at 100,000 and 100,001, unknown model unpriced, cost arriving through the registered hook) — .harness/evidence/M30-T1-verifier.log"
@@ -4158,7 +4158,7 @@
         },
         {
           "id": "M30-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).",
           "evidence": [
             "test-telemetry-labels.py test_clean_dirty_and_not_a_repository (through the hook, from a copied plugin), test_each_kind_of_dirty, test_nested_in_another_repository_uses_version_string — .harness/evidence/M30-T3-verifier.log"
@@ -4259,7 +4259,18 @@
           "verifier": "PASS: labels 53 OK on three runs, exit 0; test additions only; files within allowed; tests weakened NO"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer read the code diff but not the bodies of the two new test files; the implementing session then checked their assertions",
+          "diff_range": "649808c..78c5226",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -4275,7 +4286,7 @@
         {
           "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "NOT RUN YET"
+          "result": "PASS (reviewer, once, at 78c5226: 52 files OK, no FAIL; .harness/evidence/M30-review.log)"
         }
       ],
       "follow_ups": [

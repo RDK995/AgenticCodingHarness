@@ -172,61 +172,11 @@ Detail: `.harness/archive/M28.md`
 
 Status: DONE
 
-### Outcome
-The walking skeleton of the telemetry batch (FR71-FR90). Claude Code hooks registered by the plugin read the session transcript and append a record for each model call and tool call new since the last hook to a per-user outbox under `~/.config/harness/telemetry/`, then, when no sender holds the lock file, start one short-lived detached sender that delivers the outbox in order to the Langfuse ingestion API at the configured local address and exits when the outbox is empty or Langfuse cannot be reached. Each session is one trace and a subagent's trace nests under the session that dispatched it. Telemetry is on only when the per-user config exists and the directory has `.harness/`. Labels and cost (M30), the `/harness:telemetry` command (M31), the real Langfuse check (M32), harness events (M33, M34), outbox resilience (M35) and the review (M36-M38) come later. Depends on: nothing in this batch. Operational-complexity signals: CONCURRENCY_LIFECYCLE (the detached sender and its lock file); seam checked: labels, cost, events, resilience, the command and the live check are already their own milestones, leaving the narrowest end-to-end path.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M29-AC1: Replaying a fixture set of transcripts (a main session that dispatches subagents, one of which dispatches another) through the hook commands the plugin registers (hook-input JSON on stdin, `HOME` pointed at a temporary directory holding a per-user config that names a fake local Langfuse started by the test) produces exactly one trace per session in the fake Langfuse, each subagent's trace nested under the session that dispatched it — `.harness-dev/test-telemetry-send.py` (FR72, AC31).
-- [x] M29-AC2: In that replay each model-call record carries the model id, input, output, cache-read and cache-write tokens, its times as far as the transcript shows them, and only the messages new since the previous call (prompt, tool results, answer): no message text from one call is repeated in a later call's record; each tool-call record carries the tool name, full input, full output, duration and error (the fixture includes a failing tool call) — same test (FR72, AC31).
-- [x] M29-AC3: A hook only appends to the outbox and, when no sender holds the lock file, starts one detached sender; after the replay the outbox is empty, the fake Langfuse received the records in outbox order, and no telemetry process is left running — same test (FR72).
-- [x] M29-AC4: Nothing is sent and no outbox is written for a fixture directory without `.harness/`, or when no per-user telemetry config exists; the existing guard entries in `hooks/hooks.json` are unchanged, and `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR71, FR77, AC31).
-
-### Baseline
-a95746a507ede7f708c740f7d9aeddd5b5a06d56 on m29-telemetry-live-send
-
-### Evidence
-- T1 — transcripts to Langfuse records: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 18 OK, exit 0; on a real 12-subagent transcript 196 generations = 196 message ids, 0 unresolved parents, 50-step replay identical to one pass; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T1-verifier.log`.
-- T2 — per-user outbox and detached sender: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 27 OK, exit 0 on three runs; every packet case covered; no sender left running; real ~/.config/harness absent before and after; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T2-verifier.log`.
-- T3 — hook command, plugin registration and end-to-end test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: send 16 OK (three runs), records 18 OK, outbox-send 27 OK, guard-bash 10 OK, guard-after-handback 7 OK, exit 0; claude plugin validate passes and lists the seven new hooks; guard files unchanged since the baseline; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T3-verifier.log`.
-- M29-AC1: test-telemetry-send.py ReplayTests.test_one_trace_per_session_with_nested_subagents (two sessions, two traces; parent chain walked to the third-level subagent) — .harness/evidence/M29-T3-verifier.log
-- M29-AC2: test-telemetry-send.py ReplayTests.test_model_and_tool_records (exact model, tokens, times, failing tool, no marker in two calls, long input and output whole) — .harness/evidence/M29-T3-verifier.log; real 12-subagent transcript check — .harness/evidence/M29-T1-verifier.log
-- M29-AC3: test-telemetry-send.py test_lock_held_then_released_sends_in_outbox_order, test_live_replay_leaves_nothing_behind_and_no_repeats and the parallel-hooks and delayed-reply tests — .harness/evidence/M29-T3-verifier.log
-- M29-AC4: test-telemetry-send.py test_no_harness_folder_sends_and_writes_nothing, test_no_config_writes_nothing, test_telemetry_never_set_up_creates_no_folder, test_guard_entries_are_unchanged; guard tests pass and are unedited since a95746a — .harness/evidence/M29-T3-verifier.log
-
-### Validation
-Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including `.harness-dev/test-telemetry-send.py` and the two guard tests). Targeted tests passed per task; the reviewer ran the whole suite once at b6ccad7: 50 files OK, no FAIL (.harness/evidence/M29-review.log).
-
-### Review
-- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task Mid/sonnet); diff a95746a..b6ccad7, whole milestone. Verdict PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Full suite: .harness/evidence/M29-review.log.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
-- Planning: `.harness-dev/test-guard-after-handback.py::test_hooks_json_registers_both_hand_back_signals` pins `hooks/hooks.json` (exactly one `SubagentStop` entry, the guard's matcher). AC33 requires the guard-hook tests to pass unchanged, so the telemetry hooks must be registered without adding a second `SubagentStop` entry to that list (for example a separate hooks file named in `.claude-plugin/plugin.json`, or picking subagent transcripts up from the parent session's events). Every task touching hook registration lists that test in its packet.
-- Planning: every telemetry hook entry point is wrapped from this first slice so that an internal error exits 0 without output that alters the tool call; M35 proves it (FR77).
-- Planning: the per-user config written here by tests is a stand-in for the one `/harness:telemetry start` writes in M31; its file name and fields are fixed in this milestone and M31 writes the same shape.
-- Trace shape: Langfuse cannot nest one trace inside another, so each top-level Claude Code session is one Langfuse trace, and each subagent's run is an observation subtree in it, under the tool call that dispatched it. FR73 labels for a subagent run (M30) therefore go on that subagent's own observation; the trace carries the main session's.
-- Telemetry hooks are registered in `hooks/telemetry.json`, named by the `hooks` field of `.claude-plugin/plugin.json`; Claude Code merges it with `hooks/hooks.json`, which is unchanged.
-- Per-user config shape, which M31 must write: `~/.config/harness/telemetry/config.json` = `{"enabled": true, "host": "http://127.0.0.1:<port>", "public_key": "...", "secret_key": "..."}`. This slice already stays off, silently, when `enabled` is not true or the address is not loopback, so full text can never leave the computer; the plain message for that (FR81) is M31's.
-- Events Langfuse refuses for good go to `rejected.jsonl` beside the outbox, so one bad record cannot block the rest.
-
-### Follow-ups
-- For M35: the sender rewrites `sending.jsonl` after every batch, which is quadratic on a very large backlog; delivery is at-least-once, relying on stable event ids; records appended while a sender is giving up on an unreachable Langfuse wait for the next hook.
-- A forked or resumed-as-new session copies earlier transcript lines into a new file, so those calls would be sent again under the new trace and counted twice in spend (not seen here; check when costs arrive in M30).
-- For M35: a `Stop` or `SubagentStop` hook may wait 0.4 s for a lagging transcript and then 0.8 s for a busy session lock, so its worst case is over FR77's 1 second; and a closing hook that finds the lock busy for longer than 0.8 s loses that close, which only the next closing hook repairs.
-
+Detail: `.harness/archive/M29.md`
 
 ## M30 — Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 Traces become usable for grouping and review: each is labelled with project, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known, and with the harness version (commit, `<commit>-dirty`, or the plugin version string). The Langfuse session id groups all runs of one milestone by project + checkout name + milestone id, and runs with no milestone by project, checkout and skill. Each model call gets a cost from one dated price table shipped in `scripts/`, labelled as a list-price estimate. Depends on: M29. Operational-complexity signals: none.
@@ -238,10 +188,10 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M30-AC1: Replaying fixture sessions from a main checkout, a feature worktree on `feature/<name>`, a combined branch, a loop step, and a worker subagent dispatched with a tier and task id gives each trace the FR73 labels: project name, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known — `.harness-dev/test-telemetry-labels.py` (FR73, AC31).
-- [ ] M30-AC2: Sessions of one milestone share one Langfuse session id built from project, checkout name and milestone id; two feature checkouts with the same milestone id get different session ids; a run with no milestone is grouped by project, checkout and skill — same test (FR73, AC31).
-- [ ] M30-AC3: Each model call's cost equals the hand-computed value from one dated price table in `scripts/`, keyed by model id, with 5-minute and 1-hour cache writes priced differently, and is labelled a list-price estimate; a call from a model missing from the table is sent with no cost and flagged unpriced — `.harness-dev/test-telemetry-cost.py` (FR75, AC31).
-- [ ] M30-AC4: Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).
+- [x] M30-AC1: Replaying fixture sessions from a main checkout, a feature worktree on `feature/<name>`, a combined branch, a loop step, and a worker subagent dispatched with a tier and task id gives each trace the FR73 labels: project name, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known — `.harness-dev/test-telemetry-labels.py` (FR73, AC31).
+- [x] M30-AC2: Sessions of one milestone share one Langfuse session id built from project, checkout name and milestone id; two feature checkouts with the same milestone id get different session ids; a run with no milestone is grouped by project, checkout and skill — same test (FR73, AC31).
+- [x] M30-AC3: Each model call's cost equals the hand-computed value from one dated price table in `scripts/`, keyed by model id, with 5-minute and 1-hour cache writes priced differently, and is labelled a list-price estimate; a call from a model missing from the table is sent with no cost and flagged unpriced — `.harness-dev/test-telemetry-cost.py` (FR75, AC31).
+- [x] M30-AC4: Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).
 
 ### Baseline
 649808c22c767dd9ef2114ddd73eac3c7693aad1 on m30-telemetry-labels-and-cost
@@ -258,8 +208,10 @@ N/A (no architecture.md)
 
 ### Validation
 Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-*.py; do python3 "$t" || echo "FAIL $t"; done` (every dev test, including `.harness-dev/test-telemetry-labels.py` and `.harness-dev/test-telemetry-cost.py`). Not run in this phase; targeted tests passed per task (at T3: records 18, send 16, cost 13, outbox-send 27; at T4: labels 53).
+- Whole dev suite: PASS (reviewer, once, at 78c5226: 52 files OK, no FAIL; .harness/evidence/M30-review.log)
 
 ### Review
+- Cycle 1 — Mid (sonnet), reason ORDINARY_IMPLEMENTATION (highest task Mid/sonnet); diff 649808c..78c5226, whole milestone. Verdict PASS: AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Note: reviewer read the code diff but not the bodies of the two new test files; the implementing session then checked their assertions. Full suite: .harness/evidence/M30-review.log.
 
 ### Review Cycles
 0

@@ -226,7 +226,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M30 — Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Traces become usable for grouping and review: each is labelled with project, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known, and with the harness version (commit, `<commit>-dirty`, or the plugin version string). The Langfuse session id groups all runs of one milestone by project + checkout name + milestone id, and runs with no milestone by project, checkout and skill. Each model call gets a cost from one dated price table shipped in `scripts/`, labelled as a list-price estimate. Depends on: M29. Operational-complexity signals: none.
@@ -244,8 +244,10 @@ N/A (no architecture.md)
 - [ ] M30-AC4: Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).
 
 ### Baseline
+649808c22c767dd9ef2114ddd73eac3c7693aad1 on m30-telemetry-labels-and-cost
 
 ### Evidence
+- T2 — checkout, version, milestone and session-id helpers: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 30 OK, exit 0; every packet case present; milestone rule matches implement-loop.py; files within allowed; tests weakened NO. Logs: `.harness/evidence/M30-T2-verifier.log`.
 
 ### Validation
 

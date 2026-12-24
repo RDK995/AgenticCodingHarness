@@ -4119,12 +4119,12 @@
     },
     "M30": {
       "outcome": "Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "649808c22c767dd9ef2114ddd73eac3c7693aad1",
+        "branch": "m30-telemetry-labels-and-cost"
       },
       "as_built": {
         "artifact": null,
@@ -4157,7 +4157,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T2",
+          "title": "checkout, version, milestone and session-id helpers",
+          "packet": ".harness/tasks/M30-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T2-verifier.log"
+          ],
+          "verifier": "PASS: 30 OK, exit 0; every packet case present; milestone rule matches implement-loop.py; files within allowed; tests weakened NO"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

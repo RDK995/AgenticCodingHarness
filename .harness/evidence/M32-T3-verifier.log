@@ -1,0 +1,62 @@
+== verifier run 2026-12-24T17:18:10Z HEAD=79aee1c689f151231db17e82bdbe4369346cc924
+== CMD: python3 -I /tmp/m32-t3/readback.py
+attempts: 1
+HTTP status: 200
+id: 85397ea3-127b-4cd5-9576-52d0db6467fa
+sessionId: scratch-app/main/M1
+metadata: {"agent_role": "main", "checkout_kind": "main", "checkout_name": "main", "git_branch": "main", "harness_version": "05f39b3b1eda0fdae170e620e57d30e842fe05f2", "milestone": "M1", "model": "claude-haiku-5-5", "phase": "implementation", "project": "scratch-app", "skill": "implement"}
+observations: 10
+EXIT=0
+== CMD: python3 scripts/telemetry.py status
+Running: yes
+Reachable: yes
+Address: http://127.0.0.1:3300
+Records waiting: 0
+Last sent: 2026-12-24T17:12:12Z
+Last review: never
+EXIT=0
+== CMD: docker volume ls --filter name=harness-telemetry
+DRIVER    VOLUME NAME
+local     harness-telemetry_langfuse_clickhouse_data
+local     harness-telemetry_langfuse_clickhouse_logs
+local     harness-telemetry_langfuse_minio_data
+local     harness-telemetry_langfuse_postgres_data
+EXIT=0
+== CMD: docker volume inspect harness-telemetry_langfuse_clickhouse_data
+harness-telemetry_langfuse_clickhouse_data CreatedAt=2026-12-24T17:06:20Z
+EXIT=0
+== CMD: docker volume inspect harness-telemetry_langfuse_clickhouse_logs
+harness-telemetry_langfuse_clickhouse_logs CreatedAt=2026-12-24T17:06:20Z
+EXIT=0
+== CMD: docker volume inspect harness-telemetry_langfuse_minio_data
+harness-telemetry_langfuse_minio_data CreatedAt=2026-12-24T17:06:20Z
+EXIT=0
+== CMD: docker volume inspect harness-telemetry_langfuse_postgres_data
+harness-telemetry_langfuse_postgres_data CreatedAt=2026-12-24T17:06:20Z
+EXIT=0
+== CMD: docker compose -p harness-telemetry -f ~/.config/harness/telemetry/langfuse/docker-compose.yml ps -a
+NAME                                  IMAGE                                                                                              COMMAND                  SERVICE           CREATED          STATUS          PORTS
+harness-telemetry-clickhouse-1        clickhouse/clickhouse-server:24.8.4.13                                                             "/entrypoint.sh"         clickhouse        11 minutes ago   Up 53 seconds   8123/tcp, 9000/tcp, 9009/tcp
+harness-telemetry-langfuse-web-1      langfuse/langfuse:3.29.0                                                                           "dumb-init -- ./web/…"   langfuse-web      11 minutes ago   Up 53 seconds   127.0.0.1:3300->3000/tcp
+harness-telemetry-langfuse-worker-1   langfuse/langfuse-worker:3.29.0                                                                    "dumb-init -- ./work…"   langfuse-worker   11 minutes ago   Up 53 seconds   3030/tcp
+harness-telemetry-minio-1             cgr.dev/chainguard/minio@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7   "sh -c 'mkdir -p /da…"   minio             11 minutes ago   Up 53 seconds   
+harness-telemetry-postgres-1          postgres:16.4                                                                                      "docker-entrypoint.s…"   postgres          11 minutes ago   Up 53 seconds   5432/tcp
+harness-telemetry-redis-1             redis:7.4.1                                                                                        "docker-entrypoint.s…"   redis             11 minutes ago   Up 53 seconds   6379/tcp
+EXIT=0
+== CMD: git diff --stat HEAD -- .harness/evidence/M32-live.md
+ .harness/evidence/M32-live.md | 108 ++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 108 insertions(+)
+== CMD: python3 -I /tmp/m32-verify-t3/secretcheck.py .harness/evidence/M32-live.md
+config field public_key value appears in file: True
+config field secret_key value appears in file: False
+config field password value appears in file: False
+config keys checked: ['password', 'public_key', 'secret_key']
+EXIT=0
+== CMD: docker inspect --format '{{.Name}} Created={{.Created}} StartedAt={{.State.StartedAt}} FinishedAt={{.State.FinishedAt}}' (harness-telemetry containers)
+/harness-telemetry-langfuse-web-1 Created=2026-12-24T17:06:21.720155717Z StartedAt=2026-12-24T17:17:18.507901911Z FinishedAt=2026-12-24T17:16:55.884466593Z
+/harness-telemetry-langfuse-worker-1 Created=2026-12-24T17:06:21.717879565Z StartedAt=2026-12-24T17:17:18.504007843Z FinishedAt=2026-12-24T17:16:55.882170803Z
+/harness-telemetry-postgres-1 Created=2026-12-24T17:06:21.031212243Z StartedAt=2026-12-24T17:17:18.344183981Z FinishedAt=2026-12-24T17:16:56.125188675Z
+/harness-telemetry-redis-1 Created=2026-12-24T17:06:21.028790503Z StartedAt=2026-12-24T17:17:18.331069291Z FinishedAt=2026-12-24T17:16:56.131102362Z
+/harness-telemetry-clickhouse-1 Created=2026-12-24T17:06:21.027053451Z StartedAt=2026-12-24T17:17:18.347534498Z FinishedAt=2026-12-24T17:16:58.202452665Z
+/harness-telemetry-minio-1 Created=2026-12-24T17:06:21.020018865Z StartedAt=2026-12-24T17:17:18.338016122Z FinishedAt=2026-12-24T17:16:56.098138614Z
+EXIT=0

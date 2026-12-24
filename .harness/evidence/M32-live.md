@@ -489,3 +489,111 @@ HTTP/1.1 200 OK
 ### Fixes
 
 None needed: the real Langfuse accepted every event the scripts sent (backlog 0, the API returned all 11 observations with the labels, token counts and cost). No fake-Langfuse test was therefore added.
+
+## M32-AC3 — data survives stop then start
+
+Run from /Users/ryankenny/Tools/harness-in-dev on 2026-12-24. The read-back script lives outside the repository at /tmp/m32-t3/readback.py. It uses the host, public key and secret key from ~/.config/harness/telemetry/config.json and never prints the secret key.
+
+### 1. Read-back before stop
+
+```
+$ python3 -I /tmp/m32-t3/readback.py
+attempts: 1
+HTTP status: 200
+id: 85397ea3-127b-4cd5-9576-52d0db6467fa
+sessionId: scratch-app/main/M1
+metadata: {"agent_role": "main", "checkout_kind": "main", "checkout_name": "main", "git_branch": "main", "harness_version": "05f39b3b1eda0fdae170e620e57d30e842fe05f2", "milestone": "M1", "model": "claude-haiku-5-5", "phase": "implementation", "project": "scratch-app", "skill": "implement"}
+observations: 10
+exit=0
+```
+
+### 2. stop
+
+```
+$ python3 scripts/telemetry.py stop
+Langfuse is stopped. Its data is kept; run start to bring it back.
+exit=0
+```
+
+### 3. Containers and volumes after stop
+
+```
+$ docker compose -p harness-telemetry -f ~/.config/harness/telemetry/langfuse/docker-compose.yml ps -a
+NAME                                  IMAGE                                                                                              COMMAND                  SERVICE           CREATED          STATUS                              PORTS
+harness-telemetry-clickhouse-1        clickhouse/clickhouse-server:24.8.4.13                                                             "/entrypoint.sh"         clickhouse        10 minutes ago   Exited (0) Less than a second ago   
+harness-telemetry-langfuse-web-1      langfuse/langfuse:3.29.0                                                                           "dumb-init -- ./web/…"   langfuse-web      10 minutes ago   Exited (137) 2 seconds ago          
+harness-telemetry-langfuse-worker-1   langfuse/langfuse:3.29.0                                                                           "dumb-init -- ./work…"   langfuse-worker   10 minutes ago   Exited (137) 2 seconds ago          
+harness-telemetry-minio-1             cgr.dev/chainguard/minio@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7   "sh -c 'mkdir -p /da…"   minio             10 minutes ago   Exited (0) 2 seconds ago            
+harness-telemetry-postgres-1          postgres:16.4                                                                                      "docker-entrypoint.s…"   postgres          10 minutes ago   Exited (0) 2 seconds ago            
+harness-telemetry-redis-1             redis:7.4.1                                                                                        "docker-entrypoint.s…"   redis             10 minutes ago   Exited (0) 2 seconds ago            
+exit=0
+
+$ docker volume ls --filter name=harness-telemetry
+DRIVER    VOLUME NAME
+local     harness-telemetry_langfuse_clickhouse_data
+local     harness-telemetry_langfuse_clickhouse_logs
+local     harness-telemetry_langfuse_minio_data
+local     harness-telemetry_langfuse_postgres_data
+exit=0
+```
+
+### 4. status after stop
+
+```
+$ python3 scripts/telemetry.py status
+Running: no
+Reachable: no
+Address: http://127.0.0.1:3300
+Records waiting: 0
+Last sent: 2026-12-24T17:12:12Z
+Last review: never
+exit=0
+```
+
+### 5. start (after restart)
+
+Three earlier start attempts in this step were refused before any container started, because port 3300 was still held by TIME_WAIT connections left from the earlier status and read-back calls. The first refusal printed:
+
+```
+Port 3300 on this computer is already in use by another program, so Langfuse was not started. Free it or run start --port <another>.
+```
+
+A direct bind probe at that time returned `Address already in use`, and `netstat` showed one `127.0.0.1.3300 ... TIME_WAIT` socket. No process was listening on 3300 (`lsof` empty). After a short wait, a bind probe succeeded and the start below worked. No code was changed and no volumes were touched.
+
+```
+$ HARNESS_TELEMETRY_WAIT=600 python3 scripts/telemetry.py start
+Langfuse is up.
+Web address: http://127.0.0.1:3300
+Login: owner@harness.local  Password: REDACTED
+exit=0
+```
+
+### 6. status after restart
+
+```
+$ python3 scripts/telemetry.py status
+Running: yes
+Reachable: yes
+Address: http://127.0.0.1:3300
+Records waiting: 0
+Last sent: 2026-12-24T17:12:12Z
+Last review: never
+exit=0
+```
+
+### 7. Read-back after restart
+
+```
+$ python3 -I /tmp/m32-t3/readback.py 120
+attempts: 1
+HTTP status: 200
+id: 85397ea3-127b-4cd5-9576-52d0db6467fa
+sessionId: scratch-app/main/M1
+metadata: {"agent_role": "main", "checkout_kind": "main", "checkout_name": "main", "git_branch": "main", "harness_version": "05f39b3b1eda0fdae170e620e57d30e842fe05f2", "milestone": "M1", "model": "claude-haiku-5-5", "phase": "implementation", "project": "scratch-app", "skill": "implement"}
+observations: 10
+exit=0
+```
+
+### Comparison
+
+Before: 200, 10 observations; After: 200, 10 observations; same id/sessionId/metadata: yes

@@ -142,6 +142,11 @@ milestone (same id and outcome as where the two branches met) that is DONE on th
 feature and not on the combined branch takes the feature's record, its artifact paths
 pointed at the archive; one the combined branch has DONE is never changed.
 
+A feature's archived milestones (`.harness/archive/M<n>.md`) stay at that path only when
+the combined plan points there; otherwise they are filed unchanged under
+`.harness/archive/features/<name>/archive/`, and the feature's filed milestones.md points
+to them there, so they never take a number the combined plan uses for other work.
+
 Last, the combined plan is checked: `check-state.py`, plus every shared milestone a
 feature finished or replaced that is still open here. Each problem the base commit did
 not already have is one stderr line `plan: ...`, and the script exits 7 with the merges
@@ -598,8 +603,9 @@ def merge_feature(root, name):
     keep_ours_files(root, ".harness/archive")
     file_state(root, name)
     merge_lists(root, name)
-    unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split() + merge_requirements(root, name)
     staged = bring_back_finished(root, name)
+    file_archived_milestones(root, name)
+    unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split() + merge_requirements(root, name)
     staged += adopt_feature_plan(root, name, f"combined on `{current}`")
     if staged:
         git(root, "add", "--", *staged)
@@ -1205,6 +1211,41 @@ def bring_back_finished(root, name):
     md_path.write_text(md)
     (h / "state.json").write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n")
     return [".harness/milestones.md", ".harness/state.json"]
+
+
+def file_archived_milestones(root, name):
+    """File the milestones the feature archived itself under the feature's own folder,
+    unless the combined plan points at them where they are."""
+    ref, archive = f"feature/{name}", root / ".harness" / "archive"
+    base = git(root, "merge-base", "HEAD", ref).stdout.strip()
+    md_path = root / ".harness" / "milestones.md"
+    md = md_path.read_text() if md_path.exists() else ""
+    for path in tree_files(root, ref, ".harness/archive"):
+        if not re.fullmatch(r"\.harness/archive/M[^/]+\.md", path):
+            continue
+        text = show_text(root, ref, path)
+        ours = show_text(root, "HEAD", path)
+        if text in (show_text(root, base, path), ours):
+            continue  # nothing new from the feature
+        if ours is None and f"Detail: `{path}`" in md:
+            continue  # the combined plan's own milestone, finished on the feature
+        filed = archive / "features" / name / "archive" / PurePosixPath(path).name
+        filed.parent.mkdir(parents=True, exist_ok=True)
+        filed.write_text(text)
+        if ours is None:
+            git(root, "rm", "-q", "-f", "--ignore-unmatch", "--", path)
+            (root / path).unlink(missing_ok=True)
+    folder = archive / "features" / name
+    index = folder / "milestones.md"
+    if not (folder / "archive").is_dir():
+        return
+    if index.exists():
+        plan = index.read_text()
+        for filed in (folder / "archive").glob("M*.md"):
+            plan = plan.replace(f"Detail: `.harness/archive/{filed.name}`",
+                                f"Detail: `.harness/archive/features/{name}/archive/{filed.name}`")
+        index.write_text(plan)
+    git(root, "add", "--", str(folder.relative_to(root)))
 
 
 PLAN_FILES = (("state.json", None), ("milestones.md", "--milestones"), ("requirements.md", "--requirements"))

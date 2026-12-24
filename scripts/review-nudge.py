@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Suggest a run review when a milestone becomes DONE (M39).
 
-Usage, from the project root: python3 telemetry-nudge.py <milestone id>
+Usage, from the project root: python3 review-nudge.py <milestone id>
 
 Prints one line when a review is due, at most once per local day, and otherwise nothing.
 Keeps `nudge_done` (the milestones since the last review) and `nudge_day` in the per-user

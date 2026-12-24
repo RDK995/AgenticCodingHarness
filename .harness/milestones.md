@@ -316,6 +316,8 @@ e1bacde8bed3a2ceb51ed633af9455ce5e11c810 on m39-review-nudge
 - `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): NOT RUN in this phase
 
 ### Review
+- Cycle 1 — Mid (sonnet), whole milestone e1bacde..54af714. Verdict CHANGES REQUIRED: AC1-AC4 PASS, AC5 FAIL; 1 BLOCKER (F1). Report `.harness/reviews/M39-cycle1.md`, log `.harness/evidence/M39-review.log`.
+Pre-correction: 54af714013046942c364470a46747579031c9ce0
 
 ### Review Cycles
 0

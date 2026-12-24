@@ -5749,8 +5749,28 @@
           "verifier": "PASS"
         }
       ],
-      "reviews": [],
-      "findings": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review",
+          "diff_range": "e1bacde8bed3a2ceb51ed633af9455ce5e11c810..54af714013046942c364470a46747579031c9ce0",
+          "verdict": "CHANGES REQUIRED (AC1-AC4 PASS, AC5 FAIL; 1 BLOCKER F1)",
+          "artifact": ".harness/reviews/M39-cycle1.md",
+          "log": ".harness/evidence/M39-review.log",
+          "pre_correction": "54af714013046942c364470a46747579031c9ce0"
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "BLOCKER",
+          "status": "OPEN",
+          "summary": "the DONE step names scripts/telemetry-nudge.py, so skills/implement/SKILL.md contains 'telemetry' and the earlier guard NoAgentAsksForTelemetryTests fails (M39-AC5)"
+        }
+      ],
       "validation": [
         {
           "command": "python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-readme-telemetry.py",

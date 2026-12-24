@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for scripts/telemetry-nudge.py (M39) and the DONE step of skills/implement/SKILL.md.
+"""Tests for scripts/review-nudge.py (M39) and the DONE step of skills/implement/SKILL.md.
 
 Run: python3 .harness-dev/test-telemetry-nudge.py
 Every test runs against a temporary HOME.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-SCRIPT = ROOT / "scripts" / "telemetry-nudge.py"
+SCRIPT = ROOT / "scripts" / "review-nudge.py"
 SKILL = ROOT / "skills" / "implement" / "SKILL.md"
 CONFIG = {"enabled": True, "host": "http://127.0.0.1:3000", "public_key": "pk", "secret_key": "sk"}
 # Noon local time, so that hours either side stay on the same calendar day.
@@ -30,7 +30,7 @@ def stamp(moment):
 
 
 def load_script():
-    spec = importlib.util.spec_from_file_location("telemetry_nudge", SCRIPT)
+    spec = importlib.util.spec_from_file_location("review_nudge", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -243,7 +243,7 @@ class DoneStep(unittest.TestCase):
 
     def test_finalising_runs_the_nudge_after_the_commit_and_before_stopping(self):
         text = self.section("Finalising a passing milestone")
-        command = "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-nudge.py M<n>"
+        command = "python3 ${CLAUDE_PLUGIN_ROOT}/scripts/review-nudge.py M<n>"
         commit = text.index("Close the milestone branch")
         nudge = text.index(command)
         stop = text.index("Stop this invocation")

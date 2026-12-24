@@ -4786,7 +4786,7 @@
     },
     "M34": {
       "outcome": "Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -4801,7 +4801,7 @@
       "criteria": [
         {
           "id": "M34-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "A fixture loop run (a fake `claude` CLI as in `.harness-dev/test-implement-loop.py`) with a `BOUNDARY` step, a `HUMAN` step and a usage-limit step produces one loop-step event with its result and sentence for each step, and one usage-limit-wait event with the reset time, on the right trace — `.harness-dev/test-telemetry-loop-events.py` (FR74, AC32).",
           "evidence": [
             "T2 (dfce366): LoopEventTests.test_each_step_and_wait_is_one_event_on_that_steps_session_trace runs BOUNDARY, usage-limit and HUMAN steps with a fake claude: three loop-step events with result and sentence, one usage-limit-wait with the reset time, each on the trace equal to that step's --session-id (.harness/evidence/M34-T2-verifier.log, 13 OK)"
@@ -4809,7 +4809,7 @@
         },
         {
           "id": "M34-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "When `scripts/guard-bash.py` and `scripts/guard-after-handback.py` block a fixture action, one guard-block event with the guard and its reason is recorded on that session's trace, and each guard's output and exit status are byte-identical with telemetry on, with it off, and with the fake Langfuse down — same test (FR74, FR77, AC32).",
           "evidence": [
             "T1 (f01aae2): GuardBlockTests: one guard-block event per block with guard and reason on the session trace; stdout, stderr and exit status byte-identical with no config, off, on and Langfuse down (.harness/evidence/M34-T1-verifier.log, 10 OK)"
@@ -4817,7 +4817,7 @@
         },
         {
           "id": "M34-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "With no telemetry config the loop and the guards write nothing under the per-user telemetry folder; `.harness-dev/test-implement-loop.py` passes, `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits, and the loop's deny rules are unchanged — same test (FR71, FR77, AC33).",
           "evidence": [
             "T1 (f01aae2), T2 (dfce366): no-config runs of guards and loop create no telemetry folder; test-implement-loop.py 115 OK, test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK unedited; deny rules equal the written-out baseline list (.harness/evidence/M34-T2-verifier.log)"
@@ -4872,7 +4872,18 @@
           "verifier": ".harness/evidence/M34-T2-verifier.log"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer ran every .harness-dev/test-*.py once — test-implement-loop.py test_fully_planned_requirements_start errored in tempdir cleanup and the file passed on rerun (115 OK); same flake reproduced at baseline 31853cc (5/150, HEAD 2/150); log .harness/evidence/M34-review.log",
+          "diff_range": "31853cc..65e42c6",
+          "verdict": "PASS (AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -4889,7 +4900,9 @@
       "follow_ups": [
         "`settle()`/`pending()` in `.harness-dev/test-telemetry-send.py` checks that a file exists and then reads its size; the sender can delete it in between (T2 worker saw one FileNotFoundError before its change, not since). Possible rare flake.",
         "`scripts/guard-bash.py` reads a heredoc line starting with `while` (e.g. Python source) as a shell poll loop and denies it. Existing rule, not changed here.",
-        "The `--session-id` flag is confirmed from `claude --help` and by fake-CLI tests only; no real `claude` step has been run with it."
+        "The `--session-id` flag is confirmed from `claude --help` and by fake-CLI tests only; no real `claude` step has been run with it.",
+        "Review cycle 1, OPTIONAL: `.harness-dev/test-implement-loop.py` `test_fully_planned_requirements_start` ends without waiting for its background driver, so tempdir cleanup sometimes fails with `OSError: Directory not empty` (2/150 at HEAD, 5/150 at baseline 31853cc; not caused by M34). Suggested: after `try_start()`, wait for `outcome.json` to exist and `driver.pid` to disappear.",
+        "Review cycle 1, OPTIONAL: `loop_result` in `scripts/implement-loop.py` returns `BOUNDARY` whenever the session printed it, even if the driver then stopped for the human (e.g. a milestone left `BLOCKED`); the event's `outcome` field still shows the stop, but filtering on `result` misses it. Suggested: return `HUMAN` first when `outcome` starts with `HUMAN_PREFIX`."
       ]
     },
     "M35": {

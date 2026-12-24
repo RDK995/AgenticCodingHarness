@@ -218,7 +218,7 @@ N/A (no architecture.md)
 
 ## M29 — With a telemetry config present, a session in a harness project is sent live through the plugin's hooks to a fake local Langfuse as one trace of its model calls and tool calls, subagents nested under their parent; without the config or `.harness/` nothing is sent
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The walking skeleton of the telemetry batch (FR71-FR90). Claude Code hooks registered by the plugin read the session transcript and append a record for each model call and tool call new since the last hook to a per-user outbox under `~/.config/harness/telemetry/`, then, when no sender holds the lock file, start one short-lived detached sender that delivers the outbox in order to the Langfuse ingestion API at the configured local address and exits when the outbox is empty or Langfuse cannot be reached. Each session is one trace and a subagent's trace nests under the session that dispatched it. Telemetry is on only when the per-user config exists and the directory has `.harness/`. Labels and cost (M30), the `/harness:telemetry` command (M31), the real Langfuse check (M32), harness events (M33, M34), outbox resilience (M35) and the review (M36-M38) come later. Depends on: nothing in this batch. Operational-complexity signals: CONCURRENCY_LIFECYCLE (the detached sender and its lock file); seam checked: labels, cost, events, resilience, the command and the live check are already their own milestones, leaving the narrowest end-to-end path.
@@ -236,8 +236,10 @@ N/A (no architecture.md)
 - [ ] M29-AC4: Nothing is sent and no outbox is written for a fixture directory without `.harness/`, or when no per-user telemetry config exists; the existing guard entries in `hooks/hooks.json` are unchanged, and `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR71, FR77, AC31).
 
 ### Baseline
+a95746a507ede7f708c740f7d9aeddd5b5a06d56 on m29-telemetry-live-send
 
 ### Evidence
+- T1 — transcripts to Langfuse records: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS: 18 OK, exit 0; on a real 12-subagent transcript 196 generations = 196 message ids, 0 unresolved parents, 50-step replay identical to one pass; files within allowed; tests weakened NO. Logs: `.harness/evidence/M29-T1-verifier.log`.
 
 ### Validation
 
@@ -251,8 +253,14 @@ N/A (no architecture.md)
 - Planning: `.harness-dev/test-guard-after-handback.py::test_hooks_json_registers_both_hand_back_signals` pins `hooks/hooks.json` (exactly one `SubagentStop` entry, the guard's matcher). AC33 requires the guard-hook tests to pass unchanged, so the telemetry hooks must be registered without adding a second `SubagentStop` entry to that list (for example a separate hooks file named in `.claude-plugin/plugin.json`, or picking subagent transcripts up from the parent session's events). Every task touching hook registration lists that test in its packet.
 - Planning: every telemetry hook entry point is wrapped from this first slice so that an internal error exits 0 without output that alters the tool call; M35 proves it (FR77).
 - Planning: the per-user config written here by tests is a stand-in for the one `/harness:telemetry start` writes in M31; its file name and fields are fixed in this milestone and M31 writes the same shape.
+- Trace shape: Langfuse cannot nest one trace inside another, so each top-level Claude Code session is one Langfuse trace, and each subagent's run is an observation subtree in it, under the tool call that dispatched it. FR73 labels for a subagent run (M30) therefore go on that subagent's own observation; the trace carries the main session's.
+- Telemetry hooks are registered in `hooks/telemetry.json`, named by the `hooks` field of `.claude-plugin/plugin.json`; Claude Code merges it with `hooks/hooks.json`, which is unchanged.
+- Per-user config shape, which M31 must write: `~/.config/harness/telemetry/config.json` = `{"enabled": true, "host": "http://127.0.0.1:<port>", "public_key": "...", "secret_key": "..."}`. This slice already stays off, silently, when `enabled` is not true or the address is not loopback, so full text can never leave the computer; the plain message for that (FR81) is M31's.
+- Events Langfuse refuses for good go to `rejected.jsonl` beside the outbox, so one bad record cannot block the rest.
 
 ### Follow-ups
+- For M35: the sender rewrites `sending.jsonl` after every batch, which is quadratic on a very large backlog; delivery is at-least-once, relying on stable event ids; records appended while a sender is giving up on an unreachable Langfuse wait for the next hook.
+- A forked or resumed-as-new session copies earlier transcript lines into a new file, so those calls would be sent again under the new trace and counted twice in spend (not seen here; check when costs arrive in M30).
 
 
 ## M30 — Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged

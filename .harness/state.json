@@ -3967,12 +3967,12 @@
     },
     "M29": {
       "outcome": "With a telemetry config present, a session in a harness project is sent live through the plugin's hooks to a fake local Langfuse as one trace of its model calls and tool calls, subagents nested under their parent; without the config or `.harness/` nothing is sent",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "a95746a507ede7f708c740f7d9aeddd5b5a06d56",
+        "branch": "m29-telemetry-live-send"
       },
       "as_built": {
         "artifact": null,
@@ -4007,7 +4007,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "transcripts to Langfuse records",
+          "packet": ".harness/tasks/M29-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M29-T1-verifier.log"
+          ],
+          "verifier": "PASS: 18 OK, exit 0; on a real 12-subagent transcript 196 generations = 196 message ids, 0 unresolved parents, 50-step replay identical to one pass; files within allowed; tests weakened NO"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

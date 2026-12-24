@@ -1,0 +1,64 @@
+# commit: a95746a
+# command: python3 .harness-dev/test-telemetry-records.py
+test_file_smaller_than_offset_is_read_from_start (__main__.Records.test_file_smaller_than_offset_is_read_from_start) ... ok
+test_ids_are_deterministic (__main__.Records.test_ids_are_deterministic) ... ok
+test_incremental_equals_whole (__main__.Records.test_incremental_equals_whole) ... ok
+test_late_lines_resend_same_observation (__main__.Records.test_late_lines_resend_same_observation) ... ok
+test_meta_without_tool_use_id (__main__.Records.test_meta_without_tool_use_id) ... ok
+test_missing_meta_is_held_until_it_appears_or_closed (__main__.Records.test_missing_meta_is_held_until_it_appears_or_closed) ... ok
+test_model_call_records (__main__.Records.test_model_call_records) ... ok
+test_no_marker_in_two_model_calls (__main__.Records.test_no_marker_in_two_model_calls) ... ok
+test_one_bad_transcript_does_not_stop_the_others (__main__.Records.test_one_bad_transcript_does_not_stop_the_others) ... ok
+test_one_trace_first_with_subagent_spans_nested (__main__.Records.test_one_trace_first_with_subagent_spans_nested) ... ok
+test_partial_last_line_and_invalid_line (__main__.Records.test_partial_last_line_and_invalid_line) ... ok
+test_pending_tool_survives_the_offset_moving_on (__main__.Records.test_pending_tool_survives_the_offset_moving_on) ... ok
+test_persisted_output_unreadable_falls_back (__main__.Records.test_persisted_output_unreadable_falls_back) ... ok
+test_state_not_mutated_and_small (__main__.Records.test_state_not_mutated_and_small) ... ok
+test_subagent_calls_are_parented_to_their_span (__main__.Records.test_subagent_calls_are_parented_to_their_span) ... ok
+test_synthetic_and_other_lines_skipped (__main__.Records.test_synthetic_and_other_lines_skipped) ... ok
+test_tool_call_records (__main__.Records.test_tool_call_records) ... ok
+test_unchanged_file_is_not_read_again (__main__.Records.test_unchanged_file_is_not_read_again) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.058s
+
+OK
+# exit: 0
+# commit: a95746a
+# command: python3 .harness-dev/test-telemetry-records.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.096s
+
+OK
+# exit: 0
+
+## Real transcript independent check (verifier scratch script, counts only)
+# commit: a95746a
+# command: python3 -I <scratchpad>/verify_real.py  (session 9aab94e5-93fc-4caf-b605-fe53ef9d7181, read from a copy)
+main transcript bytes: 1151344
+subagent transcript files: 12
+subagent meta files: 12
+distinct non-synthetic assistant message ids (union): 196
+distinct per file summed: 196
+collect(close=all) seconds: 0.039
+events emitted: 403
+events by type: {"generation-create": 196, "span-create": 206, "trace-create": 1}
+state size bytes: 3715
+generation-create events: 196
+distinct generation observation ids: 196
+generation count == distinct message ids: True
+observations with parentObservationId: 336
+parentObservationId unresolved: 0
+trace-create events: 1 first event is trace-create: True
+subagent spans (metadata has agent id): 12
+spans with dispatch unknown: 0
+tool spans: 194
+prefix steps: 50
+prefix final distinct observation ids: 403
+whole distinct observation ids: 403
+prefix ids == whole ids: True
+ids only in prefix: 0 ids only in whole: 0
+observation bodies identical to whole run: 403 of 403
+max state size bytes during prefix replay: 4286
+# exit: 0

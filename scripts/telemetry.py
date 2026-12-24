@@ -331,13 +331,13 @@ def reachable(host: str) -> bool:
         return False
 
 
-def count_records(directory: Path) -> int:
+def count_records() -> int:
     total = 0
-    for name in ("outbox.jsonl", "sending.jsonl"):
+    for path, _ in box.waiting_files():
         try:
-            total += sum(1 for line in (directory / name).read_text(errors="replace").splitlines() if line.strip())
+            total += box.count_lines(path)
         except OSError:
-            pass
+            pass  # sent meanwhile
     return total
 
 
@@ -360,7 +360,8 @@ def cmd_status(args) -> int:
     print("Running: %s" % running)
     print("Reachable: %s" % ("yes" if host and reachable(host) else "no"))
     print("Address: %s" % (host or "not set up"))
-    print("Records waiting: %d" % count_records(directory))
+    print("Records waiting: %d" % count_records())
+    print("Records dropped: %d" % box.dropped_records(state))
     print("Last sent: %s" % (last_sent if isinstance(last_sent, str) and last_sent else "never"))
     print("Last review: %s" % (last_review if isinstance(last_review, str) and last_review else "never"))
     return 0

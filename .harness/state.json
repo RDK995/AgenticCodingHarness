@@ -4907,12 +4907,12 @@
     },
     "M35": {
       "outcome": "With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "bac1c7da20a81ffead4772130523928f7f908584",
+        "branch": "m35-telemetry-outbox"
       },
       "as_built": {
         "artifact": null,
@@ -4953,7 +4953,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "segmented outbox with a 1 GB cap and a dropped count",
+          "packet": ".harness/tasks/M35-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Top",
+            "model": "opus",
+            "reason_code": "DIFFICULT_CONCURRENCY",
+            "detail": "many hook processes append while one sender drains and a cap deletes the oldest files"
+          },
+          "attempts": [
+            {
+              "attempt": 4,
+              "tier": "Top",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M35-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M35-T1-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

@@ -1,0 +1,24 @@
+== verifier run 2026-12-24T19:06:21Z
+commit: bac1c7da20a81ffead4772130523928f7f908584
+command: python3 .harness-dev/test-telemetry-outbox.py && python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-command.py && python3 .harness-dev/test-telemetry-send.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 8.222s
+
+OK
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 14.118s
+
+OK
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 12.830s
+
+OK
+................
+----------------------------------------------------------------------
+Ran 16 tests in 22.896s
+
+OK
+exit status: 0

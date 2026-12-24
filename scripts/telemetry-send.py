@@ -62,7 +62,7 @@ class Sender:
     def reject(self, reason, record):
         fd = box.open_private(self.folder / "rejected.jsonl", os.O_WRONLY | os.O_CREAT | os.O_APPEND)
         try:
-            os.write(fd, (json.dumps({"reason": reason, "record": record}) + "\n").encode())
+            box.write_all(fd, (json.dumps({"reason": reason, "record": record}) + "\n").encode())
         finally:
             os.close(fd)
 
@@ -90,7 +90,7 @@ class Sender:
         temp = self.sending.with_name("sending.jsonl.tmp")
         fd = box.open_private(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
         try:
-            os.write(fd, "".join(json.dumps(e, separators=(",", ":")) + "\n" for e in events).encode())
+            box.write_all(fd, "".join(json.dumps(e, separators=(",", ":")) + "\n" for e in events).encode())
             os.fsync(fd)
         finally:
             os.close(fd)
@@ -162,24 +162,34 @@ class Sender:
                 return True
         return False
 
+    def take_next(self) -> bool:
+        """Make the oldest waiting file sending.jsonl. False when none is left. Needs outbox.lock."""
+        if self.sending.exists():
+            return True
+        for path in box.segments() + [self.folder / "outbox.jsonl"]:
+            try:
+                os.rename(str(path), str(self.sending))
+                return True
+            except FileNotFoundError:
+                pass
+        return False
+
     def run(self):
         self.sender_fd = box.lock_file("sender.lock", blocking=False)
         if self.sender_fd is None:
             return  # another sender is running
         try:
+            stopped = False
             while True:
                 outbox = box.lock_file("outbox.lock")
                 try:
-                    if not self.sending.exists():
-                        try:
-                            os.rename(str(self.folder / "outbox.jsonl"), str(self.sending))
-                        except FileNotFoundError:
-                            self.release()
-                            return
+                    box.trim()  # for the hooks that could not while this sender held sender.lock
+                    if stopped or not self.take_next():
+                        self.release()
+                        return
                 finally:
                     os.close(outbox)
-                if self.deliver():
-                    return
+                stopped = self.deliver()
         finally:
             if self.sender_fd is not None:
                 os.close(self.sender_fd)
@@ -190,7 +200,8 @@ class Sender:
         A hook appends under outbox.lock and only then looks at sender.lock. So either
         its append came before the empty check (the sender saw it and keeps going), or
         it comes after this release (it finds the lock free and starts a new sender).
-        No record is stranded between the two.
+        No record is stranded between the two. After a failed delivery it is the same with
+        the cap: a hook that found sender.lock held appended before the trim above.
         """
         fcntl.flock(self.sender_fd, fcntl.LOCK_UN)
         os.close(self.sender_fd)

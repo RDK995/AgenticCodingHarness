@@ -250,7 +250,7 @@ Milestone validation, for the reviewer to run once: `for t in .harness-dev/test-
 
 ## M35 — With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Telemetry never slows, blocks or fails harness work (FR77), and records survive Langfuse being unreachable (FR76): the outbox is safe under concurrent writers, owner-only, capped with oldest-first dropping that `status` reports, delivered with stable ids so nothing appears twice, and a killed session or cut-short subagent transcript leaves a trace marked incomplete, never failed. Depends on: M29, M31. Operational-complexity signals: CONCURRENCY_LIFECYCLE (concurrent outbox writers, one sender at a time); seam checked: the sending path itself is M29, so this milestone is only the failure behaviour.
@@ -269,8 +269,10 @@ N/A (no architecture.md)
 - [ ] M35-AC5: A session whose last hook never fired is marked incomplete (never failed) by the next hook or by `status`, with its records already in the outbox sent; a missing or cut-short subagent transcript sends what exists and marks that trace incomplete — same test (FR72, FR76).
 
 ### Baseline
+bac1c7da20a81ffead4772130523928f7f908584 on m35-telemetry-outbox
 
 ### Evidence
+- T1 — segmented outbox with a 1 GB cap and a dropped count: Top (opus), attempt 4 Top PASS — routed Top: DIFFICULT_CONCURRENCY. Verifier: .harness/evidence/M35-T1-verifier.log. Logs: `.harness/evidence/M35-T1-worker.log`.
 
 ### Validation
 

@@ -1,0 +1,88 @@
+commit 395a832a8bb1a42e61316ffe23144887f94ed1b8 (uncommitted M35-T3 changes)
+== outbox
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 51.987s
+
+OK
+exit 0
+== records
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.057s
+
+OK
+exit 0
+== labels
+................................................F....
+======================================================================
+FAIL: test_nested_worker_verifier_and_session_fallback (__main__.SubagentTests.test_nested_worker_verifier_and_session_fallback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 684, in test_nested_worker_verifier_and_session_fallback
+    self.assertEqual(strip(spans[v]), dict(common, agent_role="verifier", milestone="M1b", task_id="T2",
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                           phase="implementation", model="claude-haiku-5-5"))
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'pro[111 chars]0', 'milestone': 'M1b', 'agent_role': 'verifie[145 chars]ort'} != {'pro[111 chars]0', 'agent_role': 'verifier', 'milestone': 'M1[71 chars]5-5'}
+  {'agent_role': 'verifier',
+   'checkout_kind': 'main',
+   'checkout_name': 'main',
+   'git_branch': 'main',
+   'harness_version': '0.2.0',
+-  'incomplete': True,
+-  'incomplete_reason': 'subagent transcript cut short',
+   'milestone': 'M1b',
+   'model': 'claude-haiku-5-5',
+   'phase': 'implementation',
+   'project': 'proj',
+   'task_id': 'T2'}
+
+----------------------------------------------------------------------
+Ran 53 tests in 32.274s
+
+FAILED (failures=1)
+exit 1
+== cost
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.092s
+
+OK
+exit 0
+== send
+................
+----------------------------------------------------------------------
+Ran 16 tests in 24.184s
+
+OK
+exit 0
+== command
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 12.927s
+
+OK
+exit 0
+== events
+........
+----------------------------------------------------------------------
+Ran 8 tests in 6.776s
+
+OK
+exit 0
+== loop-events
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 65.841s
+
+OK
+exit 0
+== outbox-send
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 13.609s
+
+OK
+exit 0
+overall 1

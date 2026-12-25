@@ -26,6 +26,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -235,6 +236,32 @@ def session_command(
     # Set here rather than in SESSION_ENV_NAMES so a parent value never overrides the configured one.
     env["BASH_MAX_TIMEOUT_MS"] = str(bash_max_timeout_ms)
     return command, env
+
+
+# Telemetry (M34). The imports are inside the try blocks: nothing about telemetry may
+# reach the driver, whose decisions, notifications and loop files do not depend on it.
+def telemetry_session_id() -> str | None:
+    """A session id for the next step when telemetry is on, else None."""
+    try:
+        import telemetry_outbox
+
+        if telemetry_outbox.config_status()[0] == "on":
+            return str(uuid.uuid4())
+    except BaseException:
+        pass
+    return None
+
+
+def telemetry_record(session: str | None, name: str, metadata) -> None:
+    """One event on `session`'s trace; `metadata` is a function so building it cannot fail the driver either."""
+    if session is None:
+        return
+    try:
+        import telemetry_direct
+
+        telemetry_direct.loop_event(session, name, metadata())
+    except BaseException:
+        pass
 
 
 # Statuses that settle a milestone for the loop: never "the current one", never announced as starting.
@@ -757,6 +784,19 @@ def judge_step(before: dict, after: dict, returncode: int | None, stopped: bool,
 
 
 HUMAN_PREFIX = "stopped for the human"
+
+
+def loop_result(output: str, outcome: str) -> tuple[str, str]:
+    """The step's (result, sentence) for telemetry, from its last result line and the judged outcome."""
+    results = [line.strip() for line in output.splitlines() if line.strip().startswith(RESULT_MARKER)]
+    verdict = results[-1][len(RESULT_MARKER):].strip() if results else ""
+    if verdict.upper().startswith("HUMAN"):
+        return "HUMAN", verdict[len("HUMAN"):].lstrip(" \t\u2014-\u2013:").strip() or outcome
+    if verdict.upper().startswith("BOUNDARY"):
+        return "BOUNDARY", outcome
+    return ("HUMAN" if outcome.startswith(HUMAN_PREFIX) else "NONE"), outcome
+
+
 CONDITIONS = (  # (outcome prefix, condition code)
     ("finished", "finished"),
     ("cap:", "cap"),
@@ -812,6 +852,8 @@ class Driver:
         self.step: subprocess.Popen | None = None
         self.milestone: str | None = None
         self.output = ""
+        self.number = 0
+        self.session: str | None = None  # the current step's session id, only when telemetry is on
 
     def request_stop(self, signum, _frame) -> None:
         self.stop_requested = True
@@ -875,6 +917,11 @@ class Driver:
         claude = self.config.get("claude") or "claude"
         command, env = session_command(claude, STEP_PROMPT, bash_max_timeout_ms=self.bash_max_timeout_ms)
         log(self.project, f"step {number} started: milestone {self.milestone}, attempt {attempt}")
+        self.number = number
+        self.session = telemetry_session_id()
+        if self.session:  # before -p, so it is not read as one of the --disallowedTools values
+            at = command.index("-p")
+            command[at:at] = ["--session-id", self.session]
         out_path = self.loop / f"step-{number}.out"
         offset = out_path.stat().st_size if out_path.exists() else 0  # an earlier start may have used this name
         with open(out_path, "ab") as output:
@@ -929,6 +976,12 @@ class Driver:
         when = datetime.fromtimestamp(reset).astimezone().strftime("%Y-%m-%d %H:%M %Z")
         write_json(self.loop / "waiting.json", {"reset": when, "since": now()})
         log(self.project, f"usage limit wait: begins at clock {current:.3f}, resumes at clock {resume:.3f}")
+        telemetry_record(self.session, "usage-limit-wait", lambda: {
+            "reset": when,
+            "reset_at": datetime.fromtimestamp(reset).astimezone().isoformat(timespec="seconds"),
+            "step": self.number,
+            "milestone": self.milestone,
+        })
         notify(
             self.project, self.config,
             f"usage limit reached; the loop is waiting for it to reset at {when} and will then start the next step by itself.",
@@ -1027,7 +1080,8 @@ class Driver:
                     break
                 self.announce_before_step()
                 before = take_snapshot(self.project)
-                returncode, stopped, timed_out = self.run_step(number, failures + 1)
+                attempt = failures + 1
+                returncode, stopped, timed_out = self.run_step(number, attempt)
                 after = take_snapshot(self.project)
                 self.announce_after_step(before, after)
                 outcome = judge_step(
@@ -1035,6 +1089,14 @@ class Driver:
                     self.output,
                 )
                 log(self.project, f"step {number} outcome: {outcome}")
+                telemetry_record(self.session, "loop-step", lambda: {
+                    "step": number,
+                    "attempt": attempt,
+                    "milestone": self.milestone,
+                    "exit_status": returncode,
+                    **dict(zip(("result", "sentence"), loop_result(self.output, outcome))),
+                    "outcome": outcome,
+                })
                 if outcome == PROGRESS:
                     failures = 0
                     if len(done_milestones(self.project) - done_before) >= MILESTONE_CAP:

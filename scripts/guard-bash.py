@@ -118,6 +118,7 @@ def evaluate(payload: dict) -> dict:
 
 
 def main() -> None:
+    payload = None
     try:
         payload = json.load(sys.stdin)
         if not isinstance(payload, dict):
@@ -126,6 +127,15 @@ def main() -> None:
     except (json.JSONDecodeError, OSError, ValueError, TypeError):
         result = deny("Harness wait guard received malformed input; refusing the tool call safely.")
     sys.stdout.write(json.dumps(result, separators=(",", ":")) + "\n")
+    sys.stdout.flush()  # the decision is out before telemetry is touched
+    decision = result["hookSpecificOutput"]
+    if decision["permissionDecision"] == "deny":
+        try:
+            import telemetry_direct
+
+            telemetry_direct.guard_block(payload, "guard-bash", decision["permissionDecisionReason"])
+        except BaseException:
+            pass
 
 
 if __name__ == "__main__":

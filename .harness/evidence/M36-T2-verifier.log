@@ -1,0 +1,37 @@
+commit: b126d510bf8d09e12fe61a38e4d1e19ddd892bb1
+command: python3 .harness-dev/test-review-runs.py
+Thu Dec 24 20:19:28 GMT 2026
+test_gaps_unpriced_backlog_and_dropped (__main__.Coverage.test_gaps_unpriced_backlog_and_dropped) ... ok
+test_labels_that_look_like_numbers_and_need_escaping (__main__.Coverage.test_labels_that_look_like_numbers_and_need_escaping) ... ok
+test_late_record_of_an_old_session (__main__.Coverage.test_late_record_of_an_old_session) ... ok
+test_more_than_one_page_and_old_session_and_old_parent (__main__.Coverage.test_more_than_one_page_and_old_session_and_old_parent) ... ok
+test_read_api_limits_and_time_filters (__main__.Fake.test_read_api_limits_and_time_filters) ... ok
+test_data_without_cost_or_problems (__main__.Figures.test_data_without_cost_or_problems) ... ok
+test_long_lists_are_cut (__main__.Figures.test_long_lists_are_cut) ... ok
+test_most_expensive (__main__.Figures.test_most_expensive) ... ok
+test_narrowed_by_dates (__main__.Figures.test_narrowed_by_dates) ... ok
+test_narrowed_by_project (__main__.Figures.test_narrowed_by_project) ... ok
+test_problems (__main__.Figures.test_problems) ... ok
+test_spend (__main__.Figures.test_spend) ... ok
+test_bad_dates (__main__.Narrowing.test_bad_dates) ... ok
+test_dates (__main__.Narrowing.test_dates) ... ok
+test_narrowed_review_leaves_reviewed_to_alone (__main__.Narrowing.test_narrowed_review_leaves_reviewed_to_alone) ... ok
+test_project (__main__.Narrowing.test_project) ... ok
+test_no_data_at_all (__main__.NoData.test_no_data_at_all) ... ok
+test_no_data_since_the_last_review (__main__.NoData.test_no_data_since_the_last_review) ... ok
+test_labels_booleans_and_cost (__main__.Reading.test_labels_booleans_and_cost) ... ok
+test_answers_that_are_not_usable (__main__.Refused.test_answers_that_are_not_usable) ... ok
+test_not_local_and_not_set_up (__main__.Refused.test_not_local_and_not_set_up) ... ok
+test_unreachable (__main__.Refused.test_unreachable) ... ok
+test_first_report (__main__.ReportFiles.test_first_report) ... ok
+test_off_is_still_reviewed (__main__.ReportFiles.test_off_is_still_reviewed) ... ok
+test_real_transcript_records (__main__.ReportFiles.test_real_transcript_records) ... ok
+test_reports_review_date_and_nothing_else_changes (__main__.ReportFiles.test_reports_review_date_and_nothing_else_changes) ... ok
+test_full_text_in_time_order_and_nothing_written (__main__.Trace.test_full_text_in_time_order_and_nothing_written) ... ok
+test_unknown_trace (__main__.Trace.test_unknown_trace) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 27.471s
+
+OK
+EXIT STATUS: 0

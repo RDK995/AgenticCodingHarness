@@ -1,0 +1,15 @@
+commit: a07f40b132f828ff32678ba291e7c94ac0e6d77e
+command: python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-send.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 6.769s
+
+OK
+exit events: 0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 23.774s
+
+OK
+exit send: 0
+combined exit: 0

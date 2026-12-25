@@ -1,0 +1,49 @@
+commit: a95746a507ede7f708c740f7d9aeddd5b5a06d56
+command: python3 .harness-dev/test-telemetry-outbox-send.py
+Thu 24 Dec 2026 15:21:03 GMT
+test_append_and_empty (__main__.Append.test_append_and_empty) ... ok
+test_many_processes_appending_at_once (__main__.Append.test_many_processes_appending_at_once) ... ok
+test_partial_line_gets_a_new_line (__main__.Append.test_partial_line_gets_a_new_line) ... ok
+test_not_loopback (__main__.Config.test_not_loopback) ... ok
+test_off_cases (__main__.Config.test_off_cases) ... ok
+test_valid (__main__.Config.test_valid) ... ok
+test_5xx_event_is_kept_and_sending_stops (__main__.Send.test_5xx_event_is_kept_and_sending_stops) ... ok
+test_delivers_in_order_and_leaves_nothing (__main__.Send.test_delivers_in_order_and_leaves_nothing) ... ok
+test_ensure_sender_many_at_once_gives_one_delivery (__main__.Send.test_ensure_sender_many_at_once_gives_one_delivery) ... ok
+test_invalid_outbox_line_is_rejected_and_the_rest_delivered (__main__.Send.test_invalid_outbox_line_is_rejected_and_the_rest_delivered) ... ok
+test_leftover_sending_file_goes_first (__main__.Send.test_leftover_sending_file_goes_first) ... ok
+test_modes (__main__.Send.test_modes) ... ok
+test_nothing_started_when_outbox_empty (__main__.Send.test_nothing_started_when_outbox_empty) ... ok
+test_off_midway_stops_and_keeps (__main__.Send.test_off_midway_stops_and_keeps) ... ok
+test_one_large_event_goes_alone (__main__.Send.test_one_large_event_goes_alone) ... ok
+test_proxy_variables_are_ignored (__main__.Send.test_proxy_variables_are_ignored) ... ok
+test_records_appended_while_the_sender_finishes_are_delivered (__main__.Send.test_records_appended_while_the_sender_finishes_are_delivered) ... ok
+test_redirect_is_not_followed (__main__.Send.test_redirect_is_not_followed) ... ok
+test_refused_events_go_to_rejected (__main__.Send.test_refused_events_go_to_rejected) ... ok
+test_rejected_file_and_sending_file_modes (__main__.Send.test_rejected_file_and_sending_file_modes) ... ok
+test_second_sender_exits_when_lock_is_held (__main__.Send.test_second_sender_exits_when_lock_is_held) ... ok
+test_sender_killed_mid_delivery (__main__.Send.test_sender_killed_mid_delivery) ... ok
+test_server_down_keeps_records_then_later_run_delivers (__main__.Send.test_server_down_keeps_records_then_later_run_delivers) ... ok
+test_undeliverable_statuses_keep_everything (__main__.Send.test_undeliverable_statuses_keep_everything) ... ok
+test_whole_request_400_sends_one_at_a_time (__main__.Send.test_whole_request_400_sends_one_at_a_time) ... ok
+test_whole_request_413_each_refused_alone_is_rejected (__main__.Send.test_whole_request_413_each_refused_alone_is_rejected) ... ok
+test_wrong_credentials_keep_records (__main__.Send.test_wrong_credentials_keep_records) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 14.104s
+
+OK
+EXIT_STATUS=0
+
+=== packet command, exact ===
+commit: a95746a507ede7f708c740f7d9aeddd5b5a06d56
+command: python3 .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 14.298s
+
+OK
+EXIT_STATUS=0
+=== post-run state ===
+ls: /Users/ryankenny/.config/harness/telemetry: No such file or directory
+ps-match-exit=1

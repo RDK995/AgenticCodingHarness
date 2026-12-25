@@ -1,0 +1,52 @@
+commit: 649808c22c767dd9ef2114ddd73eac3c7693aad1
+command: python3 .harness-dev/test-telemetry-labels.py
+Thu 24 Dec 2026 15:56:09 GMT
+test_combined_branch (__main__.CheckoutLabelTests.test_combined_branch) ... ok
+test_detached_head_has_no_branch (__main__.CheckoutLabelTests.test_detached_head_has_no_branch) ... ok
+test_feature_branch_outside_features_folder (__main__.CheckoutLabelTests.test_feature_branch_outside_features_folder) ... ok
+test_feature_worktree_and_other_branch (__main__.CheckoutLabelTests.test_feature_worktree_and_other_branch) ... ok
+test_hostile_git_dir_is_ignored (__main__.CheckoutLabelTests.test_hostile_git_dir_is_ignored) ... ok
+test_main_checkout (__main__.CheckoutLabelTests.test_main_checkout) ... ok
+test_main_on_milestone_branch (__main__.CheckoutLabelTests.test_main_on_milestone_branch) ... ok
+test_missing_directory_does_not_raise (__main__.CheckoutLabelTests.test_missing_directory_does_not_raise) ... ok
+test_no_commits_yet (__main__.CheckoutLabelTests.test_no_commits_yet) ... ok
+test_not_a_repository (__main__.CheckoutLabelTests.test_not_a_repository) ... ok
+test_plain_linked_worktree (__main__.CheckoutLabelTests.test_plain_linked_worktree) ... ok
+test_project_in_subfolder_uses_own_name (__main__.CheckoutLabelTests.test_project_in_subfolder_uses_own_name) ... ok
+test_all_settled_is_none (__main__.CurrentMilestoneTests.test_all_settled_is_none) ... ok
+test_missing_and_corrupt_state_is_none (__main__.CurrentMilestoneTests.test_missing_and_corrupt_state_is_none) ... ok
+test_named_settled_falls_to_first_unsettled (__main__.CurrentMilestoneTests.test_named_settled_falls_to_first_unsettled) ... ok
+test_named_unsettled_wins (__main__.CurrentMilestoneTests.test_named_unsettled_wins) ... ok
+test_broken_git_entry_is_none (__main__.HarnessVersionTests.test_broken_git_entry_is_none) ... ok
+test_clean (__main__.HarnessVersionTests.test_clean) ... ok
+test_dirty_only_outside_plugin_folders_or_ignored_is_clean (__main__.HarnessVersionTests.test_dirty_only_outside_plugin_folders_or_ignored_is_clean) ... ok
+test_each_kind_of_dirty (__main__.HarnessVersionTests.test_each_kind_of_dirty) ... ok
+test_hostile_git_dir_is_ignored (__main__.HarnessVersionTests.test_hostile_git_dir_is_ignored) ... ok
+test_nested_in_another_repository_uses_version_string (__main__.HarnessVersionTests.test_nested_in_another_repository_uses_version_string) ... ok
+test_no_commits_in_own_repository_is_none (__main__.HarnessVersionTests.test_no_commits_in_own_repository_is_none) ... ok
+test_not_a_repository_and_no_manifest_is_none (__main__.HarnessVersionTests.test_not_a_repository_and_no_manifest_is_none) ... ok
+test_not_a_repository_uses_version_string (__main__.HarnessVersionTests.test_not_a_repository_uses_version_string) ... ok
+test_untracked_folder_is_dirty (__main__.HarnessVersionTests.test_untracked_folder_is_dirty) ... ok
+test_features_with_same_milestone_differ (__main__.SessionGroupTests.test_features_with_same_milestone_differ) ... ok
+test_long_and_non_ascii_names_are_trimmed_with_a_hash (__main__.SessionGroupTests.test_long_and_non_ascii_names_are_trimmed_with_a_hash) ... ok
+test_milestone_sessions_share_an_id (__main__.SessionGroupTests.test_milestone_sessions_share_an_id) ... ok
+test_no_milestone_groups_by_skill_then_other (__main__.SessionGroupTests.test_no_milestone_groups_by_skill_then_other) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 3.006s
+
+OK
+EXIT=0
+=== exact packet command (no -v) ===
+commit: 649808c22c767dd9ef2114ddd73eac3c7693aad1
+command: python3 .harness-dev/test-telemetry-labels.py
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 2.914s
+
+OK
+EXIT=0
+=== supplementary (verifier, read-only) ===
+implement-loop current_milestone rule: lines 244-260 read; matches labels module
+py3.14 ast.parse feature_version=(3,9) on both files: ok (not a true 3.9 interpreter run)
+git status outside .harness/: see worker-changed list; allowed files present as untracked: scripts/telemetry_labels.py, .harness-dev/test-telemetry-labels.py

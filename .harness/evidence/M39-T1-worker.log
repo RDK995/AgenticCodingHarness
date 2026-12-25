@@ -1,0 +1,108 @@
+e1bacde8bed3a2ceb51ed633af9455ce5e11c810
+== telemetry-nudge
+F.................
+======================================================================
+FAIL: test_finalising_runs_the_nudge_after_the_commit_and_before_stopping (__main__.DoneStep.test_finalising_runs_the_nudge_after_the_commit_and_before_stopping)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-nudge.py", line 255, in test_finalising_runs_the_nudge_after_the_commit_and_before_stopping
+    self.assertIn(part, step)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: 'from the project root' not found in 'Close the milestone branch as described below. The closing commit therefore includes the as-built artifact, structured state, human milestone update and archive move together. There must be no `.harness/` write after this commit. 6. From the project root, run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-nudge.py M<n>`. If it prints a line, the closing message includes that line word for word on its own line (before any result line the session was told to end with). If it prints nothing, do not mention it. Never run what the line suggests. 7. '
+
+----------------------------------------------------------------------
+Ran 18 tests in 3.571s
+
+FAILED (failures=1)
+exit 1
+== review-runs
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 40.264s
+
+OK
+exit 0
+== archive-milestones
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.856s
+
+OK
+exit 0
+== commit-discipline
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+exit 0
+== combine-features
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 484.059s
+
+OK
+exit 0
+== .harness-dev/test-agent-guards.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+exit 0
+== .harness-dev/test-compact-returns.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit 0
+== .harness-dev/test-dispatch-collect.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+
+OK
+exit 0
+== .harness-dev/test-interrupted-review.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.001s
+
+OK
+exit 0
+== .harness-dev/test-milestone-branch.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 4.574s
+
+OK
+exit 0
+== .harness-dev/test-model-routing.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.005s
+
+OK
+exit 0
+== .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
+exit 0
+== .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.006s
+
+OK
+exit 0
+== telemetry-nudge (rerun)
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 2.890s
+
+OK
+exit 0

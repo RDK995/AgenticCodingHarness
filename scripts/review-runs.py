@@ -111,11 +111,14 @@ def review(client, args):
     now = datetime.now(timezone.utc)
     now = now.replace(microsecond=now.microsecond // 1000 * 1000)  # as sent to Langfuse and stored
     start, end, since_last_review = choose_period(args, now)
+    # Looked at before reading: what is sent meanwhile may be missing from the figures.
+    waiting, backlog = telemetry.count_records(), any(size for _, size in box.waiting_files())
     data = telemetry_read.gather(client, start, end)
     narrowed = "; ".join("%s %s" % (name, value) for name, value in (
         ("project", args.project),
         ("from", args.from_day and args.from_day.strftime("%Y-%m-%d")),
         ("to", args.to_day and args.to_day.strftime("%Y-%m-%d"))) if value is not None)
+    full = args.project is None and args.from_day is None and args.to_day is None
     date = now.astimezone().strftime("%Y-%m-%d")
     previous = review_previous.find(box.folder() / "run-reviews", date)  # before the new one is there
 
@@ -125,14 +128,15 @@ def review(client, args):
         return telemetry_read.gather(client, since and start and min(since, start), end)
 
     text = review_report.build(date, client.host, data, args.project, (shown(start), shown(end)),
-                               since_last_review, narrowed, previous, refused_records(), telemetry.count_records(),
+                               since_last_review, narrowed, previous, refused_records(), waiting, full and backlog,
                                box.dropped_records(box.load_state()),
                                functools.partial(review_changes.changes, Path(__file__).resolve().parent.parent),
                                reread, review_verdicts.section)
     print(write_report(date, text))
     changes = {"last_review": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
-    if args.project is None and args.from_day is None and args.to_day is None:
-        changes["reviewed_to"] = telemetry_read.iso(end)  # a narrowed review must not skip the rest
+    # A narrowed review must not skip the rest, nor a full one the waiting records, which keep their old dates.
+    if full and not backlog:
+        changes["reviewed_to"] = telemetry_read.iso(end)
     box.update_state(**changes)
 
 

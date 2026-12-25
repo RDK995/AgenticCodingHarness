@@ -5845,7 +5845,8 @@
         "The unattended loop: a step's closing message goes to the loop's log, not to the phone notification, so a line printed there can go unseen and still uses up that day's nudge. FR85 asks only for the closing message.",
         "The count starts with the first milestone closed by this version with telemetry on. Milestones that became DONE earlier are only in Langfuse and are not counted.",
         "If the DONE step is repeated for an old milestone after a review, that milestone counts once more.",
-        "Cycle-2 review (OPTIONAL): `test_fully_planned_requirements_start` (`.harness-dev/test-implement-loop.py:1283`) failed once during cleanup with `OSError: Directory not empty` on `project/.harness/loop` and did not recur. The likely cause, not confirmed, is the detached loop still writing. Have the test wait for that loop to exit before the directory is removed."
+        "Cycle-2 review (OPTIONAL): `test_fully_planned_requirements_start` (`.harness-dev/test-implement-loop.py:1283`) failed once during cleanup with `OSError: Directory not empty` on `project/.harness/loop` and did not recur. The likely cause, not confirmed, is the detached loop still writing. Have the test wait for that loop to exit before the directory is removed.",
+        "After M39 (PR #39 review, P2): a full review no longer moves `reviewed_to` while records are waiting in the outbox, so the next full review covers that period again; its report may overlap the one before. This closes M36's follow-up on waiting records. Still open from M36: a call in progress during a review, not yet in the outbox, is in no later default review."
       ]
     }
   }

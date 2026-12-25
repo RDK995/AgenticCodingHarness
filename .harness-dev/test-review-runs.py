@@ -78,6 +78,11 @@ def generation(identifier, trace_id, stamp, parent=None, model="claude-test-1", 
     return ingest("generation-create", identifier, stamp, body)
 
 
+def just_now():
+    """The present moment, as a record made now has it."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
 def snapshot(*roots):
     """Every path under the roots with its mode and content."""
     found = {}
@@ -303,6 +308,35 @@ class Coverage(Base):
         text = self.report()
         self.assertIn("slow: 1 session", text)
         self.assertIn("claude-late: 1", text)
+
+    def test_records_still_waiting_are_in_the_next_review(self):
+        again = "The next full review covers this period again."
+        self.seed_one()
+        self.assertNotIn(again, self.report())
+        mark = self.state()["reviewed_to"]
+        self.deliver(generation("g2", "s1", just_now(), model="claude-sent", unpriced=True))
+        box.update_state(sending="off")
+        box.append([generation("g3", "s1", just_now(), model="claude-waited", unpriced=True)])
+        text = self.report()
+        self.assertIn("Records waiting in the outbox: 1. They are not in the figures. " + again, text)
+        self.assertIn("claude-sent: 1", text)
+        self.assertNotIn("claude-waited", text)
+        self.assertEqual(self.state()["reviewed_to"], mark)
+        self.assertNotIn(again, self.report("--project", "alpha"))  # not a full review
+        box.update_state(sending="on")
+        self.assertEqual(box.ensure_sender().wait(timeout=60), 0)
+        text = self.report()
+        self.assertIn("claude-sent: 1", text)
+        self.assertIn("claude-waited: 1", text)
+        self.assertNotIn(again, text)
+        self.assertGreater(self.state()["reviewed_to"], mark)
+
+    def test_records_waiting_at_the_first_review(self):
+        self.seed_one()
+        box.append([generation("g2", "s1", ago(days=1))])
+        self.report()
+        self.assertNotIn("reviewed_to", self.state())
+        self.assertIn("last_review", self.state())
 
     def test_labels_that_look_like_numbers_and_need_escaping(self):
         self.deliver(trace("s1", ago(days=1), project="123"), generation("g1", "s1", ago(days=1)),

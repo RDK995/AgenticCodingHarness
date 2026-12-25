@@ -101,7 +101,7 @@ def _previous_report(previous):
     return previous["name"]
 
 
-def _coverage(host, data, rows, narrowed, period, previous, versions, refused, waiting, dropped):
+def _coverage(host, data, rows, narrowed, period, previous, versions, refused, waiting, read_again, dropped):
     every = " (all projects)" if narrowed else ""
     projects = {}
     for record, _, labels in rows:
@@ -123,7 +123,8 @@ def _coverage(host, data, rows, narrowed, period, previous, versions, refused, w
                                               for model, count in sorted(unpriced.items())])
     lines.append("- Records Langfuse refused since telemetry was set up%s: %d" % (every, sum(refused.values())))
     lines += ["  - %s: %d" % (escape(reason[:200]), count) for reason, count in sorted(refused.items())]
-    lines.append("- Records waiting in the outbox%s: %d. They are not in the figures." % (every, waiting))
+    lines.append("- Records waiting in the outbox%s: %d. They are not in the figures.%s" % (
+        every, waiting, " The next full review covers this period again." if read_again else ""))
     lines.append("- Records dropped since telemetry was set up%s: %d" % (every, dropped))
     return lines
 
@@ -473,13 +474,14 @@ def _changes(changes):
     return lines
 
 
-def build(date, host, data, project, period, since_last_review, narrowed, previous, refused, waiting, dropped,
-          history, reread, verdicts):
+def build(date, host, data, project, period, since_last_review, narrowed, previous, refused, waiting, read_again,
+          dropped, history, reread, verdicts):
     """The report text.
 
     `project` keeps one project (None: all); `period` is (start, end) as shown; `since_last_review` says
     the period starts at the last review; `narrowed` says what was asked for, or is empty; `previous` is
     what review_previous.find returned; `refused` counts Langfuse's refusals by reason;
+    `read_again` says the next full review starts where this one did, because of the `waiting` records;
     `history(previous_versions, current_versions, seen_versions)` is review_changes.changes for the plugin;
     `reread(previous_start)` gathers the runs from the previous report's period start on, and
     `verdicts(host, data, rows, changes, previous, current_versions)` is the Verdicts section about those
@@ -491,7 +493,8 @@ def build(date, host, data, project, period, since_last_review, narrowed, previo
     lines = ["# Run review %s" % date, ""]
     if figures:  # a report without data carries no figures, so a later review skips it
         lines += [review_previous.line(figures), ""]
-    lines += _coverage(host, data, rows, narrowed, period, previous, versions, refused, waiting, dropped)
+    lines += _coverage(host, data, rows, narrowed, period, previous, versions, refused, waiting, read_again,
+                       dropped)
     if rows:
         lines += [""] + _spend(calls, figures) + [""] + _recurring(host, data, problems)
         if previous["name"]:

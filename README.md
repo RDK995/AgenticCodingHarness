@@ -369,6 +369,7 @@ It compares the spend and the problem rates per milestone with the previous repo
 Each harness change since then, and each suggestion of the previous report, gets one verdict.
 The six verdicts are: worked, partly worked, no effect seen, made things worse, too little data, and intent unclear.
 Reports are kept in `~/.config/harness/telemetry/run-reviews/<date>.md`, for all projects together.
+If records are still waiting to be sent, the next full review covers the same period again, so they are not missed.
 The review changes nothing but the report and the review date.
 
 When a milestone becomes DONE with telemetry on, and since the last review either 10 milestones have become DONE across all projects or 7 days have passed, the milestone's closing message gets one line suggesting `/harness:review-runs`.

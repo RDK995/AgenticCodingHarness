@@ -336,6 +336,21 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(self.snapshot(), after)
         self.assertEqual(self.archive_path("M2").read_bytes(), b"x\n")
 
+    def test_link_into_a_features_archive_counts_as_archived_and_is_left_alone(self):
+        filed = "Detail: `.harness/archive/features/lines/archive/{}.md`"
+        text = (PREAMBLE + stub("M1", "One", "DONE") + long_stub("M2", "Two", "DONE") + section("M3", "Three", "DONE"))
+        for mid in ("M1", "M2"):
+            text = text.replace(f"Detail: `.harness/archive/{mid}.md`", filed.format(mid))
+        path = self.root / ".harness" / "milestones.md"
+        path.write_text(text)
+        old = self.root / ".harness" / "archive" / "M1.md"
+        old.parent.mkdir()
+        old.write_text("main's older copy\n")
+        r = subprocess.run([sys.executable, str(ARCHIVE), "--root", str(self.root)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(path.read_text(), text)
+        self.assertEqual(old.read_text(), "main's older copy\n")
+
     def test_wc_counts_are_printed(self):
         self.setup([
             ("M1", "DONE", long_stub("M1", "One", "DONE")),

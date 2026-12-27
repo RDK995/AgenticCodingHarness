@@ -205,6 +205,11 @@ recommendation, and applies your choice. Every conflict is recorded in
 filed under `.harness/archive/features/<name>/`, and the guard-test and page-test
 lists are combined as a union.
 
+A milestone that was already in main's plan when a feature branched, and that the
+feature finished, is marked DONE in the combined plan too. Then the combined plan is
+checked: a requirement that went missing, or finished work that shows as open, stops
+the combine with the problems listed, before anything is tested or built on it.
+
 It then runs the features' tests, the guard tests, and the build and type checks.
 It asks whether to also run the whole browser suite, and runs it only on a yes.
 If anything fails, it adds one fix milestone to the combined branch. You can then

@@ -2118,6 +2118,338 @@ class TestCombinedPlan(unittest.TestCase):
         self.assertEqual(git(fx.proj, "rev-parse", "HEAD"), before)
 
 
+class TestRulesSurviveTheCombine(unittest.TestCase):
+    """Fives, 24 Dec 2026: FR343's acceptance criteria were labelled `- FR343:` like the
+    requirement itself, so the combine took the criteria for the requirement and dropped
+    the requirement, its constraints and its decisions without a word."""
+
+    HELD = """# Requirements
+
+## Goal
+Seed the cups.
+
+## Functional Requirements
+
+- [FR7] **Seeded cups.**
+  (1) Top seeds get byes.
+
+## Acceptance Criteria
+
+- FR7:
+  **AC1** byes go to seeds 1 and 2.
+
+## Constraints
+- Keep it small.
+- No clock in the draw.
+
+## Edge Cases
+- A cup of two is just a final.
+
+## Open Questions
+
+None
+"""
+
+    def fixture(self):
+        fx = PlanFixture()
+        self.addCleanup(fx.tmp.cleanup)
+        write(fx.proj / ".harness" / "next-requirements.md", self.HELD)
+        split = fx.parent / "held.json"
+        split.write_text(json.dumps({"features": [
+            {"name": "cups", "requirements": ["FR7"], "criteria": ["FR7"], "why": "c"}]}))
+        subprocess.run([sys.executable, str(START), "--held", str(split), "--root", str(fx.proj)],
+                       capture_output=True, text=True, check=True)
+        fx.set_plan("cups", {"M9": "DONE"}, {"FR7": "M9"})
+        return fx
+
+    def test_requirement_and_criteria_with_one_label_both_arrive(self):
+        fx = self.fixture()
+        r = fx.run("alpha", "beta", "cups")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        text = (fx.proj / ".harness" / "requirements.md").read_text()
+        rules, criteria = text.split("## Acceptance Criteria")
+        self.assertIn("- [FR7] **Seeded cups.**\n  (1) Top seeds get byes.\n", rules)
+        self.assertIn("- FR7:\n  **AC1** byes go to seeds 1 and 2.\n", criteria)
+        self.assertEqual(text.count("- [FR7]"), 1)
+        c = fx.check_state()
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+
+    def test_held_feature_brings_its_other_sections_once(self):
+        fx = self.fixture()
+        self.assertEqual(fx.run("alpha", "beta", "cups").returncode, 0)
+        path = fx.proj / ".harness" / "requirements.md"
+        text = path.read_text()
+        self.assertIn("## Constraints\n- Keep it small.\n\n### From feature/cups\n\n- No clock in the draw.\n", text)
+        self.assertIn("- A cup of two is just a final.", text)
+        self.assertEqual(text.count("- Keep it small."), 1)
+        self.assertNotIn("Seed the cups.", text)
+        fx.commit(fx.features_dir / "cups", "later.py", "later\n")
+        r = fx.run("--update", "alpha", "beta", "cups")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(path.read_text(), text)
+
+    def test_changed_requirement_with_shared_label_is_merged(self):
+        fx = self.fixture()
+        self.assertEqual(fx.run("alpha", "beta", "cups").returncode, 0)
+        fx.edit_requirements(fx.features_dir / "cups", ("Top seeds get byes.", "Top four seeds get byes."))
+        r = fx.run("--update", "alpha", "beta", "cups")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        text = (fx.proj / ".harness" / "requirements.md").read_text()
+        self.assertIn("- [FR7] **Seeded cups.**\n  (1) Top four seeds get byes.\n", text)
+        self.assertIn("- FR7:\n  **AC1** byes go to seeds 1 and 2.\n", text)
+
+
+class TestFinishedWorkStaysFinished(unittest.TestCase):
+    """Fives, 24 Dec 2026: M324-M329 were planned in the main checkout, then built on their
+    own branch from that plan. The combine kept main's TODO copies of the DONE milestones."""
+
+    def fixture(self, status="DONE", split_it=False):
+        fx = PlanFixture()
+        self.addCleanup(fx.tmp.cleanup)
+        h = fx.proj / ".harness"
+        state = fx.state()
+        todo = {"outcome": "Lines are solid", "status": "TODO", "review_cycles": 0, "criteria":
+                [{"id": "M2-AC1", "status": "PENDING", "text": "solid", "evidence": []}]}
+        state["milestones"]["M2"] = todo
+        state["current_milestone"] = "M2"
+        write(h / "state.json", json.dumps(state, indent=2) + "\n")
+        section = "\n## M2 — Lines are solid\n\nStatus: TODO\n\n### Review\n"
+        write(h / "milestones.md", MIN_MILESTONES + section)
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "plan M2")
+        wt = fx.features_dir / "lines"
+        git(fx.proj, "worktree", "add", "-q", "-b", "feature/lines", str(wt), "HEAD")
+        done = json.loads(json.dumps(todo))
+        done.update(status=status, review_cycles=1, reviews=[
+            {"tier": "Mid", "diff_range": "a..b", "reason_code": "X", "artifact": ".harness/reviews/M2-cycle1.md"}])
+        done["criteria"][0]["status"] = "PASS" if status == "DONE" else "PENDING"
+        if split_it:
+            del state["milestones"]["M2"]
+            state["milestones"]["M2a"] = done
+        else:
+            state["milestones"]["M2"] = done
+        state["current_milestone"] = None
+        mid = "M2a" if split_it else "M2"
+        write(wt / ".harness" / "state.json", json.dumps(state, indent=2) + "\n")
+        write(wt / ".harness" / "milestones.md", MIN_MILESTONES + f"\n## {mid} — Lines are solid\n\n"
+              f"Status: {status}\n\n### Review\n.harness/reviews/M2-cycle1.md\n")
+        write(wt / ".harness" / "reviews" / "M2-cycle1.md", "findings\n")
+        write(wt / "lines.py", "solid\n")
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "M2 DONE")
+        return fx
+
+    def test_done_record_replaces_the_todo_copy(self):
+        fx = self.fixture()
+        r = fx.run("alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        state = fx.state()
+        m2 = state["milestones"]["M2"]
+        self.assertEqual((m2["status"], m2["review_cycles"]), ("DONE", 1))
+        self.assertNotEqual(state["current_milestone"], "M2")
+        moved = ".harness/archive/features/lines/reviews/M2-cycle1.md"
+        self.assertEqual(m2["reviews"][0]["artifact"], moved)
+        md = (fx.proj / ".harness" / "milestones.md").read_text()
+        self.assertEqual(md.count("## M2 — "), 1)
+        self.assertIn(f"Status: DONE\n\n### Review\n{moved}\n", md)
+        c = fx.check_state()
+        self.assertEqual(c.returncode, 0, c.stdout + c.stderr)
+
+    def test_restored_record_links_to_the_features_file_when_main_has_that_name(self):
+        fx = self.fixture()
+        fx.commit(fx.proj, ".harness/reviews/M2-cycle1.md", "main's old review\n")
+        r = fx.run("alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        artifact = fx.state()["milestones"]["M2"]["reviews"][0]["artifact"]
+        self.assertEqual((fx.proj / artifact).read_text(), "findings\n")
+        self.assertIn(f"### Review\n{artifact}\n", (fx.proj / ".harness" / "milestones.md").read_text())
+        self.assertEqual((fx.proj / ".harness/reviews/M2-cycle1.md").read_text(), "main's old review\n")
+
+    def test_same_number_for_other_work_is_left_alone(self):
+        fx = self.fixture()
+        fx.set_plan("alpha", {"M2": "DONE"}, {"FR3": "M2"})  # alpha's own M2, another outcome
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(fx.state()["milestones"]["M2"]["status"], "TODO")
+
+    def test_done_on_the_combined_branch_is_never_undone(self):
+        fx = self.fixture(status="TODO")
+        state = fx.state()
+        state["milestones"]["M2"]["status"] = "DONE"
+        state["milestones"]["M2"]["criteria"][0]["status"] = "PASS"
+        state["current_milestone"] = None
+        write(fx.proj / ".harness" / "state.json", json.dumps(state, indent=2) + "\n")
+        md = fx.proj / ".harness" / "milestones.md"
+        fx.commit(fx.proj, ".harness/milestones.md", md.read_text().replace("Status: TODO", "Status: DONE"))
+        r = fx.run("--yes", "alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(fx.state()["milestones"]["M2"]["status"], "DONE")
+
+    def test_milestone_the_feature_split_is_reported(self):
+        fx = self.fixture(split_it=True)
+        r = fx.run("alpha", "lines")
+        self.assertEqual(r.returncode, 7, r.stdout + r.stderr)
+        self.assertIn("plan: M2 is TODO here but feature/lines replaced it", r.stderr)
+
+
+class TestArchivedMilestonesDoNotClash(unittest.TestCase):
+    """Fives, 24 Dec 2026: archiving a finished milestone was refused after a combine. A
+    feature's own archived M330 held the number the combined plan had given to another
+    milestone, and a parked milestone was archived on the feature but still full in main."""
+
+    def fixture(self):
+        fx = PlanFixture()
+        self.addCleanup(fx.tmp.cleanup)
+        return fx
+
+    def archive_on(self, fx, name, mid, text):
+        wt = fx.features_dir / name
+        write(wt / ".harness" / "archive" / f"{mid}.md", text)
+        fx.commit(wt, ".harness/milestones.md", f"## {mid} — {name} work\n\nStatus: DONE\n\n"
+                  f"Detail: `.harness/archive/{mid}.md`\n")
+
+    def archive_run(self, fx):
+        return subprocess.run([sys.executable, str(ROOT / "scripts" / "archive-milestones.py"),
+                               "--root", str(fx.proj)], capture_output=True, text=True)
+
+    def test_each_features_archived_milestones_stay_with_the_feature(self):
+        fx = self.fixture()
+        for name in ("alpha", "beta"):  # both number their only milestone M3a
+            self.archive_on(fx, name, "M3a", f"## M3a — {name} work\n\nStatus: DONE\n\nfull text of {name}\n")
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        archive = fx.proj / ".harness" / "archive"
+        self.assertFalse((archive / "M3a.md").exists())
+        for name in ("alpha", "beta"):
+            filed = f"features/{name}/archive/M3a.md"
+            self.assertIn(f"full text of {name}\n", (archive / filed).read_text())
+            self.assertIn(f"Detail: `.harness/archive/{filed}`",
+                          (archive / "features" / name / "milestones.md").read_text())
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+
+    def test_later_change_to_an_archived_milestone_arrives_on_update(self):
+        fx = self.fixture()
+        self.archive_on(fx, "alpha", "M3a", "## M3a — alpha work\n\nfirst\n")
+        self.assertEqual(fx.run("alpha", "beta").returncode, 0)
+        fx.commit(fx.features_dir / "alpha", ".harness/archive/M3a.md", "## M3a — alpha work\n\nsecond\n")
+        r = fx.run("--update", "alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        archive = fx.proj / ".harness" / "archive"
+        self.assertFalse((archive / "M3a.md").exists())
+        self.assertIn("second", (archive / "features" / "alpha" / "archive" / "M3a.md").read_text())
+
+    def shared(self, status_there):
+        """M2 is full in main's plan and archived on feature/lines."""
+        fx = self.fixture()
+        h = fx.proj / ".harness"
+        state = fx.state()
+        entry = {"outcome": "Face lift", "status": "DEFERRED" if status_there == "DEFERRED" else "TODO",
+                 "review_cycles": 0, "criteria": []}
+        state["milestones"]["M2"] = entry
+        write(h / "state.json", json.dumps(state, indent=2) + "\n")
+        full = f"## M2 — Face lift\n\nStatus: {entry['status']}\n\n### Outcome\nLift.\n"
+        write(h / "milestones.md", MIN_MILESTONES.rstrip("\n") + "\n\n" + full)
+        git(fx.proj, "add", "-A")
+        git(fx.proj, "commit", "-q", "-m", "plan M2")
+        wt = fx.features_dir / "lines"
+        git(fx.proj, "worktree", "add", "-q", "-b", "feature/lines", str(wt), "HEAD")
+        entry["status"] = status_there
+        write(wt / ".harness" / "state.json", json.dumps(state, indent=2) + "\n")
+        write(wt / ".harness" / "archive" / "M2.md", full.replace("TODO", "DONE") + "\n\n")  # one blank line more than main's
+        write(wt / ".harness" / "milestones.md", MIN_MILESTONES.rstrip("\n") + "\n\n## M2 — Face lift\n\n"
+              f"Status: {status_there}\n\nDetail: `.harness/archive/M2.md`\n")
+        git(wt, "add", "-A")
+        git(wt, "commit", "-q", "-m", "archive M2")
+        return fx
+
+    def test_parked_milestone_archived_on_the_feature_can_still_be_archived(self):
+        fx = self.shared("DEFERRED")
+        r = fx.run("--yes", "alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("### Outcome\nLift.", (fx.proj / ".harness" / "milestones.md").read_text())
+        r = self.archive_run(fx)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Lift.", (fx.proj / ".harness" / "archive" / "M2.md").read_text())
+
+    def test_finished_shared_milestone_keeps_its_archive_file(self):
+        fx = self.shared("DONE")
+        r = fx.run("--yes", "alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Status: DONE\n\nDetail: `.harness/archive/M2.md`",
+                      (fx.proj / ".harness" / "milestones.md").read_text())
+        self.assertIn("Lift.", (fx.proj / ".harness" / "archive" / "M2.md").read_text())
+        self.assertEqual(self.archive_run(fx).returncode, 0)
+
+    def main_archives_m2(self, fx, status):
+        """Main has archived its own copy of M2, so both sides have .harness/archive/M2.md."""
+        h = fx.proj / ".harness"
+        state = fx.state()
+        state["milestones"]["M2"]["status"] = status
+        write(h / "state.json", json.dumps(state, indent=2) + "\n")
+        write(h / "archive" / "M2.md", f"## M2 — Face lift\n\nStatus: {status}\n\nmain's text\n")
+        fx.commit(fx.proj, ".harness/milestones.md", MIN_MILESTONES.rstrip("\n") + "\n\n## M2 — Face lift\n\n"
+                  f"Status: {status}\n\nDetail: `.harness/archive/M2.md`\n")
+
+    def detail_after_combine(self, main_status):
+        fx = self.shared("DONE")
+        self.main_archives_m2(fx, main_status)
+        r = fx.run("--yes", "alpha", "lines")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertIn("main's text", (fx.proj / ".harness" / "archive" / "M2.md").read_text())
+        md = (fx.proj / ".harness" / "milestones.md").read_text()
+        detail = md.split("## M2 — ")[1].split("Detail: `")[1].split("`")[0]
+        r = self.archive_run(fx)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"Detail: `{detail}`", (fx.proj / ".harness" / "milestones.md").read_text())
+        return (fx.proj / detail).read_text()
+
+    def test_restored_milestone_links_to_the_features_archive_not_mains_old_one(self):
+        text = self.detail_after_combine("DEFERRED")
+        self.assertIn("Status: DONE", text)
+        self.assertIn("Lift.", text)
+
+    def test_milestone_main_finished_itself_keeps_its_own_archive_link(self):
+        self.assertIn("main's text", self.detail_after_combine("DONE"))
+
+
+class TestPlanCheckAfterCombine(unittest.TestCase):
+    """The combine checks its own result, so a broken plan is not left for the next run."""
+
+    def fixture(self):
+        fx = PlanFixture()
+        self.addCleanup(fx.tmp.cleanup)
+        return fx
+
+    def break_plan(self, fx):
+        # the feature's plan maps a requirement its document does not have
+        fx.set_plan("alpha", {"M3a": "DONE"}, {"FR3": "M3a", "FR99": "M3a"})
+
+    def test_new_plan_problem_stops_the_combine_and_the_test_step(self):
+        fx = self.fixture()
+        self.break_plan(fx)
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 7, r.stdout + r.stderr)
+        self.assertIn("plan: state maps requirements absent from document: FR99", r.stderr)
+        self.assertEqual(git(fx.proj, "status", "--porcelain"), "")
+        self.assertIn("combine: record alpha+beta", git(fx.proj, "log", "-1", "--format=%s"))
+        r = fx.run("--test")
+        self.assertEqual(r.returncode, 7, r.stdout + r.stderr)
+        self.assertFalse((fx.proj / ".harness" / "evidence" / "combine-tests").exists())
+        state = fx.state()
+        del state["requirements"]["FR99"]
+        fx.commit(fx.proj, ".harness/state.json", json.dumps(state, indent=2) + "\n")
+        self.assertNotEqual(fx.run("--test").returncode, 7)
+
+    def test_problem_main_already_had_does_not_stop_it(self):
+        fx = self.fixture()
+        fx.edit_requirements(fx.proj, ("- [FR2] Second requirement.\n",
+                                       "- [FR2] Second requirement.\n- [FR50] Agreed, not planned yet.\n"))
+        self.assertEqual(fx.check_state().returncode, 1)
+        r = fx.run("alpha", "beta")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+
 class TestTypeScriptProject(unittest.TestCase):
     """Fives, 9 Dec 2026: --test on a TypeScript project ran .ts files with python3,
     reused M209, clobbered the requirements map and tested against a stale build."""

@@ -326,7 +326,7 @@ class CurrentMilestoneTests(Base):
 # ---- the labels on traces and subagent spans, through the registered hook into a fake Langfuse ----
 
 VERSION = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
-SPAN_KEYS = ("agent_id", "agent_type", "description", "dispatch")
+SPAN_KEYS = ("agent_id", "agent_type", "description", "dispatch", "dispatched_by")
 
 
 def command(name, sec, **top):

@@ -6,6 +6,9 @@ under `<transcript>/subagents/`, and returns `(events, new_state)`. No network, 
 One Langfuse trace per session (its id is the session id). Langfuse cannot nest a trace in a trace,
 so a subagent is a `span-create` in the same trace, parented to the tool call that dispatched it;
 its model calls (`generation-create`) and tool calls (`span-create`) hang under that span.
+A harness subagent working on a milestone hangs under made-up "folder" spans instead, stage (build, fix,
+review) and then task, so that the tree reads by milestone, stage and task; the tool call that dispatched
+it is then in its metadata as `dispatched_by`.
 
 Transcripts grow while we read. Only complete lines are used. A model call is one API message, written
 as several lines sharing `message.id`; it is emitted once a line of another message follows it, or once
@@ -303,7 +306,10 @@ PHASES = {"implement": "implementation", "plan": "planning", "roast-requirements
 TIERS = (("haiku", "Cheap"), ("sonnet", "Mid"), ("opus", "Top"))
 SESSION_KEYS = ("project", "checkout_kind", "checkout_name", "git_branch", "harness_version")
 MILESTONE = r"\bM\d+[a-z]*\b"
-PACKET = re.compile(r"tasks/(M\d+[a-z]*)-(T\d+[a-z]?)\b")
+TASK = r"[TC]\d+[a-z]?\b"  # C: a correction task of a fix cycle
+PACKET = re.compile(r"tasks/(M\d+[a-z]*)-(%s)" % TASK)
+STAGES = {"implementation": "build", "fix cycle": "fix", "review": "review"}  # phase -> folder
+STAGE_ROLES = ("orchestrator", "reviewer", "as-built")
 COMMAND = re.compile(r"<command-(?:message|name)>\s*/?harness:([\w-]+)\s*</command-")
 
 
@@ -396,7 +402,7 @@ def _agent_labels(agent, infos, session, chain=()):
     model = seen.get("model") or (meta.get("model") if str(meta.get("model")).startswith("claude-") else None)
     labels["model"] = model
     if role in ("worker", "verifier"):
-        task = re.search(r"\bT\d+[a-z]?\b", described)
+        task = re.search(r"\b" + TASK, described)
         labels["task_id"] = prompt.get("packet_task") or (task.group(0) if task else None)
     if role == "worker":
         labels["worker_tier"] = _tier(meta.get("model")) or _tier(seen.get("model"))
@@ -420,6 +426,50 @@ def _meta(path):
         return None
 
 
+def _joined(*parts):
+    return " · ".join(p for p in parts if p)
+
+
+def _is_harness(meta):
+    return str((meta or {}).get("agentType")).startswith("harness:")
+
+
+def _folder_path(meta, labels):
+    """The folders a subagent belongs in, outermost first, each a tuple (milestone, stage[, task]); none
+    when it stays under the tool call that dispatched it."""
+    stage, milestone, task = STAGES.get(labels.get("phase")), labels.get("milestone"), labels.get("task_id")
+    if not (_is_harness(meta) and stage and milestone):
+        return []
+    if task:
+        return [(milestone, stage), (milestone, stage, task)]
+    return [(milestone, stage)] if labels.get("agent_role") in STAGE_ROLES else []
+
+
+def _folder_id(trace, folder):
+    return observation_id(trace, "\0".join(("folder",) + folder))
+
+
+def _folder_span(trace, folder, started):
+    obs = _folder_id(trace, folder)
+    metadata = dict(zip(("milestone", "stage", "task_id"), folder), kind="folder")
+    body = {"id": obs, "traceId": trace, "name": _joined(folder[0], folder[-1]), "startTime": started,
+            "metadata": metadata}
+    if len(folder) > 2:
+        body["parentObservationId"] = _folder_id(trace, folder[:2])
+    return _event("span-create", obs, "folder", started, body)
+
+
+def _tags(all_labels):
+    """The trace's tags, from its subagents' labels and its own: what the trace list can be filtered by."""
+    tags = set()
+    for labels in all_labels:
+        stage = STAGES.get(labels.get("phase")) if labels.get("agent_role") != "main" else None
+        for key, value in (("milestone", labels.get("milestone")), ("stage", stage), ("task", labels.get("task_id"))):
+            if value:
+                tags.add("%s:%s" % (key, value))
+    return tags
+
+
 def _agent_span(trace, agent, meta, st, started, labels, newest=None):
     """The subagent's span; with `newest` (the newest line time read), the same span again with new labels
     or a changed mark."""
@@ -427,11 +477,19 @@ def _agent_span(trace, agent, meta, st, started, labels, newest=None):
     meta = meta or {}
     metadata = {"agent_id": agent, "agent_type": meta.get("agentType"), "description": meta.get("description"),
                 **labels, **_mark(st.get("cut"), st.get("flips"))}
-    body = {"id": obs, "traceId": trace, "name": meta.get("agentType") or "subagent", "startTime": started,
-            "metadata": metadata}
-    if meta.get("toolUseId"):
-        body["parentObservationId"] = observation_id(trace, meta["toolUseId"])
-    else:
+    name = meta.get("agentType") or "subagent"
+    if _is_harness(meta):
+        name = _joined(labels.get("task_id") or labels.get("milestone"), name[8:])
+    body = {"id": obs, "traceId": trace, "name": name, "startTime": started, "metadata": metadata}
+    folders = _folder_path(meta, labels)
+    dispatcher = observation_id(trace, meta["toolUseId"]) if meta.get("toolUseId") else None
+    if folders:
+        body["parentObservationId"] = _folder_id(trace, folders[-1])
+        if dispatcher:
+            metadata["dispatched_by"] = dispatcher
+    elif dispatcher:
+        body["parentObservationId"] = dispatcher
+    if not dispatcher:
         metadata["dispatch"] = "unknown"
     if newest:
         flips = st.get("flips", 0)
@@ -444,9 +502,13 @@ def _labels_key(labels, newest):
     return "labels " + newest + json.dumps(labels, sort_keys=True)
 
 
-def _trace_body(trace, started, labels):
+def _trace_body(trace, started, labels, tags):
     group = telemetry_labels.session_group(labels) if "project" in labels else trace
-    return {"id": trace, "name": "session " + trace[:8], "sessionId": group, "timestamp": started,
+    if labels.get("milestone"):
+        name = _joined(labels["milestone"], labels.get("phase"))
+    else:
+        name = labels.get("skill") or "session " + trace[:8]
+    return {"id": trace, "name": name, "sessionId": group, "timestamp": started, "tags": tags,
             "metadata": labels}
 
 
@@ -520,18 +582,29 @@ def collect(transcript_path, state, close, outside=None):
         state["mark"] = reason
         state["mark_flips"] = state.get("mark_flips", 0) + 1
     flips = state.get("mark_flips", 0)
-    body = _trace_body(trace, st["started"], session)
+    tags = sorted(_tags([session, *labels.values()]).union(state.get("tags", [])))
+    retagged, state["tags"] = tags != state.get("tags", []), tags
+    body = _trace_body(trace, st["started"], session, tags)
     body["metadata"] = {**session, **_mark(reason, flips)}  # not in `session`: subagents inherit that
     if not state.get("trace"):
         state["trace"] = True
         state["trace_sent"] = session
         events.append(_event("trace-create", trace, "trace", st["started"], body))
-    elif state.get("trace_sent") != session or changed:
+    elif state.get("trace_sent") != session or changed or retagged:
         state["trace_sent"] = session
         flip = " mark %d" % flips if flips else ""
-        events.append(_event("trace-create", trace, _labels_key(session, newest) + flip,
+        events.append(_event("trace-create", trace, _labels_key(session, newest) + json.dumps(tags) + flip,
                              _later(newest, flips), body))
     events += main_events
+    folder_starts = {}  # those not sent yet; each starts with its first subagent
+    for agent, meta, ast, _ in agents:
+        started = ast.get("started") or ast.get("at")
+        for folder in _folder_path(meta, labels[agent]) if started else []:
+            if _folder_id(trace, folder) not in state.get("folders", []):
+                folder_starts[folder] = min(started, folder_starts.get(folder, started))
+    for folder in sorted(folder_starts):
+        state.setdefault("folders", []).append(_folder_id(trace, folder))
+        events.append(_folder_span(trace, folder, folder_starts[folder]))
     for agent, meta, ast, found in agents:
         started = ast.get("started") or ast.get("at")
         sent = (labels[agent], ast.get("cut"))

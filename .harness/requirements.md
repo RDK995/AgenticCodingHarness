@@ -479,6 +479,14 @@ Sending
   session id groups all runs of one milestone (project + checkout name + milestone
   id, since feature checkouts number their milestones independently); runs with no
   milestone are grouped by project, checkout and skill.
+  Amended 27 Dec 2026 (owner's choice): traces and harness subagents have readable
+  names (`M3 · implementation`, `T1 · worker`), and a trace is tagged with the
+  milestones, stages (build, fix, review) and task ids of its subagents. Inside a
+  trace, an orchestrator, reviewer, as-built agent, or a worker or verifier with a
+  known task sits under a stage folder, then a task folder where it has a task,
+  instead of under the tool call that dispatched it, which its metadata names as
+  `dispatched_by`. Correction tasks (`C1`) are task ids too. Other subagents, and
+  those with no milestone, stay under that tool call.
 - [FR74] Harness events are also sent, attached to the run they happened in:
   milestone status changes; each verifier result (task, command, exit status,
   pass/fail); each review verdict with finding count and review-cycle number;

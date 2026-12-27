@@ -363,6 +363,11 @@ The controls are `stop`, `status`, `off` and `on`, each run as `/harness:telemet
 
 Unlike `stop`, `off` leaves Langfuse running.
 
+In Langfuse, the Sessions page groups the runs of one milestone.
+Inside a run, the work is in folders: the stage (build, fix or review), then the task, then the agents that worked on it.
+Runs can also be filtered by tag, such as `milestone:M3`, `stage:review` or `task:T1`.
+A review covers the whole milestone, so it is not under a task.
+
 When Langfuse cannot be reached, records wait on disk in the outbox at `~/.config/harness/telemetry/`.
 They are sent in order later.
 The outbox is capped at 1 GB; beyond that the oldest records are dropped, and `status` shows how many.

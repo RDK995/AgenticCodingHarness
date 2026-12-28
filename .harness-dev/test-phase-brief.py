@@ -231,6 +231,21 @@ class PhaseBrief(unittest.TestCase):
         r = Fixture(milestones=text).run("M1")
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_id_inside_a_file_path_is_not_a_citation(self):
+        paths = ("Cites FR1 and FR2. Pictures `.harness/design/FR350-growth-<n>-*.png` for n = 1, 2,\n"
+                 "and .harness/design/FR347-extras-05.png.")
+        r = Fixture(milestones=MILESTONES.replace("Cites FR1 and FR2.", paths)).run("M1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_owned_id_only_in_a_file_path_is_refused(self):
+        fx = Fixture(milestones=MILESTONES.replace("Cites FR1 and FR2.", "Cites FR1, `.harness/design/FR2-a.png`."))
+        self.refused(fx, "M1", "FR2", "not cited")
+
+    def test_unowned_id_after_a_slash_or_beside_a_path_is_refused(self):
+        for text in ("FR1/FR99 and FR2.", "FR1 and FR2 (`.harness/design/a.png`, FR99)."):
+            fx = Fixture(milestones=MILESTONES.replace("Cites FR1 and FR2.", "Cites " + text))
+            self.refused(fx, "M1", "FR99", "owned by no milestone")
+
     def test_refuse_owned_id_missing_from_requirements(self):
         reqs = REQUIREMENTS.replace("- [FR1] First requirement, one line.\n", "")
         self.refused(Fixture(requirements=reqs), "M1", "FR1")

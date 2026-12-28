@@ -1178,6 +1178,26 @@ class ImplementLoopTests(unittest.TestCase):
         result = self.run_loop("start", "--help")
         self.assertIn("--step-timeout", result.stdout)
 
+    def test_driver_and_steps_run_at_lower_priority_by_default(self):
+        marker = self.tools / "step-nice.txt"
+        body = QUICK_CLAUDE.replace("exit 0\n", f"ps -o nice= -p $$ > {marker}\nexit 0\n")
+        self.start(self.fake_claude(body))
+        self.assertTrue(wait_for(lambda: (self.loop / "outcome.json").exists()))
+        config = json.loads((self.loop / "config.json").read_text())
+        self.assertEqual(config["nice"], 10)
+        self.assertGreaterEqual(int(marker.read_text()), 10)
+        self.assertIn("niceness 1", (self.loop / "loop.log").read_text())
+        self.assertIn("--nice", self.run_loop("start", "--help").stdout)
+
+    def test_nice_must_be_between_0_and_20(self):
+        claude = self.fake_claude(QUICK_CLAUDE)
+        for value in ("-1", "21"):
+            with self.subTest(value=value):
+                result = self.run_loop("start", "--claude", str(claude), f"--nice={value}")
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("--nice", result.stderr)
+                self.assertFalse((self.loop / "config.json").exists())
+
     def test_step_timeout_must_be_finite_and_positive(self):
         claude = self.fake_claude(QUICK_CLAUDE)
         for value in ("0", "-5", "nan", "inf", "-inf"):

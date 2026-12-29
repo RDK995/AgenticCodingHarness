@@ -113,7 +113,9 @@ def build(mid: str) -> str:
     cited_text = section
     if archive and os.path.isfile(archive):
         cited_text += read(archive, "the archive file")
-    cited = set(re.findall(r"\bFR\d+\b", cited_text))
+    # A file name under .harness/ may carry an old requirement's id; that is not a citation.
+    prose = re.sub(r"\.harness/[^\s`]*", " ", cited_text)
+    cited = set(re.findall(r"\bFR\d+\b", prose))
     owned = sorted((k for k, v in owners.items() if v == mid), key=lambda k: int(re.sub(r"\D", "", k) or 0))
     not_cited = [k for k in owned if k not in cited]
     unmapped = sorted((k for k in cited if k not in owners), key=lambda k: int(k[2:]))

@@ -1,0 +1,65 @@
+commit 395a832a8bb1a42e61316ffe23144887f94ed1b8 (uncommitted M35-T3 diff on top)
+== python3 .harness-dev/test-telemetry-outbox.py
+..........................................................
+----------------------------------------------------------------------
+Ran 58 tests in 56.142s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-records.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.070s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-labels.py
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 38.056s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-cost.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.039s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 24.995s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-command.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 13.477s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-events.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 7.803s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-loop-events.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 67.019s
+
+OK
+exit 0
+== python3 .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 14.122s
+
+OK
+exit 0
+overall 0

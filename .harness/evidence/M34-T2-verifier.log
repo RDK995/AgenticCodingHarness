@@ -1,0 +1,30 @@
+commit: f01aae201127515b122824a9f92999a07dc8d314
+scope: working tree (uncommitted) on top of f01aae2
+== command: python3 .harness-dev/test-telemetry-loop-events.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 65.835s
+
+OK
+== exit status: 0
+== command: python3 .harness-dev/test-implement-loop.py
+...................................................................................................................
+----------------------------------------------------------------------
+Ran 115 tests in 122.427s
+
+OK
+== exit status: 0
+== command: python3 .harness-dev/test-guard-bash.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.139s
+
+OK
+== exit status: 0
+== command: python3 .harness-dev/test-guard-after-handback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.144s
+
+OK
+== exit status: 0

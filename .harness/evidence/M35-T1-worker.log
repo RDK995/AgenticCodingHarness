@@ -1,0 +1,57 @@
+commit bac1c7da20a81ffead4772130523928f7f908584 + working tree
+=== python3 .harness-dev/test-telemetry-outbox.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 8.261s
+
+OK
+exit 0
+=== python3 .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 14.092s
+
+OK
+exit 0
+=== python3 .harness-dev/test-telemetry-command.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 13.177s
+
+OK
+exit 0
+=== python3 .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 23.105s
+
+OK
+exit 0
+=== python3 .harness-dev/test-telemetry-labels.py
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 31.894s
+
+OK
+exit 0
+=== python3 .harness-dev/test-telemetry-loop-events.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 65.816s
+
+OK
+exit 0
+=== python3 .harness-dev/test-telemetry-cost.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.996s
+
+OK
+exit 0
+=== python3 .harness-dev/test-telemetry-events.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 6.643s
+
+OK
+exit 0

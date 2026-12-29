@@ -1,0 +1,71 @@
+== VERIFIER LOG M39-T3 Thu Dec 24 22:41:07 GMT 2026 ==
+commit: a5882778c83b60841b7f5cbf4160aecee7316d0d
+$ git diff --name-status f7f49f4 HEAD -- '.harness-dev/test-*.py'
+M	.harness-dev/test-implement-loop.py
+A	.harness-dev/test-readme-telemetry.py
+A	.harness-dev/test-review-compare.py
+A	.harness-dev/test-review-runs.py
+A	.harness-dev/test-review-verdicts.py
+A	.harness-dev/test-telemetry-command.py
+A	.harness-dev/test-telemetry-cost.py
+A	.harness-dev/test-telemetry-events.py
+A	.harness-dev/test-telemetry-labels.py
+A	.harness-dev/test-telemetry-loop-events.py
+A	.harness-dev/test-telemetry-nudge.py
+A	.harness-dev/test-telemetry-outbox-send.py
+A	.harness-dev/test-telemetry-outbox.py
+A	.harness-dev/test-telemetry-records.py
+A	.harness-dev/test-telemetry-send.py
+exit=0
+$ git status --porcelain
+ M .harness-dev/test-readme-telemetry.py
+?? .harness-dev/notes/2026-12-10-feature-branch-left-behind.md
+?? .harness-dev/notes/2026-12-11-token-spend-review/
+?? .harness/evidence/M39-T3-prebatch.log
+?? .harness/evidence/M39-T3-verifier.log
+$ git diff --name-only HEAD
+.harness-dev/test-readme-telemetry.py
+$ python3 .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit=0
+tmp=/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.RlchtcWBdQ
+
+== CONSTRAINT 3 (independent rerun) ==
+$ D=$(mktemp -d); git clone -q /Users/ryankenny/Tools/harness-in-dev $D/clone; cd $D/clone; git checkout -q f7f49f4 -- .harness-dev/test-implement-loop.py
+a5882778c83b60841b7f5cbf4160aecee7316d0d
+M  .harness-dev/test-implement-loop.py
+clone-file-sha: 883647da632948e188e7d7529737c9eb87448d06  .harness-dev/test-implement-loop.py
+origin-sha:     883647da632948e188e7d7529737c9eb87448d06  -
+BYTE-IDENTICAL: yes
+$ cd $D/clone && HOME=$D/home python3 .harness-dev/test-implement-loop.py
+...................................................................................................................
+----------------------------------------------------------------------
+Ran 115 tests in 103.641s
+
+OK
+exit=
+$ ls -la $D/home/.config/harness/telemetry
+ls: /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.RlchtcWBdQ/home/.config/harness/telemetry: No such file or directory
+$ find $D/home
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.RlchtcWBdQ/home
+
+== CONSTRAINT 3 rerun with exit captured (no pipe) ==
+$ cd $D/clone && HOME=$D/home2 python3 .harness-dev/test-implement-loop.py
+----------------------------------------------------------------------
+Ran 115 tests in 102.937s
+
+OK
+exit=0
+$ find $D/home2
+/var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.RlchtcWBdQ/home2
+
+== CRITERION: README test fails when the on bullet is removed (temp copy only) ==
+$ sed -i '/^- `on` resumes sending/d' <tmp>/m/README.md; python3 .harness-dev/test-readme-telemetry.py (in <tmp>/m)
+FAIL: test_off_and_on_switch_sending (__main__.TelemetryReadmeSection.test_off_and_on_switch_sending)
+Ran 18 tests in 0.002s
+FAILED (failures=1)
+mutant exit=1

@@ -188,11 +188,21 @@ def process_table():
     return rows
 
 
+def private_home(test, base):
+    """Point HOME, for this test and every subprocess it starts, away from the owner's real one (M34)."""
+    home = base / "home"
+    home.mkdir()
+    patch = mock.patch.dict(os.environ, {"HOME": str(home)})
+    patch.start()
+    test.addCleanup(patch.stop)
+
+
 class ImplementLoopTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         base = Path(self.temp.name).resolve()
+        private_home(self, base)
         self.project = base / "project"
         self.tools = base / "tools"
         self.project.mkdir()
@@ -2075,6 +2085,7 @@ class FeatureWorktreeLabelTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         base = Path(self.temp.name).resolve()
+        private_home(self, base)
         self.base = base
         self.main = base / "FootballGame"
         self.main.mkdir()
@@ -2130,6 +2141,7 @@ class ParallelFeatureLoopTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         base = Path(self.temp.name).resolve()
+        private_home(self, base)
         self.tools = base / "tools"
         self.tools.mkdir()
         self.alert = self.tools / "alert.json"  # never the owner's alert config

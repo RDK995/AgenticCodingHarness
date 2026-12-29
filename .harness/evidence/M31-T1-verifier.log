@@ -1,0 +1,35 @@
+commit: 1877ad793e12ff714c2ef6ac066ece0dfec48497
+command: python3 .harness-dev/test-telemetry-command.py
+test_daemon_not_running (__main__.RefusalTests.test_daemon_not_running) ... ok
+test_no_docker (__main__.RefusalTests.test_no_docker) ... ok
+test_port_taken_and_not_running (__main__.RefusalTests.test_port_taken_and_not_running) ... ok
+test_skill_text (__main__.SkillTests.test_skill_text) ... ok
+test_compose_failure_writes_no_config (__main__.StartTests.test_compose_failure_writes_no_config) ... ok
+test_first_and_second_start (__main__.StartTests.test_first_and_second_start) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 4.503s
+
+OK
+EXIT_STATUS=0
+=== python3 .harness-dev/test-reference-layout.py (commit 1877ad7) ===
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.017s
+
+OK
+EXIT_STATUS=0
+=== python3 .harness-dev/test-measure-spend.py (commit 1877ad7) ===
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.169s
+
+OK
+EXIT_STATUS=0
+=== python3 .harness-dev/test-full-suite-question.py (commit 1877ad7) ===
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+OK
+EXIT_STATUS=0

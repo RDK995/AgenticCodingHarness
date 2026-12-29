@@ -1,0 +1,44 @@
+== RED (before change) ==
+..F.....
+======================================================================
+FAIL: test_only_telemetry_and_review_runs_skills_mention_it (__main__.NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-events.py", line 222, in test_only_telemetry_and_review_runs_skills_mention_it
+    self.assertEqual([p for p in found if not p.startswith(allowed)], [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skills/implement/SKILL.md'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skills/implement/SKILL.md'
+
+- ['skills/implement/SKILL.md']
++ []
+
+----------------------------------------------------------------------
+Ran 8 tests in 7.086s
+
+FAILED (failures=1)
+== GREEN (after change) ==
+........
+----------------------------------------------------------------------
+Ran 8 tests in 7.101s
+
+OK
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 2.961s
+
+OK
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 36.398s
+
+OK
+== GUARD test-combine-features.py ==
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 319.558s
+
+OK

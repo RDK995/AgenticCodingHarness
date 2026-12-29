@@ -1,0 +1,66 @@
+# M39-T3 prebatch evidence
+date: 2026-12-24T22:38:58Z
+current commit (HEAD): a5882778c83b60841b7f5cbf4160aecee7316d0d
+batch base commit: f7f49f4
+
+## 1. git diff --name-status f7f49f4 HEAD -- .harness-dev/ (test-*.py entries)
+$ git diff --name-status f7f49f4 HEAD -- .harness-dev/ | grep 'test-.*\.py'
+M	.harness-dev/test-implement-loop.py
+A	.harness-dev/test-readme-telemetry.py
+A	.harness-dev/test-review-compare.py
+A	.harness-dev/test-review-runs.py
+A	.harness-dev/test-review-verdicts.py
+A	.harness-dev/test-telemetry-command.py
+A	.harness-dev/test-telemetry-cost.py
+A	.harness-dev/test-telemetry-events.py
+A	.harness-dev/test-telemetry-labels.py
+A	.harness-dev/test-telemetry-loop-events.py
+A	.harness-dev/test-telemetry-nudge.py
+A	.harness-dev/test-telemetry-outbox-send.py
+A	.harness-dev/test-telemetry-outbox.py
+A	.harness-dev/test-telemetry-records.py
+A	.harness-dev/test-telemetry-send.py
+
+## 2. Original test-implement-loop.py (f7f49f4) run against HEAD code in a fresh clone
+clone HEAD: a5882778c83b60841b7f5cbf4160aecee7316d0d
+$ git -C <clone> checkout f7f49f4 -- .harness-dev/test-implement-loop.py  (exit 0)
+$ git -C <clone> diff --stat HEAD -- .harness-dev/test-implement-loop.py
+ .harness-dev/test-implement-loop.py | 12 ------------
+ 1 file changed, 12 deletions(-)
+$ cd <clone> && HOME=<empty-home> python3 .harness-dev/test-implement-loop.py
+...................................................................................................................
+----------------------------------------------------------------------
+Ran 115 tests in 108.037s
+
+OK
+exit status: 0
+$ check <empty-home>/.config/harness/telemetry  (expected: absent)
+absent
+$ find <empty-home> -mindepth 1
+(end)
+
+## 3. python3 .harness-dev/test-readme-telemetry.py (working tree, after the on-assertion edit)
+test_cost_is_list_price_estimate_not_a_bill (__main__.TelemetryReadmeSection.test_cost_is_list_price_estimate_not_a_bill) ... ok
+test_names_the_six_verdicts (__main__.TelemetryReadmeSection.test_names_the_six_verdicts) ... ok
+test_nudge_when_done_with_telemetry_on (__main__.TelemetryReadmeSection.test_nudge_when_done_with_telemetry_on) ... ok
+test_off_and_on_switch_sending (__main__.TelemetryReadmeSection.test_off_and_on_switch_sending) ... ok
+test_optional_and_records_nothing_without_setup (__main__.TelemetryReadmeSection.test_optional_and_records_nothing_without_setup) ... ok
+test_outbox_waits_on_disk_and_is_capped (__main__.TelemetryReadmeSection.test_outbox_waits_on_disk_and_is_capped) ... ok
+test_reports_are_kept_in_one_folder_for_all_projects (__main__.TelemetryReadmeSection.test_reports_are_kept_in_one_folder_for_all_projects) ... ok
+test_review_changes_nothing_but_the_report_and_review_date (__main__.TelemetryReadmeSection.test_review_changes_nothing_but_the_report_and_review_date) ... ok
+test_review_gives_verdict_for_each_change_and_suggestion (__main__.TelemetryReadmeSection.test_review_gives_verdict_for_each_change_and_suggestion) ... ok
+test_review_is_run_by_owner_and_names_what_it_holds (__main__.TelemetryReadmeSection.test_review_is_run_by_owner_and_names_what_it_holds) ... ok
+test_says_the_model_provider_still_receives_the_calls (__main__.TelemetryReadmeSection.test_says_the_model_provider_still_receives_the_calls) ... ok
+test_section_sits_between_browser_suite_and_philosophy (__main__.TelemetryReadmeSection.test_section_sits_between_browser_suite_and_philosophy) ... ok
+test_sends_full_text_unmasked_and_kept_on_this_computer (__main__.TelemetryReadmeSection.test_sends_full_text_unmasked_and_kept_on_this_computer) ... ok
+test_setup_prints_address_and_login_and_default_port (__main__.TelemetryReadmeSection.test_setup_prints_address_and_login_and_default_port) ... ok
+test_setup_starts_with_docker_and_memory_use (__main__.TelemetryReadmeSection.test_setup_starts_with_docker_and_memory_use) ... ok
+test_status_shows_what_is_running_and_waiting (__main__.TelemetryReadmeSection.test_status_shows_what_is_running_and_waiting) ... ok
+test_stop_and_off_are_told_apart (__main__.TelemetryReadmeSection.test_stop_and_off_are_told_apart) ... ok
+test_stop_keeps_data_and_records_wait (__main__.TelemetryReadmeSection.test_stop_keeps_data_and_records_wait) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit status: 0

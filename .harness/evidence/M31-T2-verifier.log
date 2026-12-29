@@ -1,0 +1,20 @@
+commit: 04c90cb2de5bc200f391ff322caee012dcef42dc
+command: python3 .harness-dev/test-telemetry-command.py && python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 7.266s
+
+OK
+exit=0
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 14.042s
+
+OK
+exit=0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 24.628s
+
+OK
+exit=0

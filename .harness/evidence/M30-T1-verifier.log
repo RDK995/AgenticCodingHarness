@@ -1,0 +1,50 @@
+commit: 649808c22c767dd9ef2114ddd73eac3c7693aad1
+command: python3 .harness-dev/test-telemetry-cost.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-send.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.801s
+
+OK
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.075s
+
+OK
+................
+----------------------------------------------------------------------
+Ran 16 tests in 19.916s
+
+OK
+exit status: 0
+
+=== price table (scripts/telemetry_prices.py) vs packet M30-T1
+PRICES = {
+    "date": "2026-12-24",
+    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "models": {
+        "claude-opus-5-6": _p(4, 5, 8, 0.20, 20),
+        "claude-opus-5-5": _p(4, 5, 8, 0.20, 20),
+        "claude-opus-5": _p(5, 6.25, 10, 0.50, 25),
+        "claude-sonnet-5-6": _p(2, 2.50, 4, 0.10, 10),
+        "claude-sonnet-5-5": _p(2, 2.50, 4, 0.10, 10),
+        "claude-haiku-5-5": dict(_p(0.10, 0.125, 0.20, 0.01, 0.50), long=_p(0.50, 0.625, 1, 0.05, 2.50)),
+        "claude-fable-5-2": _p(8, 10, 16, 0.20, 40),
+    },
+}
+=== real transcript check: command: PYTHONDONTWRITEBYTECODE=1 python3 -I <scratchpad>/verify/check_real.py
+== part 2: fork vs original (read-only, state {}, close all)
+fork generation-create records: 3 distinct message ids: 3
+original generation-create records: 17 distinct message ids: 17
+message ids shared by fork and original: 0
+fork's own message ids (not in original): 3
+
+== part 3: main session with subagents, recomputed vs collect
+files (main + subagents): 3
+distinct calls (per file): 31 priced: 31 unpriced: 0
+message ids shared across files: 0
+collect generation-create records: 31 with costDetails: 31 unpriced: 0
+my total (USD, unrounded): 0.9961537950
+sum of costDetails.total (USD, unrounded): 0.9961537950
+difference: 0
+agree to 10 places: True
+exit status: 0

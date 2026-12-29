@@ -71,7 +71,27 @@
     "FR67": "M27",
     "FR69": "M27",
     "FR68": "M28",
-    "FR70": "M28"
+    "FR70": "M28",
+    "FR71": "M29",
+    "FR72": "M29",
+    "FR73": "M30",
+    "FR75": "M30",
+    "FR87": "M30",
+    "FR79": "M31",
+    "FR80": "M31",
+    "FR81": "M31",
+    "FR78": "M32",
+    "FR74": "M34",
+    "FR76": "M35",
+    "FR77": "M35",
+    "FR82": "M36",
+    "FR83": "M36",
+    "FR84": "M36",
+    "FR88": "M37",
+    "FR89": "M37",
+    "FR90": "M38",
+    "FR85": "M39",
+    "FR86": "M39"
   },
   "milestones": {
     "M1": {
@@ -3943,6 +3963,1890 @@
         "The dependency check looks at milestones that are not DONE. Work that is DONE but not yet merged into main is also missing from a new copy, and FR68 does not cover it.",
         "Review OPTIONAL: `held-requirements.py fold` refuses holding files with indented sub-bullets with a misleading reason ('label every requirement', or 'ids already in requirements.md'); reproduced in both files' cases. Safe, nothing changes. Fix: count only column-0 bullets in requirements_ids.py, or name sub-bullets in the refusal.",
         "Review OPTIONAL: if earlier work finishes and the owner roasts again before `/harness:plan`, step 6 of skills/roast-requirements/SKILL.md does not number from `next-ids`, so new ids can repeat the holding file's and `fold` refuses. Fix: use `next-ids` whenever a holding file exists."
+      ]
+    },
+    "M29": {
+      "outcome": "With a telemetry config present, a session in a harness project is sent live through the plugin's hooks to a fake local Langfuse as one trace of its model calls and tool calls, subagents nested under their parent; without the config or `.harness/` nothing is sent",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "a95746a507ede7f708c740f7d9aeddd5b5a06d56",
+        "branch": "m29-telemetry-live-send"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "CONCURRENCY_LIFECYCLE"
+      ],
+      "criteria": [
+        {
+          "id": "M29-AC1",
+          "status": "PASS",
+          "text": "Replaying a fixture set of transcripts (a main session that dispatches subagents, one of which dispatches another) through the hook commands the plugin registers (hook-input JSON on stdin, `HOME` pointed at a temporary directory holding a per-user config that names a fake local Langfuse started by the test) produces exactly one trace per session in the fake Langfuse, each subagent's trace nested under the session that dispatched it — `.harness-dev/test-telemetry-send.py` (FR72, AC31).",
+          "evidence": [
+            "test-telemetry-send.py ReplayTests.test_one_trace_per_session_with_nested_subagents (two sessions, two traces; parent chain walked to the third-level subagent) — .harness/evidence/M29-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M29-AC2",
+          "status": "PASS",
+          "text": "In that replay each model-call record carries the model id, input, output, cache-read and cache-write tokens, its times as far as the transcript shows them, and only the messages new since the previous call (prompt, tool results, answer): no message text from one call is repeated in a later call's record; each tool-call record carries the tool name, full input, full output, duration and error (the fixture includes a failing tool call) — same test (FR72, AC31).",
+          "evidence": [
+            "test-telemetry-send.py ReplayTests.test_model_and_tool_records (exact model, tokens, times, failing tool, no marker in two calls, long input and output whole) — .harness/evidence/M29-T3-verifier.log; real 12-subagent transcript check — .harness/evidence/M29-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M29-AC3",
+          "status": "PASS",
+          "text": "A hook only appends to the outbox and, when no sender holds the lock file, starts one detached sender; after the replay the outbox is empty, the fake Langfuse received the records in outbox order, and no telemetry process is left running — same test (FR72).",
+          "evidence": [
+            "test-telemetry-send.py test_lock_held_then_released_sends_in_outbox_order, test_live_replay_leaves_nothing_behind_and_no_repeats and the parallel-hooks and delayed-reply tests — .harness/evidence/M29-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M29-AC4",
+          "status": "PASS",
+          "text": "Nothing is sent and no outbox is written for a fixture directory without `.harness/`, or when no per-user telemetry config exists; the existing guard entries in `hooks/hooks.json` are unchanged, and `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR71, FR77, AC31).",
+          "evidence": [
+            "test-telemetry-send.py test_no_harness_folder_sends_and_writes_nothing, test_no_config_writes_nothing, test_telemetry_never_set_up_creates_no_folder, test_guard_entries_are_unchanged; guard tests pass and are unedited since a95746a — .harness/evidence/M29-T3-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "transcripts to Langfuse records",
+          "packet": ".harness/tasks/M29-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M29-T1-verifier.log"
+          ],
+          "verifier": "PASS: 18 OK, exit 0; on a real 12-subagent transcript 196 generations = 196 message ids, 0 unresolved parents, 50-step replay identical to one pass; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T2",
+          "title": "per-user outbox and detached sender",
+          "packet": ".harness/tasks/M29-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "locking protocol fixed in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M29-T2-verifier.log"
+          ],
+          "verifier": "PASS: 27 OK, exit 0 on three runs; every packet case covered; no sender left running; real ~/.config/harness absent before and after; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T3",
+          "title": "hook command, plugin registration and end-to-end test",
+          "packet": ".harness/tasks/M29-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M29-T3-verifier.log"
+          ],
+          "verifier": "PASS: send 16 OK (three runs), records 18 OK, outbox-send 27 OK, guard-bash 10 OK, guard-after-handback 7 OK, exit 0; claude plugin validate passes and lists the seven new hooks; guard files unchanged since the baseline; files within allowed; tests weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone",
+          "diff_range": "a95746a..b6ccad7",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier: 16/18/27/10/7 OK, exit 0; .harness/evidence/M29-T3-verifier.log)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer, once, at b6ccad7: 50 files OK, no FAIL; .harness/evidence/M29-review.log)"
+        }
+      ],
+      "follow_ups": [
+        "For M35: the sender rewrites `sending.jsonl` after every batch, which is quadratic on a very large backlog; delivery is at-least-once, relying on stable event ids; records appended while a sender is giving up on an unreachable Langfuse wait for the next hook.",
+        "A forked or resumed-as-new session copies earlier transcript lines into a new file, so those calls would be sent again under the new trace and counted twice in spend (not seen here; check when costs arrive in M30).",
+        "For M35: a `Stop` or `SubagentStop` hook may wait 0.4 s for a lagging transcript and then 0.8 s for a busy session lock, so its worst case is over FR77's 1 second; and a closing hook that finds the lock busy for longer than 0.8 s loses that close, which only the next closing hook repairs."
+      ]
+    },
+    "M30": {
+      "outcome": "Every trace carries the FR73 labels and the harness version that produced it, and every model call a list-price cost from the harness's dated price table, with an unknown model sent unpriced and flagged",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "649808c22c767dd9ef2114ddd73eac3c7693aad1",
+        "branch": "m30-telemetry-labels-and-cost"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M30-AC1",
+          "status": "PASS",
+          "text": "Replaying fixture sessions from a main checkout, a feature worktree on `feature/<name>`, a combined branch, a loop step, and a worker subagent dispatched with a tier and task id gives each trace the FR73 labels: project name, checkout kind and name, git branch, milestone id, phase, agent role, model, worker tier and task id when known — `.harness-dev/test-telemetry-labels.py` (FR73, AC31).",
+          "evidence": [
+            "test-telemetry-labels.py test_main_checkout, test_feature_worktree_on_feature_branch, test_combined_branch, test_loop_step_with_sdk_entrypoint, test_nested_worker_verifier_and_session_fallback; real M29 session labels — .harness/evidence/M30-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M30-AC2",
+          "status": "PASS",
+          "text": "Sessions of one milestone share one Langfuse session id built from project, checkout name and milestone id; two feature checkouts with the same milestone id get different session ids; a run with no milestone is grouped by project, checkout and skill — same test (FR73, AC31).",
+          "evidence": [
+            "test-telemetry-labels.py test_sessions_of_one_milestone_share_an_id_and_checkouts_differ, test_no_milestone_groups_by_skill_then_other, test_milestone_is_kept_after_state_moves_on_and_after_a_branch_change — .harness/evidence/M30-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M30-AC3",
+          "status": "PASS",
+          "text": "Each model call's cost equals the hand-computed value from one dated price table in `scripts/`, keyed by model id, with 5-minute and 1-hour cache writes priced differently, and is labelled a list-price estimate; a call from a model missing from the table is sent with no cost and flagged unpriced — `.harness-dev/test-telemetry-cost.py` (FR75, AC31).",
+          "evidence": [
+            "test-telemetry-cost.py (13 tests: hand-computed literals for every price kind and model, Haiku at 100,000 and 100,001, unknown model unpriced, cost arriving through the registered hook) — .harness/evidence/M30-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M30-AC4",
+          "status": "PASS",
+          "text": "Every trace is labelled with the harness version: the plugin directory's git commit when it is a git repository, `<commit>-dirty` when the plugin has uncommitted changes on top, and the `.claude-plugin/plugin.json` version string when it is not a git repository — `.harness-dev/test-telemetry-labels.py` with git fixtures (FR87, AC38).",
+          "evidence": [
+            "test-telemetry-labels.py test_clean_dirty_and_not_a_repository (through the hook, from a copied plugin), test_each_kind_of_dirty, test_nested_in_another_repository_uses_version_string — .harness/evidence/M30-T3-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T2",
+          "title": "checkout, version, milestone and session-id helpers",
+          "packet": ".harness/tasks/M30-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T2-verifier.log"
+          ],
+          "verifier": "PASS: 30 OK, exit 0; every packet case present; milestone rule matches implement-loop.py; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T1",
+          "title": "list-price cost and forked-session history",
+          "packet": ".harness/tasks/M30-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T1-verifier.log"
+          ],
+          "verifier": "PASS: cost 13 OK, records 18 OK, send 16 OK, exit 0; price table matches the packet; a real fork and its original share 0 calls; a real session of 31 calls recomputed independently, equal to 10 places; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T3",
+          "title": "labels on traces and subagents through the registered hook",
+          "packet": ".harness/tasks/M30-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T3-verifier.log"
+          ],
+          "verifier": "PASS: labels 52 OK, records 18 OK, send 16 OK, cost 13 OK, outbox-send 27 OK, exit 0; six seeded faults all caught in a scratch copy; the nine subagents of the real M29 session labelled correctly; longest hook run 0.193 s excluding interpreter startup; files within allowed; tests weakened NO"
+        },
+        {
+          "id": "T4",
+          "title": "a git failure reading the branch is not a detached checkout",
+          "packet": ".harness/tasks/M30-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M30-T4-verifier.log"
+          ],
+          "verifier": "PASS: labels 53 OK on three runs, exit 0; test additions only; files within allowed; tests weakened NO"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer read the code diff but not the bodies of the two new test files; the implementing session then checked their assertions",
+          "diff_range": "649808c..78c5226",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-cost.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier: 52/18/16/13 OK, exit 0; .harness/evidence/M30-T3-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-labels.py",
+          "scope": "task T4",
+          "result": "PASS (verifier: 53 OK on three runs, exit 0; .harness/evidence/M30-T4-verifier.log)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (reviewer, once, at 78c5226: 52 files OK, no FAIL; .harness/evidence/M30-review.log)"
+        }
+      ],
+      "follow_ups": [
+        "For M32: Langfuse may work out its own cost for a model it knows when a record arrives without one. Check in the real Langfuse that an unpriced call shows no cost.",
+        "For M32: check in the real Langfuse that a re-sent trace replaces its labels and session id as expected.",
+        "`.harness-dev/measure-spend.py` lacks Opus 5.6 and Sonnet 5.6 and Haiku's over-100,000 price, so its figures leave out or understate that spend.",
+        "`test_git_failure_reading_branch_is_no_answer_not_detached` relies on git answering within 0.28 s and could fail on a heavily loaded machine; it passed on every verifier run."
+      ]
+    },
+    "M31": {
+      "outcome": "`/harness:telemetry` starts, stops, reports on and switches sending off and on, and refuses plainly when Docker is missing, the port is taken or the configured address is not on this computer (fake Docker, fake Langfuse)",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "1877ad793e12ff714c2ef6ac066ece0dfec48497",
+        "branch": "m31-telemetry-command"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M31-AC1",
+          "status": "PASS",
+          "text": "`python3 scripts/telemetry.py start` with no `docker` on `PATH`, and with a fake `docker` reporting the daemon not running, prints one plain message and changes nothing (no config, no compose file, no outbox written); with the chosen port already taken it says so plainly and starts nothing — `.harness-dev/test-telemetry-command.py` (FR78, AC34).",
+          "evidence": [
+            "test-telemetry-command.py RefusalTests.test_no_docker, test_daemon_not_running, test_port_taken_and_not_running (one line, non-zero exit, no folder/config/compose/.env/outbox, no compose up) — verifier PASS, .harness/evidence/M31-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M31-AC2",
+          "status": "PASS",
+          "text": "The first `start` with a fake `docker` runs Docker Compose for a pinned Langfuse version bound only to 127.0.0.1 with data in named volumes, creates the account, project and API keys with no manual step, writes the address and keys to the per-user config under `~/.config/harness/telemetry/` (file readable only by the owner) and prints the web address and login; a second `start` keeps the same keys; text assertions show `skills/telemetry/SKILL.md` is an owner-run skill that runs `scripts/telemetry.py` with `start`, `stop`, `status`, `off` and `on` — same test (FR78).",
+          "evidence": [
+            "test-telemetry-command.py StartTests.test_first_and_second_start (pinned LANGFUSE_VERSION 3.29.0, only 127.0.0.1:<port>:3000 published, named volumes, LANGFUSE_INIT_*, compose up -d, config.json 0600 with pk-lf/sk-lf keys, address and login printed, second start keeps keys), SkillTests.test_skill_text — verifier PASS, .harness/evidence/M31-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M31-AC3",
+          "status": "PASS",
+          "text": "`stop` stops Langfuse without removing its volumes; `status` reports whether Langfuse is running and reachable, its address, the number of records waiting in the outbox, when records were last sent and the date of the last review — same test, against the fake Langfuse (FR79, AC34).",
+          "evidence": [
+            "test-telemetry-command.py StopStatusTests.test_stop_keeps_data (compose stop only; no down/-v/volume), test_status_running (Running/Reachable yes against FakeLangfuse, Address, Records waiting 5, Last sent, Last review), test_status_not_running — verifier PASS, .harness/evidence/M31-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M31-AC4",
+          "status": "PASS",
+          "text": "After `off`, replayed hooks record and queue nothing new while records already in the outbox stay; after `on` those records are sent and later activity is recorded, with nothing from while it was off backfilled; config, Langfuse and its data are untouched by either — same test (FR80, AC34).",
+          "evidence": [
+            "test-telemetry-command.py SwitchTests.test_off_and_on (outbox keeps 3 pre records and nothing new while off; after on exactly pre0-pre2 delivered then post-on MARKs, no off-period-only MARKs; config.json bytes identical; no docker call) — verifier PASS, .harness/evidence/M31-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M31-AC5",
+          "status": "PASS",
+          "text": "With the config naming a non-loopback address, sending stays off, nothing is delivered to that address, and the session shows one plain message saying so, once — same test (FR81, AC34).",
+          "evidence": [
+            "test-telemetry-command.py SwitchTests.test_not_local_says_so_once_per_session (host http://0.0.0.0:P, which the verifier showed does reach the loopback fake; fake got no requests; outbox unchanged; one systemMessage per session id) — verifier PASS, .harness/evidence/M31-T3-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "start command, skill and refusal tests",
+          "packet": ".harness/tasks/M31-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new owner-run command driving Docker Compose and writing owner-only config"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M31-T1-verifier.log"
+          ],
+          "verifier": "python3 .harness-dev/test-telemetry-command.py exit 0, 6 tests OK"
+        },
+        {
+          "id": "T2",
+          "title": "stop, status and last-sent state",
+          "packet": ".harness/tasks/M31-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "shared per-user state file written by command and detached sender; stop/status"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M31-T2-verifier.log"
+          ],
+          "verifier": "test-telemetry-command (13), test-telemetry-outbox-send (27), test-telemetry-send (16): exit 0"
+        },
+        {
+          "id": "T3",
+          "title": "off/on with no backfill; non-loopback address refused once per session",
+          "packet": ".harness/tasks/M31-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "hook gating for off and not-local plus off/on; FR77 print-nothing contract"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M31-T3-verifier.log"
+          ],
+          "verifier": "test-telemetry-command (17), outbox-send (27), records (18), labels (53): exit 0"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer re-ran test-telemetry-command.py (17 OK) and every .harness-dev/test-*.py (no failures); real-Docker part of AC34 deferred to M32",
+          "diff_range": "1877ad7..afce3c6",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-command.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier: 6/13/17 OK across T1/T2/T3, exit 0; .harness/evidence/M31-T3-verifier.log)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-labels.py",
+          "scope": "tasks T2-T3 (existing telemetry tests, unedited)",
+          "result": "PASS (verifier: 27/16 at T2; 27/18/53 at T3, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "Langfuse 3.29.0 and the supporting image tags in scripts/telemetry.py were chosen without checking a registry; M32's real run must confirm or re-pin them.",
+        "scripts/telemetry-hook.py module docstring still describes only the pre-M31 behaviour (prints nothing, off means exit); it should mention the switched-off collect-and-discard and the one not-local systemMessage.",
+        "After `on`, the first model call's input may quote tool results that arrived while off (they are part of that call's new messages); no record from while off is sent on its own. Owner may want to confirm this reading of 'nothing backfilled'.",
+        "FR76 outbox cap and dropped count shown by `status` are not part of M31."
+      ]
+    },
+    "M32": {
+      "outcome": "A real run on this computer: `/harness:telemetry start` brings up a real local Langfuse, a real harness session appears in its web UI with its labels and nested subagents, and its data survives stop and start",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "b4793cac3eaa0c5f4a4f025e90c1c8de8056c36e",
+        "branch": "m32-live-telemetry-run"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M32-AC1",
+          "status": "PASS",
+          "text": "`python3 scripts/telemetry.py start` on this computer brings up the pinned Langfuse under Docker reachable only on loopback, and writes the address and keys to the per-user config with owner-only permissions; the command output, `docker compose ps` and `ls -l` of the config are recorded in `.harness/evidence/M32-live.md` (FR78, AC34).",
+          "evidence": [
+            ".harness/evidence/M32-live.md section M32-AC1 (start output, compose ps, ls -l, health, keyed check, lsof); verifier .harness/evidence/M32-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M32-AC2",
+          "status": "PASS",
+          "text": "A real harness session that dispatches at least one subagent, run with this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) in a scratch harness project outside `~/Projects`, appears in the real Langfuse web UI with its FR73 labels and its subagent nested under it; the trace's web address and the Langfuse API's view of that trace are recorded in the same evidence file (FR72, FR73, AC34).",
+          "evidence": [
+            ".harness/evidence/M32-live.md section M32-AC2 (claude -p run in /tmp scratch project, trace 85397ea3-127b-4cd5-9576-52d0db6467fa API view, web address); verifier .harness/evidence/M32-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M32-AC3",
+          "status": "PASS",
+          "text": "After `python3 scripts/telemetry.py stop` then `start`, that same trace is still present; the API's view after restart is recorded in the same evidence file (FR79, AC34).",
+          "evidence": [
+            ".harness/evidence/M32-live.md section M32-AC3 (before/after read-back, stop, ps -a, volume ls, status, start); verifier .harness/evidence/M32-T3-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "live start on real Docker; MinIO image pin fixed",
+          "packet": ".harness/tasks/M32-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NOT_EASILY_VERIFIED",
+            "detail": "live run against real Docker; real-environment failures must be diagnosed"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M32-T1-verifier.log"
+          ],
+          "verifier": "test-telemetry-command.py exit 0 18 OK; live compose ps 6 up, web 127.0.0.1:3300 only; config.json 0600; health OK 3.29.0; keyed projects 200"
+        },
+        {
+          "id": "T2",
+          "title": "real claude session with a navigator subagent reaches real Langfuse",
+          "packet": ".harness/tasks/M32-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NOT_EASILY_VERIFIED",
+            "detail": "real session against real Langfuse; real-vs-fake mismatches must be diagnosed"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M32-T2-verifier.log"
+          ],
+          "verifier": "4 telemetry test files exit 0; live GET trace 85397ea3 200 with FR73 metadata, sessionId scratch-app/main/M1, harness:navigator span parented to Agent span; web address 200"
+        },
+        {
+          "id": "T3",
+          "title": "trace survives real stop then start",
+          "packet": ".harness/tasks/M32-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "run existing stop/start and read one trace back"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M32-T3-verifier.log"
+          ],
+          "verifier": "readback trace 85397ea3 200, 10 observations after restart; status Running yes Reachable yes; volumes CreatedAt 17:06:20 before stop"
+        },
+        {
+          "id": "T4",
+          "title": "start right after stop no longer refused by TIME_WAIT on the port",
+          "packet": ".harness/tasks/M32-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "port probe fix found by the live run; macOS socket semantics"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M32-T4-verifier.log"
+          ],
+          "verifier": "test-telemetry-command.py exit 0 20 OK; red at 57a4dd4 exit 1 on test_time_wait_only_port_is_free; live status and readback 200"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "NOT_EASILY_VERIFIED",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer re-ran every .harness-dev/test-*.py (no failures) and check-state.py, and read trace 85397ea3 back from the live Langfuse on 127.0.0.1:3300",
+          "diff_range": "b4793ca..531b92e",
+          "verdict": "PASS (AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-command.py",
+          "scope": "tasks T1, T4",
+          "result": "PASS (verifier: 18 OK at T1, 20 OK at T4, exit 0; red for T4 shown at 57a4dd4)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-outbox-send.py",
+          "scope": "task T2 (unedited)",
+          "result": "PASS (verifier: 16/18/53/27 OK, exit 0)"
+        },
+        {
+          "command": "live: GET http://127.0.0.1:3300/api/public/traces/85397ea3-127b-4cd5-9576-52d0db6467fa with the project keys; python3 scripts/telemetry.py status",
+          "scope": "tasks T2-T4 (live, real Langfuse left running on 127.0.0.1:3300)",
+          "result": "PASS (200, 10 observations; Running yes, Reachable yes)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "The navigator subagent span in the real trace has no endTime (subagent was launched in the background); delivery is unaffected, but its duration is not shown in Langfuse.",
+        "FR73 labels are carried in trace metadata and sessionId; Langfuse `tags` is empty. Reviewer/owner may want labels also as tags for filtering in the web UI.",
+        "Only sessions running the `implement` skill get a milestone label; a plain session in a harness project gets sessionId `<project>/<checkout>/other`.",
+        "When `docker compose up` fails, `start` prints a generic message and hides Docker's error; a short excerpt would have made the MinIO pull failure (T1) diagnosable without running compose by hand.",
+        "MINIO_IMAGE is now pinned by digest (cgr.dev/chainguard/minio@sha256:...) because Chainguard publishes only `latest`; it is a concrete pin but not a version tag."
+      ]
+    },
+    "M33": {
+      "outcome": "Milestone status changes, verifier results, review verdicts, worker retries and tier escalations arrive as events on the trace of the run they happened in, derived only from what the harness already writes",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "89af3c33acbc67c8ce348e3c76e40575e5192db1",
+        "branch": "m33-harness-events"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M33-AC1",
+          "status": "PASS",
+          "text": "A fixture session whose write changes a milestone's status in `.harness/state.json` and `.harness/milestones.md` produces one status-change event (milestone, old and new status) on that session's trace — `.harness-dev/test-telemetry-events.py` (FR74, AC32).",
+          "evidence": [
+            "T1 (159c0ab): .harness-dev/test-telemetry-events.py test_one_status_change_event_on_the_session_trace drives the registered hook commands against FakeLangfuse; exactly one status-change event, traceId = session, metadata M1 IN_PROGRESS -> REVIEW; subagent write parented to its span. Verifier: 4 OK, exit 0 (.harness/evidence/M33-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M33-AC2",
+          "status": "PASS",
+          "text": "Fixture verifier returns of PASS and FAIL each produce one verifier-result event (task, command, exit status, pass or fail) and a fixture reviewer return produces one review-verdict event (verdict, finding count, review-cycle number), read from the return contracts when those subagents stop, on the trace of the run they happened in — same test (FR74, AC32).",
+          "evidence": [
+            "T2 (a07f40b), tightened T3 (6e86701): SubagentReturnTests — PASS and FAIL verifier stops each give one verifier-result (task, command, exit_status, result, passed) under their own span; reviewer stop gives one review-verdict (verdict, findings 6, review_cycle 2); traceId = session on every event; navigator and unparsable returns give none. Verifier: 6 OK then 8 OK, exit 0; mutation disabling derivation fails the tests (.harness/evidence/M33-T2-verifier.log, M33-T3-verifier.log)"
+          ]
+        },
+        {
+          "id": "M33-AC3",
+          "status": "PASS",
+          "text": "A fixture orchestrator that dispatches the same task id again at the same tier produces one retry event, and again at a higher tier one escalation event; a first dispatch produces neither — same test (FR74, AC32).",
+          "evidence": [
+            "T3 (6e86701): DispatchTests.test_retry_and_escalation_from_redispatch — first worker dispatch of M9-T2 nothing, same tier one retry, sonnet one escalation (Cheap -> Mid); repeated tool_use_id adds nothing; other task / verifier dispatch nothing. Verifier: 8 OK, exit 0; five mutations each fail (.harness/evidence/M33-T3-verifier.log)"
+          ]
+        },
+        {
+          "id": "M33-AC4",
+          "status": "PASS",
+          "text": "Text assertions show no file under `agents/` or `skills/` other than the telemetry and review-runs skills mentions telemetry or Langfuse, so no agent instruction asks for telemetry — same test (FR74, AC32).",
+          "evidence": [
+            "T1 (159c0ab): NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it walks agents/ and skills/; only skills/telemetry/SKILL.md matches telemetry|langfuse. Verifier ran the scan independently with the same result (.harness/evidence/M33-T1-verifier.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "status-change events",
+          "packet": ".harness/tasks/M33-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "establishes the harness-event module and hook wiring T2/T3 extend"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M33-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M33-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "verifier-result and review-verdict events",
+          "packet": ".harness/tasks/M33-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "parse verifier/reviewer return contracts at SubagentStop"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [],
+          "verifier": ".harness/evidence/M33-T2-verifier.log"
+        },
+        {
+          "id": "T3",
+          "title": "retry and escalation events",
+          "packet": ".harness/tasks/M33-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "derive retry/escalation from worker re-dispatch"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [],
+          "verifier": ".harness/evidence/M33-T3-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer ran every .harness-dev/test-*.py once — test-design-options-page.py timed out (headless Chrome 60s) and passed on rerun (7 OK), judged an unrelated flake; log .harness/evidence/M33-review.log",
+          "diff_range": "89af3c3..5fa1f62",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-send.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier: events 4/6/8 OK, send 16 OK at each task, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "A continuation (fresh worker at the same tier after CONTINUE, no ladder rung spent) is counted as a retry, because FR74 defines retry as any same-tier re-dispatch of a task id; telling them apart would be a requirements change.",
+        "Retry/escalation and status-change derivation is per Claude Code session: a task re-dispatched in a later loop step (a new session) starts its count afresh."
+      ]
+    },
+    "M34": {
+      "outcome": "Each loop step's result, each usage-limit wait and each action a guard hook blocks arrive as events on the right trace, and the guard hooks and the loop decide exactly as before",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "31853cc679e3fe76a57d0332b1b719f5095644a2",
+        "branch": "m34-loop-and-guard-events"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M34-AC1",
+          "status": "PASS",
+          "text": "A fixture loop run (a fake `claude` CLI as in `.harness-dev/test-implement-loop.py`) with a `BOUNDARY` step, a `HUMAN` step and a usage-limit step produces one loop-step event with its result and sentence for each step, and one usage-limit-wait event with the reset time, on the right trace — `.harness-dev/test-telemetry-loop-events.py` (FR74, AC32).",
+          "evidence": [
+            "T2 (dfce366): LoopEventTests.test_each_step_and_wait_is_one_event_on_that_steps_session_trace runs BOUNDARY, usage-limit and HUMAN steps with a fake claude: three loop-step events with result and sentence, one usage-limit-wait with the reset time, each on the trace equal to that step's --session-id (.harness/evidence/M34-T2-verifier.log, 13 OK)"
+          ]
+        },
+        {
+          "id": "M34-AC2",
+          "status": "PASS",
+          "text": "When `scripts/guard-bash.py` and `scripts/guard-after-handback.py` block a fixture action, one guard-block event with the guard and its reason is recorded on that session's trace, and each guard's output and exit status are byte-identical with telemetry on, with it off, and with the fake Langfuse down — same test (FR74, FR77, AC32).",
+          "evidence": [
+            "T1 (f01aae2): GuardBlockTests: one guard-block event per block with guard and reason on the session trace; stdout, stderr and exit status byte-identical with no config, off, on and Langfuse down (.harness/evidence/M34-T1-verifier.log, 10 OK)"
+          ]
+        },
+        {
+          "id": "M34-AC3",
+          "status": "PASS",
+          "text": "With no telemetry config the loop and the guards write nothing under the per-user telemetry folder; `.harness-dev/test-implement-loop.py` passes, `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits, and the loop's deny rules are unchanged — same test (FR71, FR77, AC33).",
+          "evidence": [
+            "T1 (f01aae2), T2 (dfce366): no-config runs of guards and loop create no telemetry folder; test-implement-loop.py 115 OK, test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK unedited; deny rules equal the written-out baseline list (.harness/evidence/M34-T2-verifier.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "guard-block events",
+          "packet": ".harness/tasks/M34-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "guard hooks must stay byte-identical; sets up the direct-to-outbox path T2 reuses"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M34-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M34-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "loop-step and usage-limit-wait events",
+          "packet": ".harness/tasks/M34-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "driver change whose decisions and deny rules must not move; clear oracle"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M34-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M34-T2-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "ORDINARY_IMPLEMENTATION",
+          "detail": "cycle-1 review; highest task Mid (sonnet); whole milestone; reviewer ran every .harness-dev/test-*.py once — test-implement-loop.py test_fully_planned_requirements_start errored in tempdir cleanup and the file passed on rerun (115 OK); same flake reproduced at baseline 31853cc (5/150, HEAD 2/150); log .harness/evidence/M34-review.log",
+          "diff_range": "31853cc..65e42c6",
+          "verdict": "PASS (AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-loop-events.py && python3 .harness-dev/test-implement-loop.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py",
+          "scope": "tasks T1-T2",
+          "result": "PASS (verifier at T2: 13, 115, 10 and 7 OK, exit 0; at T1 also test-telemetry-send.py 16 OK and test-telemetry-events.py 8 OK)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "`settle()`/`pending()` in `.harness-dev/test-telemetry-send.py` checks that a file exists and then reads its size; the sender can delete it in between (T2 worker saw one FileNotFoundError before its change, not since). Possible rare flake.",
+        "`scripts/guard-bash.py` reads a heredoc line starting with `while` (e.g. Python source) as a shell poll loop and denies it. Existing rule, not changed here.",
+        "The `--session-id` flag is confirmed from `claude --help` and by fake-CLI tests only; no real `claude` step has been run with it.",
+        "Review cycle 1, OPTIONAL: `.harness-dev/test-implement-loop.py` `test_fully_planned_requirements_start` ends without waiting for its background driver, so tempdir cleanup sometimes fails with `OSError: Directory not empty` (2/150 at HEAD, 5/150 at baseline 31853cc; not caused by M34). Suggested: after `try_start()`, wait for `outcome.json` to exist and `driver.pid` to disappear.",
+        "Review cycle 1, OPTIONAL: `loop_result` in `scripts/implement-loop.py` returns `BOUNDARY` whenever the session printed it, even if the driver then stopped for the human (e.g. a milestone left `BLOCKED`); the event's `outcome` field still shows the stop, but filtering on `result` misses it. Suggested: return `HUMAN` first when `outcome` starts with `HUMAN_PREFIX`."
+      ]
+    },
+    "M35": {
+      "outcome": "With Langfuse down, every telemetry hook still returns within a second and records wait in an owner-only outbox capped at 1 GB, then arrive once each and in order when it comes back, even from two sessions writing at once",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "bac1c7da20a81ffead4772130523928f7f908584",
+        "branch": "m35-telemetry-outbox"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "CONCURRENCY_LIFECYCLE"
+      ],
+      "criteria": [
+        {
+          "id": "M35-AC1",
+          "status": "PASS",
+          "text": "With the fake Langfuse down, every telemetry hook returns in under 1 second (measured by the test), the records land in the outbox with owner-only permissions on the file and folder, the session shows exactly one short warning that telemetry is waiting, and at most one sender runs at a time — `.harness-dev/test-telemetry-outbox.py` (FR76, FR77, AC33).",
+          "evidence": [
+            "LangfuseDown tests (each of the seven events under 1 s, 0600/0700 modes, one warning, max 1 sender sampled; also a server that never answers and a held lock): .harness/evidence/M35-T2-verifier.log, rerun in M35-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M35-AC2",
+          "status": "PASS",
+          "text": "The default outbox cap is 1 GB (asserted); with the cap lowered through a test-only override, filling the outbox past it drops the oldest records first and `python3 scripts/telemetry.py status` shows the number dropped — same test (FR76, AC33).",
+          "evidence": [
+            "Cap tests (default 1_000_000_000 asserted; lowered cap keeps the newest contiguous records; status prints the dropped number): .harness/evidence/M35-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M35-AC3",
+          "status": "PASS",
+          "text": "When the fake Langfuse comes back, every queued record arrives in order with none duplicated, including records from two sessions replayed at the same time — same test (FR76, AC33).",
+          "evidence": [
+            "ComesBack.test_every_queued_record_arrives_once_and_in_order (two sessions at once, queued order kept, no id twice, same result as with Langfuse up): .harness/evidence/M35-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M35-AC4",
+          "status": "PASS",
+          "text": "Each telemetry hook entry point forced to raise internally exits 0, writes nothing that alters the tool call, and the tool call proceeds; `.harness-dev/test-guard-bash.py` and `.harness-dev/test-guard-after-handback.py` pass without edits — same test (FR77, AC33).",
+          "evidence": [
+            "Broken tests (seven events x four breakages, failing fork and pipe; guards' output unchanged); test-guard-bash.py 10 OK and test-guard-after-handback.py 7 OK, both unedited: .harness/evidence/M35-T2-verifier.log, M35-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M35-AC5",
+          "status": "PASS",
+          "text": "A session whose last hook never fired is marked incomplete (never failed) by the next hook or by `status`, with its records already in the outbox sent; a missing or cut-short subagent transcript sends what exists and marks that trace incomplete — same test (FR72, FR76).",
+          "evidence": [
+            "Incomplete-mark tests (marked by another session's hook and by status with queued records and unread tail sent; missing and cut-short subagent transcripts; healed; never an error level): .harness/evidence/M35-T3-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "segmented outbox with a 1 GB cap and a dropped count",
+          "packet": ".harness/tasks/M35-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Top",
+            "model": "opus",
+            "reason_code": "DIFFICULT_CONCURRENCY",
+            "detail": "many hook processes append while one sender drains and a cap deletes the oldest files"
+          },
+          "attempts": [
+            {
+              "attempt": 4,
+              "tier": "Top",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M35-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M35-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "hooks bounded under 1 second, one waiting warning, broken telemetry harmless",
+          "packet": ".harness/tasks/M35-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "hook process shape changes under a settled design; clear oracle"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M35-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M35-T2-verifier.log"
+        },
+        {
+          "id": "T3",
+          "title": "killed sessions and cut-short subagents marked incomplete",
+          "packet": ".harness/tasks/M35-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new sweep and marks under a settled design; attempt 3 BLOCKED on an old exact-match test the packet did not allow editing, then Top"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "BLOCKED"
+            },
+            {
+              "attempt": 4,
+              "tier": "Top",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M35-T3-worker-a4.log"
+          ],
+          "verifier": ".harness/evidence/M35-T3-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Top",
+          "model": "opus",
+          "reason_code": "DIFFICULT_CONCURRENCY",
+          "detail": "cycle-1 review; highest task Top (opus); whole milestone; reviewer ran every .harness-dev/test-*.py once, all passed; log .harness/evidence/M35-review.log",
+          "diff_range": "bac1c7d..41613c5",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-outbox.py && python3 .harness-dev/test-telemetry-records.py && python3 .harness-dev/test-telemetry-labels.py && python3 .harness-dev/test-telemetry-cost.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-loop-events.py && python3 .harness-dev/test-guard-bash.py && python3 .harness-dev/test-guard-after-handback.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifier at T3: 58, 18, 53, 13, 16, 20, 8, 27, 13, 10 and 7 OK, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "not run in this phase"
+        }
+      ],
+      "follow_ups": [
+        "Cap overshoot: while one slow delivery is in progress the outbox can pass the cap until the sender finishes that file, because only the holder of sender.lock may delete the oldest file.",
+        "A real Langfuse was not used: that it merges a lifted incomplete mark by event time is assumed (the harness moves the event 1 ms later per flip). Check once against the live one.",
+        "The telemetry skill text and README do not yet mention `Records dropped` or the incomplete marks (README points belong to the README milestone, FR86).",
+        "Review cycle 1, OPTIONAL: the broken-telemetry tests never break the new `telemetry_sessions` module; the catch-all in `main()` of `scripts/telemetry-hook.py` covers it today, but no test would catch a regression. Suggested: add `\"telemetry_sessions\"` to `MODULES` in `.harness-dev/test-telemetry-outbox.py`.",
+        "Review cycle 1, OPTIONAL: `say_waiting` in `scripts/telemetry-hook.py` reads the `waiting` flag the last sender left, so a new session's first hook can warn that Langfuse is not taking records after it has come back (found by reading, not reproduced; no records affected). Suggested: reword to \"at the last try\", or ignore a flag older than the latest attempt."
+      ]
+    },
+    "M36": {
+      "outcome": "`/harness:review-runs` reads the local Langfuse and writes a dated report in the per-user run-reviews folder with coverage, spend, recurring problems, the costliest runs and evidenced suggestions, and changes nothing else",
+      "status": "DONE",
+      "review_cycles": 1,
+      "review_override": null,
+      "baseline": {
+        "commit": "b126d510bf8d09e12fe61a38e4d1e19ddd892bb1",
+        "branch": "m36-review-runs-report"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M36-AC1",
+          "status": "PASS",
+          "text": "`python3 scripts/review-runs.py` against fixture data in the fake Langfuse writes `~/.config/harness/telemetry/run-reviews/<today>.md` (under the test's `HOME`), a second run the same day writes `<today>-2.md`, both from a main-checkout and a feature-worktree fixture into the same folder, and records the review date in the per-user telemetry state — `.harness-dev/test-review-runs.py` (FR82, AC35).",
+          "evidence": [
+            "test_first_report and test_reports_review_date_and_nothing_else_changes (main checkout and linked feature worktree, <today>.md, -2, -3 in one folder, last_review and reviewed_to recorded): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M36-AC2",
+          "status": "PASS",
+          "text": "The report has every FR83 section with figures equal to hand-computed fixture values: period and coverage (gaps, unpriced records, outbox backlog, records dropped), spend by project, role and model and cost per milestone labelled a list-price estimate, recurring problems (verifier failures, review cycles beyond the first, `BLOCKED` milestones, worker retries and escalations, tool errors, guard blocks, usage-limit stops, continuations), and the most expensive milestones and sessions with links to their Langfuse traces; `--project` and a date range narrow it; with no data since the last review it says so and suggests nothing — same test (FR82, FR83, AC35).",
+          "evidence": [
+            "Figures, Narrowing, Coverage and NoData tests (hand-computed literals for every spend table and all nine problem kinds; narrowing by project and dates; no data): .harness/evidence/M36-T2-verifier.log, M36-T3-verifier.log; coverage first run in M36-T1-verifier.log",
+            "Cycle-1 corrections: review verdicts built by the real producer (test_later_cycle_that_passes, test_two_failed_cycles_then_a_pass, test_failed_cycle_before_the_period) and real orchestrator hand-offs counted (test_orchestrator_hand_back_that_starts_with_continue_is_a_continuation): .harness/evidence/M36-C1-verifier.log, M36-C2-verifier.log"
+          ]
+        },
+        {
+          "id": "M36-AC3",
+          "status": "PASS",
+          "text": "Text assertions show `skills/review-runs/SKILL.md` is owner-run, reads the full text of each trace it cites to explain causes, makes every suggestion state its evidence (numbers and trace links), expected benefit and risk, and closes by naming the report, suggesting `/harness:roast-requirements` for chosen suggestions, and telling the owner to `/clear` — same test (FR83, FR84, AC35).",
+          "evidence": [
+            "ReviewSkillText tests on skills/review-runs/SKILL.md: .harness/evidence/M36-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M36-AC4",
+          "status": "PASS",
+          "text": "Comparing snapshots of the checkout it runs from and of the per-user folder before and after the review shows only the new report and the review date changed — same test (FR84, AC35).",
+          "evidence": [
+            "test_reports_review_date_and_nothing_else_changes (path, content and mode snapshots of both checkouts, the plugin's scripts and the per-user folder): .harness/evidence/M36-T1-verifier.log, rerun in M36-T3-verifier.log"
+          ]
+        },
+        {
+          "id": "M36-AC5",
+          "status": "PASS",
+          "text": "Text assertions show nothing in `agents/`, `skills/implement/`, `skills/implement-loop/` or the system prompt `scripts/implement-loop.py` appends runs the review — same test (FR84, AC35).",
+          "evidence": [
+            "ReviewRunsStaysOutOfTheLoop tests: .harness/evidence/M36-T3-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "The review reads the period, writes a dated report with coverage and records the date",
+          "packet": ".harness/tasks/M36-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Read-only client and report file handling under a settled design"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "The report shows spend, recurring problems and the most expensive milestones and sessions",
+          "packet": ".harness/tasks/M36-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Figures with settled definitions and hand-computed expected values"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T3",
+          "title": "/harness:review-runs is an owner-run skill that explains causes from full traces and writes evidenced suggestions",
+          "packet": ".harness/tasks/M36-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "One short skill text and text assertions, both stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-T3-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C1",
+          "title": "F1: a later review cycle that passes counts as a cycle beyond the first",
+          "packet": ".harness/tasks/M36-C1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Correction of F1; the rule is settled, but it reads verdicts from before the period"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-C1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C2",
+          "title": "F2, F4, F5: real orchestrator hand-offs count as continuations; unpriced milestones left out of the average; refused count says its span",
+          "packet": ".harness/tasks/M36-C2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Corrections of F2, F4, F5; three small edits stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M36-C2-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; log .harness/evidence/M36-review.log",
+          "diff_range": "b126d510bf8d09e12fe61a38e4d1e19ddd892bb1..4ff00d1",
+          "verdict": "CHANGES REQUIRED (AC1, AC3-AC5 PASS, AC2 FAIL; 0 BLOCKER, 2 IMPORTANT F1 F2, 3 OPTIONAL F3-F5)",
+          "artifact": ".harness/reviews/M36-cycle1.md",
+          "pre_correction": "4ff00d10fea3f85c7cf0e79c6d584f45722cd24c",
+          "correction_files": [
+            "scripts/review_report.py",
+            "scripts/telemetry_read.py",
+            ".harness-dev/test-review-runs.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": []
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-2 review; correction diff only, every criterion graded; highest correction task Mid (sonnet); log .harness/evidence/M36-review.log",
+          "diff_range": "4ff00d10fea3f85c7cf0e79c6d584f45722cd24c..65ce620",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "IMPORTANT",
+          "status": "RESOLVED",
+          "summary": "a later review cycle that passes is not counted: a PASS verdict has no review_cycle",
+          "fix": {
+            "task": "M36-C1",
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "attempts": "attempt 3 PASS",
+            "commit": "1f5152e",
+            "artifact": ".harness/evidence/M36-C1-verifier.log"
+          }
+        },
+        {
+          "id": "F2",
+          "severity": "IMPORTANT",
+          "status": "RESOLVED",
+          "summary": "orchestrator continuations that open with CONTINUE are not counted",
+          "fix": {
+            "task": "M36-C2",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "33762d0",
+            "artifact": ".harness/evidence/M36-C2-verifier.log"
+          }
+        },
+        {
+          "id": "F3",
+          "severity": "OPTIONAL",
+          "status": "ACCEPTED_LIMIT",
+          "summary": "records in progress but unsent when a full review runs are in no later default review",
+          "resolution": "Recorded as a known limit under Follow-ups"
+        },
+        {
+          "id": "F4",
+          "severity": "OPTIONAL",
+          "status": "RESOLVED",
+          "summary": "average per milestone includes wholly unpriced milestones at $0",
+          "fix": {
+            "task": "M36-C2",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "33762d0",
+            "artifact": ".harness/evidence/M36-C2-verifier.log"
+          }
+        },
+        {
+          "id": "F5",
+          "severity": "OPTIONAL",
+          "status": "RESOLVED",
+          "summary": "the refused count is all-time but does not say so",
+          "fix": {
+            "task": "M36-C2",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "33762d0",
+            "artifact": ".harness/evidence/M36-C2-verifier.log"
+          }
+        }
+      ],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-review-runs.py",
+          "scope": "tasks T1-T3, corrections C1, C2",
+          "result": "PASS (verifier at C2: 49 OK, exit 0)"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-outbox-send.py && python3 .harness-dev/test-telemetry-send.py && python3 .harness-dev/test-telemetry-command.py",
+          "scope": "shared fake Langfuse",
+          "result": "PASS (verifier at T1: 27, 16 and 20 OK, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 4ff00d1, no FAIL lines, `.harness/evidence/M36-review.log`); not rerun after the corrections"
+        },
+        {
+          "command": "python3 .harness-dev/test-review-runs.py && python3 .harness-dev/test-telemetry-events.py",
+          "scope": "cycle 2 review",
+          "result": "PASS (reviewer: 49 and 8 OK); full suite passed in cycle 1 at 4ff00d1, not rerun after the corrections"
+        }
+      ],
+      "follow_ups": [
+        "Not run against a real Langfuse: the read endpoints follow the 3.29.0 API spec and source, but metadata parsing, `htmlPath` and paging are only proven on the fake. Run one real review and check it.",
+        "Records still in the outbox at a full review, dated before it, are in no later default review; the report counts them as waiting and `--from` brings them back.",
+        "M39: `ReviewRunsStaysOutOfTheLoop` forbids the word `review-runs` anywhere in `agents/`, `skills/implement/` and `skills/implement-loop/`. If the due reminder's text goes there, narrow the test to instructions that run the review.",
+        "`test-combine-features.py` had one temporary-folder cleanup error (`Directory not empty`) in a full run at T3; the class passed on its own. Suspected flaky, not confirmed on the unmodified tree.",
+        "A full review sets the next default start to now, so a record that began earlier but was not yet sent (a call still in progress in a live session) is in no later default review (cycle-1 F3, OPTIONAL). Run the review with no loop working, or use `--from` to read that time again.",
+        "Cycle 2 review (OPTIONAL): `_review_cycles` in `scripts/review_report.py` lets an `INCOMPLETE` review return reset the last verdict, so a passing second cycle is missed when the period starts between that return and the retry. Leave the state unchanged for any verdict other than `PASS` or `CHANGES REQUIRED`, with a test."
+      ]
+    },
+    "M37": {
+      "outcome": "The review compares its headline figures per milestone with the newest earlier report, from whichever project it was written, and lists the harness changes between the two reports' versions",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "937566508cd4ce8821eee9faf0c3e51494ffd547",
+        "branch": "m37-review-compare"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M37-AC1",
+          "status": "PASS",
+          "text": "With a previous report in the per-user folder written from a different project fixture, the new report shows spend, cost per milestone and the per-milestone rate of each FR83 problem side by side, previous and current — `.harness-dev/test-review-compare.py` (FR88, AC38).",
+          "evidence": [
+            "test-review-compare.py Comparison.test_figures_side_by_side_with_the_previous_report_of_another_project: beta report from another checkout, then alpha; literal previous/current rows for spend, cost per milestone and all nine problems (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
+        },
+        {
+          "id": "M37-AC2",
+          "status": "PASS",
+          "text": "With no earlier report, the report says it is the first review and has no comparison section — same test (FR88, AC38).",
+          "evidence": [
+            "test-review-compare.py Comparison.test_first_review_and_reports_without_data and the first report of the side-by-side test: first review stated, no comparison section (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
+        },
+        {
+          "id": "M37-AC3",
+          "status": "PASS",
+          "text": "The report states the harness version(s) it covers, with a `<commit>-dirty` version shown as a separate version, and with a fixture git history of the plugin lists the commits between the previous report's version and the current one grouped by requirements batch — same test (FR87, FR89, AC38).",
+          "evidence": [
+            "test-review-compare.py: versions listed in full with -dirty separate (side-by-side test); Changes.test_commits_are_grouped_by_requirements_batch checks exact commits per batch from a real fixture git history (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
+        },
+        {
+          "id": "M37-AC4",
+          "status": "PASS",
+          "text": "With a plugin directory that is not a git repository, the report names both versions and says plainly that no change history is available — same test (FR89, AC38).",
+          "evidence": [
+            "test-review-compare.py Changes.test_a_plugin_that_is_not_a_git_repository_names_both_versions: both versions named and 'No change history is available.' (.harness/evidence/M37-T2-verifier.log, exit 0)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Harness versions covered and side-by-side comparison with the newest earlier report",
+          "packet": ".harness/tasks/M37-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Attempt 3 (Mid) returned BLOCKED on a contradiction in the packet, which asked no-data reports to carry a figures line; packet corrected, fresh Mid run PASS"
+          },
+          "attempts": [],
+          "evidence": [
+            ".harness/evidence/M37-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Harness commits between the two reports' versions, grouped by requirements batch",
+          "packet": ".harness/tasks/M37-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Git history reading with several failure cases; first Mid run PASS"
+          },
+          "attempts": [],
+          "evidence": [
+            ".harness/evidence/M37-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; log .harness/evidence/M37-review.log",
+          "diff_range": "937566508cd4ce8821eee9faf0c3e51494ffd547..2e2f3b2",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py",
+          "scope": "tasks T1, T2",
+          "result": "PASS (verifier at T2: 15 and 49 OK, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 2e2f3b2, 58 files, no failures, run in two parts: the first call was stopped at its time limit during test-telemetry-outbox.py, and that file and the four after it were then run in the foreground; `.harness/evidence/M37-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "A commit subject or label holding the literal text `<!-- review-runs: causes -->` or the suggestions marker would put a second copy of that marker in the report; `escape` leaves HTML comments alone. No such commit subject is known.",
+        "M38: `review_changes.changes` returns each batch's planning commit, requirement ids, milestones and full shas for the verdicts; the batch's goal text is not read yet.",
+        "Cycle-1 review (OPTIONAL): when a milestone is later split (M2 into M2a and M2b), `_History.batch` in `scripts/review_changes.py` lists the parts as a batch of their own, repeating the original batch's requirement ids. Trace split parts back to the commit that planned the original milestone. Matters for M38's one verdict per batch; no split milestone exists in this repository's current state."
+      ]
+    },
+    "M38": {
+      "outcome": "The review gives each listed harness change and each earlier suggestion one verdict with before and after figures and trace links, splitting runs by harness version",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "446d50037083d54992c47b4162c3e7219c7d4fd6",
+        "branch": "m38-review-verdicts"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M38-AC1",
+          "status": "PASS",
+          "text": "With fixture traces from two harness versions, a previous report with suggestions and a fixture plugin git history, each listed change and each earlier suggestion gets its intended effect quoted from the batch goal, requirements, commit messages or earlier suggestion, exactly one of the six verdicts, before and after per-milestone figures and example trace links; text assertions show `skills/review-runs/SKILL.md` never guesses an intent — `.harness-dev/test-review-verdicts.py` (FR90, AC38).",
+          "evidence": [
+            "test-review-verdicts.py test_changes_and_both_suggestions_each_get_one_entry and test_one_batch_with_literal_figures_quotes_and_links: quoted intent, literal before/after rows, trace links and one Verdict line per entry (decided by the script, or one marker the skill replaces with one verdict); SkillText.test_verdicts: SKILL.md never guesses an intent (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
+        },
+        {
+          "id": "M38-AC2",
+          "status": "PASS",
+          "text": "Runs whose dates overlap across the two versions are split into before and after by their version labels, not by date — same test (FR90, AC38).",
+          "evidence": [
+            "test-review-verdicts.py test_versions_decide_the_side_when_dates_overlap: an old-version run after the new version's runs and a new-version run inside the previous period, with literal figures a date split would get wrong (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
+        },
+        {
+          "id": "M38-AC3",
+          "status": "PASS",
+          "text": "A change with fewer than 5 milestones on either side gets **too little data**, and one with no written intent gets **intent unclear** — same test (FR90, AC38).",
+          "evidence": [
+            "test-review-verdicts.py test_four_milestones_before, test_four_milestones_after, test_a_suggestion_with_under_five_milestones (too little data); test_a_change_without_written_intent, test_messages_that_state_nothing, test_a_suggestion_without_an_expected_benefit (intent unclear) (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
+        },
+        {
+          "id": "M38-AC4",
+          "status": "PASS",
+          "text": "Two batches arriving in one harness update get one joint verdict that says plainly their effects cannot be told apart — same test (FR90, AC38).",
+          "evidence": [
+            "test-review-verdicts.py test_two_batches_in_one_update_get_one_joint_verdict: one entry, one verdict, 'their effects cannot be told apart' (.harness/evidence/M38-T2-verifier.log, exit 0)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Verdict entries for the listed harness changes, split by version label",
+          "packet": ".harness/tasks/M38-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "computed report section over git history and telemetry with several stated rules"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M38-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Verdict entries for the previous report's suggestions, and the skill's rules for judging",
+          "packet": ".harness/tasks/M38-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "tolerant parsing of hand-written suggestions and new skill instructions"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M38-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; log .harness/evidence/M38-review.log",
+          "diff_range": "446d50037083d54992c47b4162c3e7219c7d4fd6..ac5b3db",
+          "verdict": "PASS (AC1-AC4 PASS; 0 BLOCKER, 0 IMPORTANT, 3 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-review-verdicts.py && python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py",
+          "scope": "tasks T1, T2",
+          "result": "PASS (verifier at T2: 27, 15 and 49 OK, exit 0)"
+        },
+        {
+          "command": "for t in .harness-dev/test-*.py; do python3 \"$t\" || echo \"FAIL $t\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at ac5b3db, 59 files, no failures; `.harness/evidence/M38-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "No check confirms that the skill replaced every `<!-- review-runs: verdict ... -->` marker in a finished report; the fixtures prove the script's entries and SKILL.md's wording, not a live judgement.",
+        "M37 follow-ups on markers in commit subjects and on split milestones are fixed here. A project or other telemetry label holding a marker's literal text is still not escaped.",
+        "Cycle-1 review (OPTIONAL): step 5 of `skills/review-runs/SKILL.md` writes **no effect seen** when the intended effect is stated but no figure measures it, which reads as \"looked and nothing changed\". **Too little data** or **intent unclear**, with the same sentence, would claim less; which one is the owner's choice.",
+        "Cycle-1 review (OPTIONAL): a new `<old commit>-dirty` version counts as before for harness changes (`_split`) but after for suggestions (`_suggestion_split`, `older()`) in `scripts/review_verdicts.py`, even when no harness update took place. Put such a version on neither side for suggestions and name it.",
+        "Cycle-1 review (OPTIONAL): a joint entry (`_change_entries` in `scripts/review_verdicts.py`) has no size limit: over this repository's last 80 commits one heading was about 9,100 characters with about 175,000 characters of quotes. Shorten the heading, list the names below it, and cap the quotes while saying how much was left out."
+      ]
+    },
+    "M39": {
+      "outcome": "Closing a milestone suggests `/harness:review-runs` once a review is due, and the README explains telemetry, its controls and the review",
+      "status": "DONE",
+      "review_cycles": 1,
+      "review_override": null,
+      "baseline": {
+        "commit": "e1bacde8bed3a2ceb51ed633af9455ce5e11c810",
+        "branch": "m39-review-nudge"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "MULTIPLE_OUTCOMES"
+      ],
+      "criteria": [
+        {
+          "id": "M39-AC1",
+          "status": "PASS",
+          "text": "The nudge entry point used by the implement skill's DONE step prints the one suggestion line when, since the last review, 10 milestones have become `DONE` across fixture projects, or 7 days have passed; it prints nothing at 9 milestones and 6 days, and nothing when telemetry is off or there is no config — `.harness-dev/test-telemetry-nudge.py` (FR85, AC36).",
+          "evidence": [
+            "T1 (8ac368c): test-telemetry-nudge.py 18 OK, classes Due and Silent (.harness/evidence/M39-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M39-AC2",
+          "status": "PASS",
+          "text": "A second milestone becoming `DONE` on the same day as a nudge prints no line; the next day it does again — same test (FR85, AC36).",
+          "evidence": [
+            "T1 (8ac368c): test_once_a_day and test_two_processes_at_once_print_one_line (.harness/evidence/M39-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M39-AC3",
+          "status": "PASS",
+          "text": "Text assertions show the closing message of the DONE step in `skills/implement/SKILL.md` includes that line when the nudge prints one — same test (FR85, AC36).",
+          "evidence": [
+            "T1 (8ac368c): class DoneStep over skills/implement/SKILL.md; the guard ReviewRunsStaysOutOfTheLoop still passes (.harness/evidence/M39-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M39-AC4",
+          "status": "PASS",
+          "text": "Text assertions show `README.md` documents setup (`/harness:telemetry start`, Docker needed, memory use), what is sent (full text, kept on this computer), cost as a list-price estimate, `stop`, `status`, `off` and `on`, the outbox and its cap, where reports are kept, the review skill with its comparison with the previous report and its verdicts on harness changes, and the nudge — `.harness-dev/test-readme-telemetry.py` (FR86, AC37).",
+          "evidence": [
+            "T2 (a588277) and T3: test-readme-telemetry.py 18 OK (.harness/evidence/M39-T2-verifier.log, .harness/evidence/M39-T3-verifier.log)"
+          ]
+        },
+        {
+          "id": "M39-AC5",
+          "status": "PASS",
+          "text": "With no telemetry config, every `.harness-dev/test-*.py` passes, with the tests that existed before this batch unchanged — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR71, AC37).",
+          "evidence": [
+            "T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once",
+            "C1 (b6de513), after cycle-1 F1: test-telemetry-events.py 8 OK unedited, test-telemetry-nudge.py 18 OK, test-review-runs.py 49 OK (.harness/evidence/M39-C1-verifier.log). The cycle-1 review ran all 61 files and only test-telemetry-events.py failed (.harness/evidence/M39-review.log). The full loop has not been re-run since the correction",
+            "cycle-2 review at 48e4b07: all 61 files exit 0 with the normal HOME (which has a telemetry config). With an empty HOME the loop stopped once at test-implement-loop.py on a temporary-directory cleanup error (OSError: Directory not empty); that file then passed 115 of 115 and every file after it passed. The pre-batch test-implement-loop.py (f7f49f4) passes unedited with an empty HOME, 115 of 115 (.harness/evidence/M39-review-cycle2.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "The nudge script and the DONE step that relays its line",
+          "packet": ".harness/tasks/M39-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "new script over shared per-user state with a once-a-day rule under concurrency"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "README section on telemetry, its controls, the review and the nudge",
+          "packet": ".harness/tasks/M39-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one README section with every statement given, and its text test"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T3",
+          "title": "Proof that the tests from before the batch pass unedited; stricter README assertion for on",
+          "packet": ".harness/tasks/M39-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one assertion and a recorded run of an unedited earlier test"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-T3-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C1",
+          "title": "F1: the nudge script renamed to scripts/review-nudge.py",
+          "packet": ".harness/tasks/M39-C1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "one file rename and its listed references"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M39-C1-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review",
+          "diff_range": "e1bacde8bed3a2ceb51ed633af9455ce5e11c810..54af714013046942c364470a46747579031c9ce0",
+          "verdict": "CHANGES REQUIRED (AC1-AC4 PASS, AC5 FAIL; 1 BLOCKER F1)",
+          "artifact": ".harness/reviews/M39-cycle1.md",
+          "log": ".harness/evidence/M39-review.log",
+          "pre_correction": "54af714013046942c364470a46747579031c9ce0",
+          "correction_files": [
+            "scripts/review-nudge.py (renamed from scripts/telemetry-nudge.py)",
+            "skills/implement/SKILL.md",
+            ".harness-dev/test-telemetry-nudge.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": [
+            ".harness-dev/test-telemetry-events.py::NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it"
+          ]
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-2 review; correction diff only, all criteria graded; correction task Cheap, sonnet review floor; log .harness/evidence/M39-review-cycle2.log",
+          "diff_range": "54af714013046942c364470a46747579031c9ce0..48e4b07fc32aaa2d0f7ebbc929606c6a399f93f7",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "BLOCKER",
+          "status": "RESOLVED",
+          "summary": "the DONE step names scripts/telemetry-nudge.py, so skills/implement/SKILL.md contains 'telemetry' and the earlier guard NoAgentAsksForTelemetryTests fails (M39-AC5)",
+          "fix": {
+            "task": "M39-C1",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "attempt 1 PASS",
+            "commit": "b6de513",
+            "artifact": ".harness/evidence/M39-C1-verifier.log"
+          }
+        }
+      ],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-readme-telemetry.py",
+          "scope": "tasks T1-T3",
+          "result": "PASS (verifiers: 18 and 18 OK, exit 0)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "FAIL in review cycle 1 (60 of 61 files pass; test-telemetry-events.py fails, F1). Cycle 2 at 48e4b07: PASS, 61 files exit 0 with the normal HOME; with an empty HOME one cleanup error in test-implement-loop.py stopped the loop, and that file and all after it passed when rerun; `.harness/evidence/M39-review-cycle2.log`"
+        },
+        {
+          "command": "python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-review-runs.py",
+          "scope": "correction C1",
+          "result": "PASS (verifier: 8, 18 and 49 OK, exit 0)"
+        }
+      ],
+      "follow_ups": [
+        "The unattended loop: a step's closing message goes to the loop's log, not to the phone notification, so a line printed there can go unseen and still uses up that day's nudge. FR85 asks only for the closing message.",
+        "The count starts with the first milestone closed by this version with telemetry on. Milestones that became DONE earlier are only in Langfuse and are not counted.",
+        "If the DONE step is repeated for an old milestone after a review, that milestone counts once more.",
+        "Cycle-2 review (OPTIONAL): `test_fully_planned_requirements_start` (`.harness-dev/test-implement-loop.py:1283`) failed once during cleanup with `OSError: Directory not empty` on `project/.harness/loop` and did not recur. The likely cause, not confirmed, is the detached loop still writing. Have the test wait for that loop to exit before the directory is removed.",
+        "After M39 (PR #39 review, P2): a full review no longer moves `reviewed_to` while records are waiting in the outbox, so the next full review covers that period again; its report may overlap the one before. This closes M36's follow-up on waiting records. Still open from M36: a call in progress during a review, not yet in the outbox, is in no later default review."
       ]
     }
   }

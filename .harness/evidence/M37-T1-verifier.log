@@ -1,0 +1,14 @@
+commit: 937566508cd4ce8821eee9faf0c3e51494ffd547
+command: python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 5.908s
+
+OK
+EXIT_A=0
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 36.251s
+
+OK
+EXIT_B=0

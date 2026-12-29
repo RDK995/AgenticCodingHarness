@@ -1,0 +1,13 @@
+commit 937566508cd4ce8821eee9faf0c3e51494ffd547 (uncommitted work)
+$ python3 .harness-dev/test-review-compare.py && python3 .harness-dev/test-review-runs.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 6.263s
+
+OK
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 36.135s
+
+OK
+exit 0

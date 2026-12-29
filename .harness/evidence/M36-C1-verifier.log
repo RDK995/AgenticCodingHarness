@@ -1,0 +1,44 @@
+commit: 4ff00d1
+command: python3 .harness-dev/test-review-runs.py
+.............................................
+----------------------------------------------------------------------
+Ran 45 tests in 33.441s
+
+OK
+exit: 0
+
+--- same test file run against HEAD 4ff00d1 production code (pre-fix) ---
+command: python3 .harness-dev/test-review-runs.py (in a git-archive copy of HEAD, with the new test file copied in)
+exit: 1
+......F.F.........F..........................
+======================================================================
+FAIL: test_failed_cycle_before_the_period (__main__.Figures.test_failed_cycle_before_the_period)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m36c1-head/.harness-dev/test-review-runs.py", line 708, in test_failed_cycle_before_the_period
+    self.assertEqual(count, 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_later_cycle_that_passes (__main__.Figures.test_later_cycle_that_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m36c1-head/.harness-dev/test-review-runs.py", line 674, in test_later_cycle_that_passes
+    self.assertEqual(count, 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_two_failed_cycles_then_a_pass (__main__.Figures.test_two_failed_cycles_then_a_pass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m36c1-head/.harness-dev/test-review-runs.py", line 696, in test_two_failed_cycles_then_a_pass
+    self.assertEqual(self.reviewed(w)[1], 2)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 2
+
+----------------------------------------------------------------------
+Ran 45 tests in 33.192s
+
+FAILED (failures=3)

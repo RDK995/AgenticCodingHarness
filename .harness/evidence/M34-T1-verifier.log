@@ -1,0 +1,37 @@
+commit: 31853cc679e3fe76a57d0332b1b719f5095644a2
+date: Thu Dec 24 18:08:46 GMT 2026
+=== python3 .harness-dev/test-telemetry-loop-events.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 11.115s
+
+OK
+EXIT test-telemetry-loop-events.py: 0
+=== python3 .harness-dev/test-guard-bash.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.651s
+
+OK
+EXIT test-guard-bash.py: 0
+=== python3 .harness-dev/test-guard-after-handback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.652s
+
+OK
+EXIT test-guard-after-handback.py: 0
+=== python3 .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 33.016s
+
+OK
+EXIT test-telemetry-send.py: 0
+=== python3 .harness-dev/test-telemetry-events.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 8.104s
+
+OK
+EXIT test-telemetry-events.py: 0

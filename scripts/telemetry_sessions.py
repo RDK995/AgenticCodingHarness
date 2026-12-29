@@ -106,13 +106,60 @@ def _sweep_one(sessions, session):
         if marked:
             import telemetry_records
             state["killed"] = KILLED
-            events, state = telemetry_records.collect(main, state, "all", state.get("facts"))
+            events, state = telemetry_records.collect(main, state, "all", state.get("facts"),
+                                                              box.off_periods(box.load_state()))
             box.append(events)  # before the state, as in the hook
             save_state(state_path, state)
         close_marker(sessions, session)
         return marked
     finally:
         os.close(lock)
+
+
+def _first_stamp(path):
+    """The time of the transcript's first line that has one."""
+    with open(str(path), errors="replace") as handle:
+        for line in handle:
+            try:
+                stamp = json.loads(line).get("timestamp")
+            except (ValueError, AttributeError):
+                continue
+            if isinstance(stamp, str):
+                return stamp
+    return None
+
+
+def _unsent_in(sessions, session):
+    """The earliest start a record still to come from this open session can have, or None."""
+    state = load_state(sessions / (session + ".json"))
+    main = _main_of(state)
+    if main is None:
+        return None
+    files = state.get("files", {})
+    stamps = []
+    for path in [main] + list((main.with_suffix("") / "subagents").rglob("agent-*.jsonl")):
+        st = files.get("" if path == main else path.stem[len("agent-"):])
+        try:
+            if not st or not st.get("newest"):  # not read yet, or nothing in it was to be recorded
+                if not st or path.stat().st_size != st.get("size"):
+                    stamps.append(_first_stamp(path))
+                continue
+            stamps.append(st.get("unsent"))
+            if path.stat().st_size != st.get("size"):  # lines no hook has read
+                stamps.append(st["newest"])
+        except FileNotFoundError:
+            pass
+    return min([s for s in stamps if isinstance(s, str)], default=None)
+
+
+def unsent_since():
+    """The earliest start a record still to come from any open session can have (text), or None."""
+    sessions = box.folder() / "sessions"
+    try:
+        names = [name[:-len(".open")] for name in os.listdir(str(sessions)) if name.endswith(".open")]
+    except OSError:
+        return None
+    return min(filter(None, (_unsent_in(sessions, s) for s in names if box.SESSION_ID.match(s))), default=None)
 
 
 def sweep():

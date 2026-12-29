@@ -7,6 +7,7 @@ a unique MARK-... text so a test can see whether one appears in two records.
 `write_metas`, `append` and `replay` write them out. T3 replays a session one step at a time.
 """
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 SESSION = "11111111-aaaa-4bbb-8ccc-000000000001"
@@ -105,6 +106,19 @@ def append(path, text_):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a") as f:
         f.write(text_)
+
+
+def now_line(text_):
+    """The line as written at this moment: whether sending was on then decides whether it is recorded."""
+    stamp = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return json.dumps(dict(json.loads(text_), timestamp=stamp)) + "\n"
+
+
+def replay_now(steps):
+    """replay, with each line stamped as it is written."""
+    for n, (path, text_) in enumerate(steps, 1):
+        append(path, now_line(text_))
+        yield n
 
 
 def replay(steps):

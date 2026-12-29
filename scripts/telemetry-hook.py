@@ -140,15 +140,17 @@ def run(data):
         if kind == "on":
             state.pop("killed", None)  # it is alive after all: collect sends the trace again without the mark
         state["transcript"] = str(main)
-        try:
-            import telemetry_labels
-            facts = telemetry_labels.session_facts(box.project_dir(payload), Path(__file__).resolve().parent.parent,
-                                                   state.get("facts"))
-        except Exception:
-            facts = state.get("facts")  # send without the labels that failed
-        events, state = telemetry_records.collect(main, state, close, facts)
-        if facts is not None:
-            state["facts"] = facts
+        events = []
+        if kind == "on":  # switched off: the transcripts are not read, and later the off periods are left out
+            try:
+                import telemetry_labels
+                facts = telemetry_labels.session_facts(box.project_dir(payload),
+                                                       Path(__file__).resolve().parent.parent, state.get("facts"))
+            except Exception:
+                facts = state.get("facts")  # send without the labels that failed
+            events, state = telemetry_records.collect(main, state, close, facts, box.off_periods(box.load_state()))
+            if facts is not None:
+                state["facts"] = facts
         try:  # its own guard: a failure here never loses the transcript records (FR77)
             import telemetry_events
             more, state["harness"] = telemetry_events.harness_events(payload, box.project_dir(payload), main.stem,
@@ -156,7 +158,7 @@ def run(data):
             events = list(events) + more
         except Exception:
             pass
-        if kind == "on":  # switched off: the offsets still advance, so nothing is backfilled after on
+        if kind == "on":
             box.append(events)  # before the state: a crash between them repeats events with the same ids
         files.save_state(state_path, state)
         if not tracked:  # ended, or sending is off: nothing for a sweep to find

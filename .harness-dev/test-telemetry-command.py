@@ -199,6 +199,8 @@ class StartTests(Base):
         self.assertIn(config["email"], result.stdout)
         self.assertIn(config["password"], result.stdout)
         env_before = (self.telemetry / "langfuse" / ".env").read_text()
+        periods = json.loads((self.telemetry / "state.json").read_text())["off_periods"]
+        self.assertEqual((len(periods), periods[0][0]), (1, ""))  # nothing from before now is recorded
 
         (self.ctl / "running").write_text("1")
         with socket.socket() as held:
@@ -210,6 +212,10 @@ class StartTests(Base):
         self.assertEqual(config2["public_key"], config["public_key"])
         self.assertEqual(config2["secret_key"], config["secret_key"])
         self.assertEqual((self.telemetry / "langfuse" / ".env").read_text(), env_before)
+        self.assertEqual(json.loads((self.telemetry / "state.json").read_text())["off_periods"], periods)
+        (self.telemetry / "state.json").unlink()  # as set up before off periods were kept
+        self.assertEqual(self.run_start(port=port).returncode, 0)
+        self.assertEqual(json.loads((self.telemetry / "state.json").read_text())["off_periods"][0][0], "")
 
     def test_compose_failure_writes_no_config(self):
         (self.ctl / "up_exit").write_text("1")
@@ -370,7 +376,7 @@ class SwitchTests(Base):
             main, steps, metas = fx.session(self.transcripts)
             fx.write_metas(metas)
             during, after = steps[:10], steps[10:]
-            for _ in fx.replay(during):
+            for _ in fx.replay_now(during):
                 self.assertEqual(self.hook(fx.SESSION, main), "")
             self.assertEqual(len(self.outbox_lines()), 3)
             time.sleep(1)
@@ -379,14 +385,12 @@ class SwitchTests(Base):
             self.assertEqual(on.returncode, 0, on.stdout + on.stderr)
             self.assertEqual(len(on.stdout.strip().splitlines()), 1)
             self.assertTrue(self.wait_for(lambda: server.ids() == ["pre0", "pre1", "pre2"]), server.ids())
-            for _ in fx.replay(after):
+            for _ in fx.replay_now(after):
                 self.assertEqual(self.hook(fx.SESSION, main), "")
             self.assertEqual(self.hook(fx.SESSION, main, "SessionEnd"), "")
             self.assertTrue(self.wait_for(lambda: "MARK-FINAL" in json.dumps(server.events)))
             delivered = json.dumps(server.events)
-            # Later records may quote a tool result written while off as their input; these texts
-            # appear only in records for what happened while off (msg_1 and the prompt).
-            for mark in ("MARK-PROMPT-1", "MARK-THINK-1", "msg_1"):
+            for mark in ("MARK-PROMPT-1", "MARK-THINK-1", "msg_1", "MARK-FULL-OUTPUT-1", "MARK-ERR-2"):
                 self.assertNotIn(mark, delivered)
             for mark in ("MARK-SA-ANSWER", "MARK-SC-ANSWER", "MARK-FINAL"):
                 self.assertIn(mark, delivered)

@@ -278,6 +278,9 @@ def cmd_start(args) -> int:
               "secret_key": values["LANGFUSE_INIT_PROJECT_SECRET_KEY"],
               "email": values["LANGFUSE_INIT_USER_EMAIL"],
               "password": values["LANGFUSE_INIT_USER_PASSWORD"]}
+    # Before the config, since from then on hooks record. A set-up from before off periods were kept gets them now.
+    if box.config_status()[0] in (None, "not-local") or "off_periods" not in box.load_state():
+        box.set_up()
     write_private(box.folder() / "config.json", json.dumps(config, indent=2) + "\n")
 
     try:
@@ -377,7 +380,7 @@ def cmd_status(args) -> int:
 def switch(value, message):
     if not (box.folder() / "config.json").exists():
         return say("Telemetry is not set up yet. Run start first.", 1)
-    box.update_state(sending=value)
+    box.switch_sending(value)
     if value == "on":
         box.ensure_sender()
     return say(message)

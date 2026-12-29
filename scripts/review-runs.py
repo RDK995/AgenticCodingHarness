@@ -24,6 +24,7 @@ import review_verdicts  # noqa: E402
 import telemetry  # noqa: E402
 import telemetry_outbox as box  # noqa: E402
 import telemetry_read  # noqa: E402
+import telemetry_sessions  # noqa: E402
 
 
 def local_day(text):
@@ -113,6 +114,7 @@ def review(client, args):
     start, end, since_last_review = choose_period(args, now)
     # Looked at before reading: what is sent meanwhile may be missing from the figures.
     waiting, backlog = telemetry.count_records(), any(size for _, size in box.waiting_files())
+    unsent = telemetry_read.parse_time(telemetry_sessions.unsent_since())
     data = telemetry_read.gather(client, start, end)
     narrowed = "; ".join("%s %s" % (name, value) for name, value in (
         ("project", args.project),
@@ -135,8 +137,9 @@ def review(client, args):
     print(write_report(date, text))
     changes = {"last_review": now.strftime("%Y-%m-%dT%H:%M:%SZ")}
     # A narrowed review must not skip the rest, nor a full one the waiting records, which keep their old dates.
+    # Work under way in an open session is sent later with an earlier start, so the next one starts there.
     if full and not backlog:
-        changes["reviewed_to"] = telemetry_read.iso(end)
+        changes["reviewed_to"] = telemetry_read.iso(min(end, unsent) if unsent else end)
     box.update_state(**changes)
 
 

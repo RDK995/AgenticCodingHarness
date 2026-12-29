@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -147,14 +148,16 @@ def dropped_records(state) -> int:
     return count if type(count) is int and count > 0 else 0
 
 
-def update_state(add_dropped=0, **changes) -> None:
+def update_state(add_dropped=0, edit=None, **changes) -> None:
     """Merge changes into state.json under state.lock; written atomically, mode 0600.
 
-    `add_dropped` is added to the running total `dropped`.
+    `add_dropped` is added to the running total `dropped`. `edit` is called with the state first.
     """
     lock = lock_file("state.lock")
     try:
         state = load_state()
+        if edit:
+            edit(state)
         state.update(changes)
         if add_dropped:
             state["dropped"] = dropped_records(state) + add_dropped
@@ -169,6 +172,41 @@ def update_state(add_dropped=0, **changes) -> None:
         os.replace(str(temp), str(path))
     finally:
         os.close(lock)
+
+
+def now_stamp() -> str:
+    """The present moment as transcripts write it, so that the two compare as text."""
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def off_periods(state):
+    """When sending was off: [[start, end]], as text; start "" is the beginning, end None is still off.
+    Nothing written in a session during one is ever recorded, whichever hook reads it later."""
+    periods = state.get("off_periods")
+    return [p for p in periods if isinstance(p, list) and len(p) == 2 and isinstance(p[0], str)
+            and (p[1] is None or isinstance(p[1], str))] if isinstance(periods, list) else []
+
+
+def set_up() -> None:
+    """Telemetry is about to get its first working config: everything before now is an off period."""
+    def edit(state):
+        state["off_periods"] = [["", None if state.get("sending") == "off" else now_stamp()]]
+    update_state(edit=edit)
+
+
+def switch_sending(value) -> None:
+    """Switch sending "on" or "off" and keep the off periods."""
+    def edit(state):
+        periods, was_off = off_periods(state), state.get("sending") == "off"
+        is_open = bool(periods) and periods[-1][1] is None
+        if was_off and not is_open:  # switched off before off periods were kept: since when is unknown
+            periods, is_open = [["", None]], True
+        if value == "off" and not is_open:
+            periods.append([now_stamp(), None])
+        elif value == "on" and is_open:
+            periods[-1][1] = now_stamp()
+        state.update(sending=value, off_periods=periods)
+    update_state(edit=edit)
 
 
 def cap() -> int:

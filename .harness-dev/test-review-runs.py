@@ -28,6 +28,7 @@ import telemetry_events  # noqa: E402
 import telemetry_fixtures  # noqa: E402
 import telemetry_outbox as box  # noqa: E402
 import telemetry_records  # noqa: E402
+import telemetry_sessions  # noqa: E402
 from fake_langfuse import PUBLIC_KEY, SECRET_KEY, FakeLangfuse  # noqa: E402
 
 NOW = datetime.now(timezone.utc)
@@ -330,6 +331,31 @@ class Coverage(Base):
         self.assertIn("claude-waited: 1", text)
         self.assertNotIn(again, text)
         self.assertGreater(self.state()["reviewed_to"], mark)
+
+    def test_work_under_way_is_in_the_next_review(self):
+        self.seed_one()
+        main = self.home / "open-session" / (telemetry_fixtures.SESSION + ".jsonl")
+        telemetry_fixtures.append(main, telemetry_fixtures.now_line(telemetry_fixtures.user(1, "question")))
+        asked = json.loads(main.read_text())["timestamp"]
+        telemetry_fixtures.append(main, telemetry_fixtures.now_line(telemetry_fixtures.assistant(
+            2, "msg_1", telemetry_fixtures.text("answer"), "m1", model="claude-unfinished")))
+        sessions = box.ensure_folder() / "sessions"
+        sessions.mkdir(mode=0o700, exist_ok=True)
+        telemetry_sessions.mark_open(sessions, main.stem)
+
+        def hook(close):
+            path = sessions / (main.stem + ".json")
+            events, state = telemetry_records.collect(main, telemetry_sessions.load_state(path), close, {"project": "alpha"})
+            telemetry_sessions.save_state(path, dict(state, transcript=str(main)))
+            self.deliver(*events)
+
+        hook(set())
+        self.assertNotIn("claude-unfinished", self.report())
+        self.assertEqual(self.state()["reviewed_to"], asked)
+        hook({""})
+        self.assertIn("claude-unfinished: 1", self.report())
+        self.assertGreater(self.state()["reviewed_to"], asked)  # nothing is under way any more
+        self.assertNotIn("claude-unfinished", self.report())
 
     def test_records_waiting_at_the_first_review(self):
         self.seed_one()

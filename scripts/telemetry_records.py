@@ -19,6 +19,10 @@ avoid repeats. Ids are hashes, so the same input and state always give the same 
 A trace or subagent span can be marked incomplete (M35), in its metadata only: the trace when the caller
 puts `killed` (the reason) in the state or a subagent is incomplete; a subagent when its transcript, once
 closed, is missing or cut short. A lifted mark is sent as `incomplete: false`.
+
+Lines written while sending was off are `hidden`: they are read for labels and to tell how a transcript
+ended, but never recorded. `unsent` is the earliest start a record still to come can have, among what was
+read; a review uses it to come back for that record.
 """
 
 from __future__ import annotations
@@ -188,7 +192,27 @@ def _groups(entries):
     return list(groups.values())
 
 
-def _process(trace, parent, st, path, closing, own=None, main=False):
+def _in_periods(stamp, periods):
+    return isinstance(stamp, str) and any(a <= stamp and (b is None or stamp < b) for a, b in periods)
+
+
+def _results(entry):
+    return [b for b in _blocks(entry) if b.get("type") == TOOL_RESULT]
+
+
+def _unsent(entries, open_group, uses, done):
+    """The earliest start among the records these lines will still give: calls without a result, the open
+    message, and the answer to a user line nothing has answered."""
+    stamps = [u["time"] for k, u in uses.items() if k not in done]
+    first = open_group["first"] if open_group else len(entries)
+    if open_group:
+        stamps.append(entries[first]["ts"])
+    if first and entries[first - 1]["type"] == "user":
+        stamps.append(entries[first - 1]["ts"])
+    return min([s for s in stamps if isinstance(s, str)], default=None)
+
+
+def _process(trace, parent, st, path, closing, own=None, main=False, off_periods=()):
     """Events for one transcript; updates `st` in place."""
     size = path.stat().st_size
     if size < st.get("offset", 0):
@@ -199,13 +223,15 @@ def _process(trace, parent, st, path, closing, own=None, main=False):
     if st.get("size") == size and not (closing and st.get("open")) and (main or "whole" in st):
         return []
     everything, cut = _read(path, st.get("offset", 0), own)
-    entries = everything[cut:]
+    entries = [e for e in everything[cut:] if not _in_periods(e["ts"], off_periods)]
+    hidden = [e for e in everything[cut:] if _in_periods(e["ts"], off_periods)] if off_periods else []
     st["size"] = size
     _notice(st, everything, entries, main)
     stamps = [e["ts"] for e in entries if isinstance(e["ts"], str)]
     st["newest"] = max([st.get("newest", "")] + stamps)
     if "started" not in st and entries:
         st["started"] = entries[0]["ts"]
+    st["all_hidden"] = bool(hidden) and "started" not in st
     groups = _groups(entries)
     open_group = groups[-1] if groups and not closing else None
     finished = [g for g in groups if g is not open_group]
@@ -219,8 +245,10 @@ def _process(trace, parent, st, path, closing, own=None, main=False):
             if b.get("type") == "tool_use" and e["type"] == "assistant":
                 uses[b.get("id")] = {"name": b.get("name"), "input": b.get("input"), "time": e["ts"], "pos": e["pos"]}
     done = dict(st.get("tools_done", {}))
+    # A call with either end hidden gives no record: its result is as good as seen.
+    done.update((b.get("tool_use_id"), e["pos"]) for e in hidden for b in _results(e))
     for i, e in enumerate(entries):
-        results = [b for b in _blocks(e) if b.get("type") == TOOL_RESULT]
+        results = _results(e)
         for b in results:
             use = uses.get(b.get("tool_use_id"))
             if e["type"] == "user" and use and b["tool_use_id"] not in done:
@@ -244,7 +272,15 @@ def _process(trace, parent, st, path, closing, own=None, main=False):
         st["last"] = {"id": g["id"], "lines": len(g["lines"]), "start": g["start"]}
         st["offset"] = g["lines"][0]["pos"]
     if not main and entries:
-        st["whole"] = _ends_whole(entries[-1], groups, uses, done)
+        if hidden:
+            shown = everything[cut:]
+            calls = {b.get("id"): {"name": b.get("name")} for e in shown for b in _blocks(e) if b.get("type") == "tool_use"}
+            answered = {**done, **{b.get("tool_use_id"): e["pos"] for e in shown for b in _results(e)}}
+            st["whole"] = _ends_whole(shown[-1], _groups(shown), {**uses, **calls}, answered)
+        else:
+            st["whole"] = _ends_whole(entries[-1], groups, uses, done)
+    ended = st.get("whole") and not open_group and not main  # a subagent can end with a user line
+    st["unsent"] = None if ended else _unsent(entries, open_group, uses, done)
     offset = st.get("offset", 0)
     st["tools_done"] = {k: v for k, v in done.items() if v >= offset}
     st["pending"] = {k: {f: u[f] for f in ("name", "input", "time")} for k, u in uses.items()
@@ -512,12 +548,13 @@ def _trace_body(trace, started, labels, tags):
             "metadata": labels}
 
 
-def collect(transcript_path, state, close, outside=None):
+def collect(transcript_path, state, close, outside=None, off_periods=()):
     """(events, new_state) for what is new since `state` ({} the first time). `close` is a set of agent
     keys ("" is the main session) whose last message counts as finished, or "all". `state` is not changed.
     `outside` is what the labels need from git and the project, found by the caller (collect reads neither):
     project, checkout_kind, checkout_name, git_branch, harness_version, milestone, each only when known.
-    Traces and subagent spans carry the labels, and are sent again, with the same ids, when they change."""
+    Traces and subagent spans carry the labels, and are sent again, with the same ids, when they change.
+    `off_periods` is [[start, end]] as telemetry_outbox.off_periods gives it: no line from them is recorded."""
     path = Path(transcript_path)
     trace = path.stem
     state = json.loads(json.dumps(state or {}))
@@ -528,7 +565,8 @@ def collect(transcript_path, state, close, outside=None):
         old = json.loads(json.dumps(files.get(key, {})))
         files[key] = st = files.get(key, {})
         try:
-            return st, _process(trace, parent, st, source, closing(key), trace if key == "" else None, key == "")
+            return st, _process(trace, parent, st, source, closing(key), trace if key == "" else None, key == "",
+                                off_periods)
         except Exception:  # one bad transcript must not stop the others
             files[key] = old
             return old, []
@@ -537,12 +575,16 @@ def collect(transcript_path, state, close, outside=None):
     if not st.get("started"):
         return [], state
     agents = []  # (agent id, sidecar, state, events of its transcript), files sorted by id
+    unrecorded = set()  # subagents that so far only ran while sending was off
     for source in sorted((path.with_suffix("") / "subagents").rglob("agent-*.jsonl")):
         agent = source.stem[len("agent-"):]
         meta = _meta(source)
         if meta is None and not closing(agent):
             continue  # hold back until the sidecar appears
         ast, found = run(agent, source, observation_id(trace, agent))
+        if ast.get("all_hidden"):
+            unrecorded.add(agent)
+            continue
         try:
             _judge(ast, source, closing(agent))
         except OSError:
@@ -550,9 +592,9 @@ def collect(transcript_path, state, close, outside=None):
         agents.append((agent, meta, ast, found))
 
     newest = max([f.get("newest", "") for f in files.values()] + [st["started"]])
-    present = {a for a, _, _, _ in agents}
+    present = {a for a, _, _, _ in agents} | unrecorded
     if close == "all":  # gone before it was ever seen to end well
-        missing = [a for a, ast in files.items() if a and not ast.get("whole")]
+        missing = [a for a, ast in files.items() if a and not (ast.get("whole") or ast.get("all_hidden"))]
     else:
         missing = [a for a in close if AGENT_ID.match(a)]
     for agent in sorted(set(missing) - present):

@@ -40,6 +40,9 @@ HARNESS_ROOT = SCRIPT.parent.parent
 STEP_PROMPT = "/harness:implement"
 DEFAULT_GRACE = 20.0
 DEFAULT_STEP_TIMEOUT = 3 * 60 * 60
+# Builders run behind anything else on the machine (a live server, the owner's own work):
+# the driver lowers its own priority to at least this niceness, and every step inherits it.
+DEFAULT_NICE = 10
 DEFAULT_BASH_MAX_TIMEOUT_MS = 30 * 60 * 1000  # longest one Bash command may run in a step session
 START_WAIT = 4.0
 STOP_EXTRA_WAIT = 10.0
@@ -835,6 +838,17 @@ def ask_for(condition: str, outcome: str, milestone: str) -> str:
     }.get(condition, "Look at .harness/loop/loop.log: the loop hit an unexpected error.")
 
 
+def lower_priority(target: int) -> int:
+    """Raise this process's niceness to at least target (never lower it); return the niceness now held."""
+    current = os.getpriority(os.PRIO_PROCESS, 0)
+    if target > current:
+        try:
+            os.setpriority(os.PRIO_PROCESS, 0, target)
+        except OSError:
+            pass
+    return os.getpriority(os.PRIO_PROCESS, 0)
+
+
 class Driver:
     def __init__(self, project: Path):
         self.project = project
@@ -843,6 +857,7 @@ class Driver:
         self.grace = float(self.config.get("grace", DEFAULT_GRACE))
         self.step_timeout = float(self.config.get("step_timeout", DEFAULT_STEP_TIMEOUT))
         self.bash_max_timeout_ms = int(self.config.get("bash_max_timeout_ms", DEFAULT_BASH_MAX_TIMEOUT_MS))
+        self.nice = int(self.config.get("nice", DEFAULT_NICE))
         self.stop_requested = False
         self.finished = False
         self.notified = False
@@ -1068,7 +1083,8 @@ class Driver:
         for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             signal.signal(signum, self.request_stop)
         write_atomic(self.loop / "driver.pid", f"{os.getpid()}\n")
-        log(self.project, f"driver started: pid {os.getpid()}, project {self.project}")
+        niceness = lower_priority(self.nice)
+        log(self.project, f"driver started: pid {os.getpid()}, project {self.project}, niceness {niceness}")
         outcome = "driver error"
         try:
             self.start_caffeinate()
@@ -1282,6 +1298,9 @@ def command_start(args, project: Path) -> int:
     if not (bash_max.isascii() and bash_max.isdigit() and int(bash_max) > 0):
         print("cannot start: --bash-max-timeout-ms must be a positive whole number of milliseconds", file=sys.stderr)
         return 2
+    if not 0 <= args.nice <= 20:
+        print("cannot start: --nice must be a whole number from 0 to 20", file=sys.stderr)
+        return 2
     claude = resolve_claude(args.claude)
     if claude is None:
         print("cannot start: claude executable not found", file=sys.stderr)
@@ -1300,7 +1319,7 @@ def command_start(args, project: Path) -> int:
         loop / "config.json",
         {
             "claude": claude, "notify_file": notify_file, "alert_config": alert_config,
-            "grace": args.grace, "step_timeout": args.step_timeout,
+            "grace": args.grace, "step_timeout": args.step_timeout, "nice": args.nice,
             "bash_max_timeout_ms": int(bash_max),
         },
     )
@@ -1390,6 +1409,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "(default: $HARNESS_LOOP_ALERT_CONFIG or ~/.config/harness-e2e/alert.json)",
     )
     start.add_argument("--grace", type=float, default=DEFAULT_GRACE, help="seconds between SIGTERM and SIGKILL")
+    start.add_argument(
+        "--nice", type=int, default=DEFAULT_NICE,
+        help="niceness the driver and every step run at, 0-20 (default: 10, behind other work on the machine)",
+    )
     start.add_argument(
         "--step-timeout", type=float, default=DEFAULT_STEP_TIMEOUT, help="seconds a step may run (default: 10800)"
     )

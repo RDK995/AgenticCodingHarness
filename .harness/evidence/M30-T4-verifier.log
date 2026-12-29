@@ -1,0 +1,31 @@
+# M30-T4 verifier log
+commit: 12a61c7 (working tree uncommitted)
+date: Thu 24 Dec 2026 16:17:27 GMT
+python3: Python 3.14.7
+
+===== RUN 1: python3 .harness-dev/test-telemetry-labels.py =====
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 32.774s
+
+OK
+EXIT STATUS: 0
+
+===== RUN 2: python3 .harness-dev/test-telemetry-labels.py =====
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 32.873s
+
+OK
+EXIT STATUS: 0
+
+===== RUN 3: python3 .harness-dev/test-telemetry-labels.py =====
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 32.701s
+
+OK
+EXIT STATUS: 0
+
+===== test line diff: removed lines in test file vs 12a61c7 =====
+(end of removed lines)

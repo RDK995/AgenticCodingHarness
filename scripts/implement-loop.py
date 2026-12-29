@@ -26,6 +26,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
@@ -39,6 +40,9 @@ HARNESS_ROOT = SCRIPT.parent.parent
 STEP_PROMPT = "/harness:implement"
 DEFAULT_GRACE = 20.0
 DEFAULT_STEP_TIMEOUT = 3 * 60 * 60
+# Builders run behind anything else on the machine (a live server, the owner's own work):
+# the driver lowers its own priority to at least this niceness, and every step inherits it.
+DEFAULT_NICE = 10
 DEFAULT_BASH_MAX_TIMEOUT_MS = 30 * 60 * 1000  # longest one Bash command may run in a step session
 START_WAIT = 4.0
 STOP_EXTRA_WAIT = 10.0
@@ -235,6 +239,32 @@ def session_command(
     # Set here rather than in SESSION_ENV_NAMES so a parent value never overrides the configured one.
     env["BASH_MAX_TIMEOUT_MS"] = str(bash_max_timeout_ms)
     return command, env
+
+
+# Telemetry (M34). The imports are inside the try blocks: nothing about telemetry may
+# reach the driver, whose decisions, notifications and loop files do not depend on it.
+def telemetry_session_id() -> str | None:
+    """A session id for the next step when telemetry is on, else None."""
+    try:
+        import telemetry_outbox
+
+        if telemetry_outbox.config_status()[0] == "on":
+            return str(uuid.uuid4())
+    except BaseException:
+        pass
+    return None
+
+
+def telemetry_record(session: str | None, name: str, metadata) -> None:
+    """One event on `session`'s trace; `metadata` is a function so building it cannot fail the driver either."""
+    if session is None:
+        return
+    try:
+        import telemetry_direct
+
+        telemetry_direct.loop_event(session, name, metadata())
+    except BaseException:
+        pass
 
 
 # Statuses that settle a milestone for the loop: never "the current one", never announced as starting.
@@ -757,6 +787,19 @@ def judge_step(before: dict, after: dict, returncode: int | None, stopped: bool,
 
 
 HUMAN_PREFIX = "stopped for the human"
+
+
+def loop_result(output: str, outcome: str) -> tuple[str, str]:
+    """The step's (result, sentence) for telemetry, from its last result line and the judged outcome."""
+    results = [line.strip() for line in output.splitlines() if line.strip().startswith(RESULT_MARKER)]
+    verdict = results[-1][len(RESULT_MARKER):].strip() if results else ""
+    if verdict.upper().startswith("HUMAN"):
+        return "HUMAN", verdict[len("HUMAN"):].lstrip(" \t\u2014-\u2013:").strip() or outcome
+    if verdict.upper().startswith("BOUNDARY"):
+        return "BOUNDARY", outcome
+    return ("HUMAN" if outcome.startswith(HUMAN_PREFIX) else "NONE"), outcome
+
+
 CONDITIONS = (  # (outcome prefix, condition code)
     ("finished", "finished"),
     ("cap:", "cap"),
@@ -795,6 +838,17 @@ def ask_for(condition: str, outcome: str, milestone: str) -> str:
     }.get(condition, "Look at .harness/loop/loop.log: the loop hit an unexpected error.")
 
 
+def lower_priority(target: int) -> int:
+    """Raise this process's niceness to at least target (never lower it); return the niceness now held."""
+    current = os.getpriority(os.PRIO_PROCESS, 0)
+    if target > current:
+        try:
+            os.setpriority(os.PRIO_PROCESS, 0, target)
+        except OSError:
+            pass
+    return os.getpriority(os.PRIO_PROCESS, 0)
+
+
 class Driver:
     def __init__(self, project: Path):
         self.project = project
@@ -803,6 +857,7 @@ class Driver:
         self.grace = float(self.config.get("grace", DEFAULT_GRACE))
         self.step_timeout = float(self.config.get("step_timeout", DEFAULT_STEP_TIMEOUT))
         self.bash_max_timeout_ms = int(self.config.get("bash_max_timeout_ms", DEFAULT_BASH_MAX_TIMEOUT_MS))
+        self.nice = int(self.config.get("nice", DEFAULT_NICE))
         self.stop_requested = False
         self.finished = False
         self.notified = False
@@ -812,6 +867,8 @@ class Driver:
         self.step: subprocess.Popen | None = None
         self.milestone: str | None = None
         self.output = ""
+        self.number = 0
+        self.session: str | None = None  # the current step's session id, only when telemetry is on
 
     def request_stop(self, signum, _frame) -> None:
         self.stop_requested = True
@@ -875,6 +932,11 @@ class Driver:
         claude = self.config.get("claude") or "claude"
         command, env = session_command(claude, STEP_PROMPT, bash_max_timeout_ms=self.bash_max_timeout_ms)
         log(self.project, f"step {number} started: milestone {self.milestone}, attempt {attempt}")
+        self.number = number
+        self.session = telemetry_session_id()
+        if self.session:  # before -p, so it is not read as one of the --disallowedTools values
+            at = command.index("-p")
+            command[at:at] = ["--session-id", self.session]
         out_path = self.loop / f"step-{number}.out"
         offset = out_path.stat().st_size if out_path.exists() else 0  # an earlier start may have used this name
         with open(out_path, "ab") as output:
@@ -929,6 +991,12 @@ class Driver:
         when = datetime.fromtimestamp(reset).astimezone().strftime("%Y-%m-%d %H:%M %Z")
         write_json(self.loop / "waiting.json", {"reset": when, "since": now()})
         log(self.project, f"usage limit wait: begins at clock {current:.3f}, resumes at clock {resume:.3f}")
+        telemetry_record(self.session, "usage-limit-wait", lambda: {
+            "reset": when,
+            "reset_at": datetime.fromtimestamp(reset).astimezone().isoformat(timespec="seconds"),
+            "step": self.number,
+            "milestone": self.milestone,
+        })
         notify(
             self.project, self.config,
             f"usage limit reached; the loop is waiting for it to reset at {when} and will then start the next step by itself.",
@@ -1015,7 +1083,8 @@ class Driver:
         for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             signal.signal(signum, self.request_stop)
         write_atomic(self.loop / "driver.pid", f"{os.getpid()}\n")
-        log(self.project, f"driver started: pid {os.getpid()}, project {self.project}")
+        niceness = lower_priority(self.nice)
+        log(self.project, f"driver started: pid {os.getpid()}, project {self.project}, niceness {niceness}")
         outcome = "driver error"
         try:
             self.start_caffeinate()
@@ -1027,7 +1096,8 @@ class Driver:
                     break
                 self.announce_before_step()
                 before = take_snapshot(self.project)
-                returncode, stopped, timed_out = self.run_step(number, failures + 1)
+                attempt = failures + 1
+                returncode, stopped, timed_out = self.run_step(number, attempt)
                 after = take_snapshot(self.project)
                 self.announce_after_step(before, after)
                 outcome = judge_step(
@@ -1035,6 +1105,14 @@ class Driver:
                     self.output,
                 )
                 log(self.project, f"step {number} outcome: {outcome}")
+                telemetry_record(self.session, "loop-step", lambda: {
+                    "step": number,
+                    "attempt": attempt,
+                    "milestone": self.milestone,
+                    "exit_status": returncode,
+                    **dict(zip(("result", "sentence"), loop_result(self.output, outcome))),
+                    "outcome": outcome,
+                })
                 if outcome == PROGRESS:
                     failures = 0
                     if len(done_milestones(self.project) - done_before) >= MILESTONE_CAP:
@@ -1220,6 +1298,9 @@ def command_start(args, project: Path) -> int:
     if not (bash_max.isascii() and bash_max.isdigit() and int(bash_max) > 0):
         print("cannot start: --bash-max-timeout-ms must be a positive whole number of milliseconds", file=sys.stderr)
         return 2
+    if not 0 <= args.nice <= 20:
+        print("cannot start: --nice must be a whole number from 0 to 20", file=sys.stderr)
+        return 2
     claude = resolve_claude(args.claude)
     if claude is None:
         print("cannot start: claude executable not found", file=sys.stderr)
@@ -1238,7 +1319,7 @@ def command_start(args, project: Path) -> int:
         loop / "config.json",
         {
             "claude": claude, "notify_file": notify_file, "alert_config": alert_config,
-            "grace": args.grace, "step_timeout": args.step_timeout,
+            "grace": args.grace, "step_timeout": args.step_timeout, "nice": args.nice,
             "bash_max_timeout_ms": int(bash_max),
         },
     )
@@ -1328,6 +1409,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "(default: $HARNESS_LOOP_ALERT_CONFIG or ~/.config/harness-e2e/alert.json)",
     )
     start.add_argument("--grace", type=float, default=DEFAULT_GRACE, help="seconds between SIGTERM and SIGKILL")
+    start.add_argument(
+        "--nice", type=int, default=DEFAULT_NICE,
+        help="niceness the driver and every step run at, 0-20 (default: 10, behind other work on the machine)",
+    )
     start.add_argument(
         "--step-timeout", type=float, default=DEFAULT_STEP_TIMEOUT, help="seconds a step may run (default: 10800)"
     )

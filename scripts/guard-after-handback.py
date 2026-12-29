@@ -66,6 +66,7 @@ def evaluate(payload: dict) -> dict | None:
 
 
 def main() -> None:
+    payload = None
     try:
         payload = json.load(sys.stdin)
         result = evaluate(payload) if isinstance(payload, dict) else None
@@ -73,6 +74,14 @@ def main() -> None:
         result = None
     if result:
         sys.stdout.write(json.dumps(result, separators=(",", ":")) + "\n")
+        sys.stdout.flush()  # the decision is out before telemetry is touched
+        try:  # evaluate only ever returns a deny
+            import telemetry_direct
+
+            reason = result["hookSpecificOutput"]["permissionDecisionReason"]
+            telemetry_direct.guard_block(payload, "guard-after-handback", reason)
+        except BaseException:
+            pass
 
 
 if __name__ == "__main__":

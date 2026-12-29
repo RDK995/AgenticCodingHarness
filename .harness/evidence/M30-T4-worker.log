@@ -1,0 +1,39 @@
+=== Red run 1 (before warm-up of the fresh fake git; the first git call overran the 0.28 s budget, so the test failed on a timing artifact) ===
+....E................................................
+======================================================================
+ERROR: test_git_failure_reading_branch_is_no_answer_not_detached (__main__.CheckoutLabelTests.test_git_failure_reading_branch_is_no_answer_not_detached)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 126, in test_git_failure_reading_branch_is_no_answer_not_detached
+    self.assertEqual((second["checkout_kind"], second["checkout_name"], second["git_branch"]),
+                                                                        ~~~~~~^^^^^^^^^^^^^^
+KeyError: 'git_branch'
+
+----------------------------------------------------------------------
+Ran 53 tests in 33.198s
+
+FAILED (errors=1)
+exit 1
+=== Red run 2 (after warm-up; expected to fail on the defect) ===
+....F................................................
+======================================================================
+FAIL: test_git_failure_reading_branch_is_no_answer_not_detached (__main__.CheckoutLabelTests.test_git_failure_reading_branch_is_no_answer_not_detached)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 127, in test_git_failure_reading_branch_is_no_answer_not_detached
+    self.assertNotIn("checkout_kind", first)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'checkout_kind' unexpectedly found in {'project': 'proj', 'checkout_kind': 'main', 'checkout_name': 'main'}
+
+----------------------------------------------------------------------
+Ran 53 tests in 33.048s
+
+FAILED (failures=1)
+exit 1
+=== Green run (after the fix in scripts/telemetry_labels.py _checkout) ===
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 33.109s
+
+OK
+exit 0

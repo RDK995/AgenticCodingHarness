@@ -1,0 +1,444 @@
+=== .harness-dev/test-agent-guards.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+OK
+exit 0
+=== .harness-dev/test-archive-milestones.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 1.557s
+
+OK
+exit 0
+=== .harness-dev/test-clear-line.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.002s
+
+OK
+exit 0
+=== .harness-dev/test-combine-features.py
+.......................................................................................................................................
+----------------------------------------------------------------------
+Ran 135 tests in 335.900s
+
+OK
+exit 0
+=== .harness-dev/test-combine-tests-fixture.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 11.510s
+
+OK
+exit 0
+=== .harness-dev/test-commit-discipline.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.002s
+
+OK
+exit 0
+=== .harness-dev/test-compact-returns.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-criterion-rewording.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+exit 0
+=== .harness-dev/test-design-options-page.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 2.354s
+
+OK
+browser checks ran: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome at 390x844 and 1280x900 (measured inner viewport)
+exit 0
+=== .harness-dev/test-design-skill.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.004s
+
+OK
+exit 0
+=== .harness-dev/test-dispatch-collect.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-fold-held.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 2.624s
+
+OK
+exit 0
+=== .harness-dev/test-full-suite-question.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.011s
+
+OK
+exit 0
+=== .harness-dev/test-full-suite-skill.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.061s
+
+OK
+exit 0
+=== .harness-dev/test-full-suite.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.383s
+
+OK
+exit 0
+=== .harness-dev/test-guard-after-handback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.000s
+
+OK
+exit 0
+=== .harness-dev/test-guard-bash.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.944s
+
+OK
+exit 0
+=== .harness-dev/test-guard-tests.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-held-requirements.py
+.................
+----------------------------------------------------------------------
+Ran 17 tests in 3.499s
+
+OK
+exit 0
+=== .harness-dev/test-implement-loop-skill.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-implement-loop.py
+...................................................................................................................
+----------------------------------------------------------------------
+Ran 115 tests in 127.440s
+
+OK
+exit 0
+=== .harness-dev/test-interrupted-review.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.006s
+
+OK
+exit 0
+=== .harness-dev/test-long-commands.py
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-measure-context.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.046s
+
+OK
+exit 0
+=== .harness-dev/test-measure-spend.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.146s
+
+OK
+exit 0
+=== .harness-dev/test-milestone-branch.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 6.580s
+
+OK
+exit 0
+=== .harness-dev/test-milestone-complexity.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.006s
+
+OK
+exit 0
+=== .harness-dev/test-model-routing.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+OK
+exit 0
+=== .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-orchestrator-inventory.py
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+exit 0
+=== .harness-dev/test-page-tests.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+exit 0
+=== .harness-dev/test-phase-brief-opening.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.162s
+
+OK
+exit 0
+=== .harness-dev/test-phase-brief.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 5.729s
+
+OK
+exit 0
+=== .harness-dev/test-plan-fold.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 0.002s
+
+OK
+exit 0
+=== .harness-dev/test-plan-held.py
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.007s
+
+OK
+exit 0
+=== .harness-dev/test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit 0
+=== .harness-dev/test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.049s
+
+OK
+exit 0
+=== .harness-dev/test-rereview-tests.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit 0
+=== .harness-dev/test-review-compare.py
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 25.289s
+
+OK
+exit 0
+=== .harness-dev/test-review-runs.py
+.................................................
+----------------------------------------------------------------------
+Ran 49 tests in 36.225s
+
+OK
+exit 0
+=== .harness-dev/test-review-verdicts.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 37.187s
+
+OK
+exit 0
+=== .harness-dev/test-rewording-record.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.052s
+
+OK
+exit 0
+=== .harness-dev/test-roast-held-requirements.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.000s
+
+OK
+exit 0
+=== .harness-dev/test-start-features.py
+........................
+----------------------------------------------------------------------
+Ran 24 tests in 12.740s
+
+OK
+exit 0
+=== .harness-dev/test-start-held-features.py
+............
+----------------------------------------------------------------------
+Ran 12 tests in 17.494s
+
+OK
+exit 0
+=== .harness-dev/test-state-cli.py
+.....s......
+----------------------------------------------------------------------
+Ran 12 tests in 1.791s
+
+OK (skipped=1)
+exit 0
+=== .harness-dev/test-state.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.237s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-command.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 13.399s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-cost.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.372s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-events.py
+..F.....
+======================================================================
+FAIL: test_only_telemetry_and_review_runs_skills_mention_it (__main__.NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-events.py", line 222, in test_only_telemetry_and_review_runs_skills_mention_it
+    self.assertEqual([p for p in found if not p.startswith(allowed)], [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['skills/implement/SKILL.md'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'skills/implement/SKILL.md'
+
+- ['skills/implement/SKILL.md']
++ []
+
+----------------------------------------------------------------------
+Ran 8 tests in 7.059s
+
+FAILED (failures=1)
+exit 1
+=== .harness-dev/test-telemetry-labels.py
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 38.319s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-loop-events.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 67.603s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-nudge.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 4.915s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 14.669s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-outbox.py
+..........................................................
+----------------------------------------------------------------------
+Ran 58 tests in 68.859s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-records.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.189s
+
+OK
+exit 0
+=== .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 31.901s
+
+OK
+exit 0
+=== .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 9.402s
+
+OK
+exit 0
+=== .harness-dev/test-validation-ownership.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit 0

@@ -1,0 +1,92 @@
+# verifier log M35-T3 2026-12-24T19:40:58Z
+commit: 395a832a8bb1a42e61316ffe23144887f94ed1b8
+working tree status:
+ M .harness-dev/test-telemetry-labels.py
+ M .harness-dev/test-telemetry-outbox.py
+ M .harness/tasks/M35-T3.md
+ M scripts/telemetry-hook.py
+ M scripts/telemetry.py
+ M scripts/telemetry_records.py
+?? .harness-dev/notes/2026-12-10-feature-branch-left-behind.md
+?? .harness-dev/notes/2026-12-11-token-spend-review/
+?? .harness/evidence/M35-T3-verifier.log
+?? .harness/evidence/M35-T3-worker-a4.log
+?? .harness/evidence/M35-T3-worker.log
+?? scripts/telemetry_sessions.py
+=== RUN: python3 .harness-dev/test-telemetry-outbox.py
+..........................................................
+----------------------------------------------------------------------
+Ran 58 tests in 53.212s
+
+OK
+=== EXIT test-telemetry-outbox.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-records.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.072s
+
+OK
+=== EXIT test-telemetry-records.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-labels.py
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 32.418s
+
+OK
+=== EXIT test-telemetry-labels.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-cost.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 1.087s
+
+OK
+=== EXIT test-telemetry-cost.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 25.250s
+
+OK
+=== EXIT test-telemetry-send.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-command.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 12.994s
+
+OK
+=== EXIT test-telemetry-command.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-events.py
+........
+----------------------------------------------------------------------
+Ran 8 tests in 7.152s
+
+OK
+=== EXIT test-telemetry-events.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 13.732s
+
+OK
+=== EXIT test-telemetry-outbox-send.py: 0
+=== RUN: python3 .harness-dev/test-telemetry-loop-events.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 67.279s
+
+OK
+=== EXIT test-telemetry-loop-events.py: 0
+=== RUN: python3 .harness-dev/test-guard-bash.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 1.060s
+
+OK
+=== EXIT test-guard-bash.py: 0
+=== RUN: python3 .harness-dev/test-guard-after-handback.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.273s
+
+OK
+=== EXIT test-guard-after-handback.py: 0

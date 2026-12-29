@@ -1,0 +1,22 @@
+commit: 9592eceb989589074f90800c2d85120fca0e2a4b
+=== CMD1: python3 .harness-dev/test-review-runs.py
+......................................
+----------------------------------------------------------------------
+Ran 38 tests in 26.695s
+
+OK
+EXIT=0
+=== CMD2: python3 .harness-dev/test-combine-features.py TestRequirementsMerge
+....
+----------------------------------------------------------------------
+Ran 4 tests in 18.750s
+
+OK
+EXIT=0
+=== CMD3: python3 .harness-dev/test-combine-features.py TestNoFeatureProject
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.423s
+
+OK
+EXIT=0

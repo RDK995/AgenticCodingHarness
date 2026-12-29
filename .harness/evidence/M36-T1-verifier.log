@@ -1,0 +1,30 @@
+commit: b126d510bf8d09e12fe61a38e4d1e19ddd892bb1
+date: Thu Dec 24 20:13:12 GMT 2026
+=== CMD: python3 .harness-dev/test-review-runs.py
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 19.527s
+
+OK
+=== EXIT: 0 (python3 .harness-dev/test-review-runs.py)
+=== CMD: python3 .harness-dev/test-telemetry-outbox-send.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 13.843s
+
+OK
+=== EXIT: 0 (python3 .harness-dev/test-telemetry-outbox-send.py)
+=== CMD: python3 .harness-dev/test-telemetry-send.py
+................
+----------------------------------------------------------------------
+Ran 16 tests in 23.304s
+
+OK
+=== EXIT: 0 (python3 .harness-dev/test-telemetry-send.py)
+=== CMD: python3 .harness-dev/test-telemetry-command.py
+....................
+----------------------------------------------------------------------
+Ran 20 tests in 12.810s
+
+OK
+=== EXIT: 0 (python3 .harness-dev/test-telemetry-command.py)

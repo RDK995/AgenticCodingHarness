@@ -1,0 +1,22 @@
+commit: 159c0ab6f73d8966904a2f33bb77f39cfa77a0ea
+command: python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-send.py
+......
+----------------------------------------------------------------------
+Ran 6 tests in 4.996s
+
+OK
+exit test-telemetry-events.py: 0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 26.626s
+
+OK
+exit test-telemetry-send.py: 0
+
+--- mutation check (temp copy under /tmp, removed afterwards) ---
+mutant: scripts/telemetry_events.py harness_events return-event line replaced by `pass`
+command: python3 .harness-dev/test-telemetry-events.py
+exit=1
+ERROR: test_reviewer_verdict_and_other_roles
+FAIL: test_verifier_results_pass_and_fail  (AssertionError: 0 != 2)
+Ran 6 tests ... FAILED (failures=1, errors=1)

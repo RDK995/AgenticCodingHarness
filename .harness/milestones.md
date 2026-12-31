@@ -321,7 +321,7 @@ Failed last cycle: none
 
 ## M42 — The worker leaves slow tests to the verifier and names them, and the verifier runs each once through the script or reuses an earlier matching pass, which the orchestrator accepts as evidence
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `agents/worker.md`, `agents/verifier.md` and `agents/orchestrator.md` use `scripts/slow-tests.py` for slow test files, browser test files included. Quick tests, builds and type checks run as today. The reviewer changes in M43 and the README in M44. Depends on: M40, M41. Operational-complexity signals: none.
@@ -340,6 +340,7 @@ N/A (no architecture.md)
 - [ ] M42-AC5: Telemetry still reads the return: a verifier return with a `Reused Passes:` field gives one `verifier-result` event with the same result, exit status and task as the same return without it — `.harness-dev/test-telemetry-events.py` (FR99).
 
 ### Baseline
+1059046675028819b73bbb6c447372008855fd22 on m42-slow-tests-in-agent-text
 
 ### Evidence
 

@@ -368,7 +368,7 @@ milestone tests yourself unless two evidence artifacts contradict each other.
 
 **A task packet's `Tests` names only the tests that check that task** — the test
 files or ids it adds or touches, never the whole suite: the worker and the
-verifier each run it. The whole suite runs at most once per review, in the
+verifier each run it (a slow one as their own instructions say). The whole suite runs at most once per review, in the
 reviewer, and the whole browser suite only on the owner's per-batch line.
 Browser tests in `Tests` run page by page: pages whose own files changed, every page that uses a
 changed shared part (component, layout, stylesheet), every page that shows data from changed server,
@@ -484,10 +484,14 @@ task's evidence, and it is what you record.
 What stays with you is *judging the evidence*, which costs a short structured
 return rather than a full diff and a test log:
 
-- Does `Command` include the packet's `Tests`? It may add the
+- Does `Command` include the packet's `Tests` (or `Reused Passes:`, for a slow one)? It may add the
   related tests and covering guard tests, never the whole suite. A check that ran something else has
   not checked this task. A check that ran the whole suite instead of the packet's
   targeted tests has run something else.
+- A pass under `Reused Passes:` is evidence for the packet's `Tests` only with all of: test file,
+  command, exit status, log, time finished, who ran it. One missing any of those does not count.
+- A slow test the worker left and named under `Slow Tests Left For The Verifier:` is not a failed
+  attempt.
 - Does `Exit Status` agree with `Result`? A `PASS` over a non-zero exit is a
   contradiction, not a verdict.
 - Is every path under `Files Changed` in `Files Allowed To Change`? `.harness/`

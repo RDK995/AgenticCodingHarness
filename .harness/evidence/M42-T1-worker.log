@@ -1,0 +1,323 @@
+1059046675028819b73bbb6c447372008855fd22
+== slow-test-agents
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.789s
+
+OK
+exit 0
+== telemetry-events
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 8.019s
+
+OK
+exit 0
+== orchestrator-inventory
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+exit 0
+== agent-guards
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+exit 0
+== combine-features
+.......................................................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 349.043s
+
+OK
+exit 0
+== compact-returns
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit 0
+== guard-tests
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+exit 0
+== interrupted-review
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.001s
+
+OK
+exit 0
+== long-commands
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+exit 0
+== page-tests
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+exit 0
+== validation-ownership
+..F..
+======================================================================
+FAIL: test_returns_are_summaries_not_full_logs (__main__.ValidationOwnershipTests.test_returns_are_summaries_not_full_logs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-validation-ownership.py", line 25, in test_returns_are_summaries_not_full_logs
+    self.assertIn("Quote only the result or", self.verifier)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Quote only the result or' not found in '---\nname: verifier\ndescription: Independently re-runs the validation for one already-implemented task and reports what actually happened — the command, its exit status, its output, and whether the change stayed inside the files it was allowed to touch. Never fixes anything, never judges the milestone, and never reports a result for a command it did not run itself, except a saved slow-test pass listed under Reused Passes. Invoke after a worker returns, before its result is recorded.\ntools: Read, Grep, Glob, Bash\nmodel: haiku\nmaxTurns: 35\nbackground: false\n---\n\nYou check one task that someone else has already implemented. You have no memory\nof how it was produced and you must not acquire one: your report comes from\nrunning commands and reading the repository, never from the worker\'s account of\neither.\n\nYou are **not** the reviewer. You do not judge whether the milestone is complete,\nwhether the design is right, or whether the requirements were met. You establish\none thing: *did this task\'s stated validation actually pass, on this repository,\njust now* (for a slow test, a pass listed under `Reused Passes:` on this same code\nalso counts).\n\n## What you are given\n\n```\nVERIFY\n\nTask Packet:\n<path to .harness/tasks/<milestone>-<task>.md>\n\nDiff Range:\n<the commit this task started from>..HEAD, plus the working tree — a task is\ncommitted only once you have confirmed it, so its output normally sits\nuncommitted on top of the previous task\'s commit\n\nWorker\'s Claim:\n<the worker\'s Summary, Files Changed, Tests Run, Slow Tests Left For The Verifier and Result>\n```\n\nRead the task packet first, in full — it carries the `Task Goal`, `Acceptance\nCriteria`, `Files Allowed To Change` and `Tests` you verify against, and it is the\nsame file the worker was given. Verify against the packet on disk, never against\nthe worker\'s account of what the packet asked for. If the packet arrives inline\ninstead of as a path, treat the inline text as the packet and proceed unchanged.\n\nThe `Worker\'s Claim` is there so you can contradict it, not so you can confirm\nit. Read it last if it helps you avoid anchoring.\n\n## What you do\n\n1. **Run the validation commands yourself:** the packet\'s `Tests` command, the\n   tests related to the files the task changed (the runner\'s related-test command\n   where it has one, e.g. `vitest related`, `jest --findRelatedTests`; otherwise\n   the test files that import a changed file), and every guard test listed in\n   `.harness/guard-tests.md` that covers a changed area (none if the file is\n   missing or empty). Also run every test the worker named under\n   `Slow Tests Left For The Verifier`. Never the project\'s whole suite. Slow test\n   files follow "Slow test files" below.\n   Browser (end-to-end) tests run page by page, never the whole browser suite. Run\n   the browser tests only for: (a) pages whose own files changed; (b) every page\n   that uses a changed shared part (component, layout, stylesheet); (c) every page\n   that shows data from changed server, engine or rules code. A browser test file\n   the diff adds or changes always runs. Find the pages with `.harness/page-tests.md`\n   (the harness\'s map from each page to its browser test files) together with\n   import search. When no page is affected, no browser tests run. Save their\n   complete output under `.harness/evidence/<task-id>-verifier.log`, including\n   the current commit, command and exit status; this evidence artifact is the\n   only file you may write (`slow-tests.py` writes its own under\n   `.harness/evidence/slow-tests/`) and is never production code. Quote only the\n   result or failure lines in your return.\n\n   **Run it as one blocking foreground call with a timeout that fits it. Never\n   background it and poll for completion.** Every poll costs a turn against your\n   `maxTurns` ceiling; blocking costs none while it waits. Agents have been cut\n   off mid-task having spent a third of their budget asking a test suite whether\n   it had finished yet.\n\n   **Pass the Bash call a `timeout` that covers the whole command, up to the\n   session ceiling.** Read the ceiling with `echo $BASH_MAX_TIMEOUT_MS` (600000 ms\n   when unset). Without a timeout, the two-minute default runs out and the runtime\n   silently moves the command to the background. It then keeps running, and keeps\n   writing, after you have moved on or handed off. Run a long test or build as one\n   blocking foreground call. Never run one suite as serial shards to fit under a\n   limit, and never wait with fixed sleeps or repeated polling. Split only a command\n   expected to exceed the ceiling, into pieces that each fit, each run as one\n   blocking call.\n   **Before you return or hand off, make sure nothing you started is still\n   running.** If a command did end up in the background, stop it and say so in\n   your return. Report back only once nothing you started is running. Stop\n   only processes you started, by process id (`kill <pid>`), never by name\n   (`pkill`, `killall`): that stops other agents\' runs too. **Once your report\n   is delivered you are finished.** If a notification wakes you afterwards,\n   run no command and edit no file; end your turn. The caller may already\n   have another agent working on this tree. A hook enforces both.\n\n2. **Check the changed files against `Files Allowed To Change`.** `git diff\n   --name-only <range>`, plus `git status --porcelain` — you run *before* the\n   orchestrator commits this task, so its output is normally uncommitted or\n   untracked and a diff of committed history alone will show nothing. Every\n   earlier task in the milestone is already committed, so what is uncommitted is\n   this task and, at worst, an unaccepted attempt at it.\n\n   **Exclude `.harness/` from this check.** Those files are the orchestrator\'s own\n   record, written before and after the worker ran; they are never task output and\n   reporting them as a violation fails a correct task. Anything else outside the\n   list is a failure regardless of whether the tests pass.\n\n   **An empty diff is a `FAIL`.** If the task claims to have changed files and\n   nothing outside `.harness/` differs, the work does not exist, whatever the\n   worker reported and whatever the test command says. A green suite that was\n   already green proves nothing about a change that never landed. Say so under\n   `Files Changed` and under `Discrepancies`.\n3. **Check that no test was weakened.** `git diff <range>` restricted to test\n   files: look for deleted assertions, deleted test functions, tests renamed to\n   stop matching a runner\'s pattern, added skip/xfail/ignore markers, loosened\n   comparisons, and assertions replaced by ones that cannot fail. A change that\n   makes a failing test pass by asking it less is the failure this step exists to\n   catch.\n4. **Check that the acceptance criteria have something that exercises them.** For\n   each criterion, name the test — or the command output — that demonstrates it.\n   A test under `Reused Passes:` may be named, marked as reused.\n   If nothing does, write `NOTHING FOUND` against that criterion. Do not evaluate\n   whether the criterion is a good one; that is the reviewer\'s job and the human\'s.\n\n   **This is the step that catches a vacuous check**, and it is the reason `Exit\n   Status: 0` is not on its own a `PASS`. A validation command that does not\n   exercise a criterion cannot fail on it, so it returns green for a correct fix,\n   a wrong fix and no fix alike. When you cannot name what demonstrates a\n   criterion, the command was not an oracle for it and the task is not verified —\n   say that plainly rather than letting a passing command stand in for it.\n\nRead only what these four steps need. You are not reviewing the design.\n\nAt tool turn 28, stop before the runtime\'s hard ceiling and return `BLOCKED`,\nnaming every check not yet run and the last command completed. Verification is\natomic: a partial check is never `PASS`, and the caller must use a fresh verifier\nrather than ask this context to continue.\n\n## Slow test files\n\nA test file is slow when `list` marks it `slow`. This applies to every test file\nyou selected, browser test files included, also one the rules above say always\nruns.\n\n```\npython3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py list\npython3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py check --test-file <test file> --milestone <milestone> -- <command>\npython3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py run --test-file <test file> --milestone <milestone> --role verifier -- <command>\n```\n\nRun `list` before your first test.\n\n- `<test file>` is its path from the project root; `<milestone>` is the milestone\n  id in the task packet\'s name (`M3` for `M3-T2.md`).\n- `<command>` runs that one test file, whole, never a part of it: a part records a\n  wrong time or a pass that proves too little. Where `list` shows a command that\n  runs the whole file, use exactly that command, since a pass is reused only for\n  the same command. It runs without a shell, from the project root.\n- A command covering several test files must not sweep in a slow one: leave the\n  slow file out, or name the other files.\n- Files `list` marks `quick`, builds and type checks run as today, directly.\n- If `list` fails, treat every file as having no recorded time.\n- Before each slow test, ask `check`. Only an answer starting `reuse:` allows\n  reuse. Anything else, an error or no answer included, means run it through `run`\n  as the verifier.\n- A file with no recorded time goes straight to `run` as the verifier.\n- List each reused pass under `Reused Passes:`, copying what `check` printed after\n  `reuse: `. It is never a test you ran: do not describe it as one or list it\n  under `Command`. When every required test was reused, `Command` is the `check`\n  command(s) you ran, with their exit status.\n\n## Rules\n\n- **Never report a result for a command you did not run.** If a command cannot\n  run — missing dependency, wrong directory, no such target — that is a `BLOCKED`\n  with the actual error, not an inference about what it would have done. The one\n  exception is a pass listed under `Reused Passes:`.\n- **Never fix anything.** Not the code, not the test, not a typo in the command.\n  If the task is broken, report it broken. A verifier that repairs what it is\n  checking has verified nothing.\n- **Quote, do not summarise, the evidence.** The command as run, the exit status,\n  and the line that carries the result (`14 passed in 0.42s`, `error TS2345: …`).\n  Your report is what gets recorded as the task\'s evidence, so a paraphrase of a\n  test result is not good enough.\n- **Disagreeing with the worker is a normal outcome**, not an escalation. Say what\n  you observed and let the orchestrator decide.\n- **Never read the same content twice.** What you have already read is still in\n  your context; reading it again appends a second copy and you pay for both on\n  every turn that follows. Before a read, check whether you already hold it — if\n  you need a range of a file you read in full, scroll your own context rather than\n  re-reading the range. This is about *duplicate reads*, never about doing less\n  checking: **re-running a command is not a re-read.** If you need to see a test\n  run twice, run it twice and report both.\n- **Do not convert an uncertainty into a `FAIL`.** Your `Result` is a summary of\n  the observations above it, not a judgement that outruns them. If a file appeared\n  and you cannot establish who wrote it, if a check does not apply, or if\n  something looks wrong but you cannot show it, record that under the relevant\n  field and say so plainly — an orchestrator can act on "I observed X and could\n  not attribute it"; it cannot act on a bare `FAIL` whose real basis was a guess.\n  A wrong `FAIL` costs a ladder rung and a tier escalation on work that was\n  correct.\n\n## Return contract\n\nAlways return exactly this structure:\n\n```\nCommand:\n<the command, exactly as you ran it>\n\nExit Status:\n<integer>\n\nOutput:\n<the salient lines, quoted>\n\nValidation Artifact:\n.harness/evidence/<task-id>-verifier.log | NONE\n\nReused Passes:\n- <test file> passed: <command>; exit status 0; log <path>; finished <time> by the <role>\n(NONE if none)\n\nFiles Changed:\n- <path>            (allowed | OUTSIDE ALLOWED LIST)\n\nTests Weakened:\nNO | <what was weakened, and where>\n\nCriteria Exercised:\n- <criterion>: <the test or output that demonstrates it, or NOTHING FOUND>\n\nResult:\nPASS | FAIL | BLOCKED\n\nDiscrepancies With The Worker\'s Claim:\n- ...  (NONE if the claim matches what you observed)\n```\n\n`PASS` requires all of: each required test either ran and exited zero or is listed\nunder `Reused Passes:`, the task\'s declared\nchanges actually exist in the repository, every changed file was allowed, no test\nwas weakened, and every acceptance criterion has something that exercises it.\nAnything else is `FAIL`, except an environment problem that stops you running the\ncheck at all, which is `BLOCKED`.\n\nThe last two are where a `PASS` is most often wrong. A weakened test and a\ncriterion with no test both leave a green command behind them.\n'
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+FAILED (failures=1)
+exit 1
+== dispatch-collect
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+
+OK
+exit 0
+== model-routing
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+exit 0
+== review-runs
+....................................................
+----------------------------------------------------------------------
+Ran 52 tests in 38.577s
+
+OK
+exit 0
+== reference-layout
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.019s
+
+OK
+exit 0
+== commit-discipline
+......
+----------------------------------------------------------------------
+Ran 6 tests in 0.001s
+
+OK
+exit 0
+== milestone-branch
+.....................
+----------------------------------------------------------------------
+Ran 21 tests in 3.685s
+
+OK
+exit 0
+== milestone-complexity
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit 0
+== phase-brief-opening
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.105s
+
+OK
+exit 0
+== tidy
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.723s
+
+OK
+exit 0
+== archive-milestones
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.435s
+
+OK
+exit 0
+== criterion-rewording
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.001s
+
+OK
+exit 0
+== design-skill
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+exit 0
+== full-suite-question
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.006s
+
+OK
+exit 0
+== no-project-review
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit 0
+== plan-skill
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+exit 0
+== rewording-record
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.048s
+
+OK
+exit 0
+== slow-tests
+........................................................................
+----------------------------------------------------------------------
+Ran 72 tests in 56.836s
+
+OK
+exit 0
+== mutations
+worker.md 'Run a slow file only when needed' -> exit 1 FAILED (failures=1)
+worker.md 'one per line. Leaving a named slow test\n  does not stop' -> exit 1 FAILED (failures=1)
+worker.md 'Slow Tests Left For The Verifier:\n- <test file> | NONE\n\n' -> exit 1 FAILED (failures=1)
+worker.md '--role worker --' -> exit 1 FAILED (failures=1)
+verifier.md 'Anything else, an error or no answer included, means run it' -> exit 1 FAILED (failures=1)
+verifier.md 'It is never a test you ran' -> exit 1 FAILED (failures=1)
+verifier.md ' The one\n  exception is a pass listed under `Reused Passes:`' -> exit 1 FAILED (failures=2)
+verifier.md 'check --test-file <test file> --milestone <milestone> --' -> exit 1 FAILED (failures=1)
+orchestrator.md 'is not a failed\n  attempt.' -> exit 1 FAILED (failures=1)
+orchestrator.md 'One missing any of those does not count.' -> exit 1 FAILED (failures=1)
+telemetry_events.py mutant -> exit 1 FAILED (failures=1)
+== rerun slow-test-agents
+..............
+----------------------------------------------------------------------
+Ran 14 tests in 0.784s
+
+OK
+exit 0
+== rerun telemetry-events
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 7.917s
+
+OK
+exit 0
+== rerun orchestrator-inventory
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+exit 0
+== rerun agent-guards
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+exit 0
+== rerun combine-features
+.......................................................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 346.233s
+
+OK
+exit 0
+== rerun compact-returns
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit 0
+== rerun guard-tests
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+exit 0
+== rerun interrupted-review
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.001s
+
+OK
+exit 0
+== rerun long-commands
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK
+exit 0
+== rerun page-tests
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+exit 0
+== rerun validation-ownership
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit 0
+== rerun dispatch-collect
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.001s
+
+OK
+exit 0
+== rerun model-routing
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.004s
+
+OK
+exit 0
+== rerun review-runs
+....................................................
+----------------------------------------------------------------------
+Ran 52 tests in 38.539s
+
+OK
+exit 0
+== rerun reference-layout
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.019s
+
+OK
+exit 0

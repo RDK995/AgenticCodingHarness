@@ -6256,12 +6256,12 @@
     },
     "M42": {
       "outcome": "The worker leaves slow tests to the verifier and names them, and the verifier runs each once through the script or reuses an earlier matching pass, which the orchestrator accepts as evidence",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "1059046675028819b73bbb6c447372008855fd22",
+        "branch": "m42-slow-tests-in-agent-text"
       },
       "as_built": {
         "artifact": null,

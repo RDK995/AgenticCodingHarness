@@ -1003,6 +1003,108 @@ class CannotTell(HarnessFiles):
                 self.passed()
                 self.reused()  # .gitignore does not count as a mention
 
+    ODD = "uses a .harness/ path in a way that is not recognised"
+
+    def other_changed(self):
+        """After a saved pass, the file the code reaches changes."""
+        self.write(".harness/other.md", "one\n")
+        self.passed()
+        self.write(".harness/other.md", "two\n")
+        self.ran("cannot tell which .harness/ files are used")
+
+    def test_paths_that_leave_a_container_a_call_or_the_folder(self):
+        """M41 review F1, cases 1 to 6."""
+        for body in (
+                "FILES = ['.harness/tasks/a.md']\nfor f in FILES:\n    Path(f).parent.parent / 'other.md'",
+                "F = {'a': '.harness/tasks/a.md'}\nPath(F['a']).parent.parent / 'other.md'",
+                "def p(): return '.harness/tasks/a.md'\nPath(p()).parent.parent / 'other.md'",
+                "def f(x):\n    Path(x).parent.parent / 'other.md'\nf('.harness/tasks/a.md')",
+                "os.chdir('.harness/tasks')\nopen('../other.md')",
+                "subprocess.run(['cat', '../other.md'], cwd='.harness/tasks')"):
+            self.both_places(body, self.ODD)
+            if body.startswith(("FILES", "os.chdir")):
+                with self.subTest(f"other.md edited: {body}"):
+                    self.other_changed()
+
+    def test_default_export_is_not_followed_blindly(self):
+        """M41 review F1, case 7."""
+        self.case({"x.test.ts": 'import p from "./conf";\npath.join(path.dirname(p), "..", "other.md");\n',
+                   "conf.ts": "export default '.harness/tasks/a.md';\n"}, test_file="x.test.ts")
+        self.passed()
+        self.ran(f"cannot tell which .harness/ files are used: conf.ts {self.ODD}")
+        self.other_changed()
+
+    def test_uses_that_are_not_recognised(self):
+        path = "'.harness/tasks/a.md'"
+        for body in (
+                f"x = [{path}]", f"x = ({path}, n)", f"x = {{{path}}}", f"x = {{n: {path}}}", f"x = {{{path}: n}}",
+                f"def p():\n    return {path}", f"def p():\n    yield {path}", f"x = lambda: {path}",
+                f"run(n, cwd={path})", f"os.chdir({path})", f"climb({path})", f"n.parametrize('a', {path})",
+                f"n[{path}] = 1", f"n[0] = {path}", f"a, b = {path}", f"for c in {path}:\n    pass",
+                f"[c for c in {path}]", f"run(*{path})", f"x = {path} * 2", f"os.walk({path})",
+                f"Path({path}).iterdir()", f"x = Path({path}).name", f"n.exists(cwd={path})", f"n.check({path})",
+                f"D = {path}\nx = [D]", f"D = {path}\ndef p():\n    return D", f"D = {path}\nclimb(D)",
+                f"D = {path}\nrun(n, cwd=D)", f"climb(x := {path})",
+                f"def open(p): pass\nopen({path})", f"from lib import climb as open\nopen({path})",
+                f"class Path: pass\nPath({path}).read_text()", f"def read_text(p): pass\nPath({path}).read_text()",
+                'run("cd .harness/tasks && cat ../other.md")', 'run("python3 tool.py .harness/tasks/a.md")',
+                'run("cat .harness/tasks/a.md & python3 tool.py .harness/tasks/a.md")',
+                'run("cat $(python3 tool.py .harness/tasks/a.md)")', 'run(["python3", ".harness/tasks/a.md"])',
+                'cmd = "cat .harness/tasks/a.md"',
+                'shlex.split("cat .harness/tasks/a.md")', 'x = ["cat", ".harness/tasks/a.md"]',
+                'def cat(c): pass\ncat("cat .harness/tasks/a.md")'):
+            self.both_places(body, self.ODD)
+
+    def test_command_that_changes_folder_is_not_recognised(self):
+        for command in (["sh", "-c", "cd .harness/tasks && cat ../other.md"], ["env", "-C", ".harness/tasks"],
+                        ["make", "-C.harness/tasks"], ["go", "--directory=.harness/tasks"],
+                        ["go", "--cwd", ".harness/tasks"], ["go", "--prefix=.harness/tasks"],
+                        ["go", "--rootdir", ".harness/tasks"], ["sh", "-c", "pushd x"]):
+            with self.subTest(command):
+                self.case({})
+                self.passed(command)
+                self.ran(f"the command {self.ODD}", command=command)
+
+    def test_javascript_uses_that_are_not_recognised(self):
+        path = '".harness/tasks/a.md"'
+        held = f"const D = {path};\n"
+        for line in (
+                f"export default {path};", held + "export default D;", held + "export { D };",
+                f"module.exports = {path};", held + "module.exports = D;", held + "module.exports.d = D;",
+                f"const c = {{ a: {path} }};", f"const c = [{path}];", held + "const c = [D];",
+                held + "const c = { D };", f"function p() {{ return {path}; }}", held + "function p() { return D; }",
+                f"const p = () => {path};", held + "const p = () => D;", f"const c = n ? {path} : n;",
+                held + "const c = n ? D : n;", f"climb({path});", held + "climb(D);", f"run(n, {{ cwd: {path} }});",
+                held + "run(n, { cwd: D });", f"process.chdir({path});", held + "process.chdir(D);",
+                f"path.join({path}).toString();", f"const c = {path}\n  .padEnd(9);",
+                f"function readFileSync(p) {{}}\nreadFileSync({path});", 'run("cd .harness/tasks && cat ../a");',
+                'run("python3 tool.py .harness/tasks/a.md");', 'spawnSync("cat", [".harness/tasks/a.md"]);',
+                'const c = `run ${root}/.harness/tasks/a.md`;', held + "climb(`${D}`);",
+                held + "run(`cat ${D}`);"):
+            for name, files in (("x.test.ts", {"x.test.ts": line + "\n"}),
+                                ("uses.ts", {"x.test.ts": 'import "./uses";\n', "uses.ts": line + "\n"})):
+                with self.subTest(f"{name}: {line}"):
+                    self.case(files, test_file="x.test.ts")
+                    self.passed()
+                    self.ran(f"{name} {self.ODD}")
+
+    def test_recognised_uses_are_reused(self):
+        for body in (
+                'D = ".harness/x.json"\nPath(D).exists()', 'D = ".harness/x.json"\nwith open(D) as f:\n    f.read()',
+                'run(["cat", ".harness/x.json"])', 'run("cat .harness/x.json && grep a app.py")',
+                'if n == ".harness/x.json":\n    pass'):
+            with self.subTest(body):
+                self.case({}, body)
+                self.tracks()
+        for text in (
+                'const D: string = ".harness/x.json";\nreadFileSync(D);',
+                'export const D = ".harness/x.json"\nif (n === D) {}\nfs.existsSync(`${D}`)',
+                '/* .harness/x.json */\nconst a = `${n} and\n`; // .harness/x.json',
+                'import d from "./.harness/x.json";\nrun("cat .harness/x.json");\n".harness/x.json";'):
+            with self.subTest(text):
+                self.case({"x.test.ts": text + "\n"}, test_file="x.test.ts")
+                self.tracks()
+
     def test_other_files_that_mention_harness(self):
         for name in ("go.sh", "data.json"):
             with self.subTest(name):

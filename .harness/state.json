@@ -6060,7 +6060,20 @@
           "verifier": "PASS"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review",
+          "diff_range": "d023c89589f5f1cae4520b89a26cb09d438b725d..202379c3ed245a54556e4e2b46cf66e8a8307d87",
+          "verdict": "CHANGES REQUIRED (AC1, AC2 PASS, AC3 FAIL; 1 IMPORTANT F1)",
+          "artifact": ".harness/reviews/M41-cycle1.md",
+          "log": ".harness/evidence/M41-review.log",
+          "pre_correction": "202379c3ed245a54556e4e2b46cf66e8a8307d87"
+        }
+      ],
       "findings": [],
       "validation": [
         {

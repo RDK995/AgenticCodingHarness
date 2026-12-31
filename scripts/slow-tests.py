@@ -13,8 +13,8 @@ cannot start). `check` prints one line, `reuse: <reason>` or `run: <reason>`, an
 Everything saved is under `.harness/evidence/slow-tests/`.
 
 The fingerprint takes in the `.harness/` files that the test, the command and the project files
-they import or name use. When those cannot be told (a path built while running, a wildcard,
-code that cannot be followed), `check` answers `run` and says why.
+they import or name use. When those cannot be told (a path built while running, a wildcard, a path
+used in any way not known to be safe, code that cannot be followed), `check` answers `run` and says why.
 """
 import argparse
 import ast
@@ -120,6 +120,11 @@ NAMED = re.compile(r"(?<![A-Za-z0-9_])\.harness(?![A-Za-z0-9_-])(?:/[\w.@/-]*)?"
 CANNOT_TELL = "cannot tell which .harness/ files are used: "
 BUILDS = "builds the path while running"
 WILD = "uses a wildcard"
+ODD = "uses a .harness/ path in a way that is not recognised"  # the default: a use must be known to be safe
+SHELL_BEFORE = re.compile(r"""[\s|&;<>()$`'"=]""")  # before a path, it makes the string more than a path
+CHDIR = re.compile(r"(?<![\w.-])(cd|pushd)(?![\w.-])")
+READS = {"cat", "head", "tail", "grep", "wc", "ls", "test", "diff", "cmp"}  # programs that only read
+DIR_OPTIONS = {"-C", "--directory", "--cwd", "--chdir", "--prefix", "--rootdir"}
 WILD_NAMES = {"glob", "rglob", "iglob", "fnmatch"}
 WORD = re.compile(r"""[^\s'"`(){}\[\]<>,;:=|&]+""")
 MODULE = re.compile(r"[^\W\d]\w*(\.[^\W\d]\w*)*")
@@ -139,6 +144,13 @@ PY_SAME = {"resolve", "absolute", "as_posix", "expanduser", "rstrip", "strip"}
 PY_JOINS = {"join", "joinpath", "resolve", "Path", "PurePath", "PosixPath", "PurePosixPath", "WindowsPath",
             "PureWindowsPath"}
 PY_WRAPPERS = PY_JOINS | {"str", "fspath", "abspath", "normpath", "realpath", "expanduser"}
+# Calls given the path first, and methods on it, whose result is not a path.
+PY_READERS = {"open", "exists", "lexists", "isfile", "isdir", "islink", "getsize", "getmtime", "stat", "lstat",
+              "access", "listdir", "remove", "unlink", "mkdir", "makedirs", "rmtree"}
+PY_METHODS = {"read_text", "read_bytes", "write_text", "write_bytes", "open", "exists", "is_file", "is_dir", "stat",
+              "lstat", "unlink", "mkdir", "touch"}
+PY_MODULES = {"os", "os.path", "shutil", "posixpath", "ntpath", "io", "codecs"}
+PY_STDLIB = PY_MODULES | {"pathlib", "builtins", "subprocess"}
 PY_BROWSERS = {"playwright", "selenium", "pyppeteer", "cypress", "puppeteer", "splinter"}
 PY_BROWSER_ARGS = {"page", "browser", "context", "driver"}  # pytest-playwright and pytest-selenium fixtures
 
@@ -150,9 +162,18 @@ JS_BROWSER = re.compile(r"(@playwright/|@cypress/)|(playwright|playwright-core|c
                         r"|selenium-webdriver|webdriverio)(/|$)")
 JS_GLOB = re.compile(r"(?<![\w$])(glob|globSync|rglob|iglob|fnmatch|minimatch)(?![\w$])")
 JS_JOINS = {"join", "resolve", "joinPath", "normalize"}
-# What may stand before the string for the assigned variable to be that path.
-JS_BIND = re.compile(r"([\w$]+)\s*(?::\s*string\s*)?[=:]\s*"
-                     r"(?:(?:new\s+)?(?:[\w$]+\.)*(?:join|resolve|String)\s*\([^;=]*)?$")
+JS_READERS = {"readFileSync", "readFile", "existsSync", "statSync", "stat", "lstatSync", "accessSync", "access",
+              "readdirSync", "readdir", "createReadStream", "openSync", "open", "writeFileSync", "writeFile",
+              "mkdirSync", "rmSync", "unlinkSync"}
+# A comment, a string, a regular expression, or what opens or closes a template's `${`.
+JS_TOKEN = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
+                      r"""|(?<=[(,=:\[!&|?;{])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/|[`{}]""", re.S)
+JS_CHUNK = re.compile(r"(?:\\.|\$(?!\{)|[^`\\$])*", re.S)
+# The ways a project file gives a name its own meaning.
+JS_DEFINES = (
+    re.compile(r"(?:\bfunction\s*\*?|\bclass|\bconst|\blet|\bvar|\bas|\bimport)\s+([\w$]+)"),
+    re.compile(r"^\s*(?:(?:export|public|private|static|async)\s+)*([\w$]+)\s*\([^()]*\)\s*(?::[^{};\n]*)?\{", re.M),
+    re.compile(r"([\w$]+)\s*[:=]\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*=>|[\w$]+\s*=>)"))
 NODE_BUILTINS = set("""assert async_hooks buffer child_process cluster console constants crypto dgram
     diagnostics_channel dns domain events fs http http2 https inspector module net os path perf_hooks process
     punycode querystring readline repl stream string_decoder sys test timers tls trace_events tty url util v8
@@ -185,65 +206,144 @@ def target_names(node):
     return set()
 
 
-def py_joined(node, parents):
-    """(whether something is joined after this path, the names that now hold it)."""
+def only_reads(command):
+    """Whether every part of a shell command that names a `.harness/` path only reads what it is given."""
+    if CHDIR.search(command) or re.search(r"`|\$\(|[<>]\(", command):
+        return False
+    return all(part.split()[0] in READS for part in re.split(r"[|&;\n]", command) if NAMED.search(part))
+
+
+def py_use(node, parents, local):
+    """(what is wrong with this use of a path: None, BUILDS or ODD; the names that now hold it).
+
+    `local` are the names that the project gives its own meaning, so a call by one is not known.
+    """
+    bound = set()
     while node in parents:
         up, field = parents[node]
         if isinstance(up, ast.BinOp):
             # `a + path` and `a / path` are still the path; `path + a`, `path / a`, `x % path` are not.
+            if not isinstance(up.op, (ast.Add, ast.Div, ast.Mod)):
+                return ODD, bound
             if field == ("right" if isinstance(up.op, ast.Mod) else "left"):
-                return True, set()
+                return BUILDS, bound
         elif isinstance(up, ast.JoinedStr):
             if up.values[-1] is not node:
-                return True, set()
-        elif isinstance(up, (ast.Tuple, ast.List, ast.Starred)):
-            above, _ = parents.get(up, (None, None))
+                return BUILDS, bound
+        elif isinstance(up, (ast.Tuple, ast.List)):
+            above, where = parents.get(up, (None, None))
             if isinstance(above, ast.Call) and callee(above) == "join":
-                if getattr(up, "elts", [node])[-1] is not node:
-                    return True, set()
+                if up.elts[-1] is not node:
+                    return BUILDS, bound
             elif isinstance(above, ast.BinOp) and isinstance(above.op, ast.Mod):
-                return True, set()
-            elif not isinstance(above, (ast.For, ast.AsyncFor, ast.comprehension)):
-                return False, set()
+                return BUILDS, bound
+            elif isinstance(above, (ast.For, ast.AsyncFor, ast.comprehension)) and where == "iter" \
+                    and isinstance(above.target, ast.Name):
+                return None, bound | {above.target.id}
+            else:  # otherwise only a program and its arguments
+                program = up.elts[0]
+                reads = (isinstance(above, ast.Call) and where == "args" and above.args[0] is up
+                         and callee(above) not in local
+                         and isinstance(program, ast.Constant) and program.value in READS)
+                return None if reads else ODD, bound
         elif isinstance(up, ast.Call):
             name = callee(up)
             if field != "args":
-                return False, set()
-            if name in ("format", "format_map", "dirname"):
-                return True, set()
-            if name in PY_JOINS and up.args[-1] is not node:
-                return True, set()
-            if name not in PY_WRAPPERS:
-                return False, set()  # what a call returns is not the path
+                return ODD, bound
+            if name in ("format", "format_map", "dirname") or name in PY_JOINS and up.args[-1] is not node:
+                return BUILDS, bound
+            if name in local:
+                return ODD, bound
+            if up.args[0] is node and name in PY_READERS and (
+                    isinstance(up.func, ast.Name) or ast.unparse(up.func.value) in PY_MODULES):
+                return None, bound
+            if not (name in PY_WRAPPERS and up.args[-1] is node):
+                return ODD, bound
         elif isinstance(up, ast.Attribute):
             # A literal that ends with the path and is formatted only fills in what comes before it.
             filled = isinstance(node, ast.Constant) and up.attr.startswith("format")
             if up.attr in PY_CLIMBS and not filled:
-                return True, set()
-            call, _ = parents.get(up, (None, None))
-            if not (filled or up.attr in PY_SAME) or not isinstance(call, ast.Call):
-                return False, set()
+                return BUILDS, bound
+            call, where = parents.get(up, (None, None))
+            if not isinstance(call, ast.Call) or where != "func":
+                return ODD, bound
+            if not filled:
+                if up.attr in local:
+                    return ODD, bound
+                if up.attr in PY_METHODS:
+                    return None, bound
+                if up.attr not in PY_SAME:
+                    return ODD, bound
             up = call
         elif isinstance(up, ast.Subscript):
-            return field == "value" and isinstance(up.slice, ast.Slice), set()
+            return BUILDS if field == "value" and isinstance(up.slice, ast.Slice) else ODD, bound
         elif isinstance(up, ast.AugAssign):
-            return field == "target", target_names(up.target)
+            if field == "target":
+                return BUILDS, bound | target_names(up.target)
+            if isinstance(up.op, (ast.Add, ast.Div)) and isinstance(up.target, (ast.Name, ast.Attribute)):
+                return None, bound | target_names(up.target)
+            return ODD, bound
         elif isinstance(up, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
-            return False, set().union(*(target_names(t) for t in getattr(up, "targets", None) or [up.target]))
-        elif isinstance(up, (ast.For, ast.AsyncFor, ast.comprehension)):
-            return False, target_names(up.target) if field == "iter" else set()
+            targets = getattr(up, "targets", None) or [up.target]
+            if field != "value" or not all(isinstance(t, (ast.Name, ast.Attribute)) for t in targets):
+                return ODD, bound
+            bound = bound.union(*(target_names(t) for t in targets))
+            if not isinstance(up, ast.NamedExpr):  # `:=` also hands the path on
+                return None, bound
         elif isinstance(up, ast.arguments):
             positional = [*up.posonlyargs, *up.args]
             pairs = [*zip(positional[::-1], up.defaults[::-1]), *zip(up.kwonlyargs, up.kw_defaults)]
-            return False, {arg.arg for arg, value in pairs if value is node}
+            return None, bound | {arg.arg for arg, value in pairs if value is node}
+        elif isinstance(up, (ast.Expr, ast.Compare)) or field == "test" and isinstance(
+                up, (ast.If, ast.While, ast.Assert, ast.IfExp)):
+            return None, bound
         elif not isinstance(up, (ast.FormattedValue, ast.IfExp, ast.BoolOp, ast.Await)):
-            return False, set()
+            return ODD, bound
         node = up
-    return False, set()
+    return None, bound
+
+
+def js_mask(text):
+    """(the text with comments blanked and the inside of strings replaced, the span of each string)."""
+    code, literals, templates = list(text), [], []  # for each open template: [start, braces open in `${`]
+
+    def fill(start, end, char):
+        code[start:end] = char * (end - start)
+
+    def chunk(position):
+        """Pass the template's text, up to its end or its next `${`."""
+        end = JS_CHUNK.match(text, position).end()
+        fill(position, end, "_")
+        if text.startswith("${", end):
+            return end + 2
+        literals.append((templates.pop()[0], min(end + 1, len(text))))
+        return end + 1
+
+    position = 0
+    while token := JS_TOKEN.search(text, position):
+        word = token[0].lstrip()
+        start, position = token.end() - len(word), token.end()
+        if word.startswith(("//", "/*")):
+            fill(start, position, " ")
+        elif word == "`":
+            templates.append([start, 0])
+            position = chunk(position)
+        elif word == "{":
+            if templates:
+                templates[-1][1] += 1
+        elif word == "}":
+            if templates and templates[-1][1]:
+                templates[-1][1] -= 1
+            elif templates:
+                position = chunk(position)
+        else:
+            fill(start + 1, position - 1, "_")
+            literals.append((start, position))
+    return "".join(code), literals
 
 
 def js_call(text, position):
-    """The name of the function whose `(` is still open at `position`, or None."""
+    """(name of the function whose `(` is still open at `position`, where its expression starts), or Nones."""
     depth = 0
     for index in range(position - 1, max(-1, position - 2000), -1):
         if text[index] in ")]}":
@@ -252,9 +352,12 @@ def js_call(text, position):
             if depth:
                 depth -= 1
                 continue
-            found = re.search(r"([\w$]+)\s*$", text[max(0, index - 80):index])
-            return found[1] if text[index] == "(" and found else None
-    return None
+            before = text[max(0, index - 80):index]
+            found = re.search(r"(?:(?<![\w$])new\s+)?(?:[\w$]+\s*\??\.\s*)*([\w$]+)\s*$", before)
+            if text[index] == "(" and found:
+                return found[1], index - len(found[0])
+            break
+    return None, None
 
 
 def js_joined(text, position):
@@ -266,7 +369,7 @@ def js_joined(text, position):
         following = text[position:position + 1]
         if following not in (",", ")"):
             return False
-        name = js_call(text, position)
+        name, _ = js_call(text, position)
         if name == "dirname":
             return True
         if following == ",":
@@ -274,6 +377,40 @@ def js_joined(text, position):
         if name not in JS_JOINS | {"String"}:
             return False
         position += 1
+
+
+def js_use(code, start, end, local):
+    """`py_use` for the JavaScript or TypeScript expression at code[start:end]."""
+    while True:
+        if js_joined(code, end):
+            return BUILDS, set()
+        head = code[max(0, start - 300):start].rstrip()
+        tail = code[end:end + 300]
+        rest = tail.lstrip()
+        name, outer = js_call(code, end) if rest[:1] in (",", ")") else (None, None)
+        if name in JS_JOINS | {"String"} and name not in local and head.endswith(("(", ",")) \
+                and re.match(r",?\s*\)", rest):  # the last argument: judge the whole call
+            start, end = outer, code.index(")", end) + 1
+            continue
+        break
+    named = re.search(r"([\w$]+)\s*(?::\s*string\s*)?[=:]$", head)
+    bound = {named[1]} if named else set()  # followed even when this use is not recognised
+    if head.endswith("(") and name in JS_READERS and name not in local:
+        return None, bound
+    if code[start] in "\"'`" and re.search(r"(?:\bfrom|(?<![\w$.])import|(?<![\w$.])(?:require|import)\s*\()$", head):
+        return None, bound
+    if head.endswith(("==", "!=")) or rest.startswith(("==", "!=")):
+        return None, bound
+    stop = re.match(r"[ \t\r]*(;|\Z)", tail)
+    wrapped = re.match(r"[ \t\r]*\n", tail) and not re.match(r"[.?\[(|&^+\-*/%<>=,:!)\]`]", rest)
+    declared = re.search(r"(?:\A|[;{}\n])[ \t]*(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*"
+                         r"(?::\s*[\w$.\[\]<>| ]+?)?\s*=$", head)
+    member = re.search(r"(?:\A|[;{}\n])[ \t]*(?!(?:module|exports)\b)(?:[\w$]+\.)+([\w$]+)\s*=$", head)
+    if (declared or member) and (stop or wrapped):
+        return None, {(declared or member)[1]}
+    if (not head or head[-1] in ";{}") and (stop or wrapped and not rest.startswith("}")):
+        return None, bound
+    return ODD, bound
 
 
 class Uses:
@@ -284,6 +421,7 @@ class Uses:
         self.files = files
         self.named = set()
         self.built = None  # why the named paths cannot be trusted
+        self.odd = None  # a use of a named path that is not recognised
         self.unfollowed = None  # why the reached files may not be all of them
         self.seen = set()
         self.queue = []
@@ -292,13 +430,20 @@ class Uses:
             parts = name.split("/")
             for index in range(len(parts)):
                 self.endings.setdefault("/".join(parts[index:]), []).append(name)
-        self.python = []  # (file, parents of each node, whether it names a path)
-        self.scripts = []  # (file, text, whether it names a path)
+        self.python = []  # (file, parents of each node, whether it names a path, its strings with a path)
+        self.scripts = []  # (file, text, masked text, strings, matches of a path)
+        self.local = set()  # names that a Python file gives its own meaning
         self.held = {}  # file -> variables holding a named path
         self.packages = None
 
     def build_doubt(self, source, why):
         self.built = self.built or f"{CANNOT_TELL}{source} {why}"
+
+    def doubt(self, source, why):
+        if why == BUILDS:
+            self.build_doubt(source, why)
+        elif why:
+            self.odd = self.odd or f"{CANNOT_TELL}{source} {why}"
 
     def follow_doubt(self, source, why):
         self.unfollowed = self.unfollowed or f"{CANNOT_TELL}{source} {why}"
@@ -345,6 +490,13 @@ class Uses:
 
     def command(self, command):
         for index, part in enumerate(command):
+            option, _, value = part.partition("=")
+            if option not in DIR_OPTIONS:
+                value = part[2:] if part.startswith("-C") else ""
+            elif not value:
+                value = "".join(command[index + 1:index + 2])
+            if CHDIR.search(part) or MENTION.search(os.fsencode(value)):
+                self.doubt("the command", ODD)
             list(self.paths("the command", part))
             self.words(part)
             if index:
@@ -405,16 +557,22 @@ class Uses:
                 first = node.body[0] if node.body else None
                 if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
                     docstrings.add(first.value)
+            if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                self.local.add(node.name)
             if takes_browser(node):
                 self.follow_doubt(name, "drives a browser")
             modules = []
             if isinstance(node, ast.Import):
                 modules = [alias.name.split(".") for alias in node.names]
+                self.local.update(alias.asname for alias in node.names if alias.asname)
                 for parts in modules:
                     self.module(parts)
             elif isinstance(node, ast.ImportFrom):
                 base = node.module.split(".") if node.module else []
                 modules = [base]
+                stdlib = not node.level and node.module in PY_STDLIB
+                self.local.update(alias.asname or alias.name for alias in node.names
+                                  if not stdlib or alias.asname not in (None, alias.name))
                 wanted = [base, *([*base, alias.name] for alias in node.names)]
                 found = []  # for a relative import, whether each of `wanted` is a listed file
                 for parts in wanted:
@@ -439,8 +597,7 @@ class Uses:
                 strings.append(node)
             if any(parts and parts[0] in PY_BROWSERS for parts in modules):
                 self.follow_doubt(name, "drives a browser")
-        names_a_path = False
-        held = self.held.setdefault(name, set())
+        literals = []  # judged once every file has been read
         for node in strings:
             if node in docstrings:
                 continue
@@ -454,21 +611,30 @@ class Uses:
                     isinstance(above, ast.BinOp) and isinstance(above.op, ast.Mod)
                     or isinstance(above, ast.Attribute) and above.attr.startswith("format")):
                 self.build_doubt(name, BUILDS)
-            for _, at_end in self.paths(name, value):
-                names_a_path = True
-                if at_end:
-                    joined, bound = py_joined(node, parents)
-                    held |= bound
-                    if joined:
-                        self.build_doubt(name, BUILDS)
-        self.python.append((name, parents, names_a_path))
+            for match, at_end in self.paths(name, value):
+                alone = at_end and not SHELL_BEFORE.search(value[:match.start()])
+                literals.append((node, value, at_end, alone))
+        self.held.setdefault(name, set())
+        self.python.append((name, parents, bool(literals), literals))
 
     def check_python(self):
-        """Look at every use of a variable that holds a named path, wherever it was imported to."""
+        """Look at every use of a named path, and of a variable holding it wherever it was imported to."""
+        for name, parents, _, literals in self.python:
+            for node, value, at_end, alone in literals:
+                why, bound = py_use(node, parents, self.local)
+                if at_end:
+                    self.held[name] |= bound
+                if not alone:  # only a whole shell command that just reads is known
+                    call, where = parents.get(node, (None, None))
+                    if (isinstance(call, ast.Call) and where == "args" and call.args[0] is node
+                            and callee(call) not in self.local | PY_WRAPPERS | {"split"} and only_reads(value)):
+                        continue
+                    why = BUILDS if at_end and why == BUILDS else ODD
+                self.doubt(name, why)
         before = None
         while before != (before := sum(map(len, self.held.values()))):  # until no new name is held
             everywhere = set().union(*self.held.values()) if self.held else set()
-            for name, parents, names_a_path in self.python:
+            for name, parents, names_a_path, _ in self.python:
                 held = self.held[name]
                 wild = used = False
                 for node, (up, _) in parents.items():
@@ -490,10 +656,9 @@ class Uses:
                     if word not in known or stored and not isinstance(up, ast.AugAssign):
                         continue
                     used = True
-                    joined, bound = py_joined(node, parents)
+                    why, bound = py_use(node, parents, self.local)
                     held |= bound
-                    if joined:
-                        self.build_doubt(name, BUILDS)
+                    self.doubt(name, why)
                 if wild and (names_a_path or used):
                     self.build_doubt(name, WILD)
 
@@ -513,21 +678,10 @@ class Uses:
         for spec in specs:
             self.script_import(name, spec)
         self.words(text, modules=False)
-        names_a_path = False
-        held = self.held.setdefault(name, set())
-        for match, _ in self.paths(name, text):
-            names_a_path = True
-            quote = text[match.end():match.end() + 1]
-            if not quote or quote not in "\"'`":
-                continue
-            if js_joined(text, match.end() + 1):
-                self.build_doubt(name, BUILDS)
-            before = text[max(0, match.start() - 300):match.start()]
-            opening = re.search(r"""["'`][^"'`\n]*$""", before)
-            bound = JS_BIND.search(before[:opening.start()]) if opening else None
-            if bound:
-                held.add(bound[1])
-        self.scripts.append((name, text, names_a_path))
+        code, literals = js_mask(text)
+        matches = [match for match, _ in self.paths(name, text)]
+        self.held.setdefault(name, set())
+        self.scripts.append((name, text, code, literals, matches))
 
     def script_import(self, source, spec):
         spec = spec.split("?")[0]
@@ -585,10 +739,14 @@ class Uses:
         return self.packages
 
     def check_scripts(self):
+        local = {found[1] for script in self.scripts for pattern in JS_DEFINES for found in pattern.finditer(script[2])}
+        for name, text, code, literals, matches in self.scripts:
+            for match in matches:
+                self.check_literal(name, text, code, literals, match, local)
         before = None
         while before != (before := sum(map(len, self.held.values()))):  # until no new name is held
             everywhere = set().union(*self.held.values()) if self.held else set()
-            for name, text, names_a_path in self.scripts:
+            for name, text, code, literals, matches in self.scripts:
                 held = self.held[name]
                 for word in everywhere:
                     escaped = re.escape(word)
@@ -597,21 +755,62 @@ class Uses:
                     if clause:
                         alias = re.search(rf"(?<![\w$]){escaped}\s*(?:as\s|:)\s*([\w$]+)", clause[0])
                         held.add(alias[1] if alias else word)
+                clauses = [found.span() for found in re.finditer(
+                    r"""\bimport\b[^;'"()=]*?\bfrom\b|\{[^{}]*\}\s*=\s*(?:await\s+)?(?:require|import)\b""", code)]
                 used = False
                 for word in everywhere | held:
                     # A variable of this file or an imported one, or an attribute of anything.
                     start = r"(?<![\w$])" if word in held else r"(?<=\.)"
-                    for match in re.finditer(rf"{start}{re.escape(word)}(?![\w$])", text):
+                    for match in re.finditer(rf"{start}{re.escape(word)}(?![\w$])", code):
                         used = True
-                        end = match.end()
-                        if re.search(r"\$\{\s*(?:[\w$]+\.)*$", text[max(0, match.start() - 80):match.start()]):
-                            joined = bool(re.compile(r"\}[^\s`\"']").match(text, end))
-                        else:
-                            joined = js_joined(text, end)
-                        if joined:
-                            self.build_doubt(name, BUILDS)
-                if (names_a_path or used) and JS_GLOB.search(text):
+                        if not any(low <= match.start() < high for low, high in clauses):
+                            self.check_variable(name, text, code, literals, match, held, local)
+                if (matches or used) and JS_GLOB.search(text):
                     self.build_doubt(name, WILD)
+
+    def check_literal(self, name, text, code, literals, match, local):
+        """Judge one named path where a script writes it."""
+        span = min((s for s in literals if s[0] < match.start() < s[1]), key=lambda s: s[1] - s[0], default=None)
+        if not span:
+            if code[match.start()] != " ":  # not in a comment
+                self.doubt(name, ODD)
+            return
+        start, end = span
+        at_end = not text[match.end():end - 1].strip(".")
+        why, bound = js_use(code, start, end, local)
+        if at_end:
+            self.held[name] |= bound
+        if not at_end or SHELL_BEFORE.search(re.sub(r"\$\{[^}]*\}", "", text[start + 1:match.start()])):
+            # Only a whole shell command that just reads is known.
+            called, _ = js_call(code, start)
+            if (code[:start].rstrip().endswith("(") and called
+                    and called not in local | JS_JOINS | {"String", "split"}
+                    and code[end:].lstrip()[:1] in (",", ")") and only_reads(text[start + 1:end - 1])):
+                return
+            why = BUILDS if at_end and why == BUILDS else ODD
+        self.doubt(name, why)
+
+    def check_variable(self, name, text, code, literals, match, held, local):
+        """Judge one use of a variable that holds a named path."""
+        start, end = match.span()
+        start -= len(re.search(r"(?:[\w$]+\s*\??\.\s*)*$", code[max(0, start - 80):start])[0])
+        head = code[max(0, start - 80):start].rstrip()
+        after = code[end:end + 80]
+        if (re.search(r"(?<![\w$.])(const|let|var)$", head) or re.match(r"\s*(?::\s*string\s*)?=(?![=>])", after)
+                or head.endswith(("{", ",", ";")) and re.match(r"\s*\??:", after)):
+            return  # it is being given a value, not used
+        if head.endswith("${"):
+            if re.compile(r"\}[^\s`\"']").match(text, end):
+                return self.doubt(name, BUILDS)
+            # The template is the path when the variable ends it and only a path stands before.
+            span = min((s for s in literals if s[0] < start < s[1]), key=lambda s: s[1] - s[0], default=None)
+            if not (span and code.startswith("}`", end)) or SHELL_BEFORE.search(
+                    re.sub(r"\$\{[^}]*\}", "", text[span[0] + 1:start].rsplit("${", 1)[0])):
+                return self.doubt(name, ODD)
+            start, end = span
+        why, bound = js_use(code, start, end, local)
+        held |= bound
+        self.doubt(name, why)
 
     def entries(self):
         """Yield (path, kind, link, content) for every `.harness/` entry a named path starts."""
@@ -727,7 +926,7 @@ def fingerprint(root, test_file, command):
     for name in sorted(uses.named):
         total.update(b"\0named\0" + os.fsencode(name) + b"\0")
     # A file that cannot be followed only matters in a project that mentions `.harness` somewhere.
-    doubt = uses.built or (uses.unfollowed if mentioned else None)
+    doubt = uses.built or uses.odd or (uses.unfollowed if mentioned else None)
     if doubt:
         total.update(b"\0doubt\0" + doubt.encode("utf-8", "backslashreplace"))
     return total.hexdigest(), doubt

@@ -325,6 +325,8 @@ d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 - `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PENDING
 
 ### Review
+- Cycle 1 — whole milestone d023c89..202379c. Verdict CHANGES REQUIRED: AC1, AC2 PASS, AC3 FAIL; 1 IMPORTANT (F1). Report `.harness/reviews/M41-cycle1.md`, log `.harness/evidence/M41-review.log`.
+Pre-correction: 202379c3ed245a54556e4e2b46cf66e8a8307d87
 
 ### Review Cycles
 0

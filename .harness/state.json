@@ -5860,7 +5860,7 @@
     },
     "M40": {
       "outcome": "A slow test's pass by the verifier is saved with a fingerprint of the code, and one command answers \"reuse\" on unchanged code and \"run\" in every other case",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {

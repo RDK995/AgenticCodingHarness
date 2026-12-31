@@ -5975,7 +5975,7 @@
     "M41": {
       "outcome": "A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses",
       "status": "REVIEW",
-      "review_cycles": 1,
+      "review_cycles": 2,
       "review_override": null,
       "baseline": {
         "commit": "d023c89589f5f1cae4520b89a26cb09d438b725d",
@@ -6009,7 +6009,8 @@
           "text": "Cannot tell: `check` prints `run`, with a reason saying so, when the test or a project file it imports builds a `.harness/` path while running or uses a wildcard, and when the test is in a language whose imports the script does not follow and any project source file mentions `.harness/` — same test (FR94, FR95, AC40).",
           "evidence": [
             ".harness-dev/test-slow-tests.py CannotTell (built paths, wildcards, variables, .go and .sh tests, code that cannot be followed, each with its reason; complete names give reuse; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log",
-            "After fix cycle 1: CannotTell also covers the seven F1 cases, the other unrecognised uses in Python and JS/TS, and the ways round them (test_ways_round_the_recognised_uses); 71 tests OK, exit 0; .harness/evidence/M41-C2-verifier.log"
+            "After fix cycle 1: CannotTell also covers the seven F1 cases, the other unrecognised uses in Python and JS/TS, and the ways round them (test_ways_round_the_recognised_uses); 71 tests OK, exit 0; .harness/evidence/M41-C2-verifier.log",
+            "After fix cycle 2: large scripts are fingerprinted in under 5 s (LargeScripts) with the same names found; 72 tests OK, exit 0; .harness/evidence/M41-C3-verifier.log"
           ]
         }
       ],
@@ -6105,6 +6106,29 @@
             ".harness/evidence/M41-C2-verifier.log"
           ],
           "verifier": "PASS"
+        },
+        {
+          "id": "C3",
+          "title": "cycle 2 F1: fingerprint time grows with script size, not its square",
+          "packet": ".harness/tasks/M41-C3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "exact pattern edits, timed and stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-C3-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
       "reviews": [
@@ -6119,6 +6143,24 @@
           "artifact": ".harness/reviews/M41-cycle1.md",
           "log": ".harness/evidence/M41-review.log",
           "pre_correction": "202379c3ed245a54556e4e2b46cf66e8a8307d87",
+          "correction_files": [
+            "scripts/slow-tests.py",
+            ".harness-dev/test-slow-tests.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": []
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-2 scoped re-review; tier from the routing table (corrections C1, C2 were Mid)",
+          "diff_range": "202379c3ed245a54556e4e2b46cf66e8a8307d87..e855400d780e65034f459aab4bff42ec235c41f5",
+          "verdict": "CHANGES REQUIRED (AC1, AC2, AC3 PASS; 1 IMPORTANT, 1 OPTIONAL)",
+          "artifact": ".harness/reviews/M41-cycle2.md",
+          "log": ".harness/evidence/M41-review.log",
+          "pre_correction": "e855400d780e65034f459aab4bff42ec235c41f5",
           "correction_files": [
             "scripts/slow-tests.py",
             ".harness-dev/test-slow-tests.py"
@@ -6142,6 +6184,27 @@
             "commit": "dc9ad1a, f1e1512",
             "artifact": ".harness/evidence/M41-C1-verifier.log, .harness/evidence/M41-C2-verifier.log"
           }
+        },
+        {
+          "id": "C2-F1",
+          "severity": "IMPORTANT",
+          "status": "CORRECTED",
+          "summary": "fingerprint time grows with the square of a long string's length in a JavaScript/TypeScript file",
+          "fix": {
+            "task": "M41-C3",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "C3 attempt 1 Cheap PASS",
+            "commit": "6101e2b",
+            "artifact": ".harness/evidence/M41-C3-verifier.log"
+          }
+        },
+        {
+          "id": "C2-F2",
+          "severity": "OPTIONAL",
+          "status": "RECORDED",
+          "summary": "contrived forms that still answer reuse; kept as a follow-up, no code change, as the review suggested"
         }
       ],
       "validation": [
@@ -6169,6 +6232,11 @@
           "command": "python3 .harness-dev/test-slow-tests.py",
           "scope": "correction C2",
           "result": "PASS (verifier: 71 OK, exit 0; `.harness/evidence/M41-C2-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "correction C3",
+          "result": "PASS (verifier: 72 OK, exit 0; `.harness/evidence/M41-C3-verifier.log`)"
         }
       ],
       "follow_ups": []

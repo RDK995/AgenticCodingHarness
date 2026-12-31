@@ -321,6 +321,8 @@ d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 - C1 — F1: a .harness/ path counts as understood only when every use of it is recognised: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-C1-verifier.log`.
 - C2 — F1: close four more ways round the recognised uses: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-C2-verifier.log`.
 - M41-AC3: After fix cycle 1: CannotTell also covers the seven F1 cases, the other unrecognised uses in Python and JS/TS, and the ways round them (test_ways_round_the_recognised_uses); 71 tests OK, exit 0; .harness/evidence/M41-C2-verifier.log
+- C3 — cycle 2 F1: fingerprint time grows with script size, not its square: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M41-C3-verifier.log`.
+- M41-AC3: After fix cycle 2: large scripts are fingerprinted in under 5 s (LargeScripts) with the same names found; 72 tests OK, exit 0; .harness/evidence/M41-C3-verifier.log
 
 ### Validation
 - `python3 .harness-dev/test-slow-tests.py` (task T1): PASS (verifier: 58 OK, exit 0; `.harness/evidence/M41-T1-verifier.log`)
@@ -328,6 +330,7 @@ d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 - `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PASS in review cycle 1 at 202379c (64 files OK; `.harness/evidence/M41-review.log`); the corrections await cycle 2
 - `python3 .harness-dev/test-slow-tests.py` (correction C1): PASS (verifier: 70 OK, exit 0; `.harness/evidence/M41-C1-verifier.log`)
 - `python3 .harness-dev/test-slow-tests.py` (correction C2): PASS (verifier: 71 OK, exit 0; `.harness/evidence/M41-C2-verifier.log`)
+- `python3 .harness-dev/test-slow-tests.py` (correction C3): PASS (verifier: 72 OK, exit 0; `.harness/evidence/M41-C3-verifier.log`)
 
 ### Review
 - Cycle 1 — whole milestone d023c89..202379c. Verdict CHANGES REQUIRED: AC1, AC2 PASS, AC3 FAIL; 1 IMPORTANT (F1). Report `.harness/reviews/M41-cycle1.md`, log `.harness/evidence/M41-review.log`.
@@ -337,9 +340,12 @@ Files changed by corrections (`git diff --name-only 202379c HEAD`, excluding `.h
 Failed last cycle: none
 - Cycle 2 — scoped re-review 202379c..e855400. Verdict CHANGES REQUIRED: AC1, AC2, AC3 PASS; 1 IMPORTANT (F1, recorded as C2-F1), 1 OPTIONAL (F2, recorded as C2-F2). Report `.harness/reviews/M41-cycle2.md`, log `.harness/evidence/M41-review.log`.
 Pre-correction: e855400d780e65034f459aab4bff42ec235c41f5
+Corrections: C2-F1 → C3 (6101e2b), Cheap (haiku) attempt 1 PASS: names in `JS_REBINDS` and `JS_DEFINES[2]` start only at a name boundary, as the review suggested. C3 also fixes the same slowdown in `JS_DEFINES[1]`, which the review did not name: 20,000 blank lines took 7 s, against 0.08 s at 202379c. With the fix a 100,000-character string takes 0.11 s and 30,000 blank lines 0.08 s; 800 random scripts gave the same names before and after. C2-F2 (OPTIONAL) → follow-up line only, as the review suggested.
+Files changed by corrections (`git diff --name-only e855400 HEAD`, excluding `.harness/`): `scripts/slow-tests.py`, `.harness-dev/test-slow-tests.py` (both C2-F1). No correction changed a file that no finding named.
+Failed last cycle: none
 
 ### Review Cycles
-1
+2
 
 ### Decisions
 - Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
@@ -355,10 +361,12 @@ Pre-correction: e855400d780e65034f459aab4bff42ec235c41f5
 ### Follow-ups
 - Still answers `reuse` when a test reads another `.harness/` path out of a named file's contents and opens it. No reading of the source can tell this from ordinary data.
 - An opened file that is renamed or passed on before its path is read back (`climb(open(D))`, `g = f; g.name`, JS `const {path} = createReadStream(D)`) is not noticed. Recorded from reading the code, not probed.
+- Also still `reuse` after the file reached has changed (review cycle 2, F2): a path taken from a command's output (`ls .harness/tasks/a.md`), and `parentPath` from `fs.readdirSync(..., {withFileTypes: true})`.
 - `from helpers import *` from a module outside the project that supplies its own `open` is not noticed.
 - Needless runs (safe, only slower): JS `root + "/.harness/x.json"`, JS code with a `new Promise((resolve) => ...)` beside `path.resolve`, a shell string with `2>&1`, lists or dicts of paths, paths passed to a project helper.
 - `.harness-dev/test-slow-tests.py` takes about 57 s, close to the 1-minute slow line.
 - A browser library imported only inside code held in a string (`python -c "import playwright"`) is not noticed.
+- Two unusual shapes still seem to take time that grows with the square of their size: 20,000 `{` in a row when a `.harness/` path is named (3.7 s, already so before the corrections), and thousands of `import` words with no semicolon or quote between them (2,200 take 0.4 s, against 0.08 s before the corrections). Neither is ordinary code, so neither was changed.
 - For M42/M43: this project's own tests build `.harness/` paths, so T1's worker found the four it tried all answer `run`. The saving here is small; it is for projects whose tests do not touch `.harness/`.
 
 ## M42 — The worker leaves slow tests to the verifier and names them, and the verifier runs each once through the script or reuses an earlier matching pass, which the orchestrator accepts as evidence

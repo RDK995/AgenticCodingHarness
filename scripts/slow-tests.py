@@ -135,9 +135,12 @@ JS_SETUP = re.compile(r"package\.json|(playwright|vitest|vite|jest|cypress)([.\w
 PY_CLIMBS = {"parent", "parents", "with_name", "with_suffix", "with_stem", "joinpath", "format", "format_map",
              "replace", "removesuffix", "split", "rsplit", "partition", "rpartition", "__add__"}
 PY_SAME = {"resolve", "absolute", "as_posix", "expanduser", "rstrip", "strip"}
-PY_WRAPPERS = {"Path", "PurePath", "PosixPath", "PurePosixPath", "str", "fspath", "abspath", "normpath",
-               "realpath", "expanduser", "join", "joinpath", "resolve"}
+# Calls that join their arguments, so only the last one ends the path.
+PY_JOINS = {"join", "joinpath", "resolve", "Path", "PurePath", "PosixPath", "PurePosixPath", "WindowsPath",
+            "PureWindowsPath"}
+PY_WRAPPERS = PY_JOINS | {"str", "fspath", "abspath", "normpath", "realpath", "expanduser"}
 PY_BROWSERS = {"playwright", "selenium", "pyppeteer", "cypress", "puppeteer", "splinter"}
+PY_BROWSER_ARGS = {"page", "browser", "context", "driver"}  # pytest-playwright and pytest-selenium fixtures
 
 JS_FROM = re.compile(r"""(?:\bfrom|(?<![\w$.])import)\s*(["'])([^"'\s]+)\1""")
 JS_CALL = re.compile(r"(?<![\w$.])(?:require|import)\s*\(\s*")
@@ -159,6 +162,17 @@ NODE_BUILTINS = set("""assert async_hooks buffer child_process cluster console c
 def callee(call):
     func = call.func
     return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+
+
+def takes_browser(node):
+    """Whether this is a pytest test or fixture that is handed a browser."""
+    if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return False
+    decorators = [getattr(d, "func", d) for d in node.decorator_list]
+    if not (node.name.startswith("test") or any("fixture" in target_names(d) for d in decorators)):
+        return False
+    args = node.args
+    return any(arg.arg in PY_BROWSER_ARGS for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs])
 
 
 def target_names(node):
@@ -197,7 +211,7 @@ def py_joined(node, parents):
                 return False, set()
             if name in ("format", "format_map", "dirname"):
                 return True, set()
-            if name in ("join", "joinpath", "resolve") and up.args[-1] is not node:
+            if name in PY_JOINS and up.args[-1] is not node:
                 return True, set()
             if name not in PY_WRAPPERS:
                 return False, set()  # what a call returns is not the path
@@ -308,6 +322,12 @@ class Uses:
             if modules and "." in word and MODULE.fullmatch(word):
                 self.module(word.split("."))
 
+    def bare_modules(self, text):
+        """In code, any word may be a module: `-m module`, `import helper`."""
+        for word in WORD.findall(text):
+            if MODULE.fullmatch(word.rstrip(".")):
+                self.module(word.rstrip(".").split("."))
+
     def paths(self, source, text):
         """Record the paths a string names; yield (match, whether the string ends with it)."""
         for match in NAMED.finditer(text):
@@ -327,9 +347,8 @@ class Uses:
         for index, part in enumerate(command):
             list(self.paths("the command", part))
             self.words(part)
-            for word in WORD.findall(part):
-                if index and MODULE.fullmatch(word):  # `-m module`
-                    self.module(word.split("."))
+            if index:
+                self.bare_modules(part)
         tools = {os.path.basename(part) for part in command}
         if tools.intersection(JS_TOOLS):
             self.add(*self.endings.get("package.json", ()))
@@ -386,6 +405,8 @@ class Uses:
                 first = node.body[0] if node.body else None
                 if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
                     docstrings.add(first.value)
+            if takes_browser(node):
+                self.follow_doubt(name, "drives a browser")
             modules = []
             if isinstance(node, ast.Import):
                 modules = [alias.name.split(".") for alias in node.names]
@@ -394,12 +415,20 @@ class Uses:
             elif isinstance(node, ast.ImportFrom):
                 base = node.module.split(".") if node.module else []
                 modules = [base]
-                for parts in [base, *([*base, alias.name] for alias in node.names)]:
+                wanted = [base, *([*base, alias.name] for alias in node.names)]
+                found = []  # for a relative import, whether each of `wanted` is a listed file
+                for parts in wanted:
                     if not node.level:
                         self.module(parts)
                         continue
                     path = "/".join([*folders[:len(folders) - node.level + 1], *parts])
-                    self.add(f"{path}.py", posixpath.join(path, "__init__.py"))
+                    candidates = (f"{path}.py", posixpath.join(path, "__init__.py"))
+                    self.add(*candidates)
+                    found.append(any(c in self.files for c in candidates))
+                # A folder without `__init__.py` is fine when every name is a module in it. A name after
+                # `from . import` may be defined in the package, so it is not looked for.
+                if node.level and node.module and not (found[0] or all(found[1:])):
+                    self.follow_doubt(name, f"imports {'.' * node.level}{node.module}, which cannot be followed")
             elif isinstance(node, ast.Call) and callee(node) in ("import_module", "__import__"):
                 given = node.args[0] if node.args else None
                 if isinstance(given, ast.Constant) and isinstance(given.value, str):
@@ -417,6 +446,8 @@ class Uses:
                 continue
             value = node.value if isinstance(node.value, str) else node.value.decode("utf-8", "replace")
             self.words(value)
+            if re.search(r"\bimport\b", value):  # code to run, e.g. `python -c`
+                self.bare_modules(value)
             # `".harness/x-%s" % n` and `.format()` fill in the path itself.
             above, _ = parents.get(node, (None, None))
             if re.search(NAMED.pattern + r"[%{]", value) and (
@@ -502,7 +533,12 @@ class Uses:
         spec = spec.split("?")[0]
         if spec.split("/")[0] in (".", ".."):
             base = posixpath.normpath(posixpath.join(posixpath.dirname(source), spec))
-            self.add(*self.candidates("" if base == "." else base))
+            candidates = self.candidates("" if base == "." else base)
+            candidates.append(f"{base}.json")
+            self.add(*candidates)
+            # A `.harness/` import is not listed here; `paths` tracks it by name.
+            if not MENTION.search(spec.encode()) and not any(c in self.files for c in candidates):
+                self.follow_doubt(source, f"imports {spec}, which cannot be followed")
             return
         if spec.startswith("node:") or spec.split("/")[0] in NODE_BUILTINS:
             return
@@ -618,7 +654,8 @@ class Uses:
                 content = path.read_bytes()
                 kind = b"x" if mode & stat.S_IXUSR else b"f"
                 if low.endswith(PYTHON + SCRIPTS + (".sh",)):
-                    self.follow_doubt(rel, "is a script under .harness/, which is not followed")
+                    # Only the command may name it, so no listed file need mention `.harness`.
+                    self.build_doubt(rel, "is a script under .harness/, which is not followed")
             elif mode:
                 raise ValueError(f"{rel} is not an ordinary file")
             else:

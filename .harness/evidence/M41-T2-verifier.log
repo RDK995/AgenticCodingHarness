@@ -1,0 +1,10 @@
+commit: c9e5f835929a59ea9f327a7cfe8c4c4bd4422417
+command: python3 .harness-dev/test-slow-tests.py
+Thu Dec 31 12:48:07 GMT 2026
+................................................................
+----------------------------------------------------------------------
+Ran 64 tests in 52.662s
+
+OK
+exit status: 0
+elapsed: 52s

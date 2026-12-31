@@ -4,6 +4,9 @@ Run: python3 .harness-dev/test-slow-tests.py
 
 No test sleeps for a minute: `run` is called in-process with the script's elapsed
 clock patched, then `check` and `list` run as real subprocesses on what was saved.
+The M41 cases call `check` in this process, skip running the fixture's test and ask git
+once per set of file names, to save time; each criterion keeps one test on the real
+command line.
 """
 import contextlib
 import datetime
@@ -549,6 +552,20 @@ class HarnessFiles(Base):
     def setUp(self):
         super().setUp()
         self.added = []
+        real, answers = self.mod.git, {}
+
+        def git_once(root, *args):
+            """git's answer only depends on the file names and .gitignore here: ask once for each."""
+            names = tuple(sorted(os.path.join(top, name) for top, dirs, files in os.walk(self.proj)
+                                 if ".git" not in Path(top).parts for name in dirs + files))
+            key = (os.getcwd(), root, args, names, (self.proj / ".gitignore").read_text())
+            if key not in answers:
+                answers[key] = real(root, *args)
+            return answers[key]
+
+        patch = mock.patch.object(self.mod, "git", git_once)
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def case(self, files, body="", test_file="slow_test.py"):
         """Replace the last case's files with these; `body` goes in an uncalled function of the slow test."""
@@ -564,9 +581,33 @@ class HarnessFiles(Base):
         for name, text in files.items():
             self.write(name, text)
 
-    def passed(self, command=COMMAND):
-        status, out = self.run_test(command=command, test_file=self.test_file)
+    def check(self, milestone="M1", command=COMMAND, test_file="slow_test.py", cwd=None):
+        """Base.check without a new process; stderr is merged, so it would be a second line."""
+        status, out = self.inside(["check", "--test-file", test_file, "--milestone", milestone, "--", *command], cwd)
         self.assertEqual(status, 0, out)
+        self.assertEqual(len(out.splitlines()), 1, out)
+        return out.strip()
+
+    def passed(self, command=COMMAND):
+        """A saved pass; the command itself is not started."""
+        with mock.patch.object(self.mod, "execute", lambda *args: (0, b"ok\n", 75.0, None)):
+            status, out = self.run_test(command=command, test_file=self.test_file)
+        self.assertEqual(status, 0, out)
+        self.assertIn("pass saved: .harness", out)
+
+    def real_command_line(self, files, body, reason, change=None):
+        """A real run and real `check` processes: `reuse`, then `run` for `reason`."""
+        self.case(files, body)
+        self.write(".harness/x.json", "one\n")
+        self.assertEqual(self.run_test()[0], 0)
+        self.assertRegex(Base.check(self), "^reuse: ")
+        if change:
+            change()
+        else:
+            self.write(".harness/x.json", "two\n")
+        answer = Base.check(self)
+        self.assertRegex(answer, "^run: ")
+        self.assertIn(reason, answer)
 
     def reused(self, command=COMMAND):
         self.assert_reuse(command=command, test_file=self.test_file)
@@ -604,6 +645,9 @@ IMPORTS = {"slow_test.py": "import uses\n" + TEST_SOURCE}
 
 class NamedFiles(HarnessFiles):
     """M41-AC1"""
+
+    def test_real_command_line(self):
+        self.real_command_line({}, 'open(".harness/x.json")', "the code has changed")
 
     def test_named_file(self):
         self.case({}, 'open(".harness/x.json")')
@@ -694,6 +738,17 @@ class NamedFiles(HarnessFiles):
 class IndirectUse(HarnessFiles):
     """M41-AC2"""
 
+    def test_real_command_line(self):
+        self.real_command_line(dict(IMPORTS, **{"uses.py": READ}), "", "the code has changed")
+
+    def test_imports_in_code_held_in_a_string(self):
+        for label, files, code in (
+                ("import", {"helper.py": READ}, "import helper; helper.run()"),
+                ("from", {"pkg/__init__.py": "", "pkg/helper.py": READ}, "from pkg import helper\nhelper.run()")):
+            with self.subTest(label):
+                self.case(files, f'run([sys.executable, "-c", {code!r}])')
+                self.tracks()
+
     def test_command_only(self):
         self.case({})
         for command in ([*COMMAND, "-k", "app", "-k", ".harness/x.json"],
@@ -726,12 +781,15 @@ class IndirectUse(HarnessFiles):
                 ("module by name", {"tools/go.py": READ}, 'run(["python3", "-m", "tools.go"])', COMMAND),
                 ("conftest", {"conftest.py": READ}, "", COMMAND),
                 ("command script", {"tools/go.py": READ}, "", [*COMMAND, "-k", "app", "-k", "tools/go.py"]),
-                ("package.json", {"package.json": '{"scripts": {"t": "cat .harness/x.json"}}'}, "",
-                 ["env", "npm=1", *COMMAND, "-k", "app", "-k", "package.json"])):
+                ("command script dotted", {"tools/go.py": READ}, "", [*COMMAND, "-k", "app", "-k", "tools.go"])):
             with self.subTest(label):
                 self.case(files, body)
-                if label != "package.json":
-                    self.tracks(command)
+                self.tracks(command)
+        with self.subTest("package.json"):  # an npm command reaches it, and a mention there cannot be followed
+            self.case({"package.json": '{"scripts": {"t": "cat .harness/x.json"}}'})
+            command = [*COMMAND, "-k", "app", "-k", "npm"]
+            self.passed(command)
+            self.ran("package.json is neither Python nor JavaScript and mentions .harness", command=command)
 
     def test_package_manager_and_make_in_the_command(self):
         for tool, name in (("npm", "package.json"), ("make", "Makefile")):
@@ -774,6 +832,32 @@ class IndirectUse(HarnessFiles):
 class CannotTell(HarnessFiles):
     """M41-AC3"""
 
+    def test_real_command_line(self):
+        def build_a_path():
+            self.case({}, 'open(".harness/" + n)')
+            self.assertEqual(self.run_test()[0], 0)
+
+        self.real_command_line({}, 'open(".harness/x.json")', "builds the path while running", build_a_path)
+
+    def test_a_named_script_under_harness_is_never_trusted(self):
+        """Nothing listed mentions .harness: only the command names the script."""
+        self.case({})
+        self.write(".harness/run.sh", "cat .harness/data\n")
+        self.passed(["sh", ".harness/run.sh"])
+        self.ran(".harness/run.sh is a script under .harness/", command=["sh", ".harness/run.sh"])
+
+    def test_relative_imports_that_are_all_there_are_reused(self):
+        package = {"slow_test.py": "import pkg.uses\n" + TEST_SOURCE, "pkg/__init__.py": "name = 1\n",
+                   "pkg/uses.py": "from . import name\nfrom .ns import mod\ndef helper(page):\n    pass\n",
+                   "pkg/ns/mod.py": READ}
+        script = {"x.test.ts": 'import d from "./data";\nimport h from "./.harness/x.json";\n', "data.json": "{}\n"}
+        for files, test_file in ((package, "slow_test.py"), (script, "x.test.ts")):
+            with self.subTest(test_file):
+                self.case(files, test_file=test_file)
+                self.write("elsewhere.txt", "see .harness/x\n")
+                self.added.append("elsewhere.txt")
+                self.tracks()
+
     def both_places(self, body, reason):
         """The same code in the slow test and in a file it imports."""
         source = "def unused(self, root, n):\n" + textwrap.indent(body, "    ") + "\n"
@@ -795,7 +879,9 @@ class CannotTell(HarnessFiles):
                 'os.path.dirname(".harness/x.json")', 'open(".harness/../x")', 'open("cd .harness && ls")',
                 'D = ".harness/tasks"\nD + "/" + n', 'D = ".harness/tasks"\nPath(D) / n',
                 'D = ".harness/tasks"\nf"{D}/x"', 'D = root / ".harness/tasks"\nD.joinpath(n)',
-                'self.d = ".harness/tasks"\nos.path.join(self.d, n)', 'D = ".harness/tasks"\nE = D\nE += n'):
+                'self.d = ".harness/tasks"\nos.path.join(self.d, n)', 'D = ".harness/tasks"\nE = D\nE += n',
+                'Path(".harness/tasks", n)', 'PurePath(".harness/tasks", n)', 'pathlib.PosixPath(".harness/tasks", n)',
+                'PurePosixPath(root, ".harness/tasks", n)', 'D = ".harness/tasks"\nPath(D, n)'):
             self.both_places(body, "builds the path while running")
 
     def test_wildcard(self):
@@ -817,7 +903,7 @@ class CannotTell(HarnessFiles):
 
     def test_complete_names_are_reused(self):
         for body in (
-                'open(root / ".harness/x.json")', 'Path(".harness/x.json").read_text()',
+                'open(root / ".harness/x.json")', 'Path(".harness/x.json").read_text()', 'Path(root, ".harness/x.json")',
                 'os.path.join(root, ".harness/x.json")', 'root.joinpath(".harness/x.json").resolve()',
                 'open(root + "/.harness/x.json")', 'open(f"{root}/.harness/x.json")',
                 'open("{}/.harness/x.json".format(root))', 'open("%s/.harness/x.json" % root)',
@@ -882,6 +968,15 @@ class CannotTell(HarnessFiles):
                 (python("__import__(n)"), f"uses.py {computed}"),
                 (python("from playwright.sync_api import Page"), f"uses.py {browser}"),
                 (python("import selenium"), f"uses.py {browser}"),
+                (python("def test_a(page): pass"), f"uses.py {browser}"),
+                (python("async def test_a(self, browser): pass"), f"uses.py {browser}"),
+                (python("def test_a(*, context): pass"), f"uses.py {browser}"),
+                (python("def test_a(driver): pass"), f"uses.py {browser}"),
+                (python("@pytest.fixture\n    def logged_in(page): pass"), f"uses.py {browser}"),
+                (python("from .generated import VALUE"), "uses.py imports .generated, which cannot be followed"),
+                (python("from . import a\n    from ..gen.deep import b"), "uses.py imports ..gen.deep, which cannot"),
+                (script('import x from "./generated";'), "x.test.ts imports ./generated, which cannot be followed"),
+                (script('require("../gen/client.js");'), "x.test.ts imports ../gen/client.js, which cannot"),
                 (script("require(n);"), f"x.test.ts {computed}"),
                 (script("await import(`./x/${n}`);"), f"x.test.ts {computed}"),
                 (script('import.meta.glob("./x/*.ts");'), f"x.test.ts {computed}"),

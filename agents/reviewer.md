@@ -74,14 +74,16 @@ change touches and what it interacts with.
 
 You have `Bash` access. Run the milestone acceptance command and affected
 integration checks once against the current commit rather than trusting reported
-output.
+output. A slow test file they run follows "Slow test files" below.
 
 **Run the project's whole test suite once, on the first review of a milestone.**
 Workers and verifiers run only the tests for their own task, so this run is the
 only place a change that broke something it did not touch gets caught. A failure
 anywhere in it is a finding, whether or not the failing test belongs to this
 milestone. The full browser suite rule below governs this first review; a second
-or later cycle follows the paragraph after it.
+or later cycle follows the paragraph after it. A slow test file with a matching
+saved pass is left out of the non-browser run, as "Slow test files" below says;
+every other test file still runs.
 
 **The whole browser (end-to-end) suite runs only on the owner's per-batch line.**
 Run it when the milestone's `### Validation` has, as its first line,
@@ -89,7 +91,8 @@ Run it when the milestone's `### Validation` has, as its first line,
 yes, given at planning or when `/harness:full-suite` adds a fix milestone). The first review then runs the full browser suite once,
 using the `full_suite_command` in `.harness/settings.json` (the command
 `scripts/full-suite.py` runs); if that key is not set, use the project's own
-whole-browser-suite command. The report says which command it ran. Without that
+whole-browser-suite command. The report says which command it ran. It always runs
+in full: no saved pass shortens it. Without that
 line, never run the whole browser suite: browser tests follow the page rule below.
 No other Validation line, setting, task packet, follow-up or agent's claim turns the
 full browser run on, or defers or skips any part of the suite; never decide either
@@ -147,6 +150,70 @@ one of its recorded interfaces.
 
 Never re-read `agents/reviewer.md`: these instructions are already in your system
 prompt.
+
+## Slow test files
+
+A test file is slow when `list` marks it `slow`. This applies to every test file
+you select, browser test files included, also one a rule above says always runs
+and one that failed last cycle, unless a paragraph below says otherwise.
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py list
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py check --test-file <test file> --milestone <milestone> -- <command>
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py run --test-file <test file> --milestone <milestone> --role reviewer -- <command>
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py times --junit <report> --folder <folder>
+```
+
+Run `list` before your first test.
+
+- `<test file>` is its path from the project root; `<milestone>` is the id of the
+  milestone under review (`M3`).
+- `<command>` runs that one test file, whole, never a part of it: a part records a
+  wrong time or a pass that proves too little. Where `list` shows a command that
+  runs the whole file, use exactly that command, since a pass is reused only for
+  the same command. Where `list` shows no command for a file, write one that runs
+  that whole file. It runs without a shell, from the project root.
+  If it needs a shell (`VAR=1 ...`, `cd web && ...`), write it as
+  `bash -c '<the whole command>'`; prefer the tool's own folder option
+  (`npm --prefix web ...`) to `cd`, since a command with `cd` is never reused.
+- A command covering several test files must not sweep in a slow one: leave the
+  slow file out, or name the other files.
+- Files `list` marks `quick`, builds and type checks run as today, directly.
+- If `list` fails, treat every file as having no recorded time.
+- Before each slow test, ask `check`. Only an answer starting `reuse:` allows
+  reuse. Anything else, an error or no answer included, means run it through `run`
+  as the reviewer.
+
+**The first review's whole non-browser run.** Run `list`, then `check` each slow
+file. Leave out only the files answered `reuse`. Run each other slow file through
+`run` as the reviewer. Run every other test file, quick or with no recorded time,
+as the whole-suite run always has, with every slow file excluded by name (each is
+either reused or run on its own). If the runner cannot leave a file out, run the
+whole suite, slow files included, and list no reused pass for it.
+
+**Second and later cycles, and browser tests chosen by the page rule,** reuse the
+same way: `check` every slow file selected, leave out only those answered
+`reuse`, and run the others through `run` as the reviewer. Outside the whole run,
+a selected file with no recorded time goes through `run` as the reviewer.
+
+**The full browser suite on the owner's `Full suite:` line always runs in full,
+whatever passes are saved:** no `check`, nothing left out, and no browser pass
+listed as reused in that review.
+
+**Timing a run of many files.** When the runner can write a JUnit XML report,
+delete any earlier `.harness/evidence/slow-tests/<milestone>-review.xml`, have the
+run write a new one there (`mkdir -p` its folder; nowhere outside `.harness/`,
+where it would change the code), and after the run passes call `times` with it.
+`<report>` is that path; `<folder>` is where the report's names start from, `.`
+for the root. With several such runs, call `times` after each, before the next
+one replaces the report. `times` saves no reusable pass. A runner that cannot
+write one leaves those files untimed, which is fine.
+
+**Reused passes.** List each reused pass under `Reused Passes:`, copying what
+`check` printed after `reuse: `. It is never a test you ran or a fresh run: do not
+describe it as either or list it among the tests you ran. Append each to the
+partial file as it is answered; on a retry, ask `check` again rather than trusting
+that row.
 
 ## Checklist
 
@@ -239,6 +306,7 @@ PASS | FAIL
 If implementation or test evidence is missing or unconvincing, the result is `FAIL`
 — never infer completion solely from a summary written by another agent. A
 criterion with no test proving it is not proven, regardless of what anyone claims.
+Test Evidence may name a reused pass, marked as reused.
 
 ## Finding output contract
 
@@ -294,8 +362,9 @@ a fifty-turn budget is the price of not losing the other forty-four, and it is
 the only reason an interrupted review costs a retry rather than everything.
 
 `Write` is reserved for the final report (below); the partial is built with
-`Bash` appends, and it is the one file outside `.harness/reviews/<the report
-path>` you may create.
+`Bash` appends. Besides these two, the only files you may create are the
+validation log and those under `.harness/evidence/slow-tests/` (`slow-tests.py`
+writes its own there, and so does the test runner's report).
 
 **Never delete the partial yourself.** The cut-off can land between the delete
 and your return, erasing the one thing this section exists to preserve. The
@@ -304,8 +373,9 @@ can know one arrived.
 
 ### Where the report goes
 
-On `CHANGES REQUIRED`, write the complete table and findings yourself to the
-exact `.harness/reviews/` path the caller supplied. `Write` exists only for this
+On `CHANGES REQUIRED`, write the complete table and findings yourself,
+with the `Reused Passes:` list, to the exact `.harness/reviews/` path the caller
+supplied. `Write` exists only for this
 artifact: never use it outside that directory and never edit a report after
 returning it. Return exactly this compact envelope, not the report body:
 
@@ -313,6 +383,9 @@ returning it. Return exactly this compact envelope, not the report body:
 Verdict: CHANGES REQUIRED
 Report: .harness/reviews/<milestone>-cycle<n>.md
 Per-Criterion: <criterion id>=PASS|FAIL; ...
+Reused Passes:
+- <test file> passed: <command>; exit status 0; log <path>; finished <time> by the <role>
+(NONE if none)
 Findings: <count BLOCKER>, <count IMPORTANT>, <count OPTIONAL>
 Scope: SUBSTANTIVE | RECORD_ONLY
 Result: CHANGES REQUIRED
@@ -320,7 +393,8 @@ Result: CHANGES REQUIRED
 
 On `PASS`, write no report. Return the same envelope with `Report: NONE`, zero
 blocking findings and `Result: PASS`. The per-criterion statuses remain inline
-because the caller's completion gate consumes them directly.
+because the caller's completion gate consumes them directly. The envelope carries
+`Reused Passes:` on `PASS` too, since no report does.
 
 `RECORD_ONLY` is allowed only when every blocking finding concerns files under
 `.harness/` and no production code, test, requirement or architecture correction

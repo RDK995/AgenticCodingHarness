@@ -162,9 +162,10 @@ LOOP:
             when it is most dangerous. A partial look formatted as a verdict
             is the precise failure this role exists to prevent.
             confirm HEAD is unmoved and that nothing changed outside the
-            three artifacts a review may leave: `<report path>.partial.md`,
-            the report path itself, and
-            `.harness/evidence/<milestone>-review.log`. Do NOT require a
+            four artifacts a review may leave: `<report path>.partial.md`,
+            the report path itself,
+            `.harness/evidence/<milestone>-review.log`, and files under
+            `.harness/evidence/slow-tests/`. Do NOT require a
             clean tree — a review that reached its first criterion is
             supposed to have left a partial behind, and demanding a clean
             tree would reject every retry the partial exists to make cheap.

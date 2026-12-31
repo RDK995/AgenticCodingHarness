@@ -195,6 +195,40 @@ class SubagentReturnTests(send.Base):
         self.assertEqual(self.named(server, "verifier-result"), [])
 
 
+    def test_review_return_with_reused_passes(self):
+        """M43-AC3: the envelope and the line's format come from the reviewer's text."""
+        text = (Path(__file__).resolve().parent.parent / "agents" / "reviewer.md").read_text()
+        block = re.search(r"^```\n(Verdict: CHANGES REQUIRED\n.*?)^```", text, re.M | re.S).group(1)
+        line = re.search(r"^Reused Passes:\n(- .*)$", block, re.M).group(1)
+        for placeholder, value in (("<test file>", "e2e/a.spec.ts"), ("<command>", "npx playwright test a"),
+                                   ("<path>", ".harness/evidence/slow-tests/a.log"),
+                                   ("<time>", "2026-12-31T10:00:00+00:00"), ("<role>", "verifier")):
+            line = line.replace(placeholder, value)
+        self.assertNotIn("<", line)
+        passed = (REVIEW.replace("CHANGES REQUIRED", "PASS").replace(".harness/reviews/M9-cycle2.md", "NONE")
+                  .replace("AC2=FAIL", "AC2=PASS").replace("1, 2, 3", "0, 0, 0"))
+        server, main = self.session()
+        self.fire("SessionStart", main)
+        agents = []
+        for number, base in enumerate((REVIEW, passed)):
+            without = base.replace("\nFindings:", "\nReused Passes:\nNONE\nFindings:")
+            used = base.replace("\nFindings:", "\nReused Passes:\n%s\n%s\nFindings:" % (line, line))
+            self.assertIn(line, used)
+            agents.append(["%s%d" % (kind, number) for kind in ("plain", "none", "used")])
+            for agent, message in zip(agents[-1], (base, without, used)):
+                self.stop(main, agent, "harness:reviewer", message)
+        events = self.named(server, "review-verdict")
+        self.assertEqual(len(events), 6)
+        for group, verdict in zip(agents, ("CHANGES REQUIRED", "PASS")):
+            found = []
+            for agent in group:
+                (event,) = [e["body"] for e in events
+                            if e["body"]["parentObservationId"] == observation_id(fx.SESSION, agent)]
+                found.append(event["metadata"])
+            self.assertEqual(found[0]["verdict"], verdict)
+            self.assertEqual(found, [found[0]] * 3)
+
+
 class DispatchTests(send.Base):
     session = StatusChangeTests.session
 

@@ -6401,12 +6401,12 @@
     },
     "M43": {
       "outcome": "The reviewer leaves slow tests with a matching saved pass out of its runs, runs everything else, and lists each reused pass separately",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "55c6f787f669d7e70c9a72256fe5655a360cfee2",
+        "branch": "m43-reviewer-reuses-slow-passes"
       },
       "as_built": {
         "artifact": null,
@@ -6445,7 +6445,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "slow-tests.py times: record file times from a JUnit XML report",
+          "packet": ".harness/tasks/M43-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "New times command reading several JUnit XML shapes"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M43-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M43-T1-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

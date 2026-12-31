@@ -5,11 +5,16 @@
                     [--timeout SECONDS] -- <command and arguments>
   slow-tests.py check --test-file F --milestone M -- <command and arguments>
   slow-tests.py list
+  slow-tests.py times --junit <report> [--folder <folder>]
 
 The command is run without a shell, from the project root (git's top level). `run`
 exits with the command's own status (124 on timeout, 128+signal if stopped, 127 if it
 cannot start). `check` prints one line, `reuse: <reason>` or `run: <reason>`, and exits
 0: any doubt, any error included, answers `run`. `list` prints the measured test files.
+`times` records each test file's time from the JUnit XML report of a passing run of many
+files, and never saves a pass. `<report>` and `<folder>` are paths from the project root;
+the report's relative file names start from `<folder>` (default: the root). It exits 2,
+changing no time, when the report cannot be read or does not show a passing run.
 Everything saved is under `.harness/evidence/slow-tests/`.
 
 The fingerprint takes in the `.harness/` files that the test, the command and the project files
@@ -33,6 +38,7 @@ import sys
 import tempfile
 import time
 import warnings
+import xml.etree.ElementTree as ElementTree
 from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 
@@ -1209,6 +1215,99 @@ def answer(args):
                      f"{log.relative_to(root).as_posix()}; finished {record['finished']} by the {record['role']}")
 
 
+def read_report(path):
+    """The root of a JUnit XML report of a passing run."""
+    report = ElementTree.fromstring(path.read_bytes())
+    if report.tag not in ("testsuites", "testsuite"):
+        raise ValueError("not a JUnit XML report")
+    for element in report.iter():
+        counts = (element.get("failures", "0"), element.get("errors", "0"))
+        if element.tag in ("failure", "error") or (
+                element.tag in ("testsuites", "testsuite") and any(int(count) for count in counts)):
+            raise ValueError("it shows a failure or error")
+    return report
+
+
+def case_file(root, folder, case, suite):
+    """The project file a test case belongs to, or None."""
+    classname = case.get("classname", "")
+    names = [case.get("file"), suite.get("file"), classname, suite.get("name")]
+    if MODULE.fullmatch(classname):
+        parts = classname.split(".")
+        names += ["/".join(parts[:end]) + ".py" for end in range(len(parts), 0, -1)]
+    for name in filter(None, names):
+        try:
+            return test_path(root, folder / name)
+        except (OSError, ValueError):
+            pass
+    return None
+
+
+def usable_time(element):
+    try:
+        seconds = float(element.get("time"))
+    except (TypeError, ValueError):
+        return None
+    return seconds if math.isfinite(seconds) and seconds >= 0 else None
+
+
+def file_times(root, folder, report):
+    """({test file: seconds}, number of cases matched to no file)."""
+    parts, ran, unmatched = {}, set(), 0  # parts: a file's time from each suite holding it
+    for suite in report.iter():
+        held = {}
+        cases = suite.findall("testcase")
+        for case in cases:
+            name = case_file(root, folder, case, suite)
+            if name is None:
+                unmatched += 1
+                continue
+            held.setdefault(name, []).append(usable_time(case))
+            if case.find("skipped") is None:
+                ran.add(name)
+        own = None
+        if suite.tag == "testsuite" and suite.find(".//testsuite") is None:
+            own = usable_time(suite)
+        for name, seconds in held.items():
+            whole = own is not None and len(seconds) == len(cases)
+            parts.setdefault(name, []).extend([own] if whole else seconds)
+    times = {}
+    for name in ran:
+        try:
+            times[name] = math.fsum(parts[name])
+        except (TypeError, OverflowError):  # a time that is needed is unusable, or the sum is too big
+            pass
+    return times, unmatched
+
+
+def recorded_command(path):
+    try:
+        read_time(path)
+        command = json.loads(path.read_bytes())["command"]
+    except Exception:
+        return []
+    return command if isinstance(command, list) else []
+
+
+def record_times(args):
+    root, _ = project_root()
+    try:
+        times, unmatched = file_times(root, root / args.folder, read_report(root / args.junit))
+    except (OSError, ValueError, LookupError, ElementTree.ParseError) as error:
+        say(f"slow-tests: no time changed: cannot use the report {args.junit} ({error})")
+        return 2
+    for test_file, seconds in times.items():
+        path = saved_path(root, test_file, ".time.json")
+        timing = {"test_file": test_file, "command": recorded_command(path), "seconds": seconds}
+        write_atomic(path, json.dumps(timing).encode())
+    count = len(times)
+    line = f"times recorded for {count} test file{'s' * (count != 1)}" if count else "no test file could be timed"
+    if unmatched:
+        line += f"; {unmatched} test case{'s' * (unmatched != 1)} matched no file"
+    say(f"slow-tests: {line}")
+    return 0
+
+
 def list_times():
     root, _ = project_root()
     rows = []
@@ -1219,7 +1318,7 @@ def list_times():
             say(f"slow-tests: warning: skipped damaged time file {path.name} ({error})", sys.stderr)
     for test_file, seconds, command in sorted(rows):
         label = "slow" if seconds >= SLOW_SECONDS else "quick"
-        say(f"{label} {one_decimal(seconds)}s {test_file} {command}")
+        say(f"{label} {one_decimal(seconds)}s {test_file} {command}".rstrip())
     if not rows:
         say("No test file has a recorded time yet.")
     return 0
@@ -1233,8 +1332,15 @@ def parse(argv):
         if argv[1:]:
             raise ValueError("list takes no arguments")
         return argparse.Namespace(name="list")
+    if name == ["times"]:
+        parser = Parser(prog="slow-tests.py times", allow_abbrev=False, add_help=False)
+        parser.add_argument("--junit", required=True)
+        parser.add_argument("--folder", default=".")
+        args = parser.parse_args(argv[1:])
+        args.name = "times"
+        return args
     if name not in (["run"], ["check"]):
-        raise ValueError("expected run, check or list")
+        raise ValueError("expected run, check, list or times")
     parser = Parser(prog=f"slow-tests.py {name[0]}", allow_abbrev=False, add_help=False)
     parser.add_argument("--test-file", required=True)
     parser.add_argument("--milestone", required=True)
@@ -1258,6 +1364,8 @@ def main(argv):
         return 0
     try:
         args = parse(argv)
+        if args.name == "times":
+            return record_times(args)
         return run(args) if args.name == "run" else list_times()
     except ValueError as error:
         say(f"slow-tests: {error}", sys.stderr)

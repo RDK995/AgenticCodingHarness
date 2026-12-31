@@ -302,7 +302,7 @@ N/A (no architecture.md)
 
 ## M43 — The reviewer leaves slow tests with a matching saved pass out of its runs, runs everything else, and lists each reused pass separately
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `agents/reviewer.md` reuses matching passes in the first review's whole non-browser run, in later cycles and for page-rule browser tests; the owner-approved full browser suite is never shortened. The whole-suite run also times each test file, so slow files that were never run on their own are found (FR91). Depends on: M40, M41, M42. Operational-complexity signals: none.
@@ -321,8 +321,10 @@ N/A (no architecture.md)
 - [ ] M43-AC5: Times from a run of many files: given a JUnit XML report from a passing run, `python3 scripts/slow-tests.py` records each project test file's time, so a file at 60 seconds or more is then listed as slow; it saves no reusable pass from such a run, and a missing or unreadable report changes no time; `agents/reviewer.md` says to use it when the test runner can write one — `.harness-dev/test-slow-tests.py` and the text test (FR91, AC42).
 
 ### Baseline
+55c6f787f669d7e70c9a72256fe5655a360cfee2 on m43-reviewer-reuses-slow-passes
 
 ### Evidence
+- T1 — slow-tests.py times: record file times from a JUnit XML report: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M43-T1-verifier.log. Logs: `.harness/evidence/M43-T1-worker.log`.
 
 ### Validation
 

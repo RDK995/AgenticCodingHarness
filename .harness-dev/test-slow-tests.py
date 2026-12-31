@@ -26,6 +26,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest import mock
+from xml.sax.saxutils import quoteattr
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "slow-tests.py"
 sys.dont_write_bytecode = True
@@ -1200,6 +1201,156 @@ class SlowList(Base):
         self.assertEqual(r.stdout.splitlines(), [f"slow 75.0s slow_test.py {shlex.join(COMMAND)}"])
         self.assertIn("warning", r.stderr)
         self.assert_run("time file is damaged", test_file="b_test.py", command=command)
+
+
+def suite(cases, **attrs):
+    return f"<testsuite{xml_attrs(attrs)}>{''.join(cases)}</testsuite>"
+
+
+def case(inner="", **attrs):
+    return f"<testcase{xml_attrs(attrs)}>{inner}</testcase>"
+
+
+def xml_attrs(attrs):
+    return "".join(f" {key}={quoteattr(str(value))}" for key, value in attrs.items())
+
+
+class Times(Base):
+    """M43-AC5, script part: `times` takes each test file's time from a JUnit XML report."""
+
+    def report(self, *suites, **attrs):
+        self.write("report.ignored", f"<testsuites{xml_attrs(attrs)}>{''.join(suites)}</testsuites>")
+        return "report.ignored"
+
+    def listing(self):
+        r = self.cli("list")
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        return r.stdout.splitlines()
+
+    def times(self, *suites, extra=()):
+        return self.inside(["times", "--junit", self.report(*suites), *extra])
+
+    def files(self, *names):
+        for name in names:
+            self.write(name, "\n")
+
+    def recorded(self):
+        found = (self.proj / ".harness/evidence/slow-tests").glob("*.time.json")
+        return {data["test_file"]: data["seconds"] for data in (json.loads(p.read_text()) for p in found)}
+
+    def saved_files(self):
+        folder = self.proj / ".harness/evidence/slow-tests"
+        return {p.name: p.read_bytes() for p in folder.glob("*")}
+
+    def assert_times(self, expected, *suites, extra=()):
+        status, out = self.times(*suites, extra=extra)
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.recorded(), expected)
+        return out
+
+    def test_command_line_records_slow_and_quick_without_a_pass(self):
+        self.files("b_test.py")
+        self.report(suite([case(file="slow_test.py", time=60)], time=60),
+                    suite([case(file="b_test.py", time=59.9)], time=59.9))
+        r = self.cli("times", "--junit", "report.ignored")
+        self.assertEqual((r.returncode, r.stderr), (0, ""), r.stdout)
+        self.assertEqual(r.stdout, "slow-tests: times recorded for 2 test files\n")
+        self.assertEqual(self.listing(), ["quick 59.9s b_test.py", "slow 60.0s slow_test.py"])
+        self.assertEqual({Path(name).suffixes[-2] for name in self.saved_files()}, {".time"})
+        self.assert_run("no saved pass")
+
+    def test_earlier_command_and_saved_pass_are_kept(self):
+        self.run_test()
+        before = self.saved_files()
+        self.assert_times({"slow_test.py": 90.0}, suite([case(file="slow_test.py", time=90)], time=90))
+        self.assertEqual(self.listing(), [f"slow 90.0s slow_test.py {shlex.join(COMMAND)}"])
+        after = self.saved_files()
+        self.assertEqual(set(after), set(before))
+        changed = [name for name in after if after[name] != before[name]]
+        self.assertEqual(changed, [self.saved(".time.json").name])
+
+    def test_damaged_old_time_file_is_replaced(self):
+        self.run_test()
+        for damaged in ("{", '{"command": "a b", "seconds": 1, "test_file": "slow_test.py"}'):
+            self.saved(".time.json").write_text(damaged)
+            self.assert_times({"slow_test.py": 70.0}, suite([case(file="slow_test.py", time=70)]))
+            self.assertEqual(self.listing(), ["slow 70.0s slow_test.py"])
+
+    def test_pytest_shape(self):
+        self.files("tests/test_a.py", "tests/test_b.py")
+        self.assert_times(
+            {"tests/test_a.py": 70.0, "tests/test_b.py": 3.0},
+            suite([case(classname="tests.test_a", name="x", time=30),
+                   case(classname="tests.test_a.TestB.Inner", name="y", time=40),
+                   case(classname="tests.test_b", name="z", time=3)], name="pytest", time=80))
+
+    def test_vitest_shape(self):
+        self.files("src/a.test.ts", "src/b.test.ts")
+        self.assert_times(
+            {"src/a.test.ts": 65.0, "src/b.test.ts": 2.0},
+            suite([case(classname="src/a.test.ts", name="x", time=1)], name="src/a.test.ts", time=65),
+            suite([case(classname="src/b.test.ts", name="y", time=2)], name="src/b.test.ts", time=2))
+
+    def test_playwright_shape_in_a_subfolder(self):
+        self.files("web/e2e/a.spec.ts")
+        suites = [suite([case(classname="a.spec.ts", time=1)], name="e2e/a.spec.ts", time=seconds)
+                  for seconds in (40, 25)]
+        self.assert_times({"web/e2e/a.spec.ts": 65.0}, *suites, extra=("--folder", "web"))
+
+    def test_nested_suites_are_not_counted_twice(self):
+        self.files("a_test.py", "b_test.py")
+        inner = suite([case(time=20), case(time=21)], file=self.proj / "a_test.py", time=41)
+        outer = suite([inner, case(file="b_test.py", time=5)], file="a_test.py", time=46)
+        self.assert_times({"a_test.py": 41.0, "b_test.py": 5.0}, outer)
+        self.write("report.ignored", inner)
+        self.assertEqual(self.inside(["times", "--junit", "report.ignored"])[0], 0)
+
+    def test_bad_reports_change_nothing(self):
+        self.files("b_test.py")
+        self.run_test()
+        before = self.saved_files()
+        passing = suite([case(file="b_test.py", time=90)])
+        bad = {
+            "malformed": "<testsuites><testsuite>",
+            "unknown encoding": '<?xml version="1.0" encoding="nope"?><testsuites/>',
+            "non-JUnit": "<html/>",
+            "failure": suite([case("<failure/>", file="b_test.py", time=90)]),
+            "error": f"<testsuites>{passing}{suite([case('<error/>')])}</testsuites>",
+            "failure count": f'<testsuites failures="1">{passing}</testsuites>',
+            "error count": suite([case(file="b_test.py", time=90)], errors=2),
+            "unreadable count": suite([case(file="b_test.py", time=90)], errors="x"),
+        }
+        for name, text in [("missing", None), *bad.items()]:
+            with self.subTest(name):
+                if text is not None:
+                    self.write("bad.ignored", text)
+                status, out = self.inside(["times", "--junit", "bad.ignored"])
+                self.assertEqual(status, 2, out)
+                self.assertEqual(len(out.splitlines()), 1, out)
+                self.assertIn("no time changed", out)
+                self.assertEqual(self.saved_files(), before)
+
+    def test_unusable_files_are_left_out(self):
+        outside = self.write("out_test.py", "\n", root=self.parent)
+        names = ["good.py", "missing.py", "word.py", "negative.py", "infinite.py", "nan.py",
+                 "skipped.py", "huge.py", "part.py"]
+        self.files(*names)
+        bad = {"missing.py": {}, "word.py": {"time": "x"}, "negative.py": {"time": -1},
+               "infinite.py": {"time": "inf"}, "nan.py": {"time": "nan"}}
+        out = self.assert_times(
+            {"good.py": 5.0, "part.py": 2.0},
+            suite([case(file="good.py", time=5)], time="x"),
+            *(suite([case(file=name, **attrs)]) for name, attrs in bad.items()),
+            suite([case("<skipped/>", file="skipped.py", time=0)], time=0),
+            suite([case("<skipped/>", file="part.py", time=0), case(file="part.py", time=2)]),
+            suite([case(file="huge.py", time="1e308"), case(file="huge.py", time="1e308")]),
+            suite([case(file="../out_test.py", time=90), case(file=outside, time=90),
+                   case(classname="x" * 5000, time=90)], time=270))
+        self.assertEqual(out, "slow-tests: times recorded for 2 test files; 3 test cases matched no file\n")
+
+    def test_nothing_could_be_timed(self):
+        out = self.assert_times({}, suite([case(classname="no.such", time=90)]))
+        self.assertEqual(out, "slow-tests: no test file could be timed; 1 test case matched no file\n")
 
 
 class LargeScripts(unittest.TestCase):

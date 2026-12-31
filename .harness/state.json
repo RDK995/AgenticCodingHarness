@@ -5974,12 +5974,12 @@
     },
     "M41": {
       "outcome": "A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "d023c89589f5f1cae4520b89a26cb09d438b725d",
+        "branch": "m41-harness-files-in-fingerprint"
       },
       "as_built": {
         "artifact": null,

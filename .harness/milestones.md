@@ -293,7 +293,7 @@ Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 5230da4..06a5138. V
 
 ## M41 — A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 `scripts/slow-tests.py` works out which `.harness/` files a test uses and adds just those to its fingerprint, replacing M40's blanket `run` for such tests. It answers `run` whenever it cannot tell. Depends on: M40. Operational-complexity signals: none.
@@ -310,6 +310,7 @@ N/A (no architecture.md)
 - [ ] M41-AC3: Cannot tell: `check` prints `run`, with a reason saying so, when the test or a project file it imports builds a `.harness/` path while running or uses a wildcard, and when the test is in a language whose imports the script does not follow and any project source file mentions `.harness/` — same test (FR94, FR95, AC40).
 
 ### Baseline
+d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 
 ### Evidence
 

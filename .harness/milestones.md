@@ -256,60 +256,11 @@ Detail: `.harness/archive/M42.md`
 
 Status: DONE
 
-### Outcome
-`agents/reviewer.md` reuses matching passes in the first review's whole non-browser run, in later cycles and for page-rule browser tests; the owner-approved full browser suite is never shortened. The whole-suite run also times each test file, so slow files that were never run on their own are found (FR91). Depends on: M40, M41, M42. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M43-AC1: First review: text assertions show `agents/reviewer.md` says to ask `slow-tests.py check` for each slow test file, leave out of the whole non-browser run only those answered `reuse`, run each other slow file through `slow-tests.py run` as the reviewer, and run every other test file, quick or with no recorded time — `.harness-dev/test-slow-test-reviewer.py` (FR95, FR98).
-- [x] M43-AC2: Other runs: text assertions show the same reuse applies to slow tests in a second or later cycle and to browser tests chosen by the page rule, and that the full browser suite run on the owner's `Full suite:` line always runs in full, whatever passes are saved — same test (FR98).
-- [x] M43-AC3: Report: text assertions show the reviewer lists each reused pass under `Reused Passes:`, apart from the tests it ran and never as a fresh run, with test file, command, exit status, log, time finished and who ran it, both in the `CHANGES REQUIRED` report and in the compact envelope, so a `PASS` with no report still carries it — same test, with `.harness-dev/test-compact-returns.py` and `.harness-dev/test-telemetry-events.py` passing (FR99).
-- [x] M43-AC4: Commands work as written: the test takes the `slow-tests.py` commands from the reviewer's text and runs them in a temporary git fixture with one slow and two quick test files: after a verifier's pass the slow file is answered `reuse` and both quick files run; after a code change the slow file is answered `run`, and the reviewer's own pass is then reusable — same test (FR95, FR98).
-- [x] M43-AC5: Times from a run of many files: given a JUnit XML report from a passing run, `python3 scripts/slow-tests.py` records each project test file's time, so a file at 60 seconds or more is then listed as slow; it saves no reusable pass from such a run, and a missing or unreadable report changes no time; `agents/reviewer.md` says to use it when the test runner can write one — `.harness-dev/test-slow-tests.py` and the text test (FR91, AC42).
-
-### Baseline
-55c6f787f669d7e70c9a72256fe5655a360cfee2 on m43-reviewer-reuses-slow-passes
-
-### Evidence
-- T1 — slow-tests.py times: record file times from a JUnit XML report: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M43-T1-verifier.log. Logs: `.harness/evidence/M43-T1-worker.log`.
-- T2 — Slow-test reuse, reporting and timing in the reviewer text, with tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M43-T2-verifier.log. Logs: `.harness/evidence/M43-T2-worker.log`.
-- M43-AC1: test-slow-test-reviewer.py class FirstReview, exit 0 (.harness/evidence/M43-T2-verifier.log)
-- M43-AC2: test-slow-test-reviewer.py class OtherRuns, exit 0 (.harness/evidence/M43-T2-verifier.log)
-- M43-AC3: test-slow-test-reviewer.py class Report, test-compact-returns.py and test-telemetry-events.py, exit 0; scripts/telemetry_events.py unchanged (.harness/evidence/M43-T2-verifier.log)
-- M43-AC4: test-slow-test-reviewer.py class CommandsAsWritten, exit 0: commands taken from the reviewer's text and run in a git fixture (.harness/evidence/M43-T2-verifier.log)
-- M43-AC5: test-slow-tests.py class Times, exit 0 (.harness/evidence/M43-T1-verifier.log); test-slow-test-reviewer.py class Timing and test_times_records_a_slow_file_and_no_pass, exit 0 (.harness/evidence/M43-T2-verifier.log)
-
-### Validation
-- `python3 .harness-dev/test-slow-tests.py && python3 .harness-dev/test-slow-test-agents.py` (task T1): PASS (verifier: 82 and 16 OK, exit 0; `.harness/evidence/M43-T1-verifier.log`)
-- `python3 .harness-dev/test-slow-test-reviewer.py && python3 .harness-dev/test-compact-returns.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-interrupted-review.py` (task T2): PASS (verifier: 14, 5, 10 and 22 OK, 12 guard and related files OK, exit 0; `.harness/evidence/M43-T2-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PASS (cycle-1 review at bd9f3d7, 66 files, no failures; `.harness/evidence/M43-review.log`)
-
-### Review
-- Cycle 1 — whole milestone 55c6f78..bd9f3d7, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (see Follow-ups). No report file (PASS). Log `.harness/evidence/M43-review.log`.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
-- Planning: FR91 (owned by M40) says a test file with no time runs as normal and is timed; a normal run often covers many files in one command, so its last part lands here. JUnit XML is used because common runners write it and the standard library reads it; a runner that cannot leaves such files untimed, and untimed files always run.
-- Planning: the compact envelope is the only place a `PASS` review can list reused passes, because a `PASS` writes no report. `skills/implement/SKILL.md` must keep reading the envelope as today.
-- An interrupted review may now leave files under `.harness/evidence/slow-tests/`; `skills/implement/SKILL.md` accepts them, or it would have stopped the loop. How it reads the envelope is unchanged.
-- A many-file report gives a file a time but no command, so `list` shows none and the reviewer writes one that runs the whole file.
-
-### Follow-ups
-- In a project with many slow files, one `check` call each could press on the reviewer's 50 turns; M44's live run can show whether the text should say to ask several in one Bash call.
-- `whole_run()` in `.harness-dev/test-slow-test-reviewer.py` checks the one slow file whatever the loop variable; correct for the one-slow-file fixture, but it needs the file name if a second slow file is added.
-- Cycle-1 review (OPTIONAL): if a test runner cannot leave a file out, a slow file can run twice, once on its own and once in the whole suite. Safe, but wasted time; `agents/reviewer.md` could say to skip the separate run in that case or accept the double run.
+Detail: `.harness/archive/M43.md`
 
 ## M44 — A real run on a small fixture project shows a slow test run once by the verifier and reused by the first review, then run again after a code change, and the README explains it
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The end-to-end proof of the batch with real worker, verifier and reviewer agents, and the README section, which describes the whole batch and so is written last. Whatever the real run exposes is fixed here, with an automated test reproducing it. Depends on: M40, M41, M42, M43. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the script and agent rules are built in M40-M43, so only the README and fixes found by the run land here.
@@ -321,11 +272,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M44-AC1: First pass of the code: in a scratch git project outside `~/Projects`, with one test file already measured at over 1 minute and at least two quick ones, real agents from this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) do one small task: the worker's return names the slow test as left for the verifier, and the verifier runs it exactly once and passes it; the returns, the commands run and the saved record are kept in `.harness/evidence/M44-live.md` (FR91, FR92, FR96, FR97, AC43).
-- [ ] M44-AC2: First review: a real reviewer on that same code, after it is committed, does not run the slow test, runs every other non-browser test file, and lists the reused pass apart from the tests it ran with test file, command, exit status, log, time finished and who ran it — same evidence file (FR93, FR95, FR98, FR99, AC43).
-- [ ] M44-AC3: After a code change: once a tracked file outside `.harness/` changes in that project, the next real verifier or reviewer check runs the slow test again and reports it as run, not reused — same evidence file (FR93, FR95, AC43).
-- [ ] M44-AC4: README: text assertions show `README.md` says what counts as slow and that it is measured, who runs, saves and reuses a slow test, every FR95 condition, that failures, quick tests, builds, type checks and the full browser suite are never skipped, how reused passes are reported, and that changes to git-ignored files and installed software are not detected; and that it and the four agent files use the same limits (1 minute, 24 hours, same milestone and checkout) and never call a reused pass a fresh run — `.harness-dev/test-readme-slow-tests.py` (FR99).
-- [ ] M44-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR91-FR99).
+- [x] M44-AC1: First pass of the code: in a scratch git project outside `~/Projects`, with one test file already measured at over 1 minute and at least two quick ones, real agents from this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) do one small task: the worker's return names the slow test as left for the verifier, and the verifier runs it exactly once and passes it; the returns, the commands run and the saved record are kept in `.harness/evidence/M44-live.md` (FR91, FR92, FR96, FR97, AC43).
+- [x] M44-AC2: First review: a real reviewer on that same code, after it is committed, does not run the slow test, runs every other non-browser test file, and lists the reused pass apart from the tests it ran with test file, command, exit status, log, time finished and who ran it — same evidence file (FR93, FR95, FR98, FR99, AC43).
+- [x] M44-AC3: After a code change: once a tracked file outside `.harness/` changes in that project, the next real verifier or reviewer check runs the slow test again and reports it as run, not reused — same evidence file (FR93, FR95, AC43).
+- [x] M44-AC4: README: text assertions show `README.md` says what counts as slow and that it is measured, who runs, saves and reuses a slow test, every FR95 condition, that failures, quick tests, builds, type checks and the full browser suite are never skipped, how reused passes are reported, and that changes to git-ignored files and installed software are not detected; and that it and the four agent files use the same limits (1 minute, 24 hours, same milestone and checkout) and never call a reused pass a fresh run — `.harness-dev/test-readme-slow-tests.py` (FR99).
+- [x] M44-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR91-FR99).
 
 ### Baseline
 2f995cffb4f05a07f5a882a66f6722840e4e6e28 on m44-slow-test-live-proof-and-readme
@@ -337,13 +288,15 @@ N/A (no architecture.md)
 - M44-AC1: Live run steps 0-2: worker named tests/test_stopwatch.py as left and ran it 0 times; verifier ran it once (65.0s), passed it and the pass was saved (.harness/evidence/M44-live.md, checked against transcripts in .harness/evidence/M44-T2-verifier.log)
 - M44-AC2: Live run step 3: first review of committed code 2a9bad6 ran the slow test 0 times, ran both quick files (8 tests OK), listed the reused pass apart with all six details (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)
 - M44-AC3: Live run step 5: after meter.py changed, check answered 'run: the code has changed since the pass'; verifier ran the slow test once and reported it as run, Reused Passes: NONE (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)
+- M44-AC5: cycle-1 review at 793258b, 67 files, every exit 0, one test skipped in test-state-cli.py (.harness/evidence/M44-review.log)
 
 ### Validation
 - `python3 .harness-dev/test-readme-slow-tests.py` (task T1): PASS (verifier: 27 OK, 12 other README tests OK, exit 0; `.harness/evidence/M44-T1-verifier.log`)
 - `python3 /Users/ryankenny/Tools/harness-in-dev/scripts/slow-tests.py list` (task T2, from the scratch project, plus a check of the transcripts): PASS (verifier: slow file listed slow, AC1-AC3 shown by the transcripts, exit 0; `.harness/evidence/M44-T2-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PENDING (AC5; not run in this phase)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 793258b, 67 files, no failures, one test skipped in test-state-cli.py; `.harness/evidence/M44-review.log`)
 
 ### Review
+- Cycle 1 — whole milestone 2f995cf..793258b, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL (see Follow-ups). No report file (PASS). Log `.harness/evidence/M44-review.log`.
 
 ### Review Cycles
 0
@@ -361,3 +314,5 @@ N/A (no architecture.md)
 - Live run: neither worker log recorded the current commit, though `agents/worker.md` asks for it.
 - Live run: the reviewer added text after its compact envelope, though `agents/reviewer.md` says to return exactly the envelope. The verdict and `Reused Passes:` were still correct.
 - The live run had one slow file, so it does not answer M43's follow-up about many `check` calls and the reviewer's 50 turns.
+- Cycle-1 review (OPTIONAL): the README's slow-tests section does not say that the orchestrator accepts a reused pass as evidence, and only when all six details are present (FR99). One sentence would fix it.
+- Cycle-1 review (OPTIONAL): the "never a fresh run" check in `.harness-dev/test-readme-slow-tests.py` accepts any sentence containing "not", "never", "no" or "nor", so a wrong sentence such as "A reused pass is a fresh run, not a skip" would pass it.

@@ -5974,7 +5974,7 @@
     },
     "M41": {
       "outcome": "A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -5991,25 +5991,94 @@
           "id": "M41-AC1",
           "status": "PENDING",
           "text": "Files the test uses: in a temporary git fixture, after a saved verifier pass of a slow test that names a `.harness/` file, `python3 scripts/slow-tests.py check` prints `reuse` when nothing changed and when another `.harness/` file changes, and `run` when the named file is edited, deleted or, if it was absent, created; for a test that names a `.harness/` folder, any file added, edited or deleted in it gives `run` — `.harness-dev/test-slow-tests.py` (FR94, FR95, AC39, AC40).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py NamedFiles (named file edited, deleted, absent then created, git-ignored; other file gives reuse; folder add, edit, delete, nested; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log"
+          ]
         },
         {
           "id": "M41-AC2",
           "status": "PENDING",
           "text": "Indirect use: the same holds when the `.harness/` file is named only in the test's command, or only in a project file the test imports, directly or through another project file — same test (FR94, AC40).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py IndirectUse (command only; Python and JS/TS imports, direct and through another file; scripts started by name; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log"
+          ]
         },
         {
           "id": "M41-AC3",
           "status": "PENDING",
           "text": "Cannot tell: `check` prints `run`, with a reason saying so, when the test or a project file it imports builds a `.harness/` path while running or uses a wildcard, and when the test is in a language whose imports the script does not follow and any project source file mentions `.harness/` — same test (FR94, FR95, AC40).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py CannotTell (built paths, wildcards, variables, .go and .sh tests, code that cannot be followed, each with its reason; complete names give reuse; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "fingerprint the .harness/ files a slow test uses",
+          "packet": ".harness/tasks/M41-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "static analysis of which files a test uses"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "close remaining wrong-reuse gaps and speed up the test",
+          "packet": ".harness/tasks/M41-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "gap fixes found when judging T1"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 58 OK, exit 0; `.harness/evidence/M41-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "task T2",
+          "result": "PASS (verifier: 64 OK, exit 0; `.harness/evidence/M41-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || echo \"FAIL $f\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
       "follow_ups": []
     },
     "M42": {

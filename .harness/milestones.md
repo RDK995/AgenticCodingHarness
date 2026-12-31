@@ -293,7 +293,7 @@ Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 5230da4..06a5138. V
 
 ## M41 — A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `scripts/slow-tests.py` works out which `.harness/` files a test uses and adds just those to its fingerprint, replacing M40's blanket `run` for such tests. It answers `run` whenever it cannot tell. Depends on: M40. Operational-complexity signals: none.
@@ -313,8 +313,16 @@ N/A (no architecture.md)
 d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 
 ### Evidence
+- T1 — fingerprint the .harness/ files a slow test uses: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-T1-verifier.log`.
+- T2 — close remaining wrong-reuse gaps and speed up the test: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-T2-verifier.log`.
+- M41-AC1: .harness-dev/test-slow-tests.py NamedFiles (named file edited, deleted, absent then created, git-ignored; other file gives reuse; folder add, edit, delete, nested; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log
+- M41-AC2: .harness-dev/test-slow-tests.py IndirectUse (command only; Python and JS/TS imports, direct and through another file; scripts started by name; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log
+- M41-AC3: .harness-dev/test-slow-tests.py CannotTell (built paths, wildcards, variables, .go and .sh tests, code that cannot be followed, each with its reason; complete names give reuse; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log
 
 ### Validation
+- `python3 .harness-dev/test-slow-tests.py` (task T1): PASS (verifier: 58 OK, exit 0; `.harness/evidence/M41-T1-verifier.log`)
+- `python3 .harness-dev/test-slow-tests.py` (task T2): PASS (verifier: 64 OK, exit 0; `.harness/evidence/M41-T2-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PENDING
 
 ### Review
 
@@ -325,8 +333,17 @@ d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 - Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
 - Planning: imports are followed for Python and for JavaScript/TypeScript (relative and project-local ones). For any other language the test file alone is not enough evidence for `reuse`, hence the third criterion.
 - Planning: a used `.harness/` file counts even when git ignores it (FR94 includes the files the test uses without that exception).
+- T1's design: a project file that a string or the command names (a script the test starts, for example) is followed like an import, because AC40 is about the files a test uses, however it reaches them. A mention in a project file the test does not reach no longer matters when all its files can be followed.
+- T1's design: a named path covers every `.harness/` entry whose path starts with that text, so a file, an absent file, a folder and a partly built name are all safe under one rule.
+- T1's design: a test that drives a browser cannot be followed into the app it opens, so it gives `run` if any project file (Markdown and `.gitignore` aside) mentions `.harness`.
+- Two M40 tests (`test_harness_mentions`, `test_harness_mention_in_command_or_test_file`) pinned the blanket rule this milestone replaces and were changed only for that.
+- T2 was added after judging T1: it fixed a wrong `reuse` for a script under `.harness/` named only in the command, plus four smaller gaps.
 
 ### Follow-ups
+- `Path(*[".harness/tasks", name])` and `os.path.join(*[...])` through unpacked arguments are not seen as a built path; everything under the named folder is still in the fingerprint.
+- A path climbed out of (`.parent`, `..`) after being returned by a function or passed as a parameter is not noticed.
+- A browser library imported only inside code held in a string (`python -c "import playwright"`) is not noticed.
+- For M42/M43: this project's own tests build `.harness/` paths, so T1's worker found the four it tried all answer `run`. The saving here is small; it is for projects whose tests do not touch `.harness/`.
 
 ## M42 — The worker leaves slow tests to the verifier and names them, and the verifier runs each once through the script or reuses an earlier matching pass, which the orchestrator accepts as evidence
 

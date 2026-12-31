@@ -238,62 +238,11 @@ Detail: `.harness/archive/M39.md`
 
 Status: DONE
 
-### Outcome
-The walking skeleton of the slow-test batch (FR91-FR99). A new `scripts/slow-tests.py` has three commands: `run` runs one test file's command, times it and, for a verifier's or reviewer's slow pass, saves the FR92 record and full log; `check` answers `reuse` or `run` with a one-line reason; `list` prints the measured test files with their times and commands. Nothing calls it yet: M42 and M43 put it into the agents' instructions. Until M41, a test that may use `.harness/` files is always answered `run`. Depends on: nothing. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M40-AC1: Save and reuse: in a temporary git fixture, `python3 scripts/slow-tests.py run` as the verifier runs a passing slow test file's command, passes on its exit status, and saves a record holding test file, command, exit status, full log, time finished, who ran it, milestone, checkout and code fingerprint; `check` for the same file, command and milestone then prints `reuse` with a one-line reason, and still does after the unchanged code is committed (including a file that was untracked when the test ran) and after a change only to a `.harness/` file the test does not use — `.harness-dev/test-slow-tests.py` (FR92, FR93, FR95, AC39).
-- [x] M40-AC2: Code changes: after that save, `check` prints `run` with its reason when a tracked file is edited (staged or not), when a non-ignored file is added, and when a tracked file is deleted; putting the original contents back makes it print `reuse` again — same test (FR93, FR95, AC40).
-- [x] M40-AC3: Pass not usable: `check` prints `run` with its reason when the pass is exactly 24 hours old or older, is from another milestone, checkout or command, was made by a worker, or its record or log is missing, cut short or altered, and when an error is forced inside the script — same test (FR95, FR96, AC41).
-- [x] M40-AC4: Never saved: a run that fails, is stopped by a signal or times out, a run during which a code file changes, and a worker's passing slow run each leave no reusable pass — same test (FR92, FR96, AC42).
-- [x] M40-AC5: Slow list: a passing run by any role records the test file's time and command in the project, and `list` prints it, marking it slow at 60 seconds or more and not slow at 59.9; the last measured time decides when a test crosses the line; `check` prints `run` for a test file under 1 minute and for one with no recorded time — same test (FR91, AC42).
-
-### Baseline
-5230da42942b39c3507352a7b6b1e8f0d348361e on m40-save-slow-test-pass
-
-### Evidence
-- M40-AC1: .harness-dev/test-slow-tests.py SaveAndReuse (5 tests: record fields, reuse line, commit, untracked file, .harness-only change); 38 tests OK, exit 0; .harness/evidence/M40-T1-verifier.log
-- M40-AC2: .harness-dev/test-slow-tests.py CodeChanges (tracked edit staged and unstaged, added file, deleted file, each restored to reuse); .harness/evidence/M40-T1-verifier.log
-- M40-AC3: .harness-dev/test-slow-tests.py PassNotUsable (24 h boundary, milestone, command, checkout, worker, record and log missing/cut/altered, forced error); .harness/evidence/M40-T1-verifier.log
-- M40-AC4: .harness-dev/test-slow-tests.py NeverSaved (failed, SIGTERM/SIGINT/SIGHUP, timeout, code changed during run, worker's slow pass); .harness/evidence/M40-T1-verifier.log
-- M40-AC5: .harness-dev/test-slow-tests.py SlowList (every role timed, 60 slow and 59.9 quick, last time decides both ways, no time gives run); .harness/evidence/M40-T1-verifier.log
-- T1 — slow-tests.py run, check and list with tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M40-T1-verifier.log`.
-
-### Validation
-- `python3 .harness-dev/test-slow-tests.py` (task T1): PASS (verifier: 38 OK, exit 0; `.harness/evidence/M40-T1-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 06a5138, 64 files, no failures; `.harness/evidence/M40-review.log`)
-
-### Review
-Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 5230da4..06a5138. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL (recorded under Follow-ups). No report file (PASS). Log `.harness/evidence/M40-review.log`.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
-- Planning: the list, records and logs live under `.harness/evidence/slow-tests/`, not as a new top-level `.harness/` file: `scripts/combine-features.py` files each feature's `evidence/` away, while any other `.harness/` file two features both change would conflict. A combined branch therefore starts with no times, which only means tests run and are timed again.
-- Planning: one slow test file is always run by its own command through `run`; the list keeps that command, so verifier and reviewer use the same one and FR95's "same command" can match.
-- Planning: a time is taken only from a run that passed, so a slow test that fails in 2 seconds is not relabelled quick.
-- Planning: the fingerprint hashes path and contents from the working tree and ignores whether a file is tracked, staged or untracked; otherwise committing a new file would change it (FR93).
-- Planning: until M41, a mention of `.harness/` in the test file, its command or any non-Markdown project file outside `.harness/` answers `run`. Match the folder name exactly: `.harness-dev/` is not `.harness/`.
-- Planning: tests change the clock and the 1-minute line inside the test process, not through an option or environment variable an agent could use.
-
-### Follow-ups
-- For M42/M43: a slow test that writes non-ignored output files into the project (screenshots, reports) changes the fingerprint, so its pass is not saved; `run` prints that reason.
-- For M41: the fingerprint does not see git-ignored files (`node_modules`, `.env`), files outside the project, an edit made and undone during a run, or the contents of a symlinked folder pointing at an ignored folder inside the project. FR93 leaves out ignored files on purpose.
-- The log is saved only with a pass; output of any other run is printed, not kept.
-- For M42 (cycle-1 review, OPTIONAL): a partial run of a test file through `run` (for example a worker running one case with an extra argument) replaces that file's listed command and time and deletes the earlier verifier pass (`save` and `run` in `scripts/slow-tests.py`). The verifier and reviewer would then take the partial command from `list` as if it were the whole file. Either tell workers not to send partial runs through `run`, or stop a different command from replacing a saved slow command and time.
-- Cycle-1 review (OPTIONAL): T1 is recorded as passing on its first attempt and as attempt 3. Both are right: a task routed to Mid starts at rung 3 of the attempt ladder. No change needed.
+Detail: `.harness/archive/M40.md`
 
 ## M41 — A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 `scripts/slow-tests.py` works out which `.harness/` files a test uses and adds just those to its fingerprint, replacing M40's blanket `run` for such tests. It answers `run` whenever it cannot tell. Depends on: M40. Operational-complexity signals: none.
@@ -305,9 +254,9 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M41-AC1: Files the test uses: in a temporary git fixture, after a saved verifier pass of a slow test that names a `.harness/` file, `python3 scripts/slow-tests.py check` prints `reuse` when nothing changed and when another `.harness/` file changes, and `run` when the named file is edited, deleted or, if it was absent, created; for a test that names a `.harness/` folder, any file added, edited or deleted in it gives `run` — `.harness-dev/test-slow-tests.py` (FR94, FR95, AC39, AC40).
-- [ ] M41-AC2: Indirect use: the same holds when the `.harness/` file is named only in the test's command, or only in a project file the test imports, directly or through another project file — same test (FR94, AC40).
-- [ ] M41-AC3: Cannot tell: `check` prints `run`, with a reason saying so, when the test or a project file it imports builds a `.harness/` path while running or uses a wildcard, and when the test is in a language whose imports the script does not follow and any project source file mentions `.harness/` — same test (FR94, FR95, AC40).
+- [x] M41-AC1: Files the test uses: in a temporary git fixture, after a saved verifier pass of a slow test that names a `.harness/` file, `python3 scripts/slow-tests.py check` prints `reuse` when nothing changed and when another `.harness/` file changes, and `run` when the named file is edited, deleted or, if it was absent, created; for a test that names a `.harness/` folder, any file added, edited or deleted in it gives `run` — `.harness-dev/test-slow-tests.py` (FR94, FR95, AC39, AC40).
+- [x] M41-AC2: Indirect use: the same holds when the `.harness/` file is named only in the test's command, or only in a project file the test imports, directly or through another project file — same test (FR94, AC40).
+- [x] M41-AC3: Cannot tell: `check` prints `run`, with a reason saying so, when the test or a project file it imports builds a `.harness/` path while running or uses a wildcard, and when the test is in a language whose imports the script does not follow and any project source file mentions `.harness/` — same test (FR94, FR95, AC40).
 
 ### Baseline
 d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
@@ -343,6 +292,7 @@ Pre-correction: e855400d780e65034f459aab4bff42ec235c41f5
 Corrections: C2-F1 → C3 (6101e2b), Cheap (haiku) attempt 1 PASS: names in `JS_REBINDS` and `JS_DEFINES[2]` start only at a name boundary, as the review suggested. C3 also fixes the same slowdown in `JS_DEFINES[1]`, which the review did not name: 20,000 blank lines took 7 s, against 0.08 s at 202379c. With the fix a 100,000-character string takes 0.11 s and 30,000 blank lines 0.08 s; 800 random scripts gave the same names before and after. C2-F2 (OPTIONAL) → follow-up line only, as the review suggested.
 Files changed by corrections (`git diff --name-only e855400 HEAD`, excluding `.harness/`): `scripts/slow-tests.py`, `.harness-dev/test-slow-tests.py` (both C2-F1). No correction changed a file that no finding named.
 Failed last cycle: none
+- Re-review after cycle 2 — Mid (sonnet), the review floor (correction C3 Cheap); correction diff e855400..8e9e123. Verdict PASS: AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. C2-F1 confirmed fixed. The whole suite last ran in review cycle 1, before the corrections; since then only `test-slow-tests.py` has been re-run (72 OK). No report file (PASS). Log `.harness/evidence/M41-review.log`.
 
 ### Review Cycles
 2

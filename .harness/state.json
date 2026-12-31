@@ -5974,7 +5974,7 @@
     },
     "M41": {
       "outcome": "A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 2,
       "review_override": null,
       "baseline": {
@@ -5989,7 +5989,7 @@
       "criteria": [
         {
           "id": "M41-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Files the test uses: in a temporary git fixture, after a saved verifier pass of a slow test that names a `.harness/` file, `python3 scripts/slow-tests.py check` prints `reuse` when nothing changed and when another `.harness/` file changes, and `run` when the named file is edited, deleted or, if it was absent, created; for a test that names a `.harness/` folder, any file added, edited or deleted in it gives `run` — `.harness-dev/test-slow-tests.py` (FR94, FR95, AC39, AC40).",
           "evidence": [
             ".harness-dev/test-slow-tests.py NamedFiles (named file edited, deleted, absent then created, git-ignored; other file gives reuse; folder add, edit, delete, nested; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log"
@@ -5997,7 +5997,7 @@
         },
         {
           "id": "M41-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Indirect use: the same holds when the `.harness/` file is named only in the test's command, or only in a project file the test imports, directly or through another project file — same test (FR94, AC40).",
           "evidence": [
             ".harness-dev/test-slow-tests.py IndirectUse (command only; Python and JS/TS imports, direct and through another file; scripts started by name; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log"
@@ -6005,7 +6005,7 @@
         },
         {
           "id": "M41-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Cannot tell: `check` prints `run`, with a reason saying so, when the test or a project file it imports builds a `.harness/` path while running or uses a wildcard, and when the test is in a language whose imports the script does not follow and any project source file mentions `.harness/` — same test (FR94, FR95, AC40).",
           "evidence": [
             ".harness-dev/test-slow-tests.py CannotTell (built paths, wildcards, variables, .go and .sh tests, code that cannot be followed, each with its reason; complete names give reuse; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log",
@@ -6167,13 +6167,24 @@
           ],
           "files_not_named_by_a_finding": [],
           "failed_last_cycle": []
+        },
+        {
+          "cycle": 3,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "scoped re-review after fix cycle 2; review floor (correction C3 was Cheap); not a counted cycle",
+          "diff_range": "e855400d780e65034f459aab4bff42ec235c41f5..8e9e123",
+          "verdict": "PASS (AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M41-review.log"
         }
       ],
       "findings": [
         {
           "id": "F1",
           "severity": "IMPORTANT",
-          "status": "CORRECTED",
+          "status": "RESOLVED",
           "summary": "check answers reuse when the test builds a path to another .harness/ file from a named path passed through a container, return, argument, working-directory change or default export (M41-AC3)",
           "fix": {
             "task": "M41-C1, M41-C2",
@@ -6183,12 +6194,13 @@
             "attempts": "C1 attempt 3 Mid PASS; C2 attempt 3 Mid PASS",
             "commit": "dc9ad1a, f1e1512",
             "artifact": ".harness/evidence/M41-C1-verifier.log, .harness/evidence/M41-C2-verifier.log"
-          }
+          },
+          "resolution": "Fixed and confirmed by the re-review after cycle 2 (PASS)"
         },
         {
           "id": "C2-F1",
           "severity": "IMPORTANT",
-          "status": "CORRECTED",
+          "status": "RESOLVED",
           "summary": "fingerprint time grows with the square of a long string's length in a JavaScript/TypeScript file",
           "fix": {
             "task": "M41-C3",
@@ -6198,7 +6210,8 @@
             "attempts": "C3 attempt 1 Cheap PASS",
             "commit": "6101e2b",
             "artifact": ".harness/evidence/M41-C3-verifier.log"
-          }
+          },
+          "resolution": "Fixed and confirmed by the re-review after cycle 2 (PASS)"
         },
         {
           "id": "C2-F2",

@@ -413,3 +413,13 @@ Residual wrong reuse (.harness/other.md edited, answer unchanged):
   c(fs.createReadStream(D))  (c reads s.path)
   p = check_output('ls .harness/tasks/a.md'), then a sibling of p
   fs.readdirSync('.harness/tasks', {withFileTypes:true}), then es[0].parentPath/..
+
+=== Review cycle 3 (e855400..8e9e123) ===
+syntax OK
+........................................................................
+----------------------------------------------------------------------
+Ran 72 tests in 56.482s
+
+OK
+exit 0
+Cycle 3 probes: 200000 random scripts, JS_DEFINES/JS_REBINDS names identical to e855400 (0 diffs); 13 large shapes (100k string/comment/template, 30k blank/CRLF lines, minified) fingerprint in 0.03-0.07s.

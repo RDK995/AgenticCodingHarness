@@ -168,7 +168,8 @@ JS_READERS = {"readFileSync", "readFile", "existsSync", "statSync", "stat", "lst
               "mkdirSync", "rmSync", "unlinkSync"}
 JS_OWN = JS_READERS | JS_JOINS | {"String", "split"}
 # Where a name is assigned, and the parameters of a function.
-JS_REBINDS = re.compile(r"([\w$]+)\s*=(?![=>])|\(([^()]*)\)\s*(?::[^=(){};]*)?(?:=>|\{)|([\w$]+)\s*=>")
+JS_REBINDS = re.compile(r"(?<![\w$])([\w$]+)\s*=(?![=>])|\(([^()]*)\)\s*(?::[^=(){};]*)?(?:=>|\{)"
+                        r"|(?<![\w$])([\w$]+)\s*=>")
 # A comment, a string, a regular expression, or what opens or closes a template's `${`.
 JS_TOKEN = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
                       r"""|(?<=[(,=:\[!&|?;{])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/|[`{}]""", re.S)
@@ -176,8 +177,9 @@ JS_CHUNK = re.compile(r"(?:\\.|\$(?!\{)|[^`\\$])*", re.S)
 # The ways a project file gives a name its own meaning.
 JS_DEFINES = (
     re.compile(r"(?:\bfunction\s*\*?|\bclass|\bconst|\blet|\bvar|\bas|\bimport)\s+([\w$]+)"),
-    re.compile(r"^\s*(?:(?:export|public|private|static|async)\s+)*([\w$]+)\s*\([^()]*\)\s*(?::[^{};\n]*)?\{", re.M),
-    re.compile(r"([\w$]+)\s*[:=]\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*=>|[\w$]+\s*=>)"))
+    re.compile(r"^[^\S\n]*(?:(?:export|public|private|static|async)\s+)*([\w$]+)\s*\([^()]*\)"
+               r"\s*(?::[^{};\n]*)?\{", re.M),
+    re.compile(r"(?<![\w$])([\w$]+)\s*[:=]\s*(?:async\s*)?(?:function\b|\([^()]*\)\s*=>|[\w$]+\s*=>)"))
 NODE_BUILTINS = set("""assert async_hooks buffer child_process cluster console constants crypto dgram
     diagnostics_channel dns domain events fs http http2 https inspector module net os path perf_hooks process
     punycode querystring readline repl stream string_decoder sys test timers tls trace_events tty url util v8

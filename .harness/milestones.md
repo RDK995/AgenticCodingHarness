@@ -335,6 +335,8 @@ Pre-correction: 202379c3ed245a54556e4e2b46cf66e8a8307d87
 Corrections: F1 → C1 (dc9ad1a), Mid (sonnet) attempt 3 PASS: a `.harness/` path counts as understood only when every use of it is a recognised safe one, otherwise `run`; all seven F1 cases are tests. F1 → C2 (f1e1512), Mid (sonnet) attempt 3 PASS: four more ways round that rule, found by C1's own probes.
 Files changed by corrections (`git diff --name-only 202379c HEAD`, excluding `.harness/`): `scripts/slow-tests.py`, `.harness-dev/test-slow-tests.py` (both F1). No correction changed a file that no finding named.
 Failed last cycle: none
+- Cycle 2 — scoped re-review 202379c..e855400. Verdict CHANGES REQUIRED: AC1, AC2, AC3 PASS; 1 IMPORTANT (F1, recorded as C2-F1), 1 OPTIONAL (F2, recorded as C2-F2). Report `.harness/reviews/M41-cycle2.md`, log `.harness/evidence/M41-review.log`.
+Pre-correction: e855400d780e65034f459aab4bff42ec235c41f5
 
 ### Review Cycles
 1

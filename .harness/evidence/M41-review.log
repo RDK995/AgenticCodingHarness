@@ -392,3 +392,24 @@ argument + .parent -> REUSE (wrong: .harness/other.md changed)
 chdir then .. -> REUSE (wrong: .harness/other.md changed)
 cwd= then .. -> REUSE (wrong: .harness/other.md changed)
 js export default -> REUSE (wrong: .harness/other.md changed)
+
+=== M41 cycle 2 review at e855400d780e65034f459aab4bff42ec235c41f5 ===
+$ python3 .harness-dev/test-slow-tests.py
+.......................................................................
+----------------------------------------------------------------------
+Ran 71 tests in 57.408s
+
+OK
+exit 0
+
+--- cycle 2 reviewer probes (temporary fixtures, scripts/slow-tests.py at e855400) ---
+fingerprint() time, x.test.js with one N-character string literal and fs.existsSync('.harness/x.json'):
+  e855400: N=2000 0.14s; N=20000 10.59s; N=60000 95.15s
+  202379c: N=2000 0.03s; N=20000 0.03s; N=60000 0.04s
+Project that never mentions .harness, imported icons.js holding one 40000-character string: 42.34s
+  on 20000 masked characters: JS_REBINDS 5.82s; JS_DEFINES[2] 4.7s; the other JS_DEFINES 0.0s
+Residual wrong reuse (.harness/other.md edited, answer unchanged):
+  climb(open(D)); with open(D) as fh: climb(fh)  (climb reads f.name)
+  c(fs.createReadStream(D))  (c reads s.path)
+  p = check_output('ls .harness/tasks/a.md'), then a sibling of p
+  fs.readdirSync('.harness/tasks', {withFileTypes:true}), then es[0].parentPath/..

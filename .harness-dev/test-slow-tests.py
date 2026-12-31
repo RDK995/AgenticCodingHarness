@@ -1202,5 +1202,41 @@ class SlowList(Base):
         self.assert_run("time file is damaged", test_file="b_test.py", command=command)
 
 
+class LargeScripts(unittest.TestCase):
+    """FR94, FR95, AC40: fingerprinting time grows with the size of a script, not with its square."""
+
+    CHILD = ("import json, importlib.util, sys\n"
+             "from pathlib import Path\n"
+             "spec = importlib.util.spec_from_file_location('slow_tests', sys.argv[1])\n"
+             "mod = importlib.util.module_from_spec(spec)\n"
+             "spec.loader.exec_module(mod)\n"
+             "digest, doubt = mod.fingerprint(Path(sys.argv[2]).resolve(), 'x.test.ts', ['node', 'x.test.ts'])\n"
+             "print(json.dumps([digest, doubt]))\n")
+
+    def test_large_scripts_are_fingerprinted_quickly(self):
+        shapes = {
+            "100,000-character string": 'const s = "' + "a" * 100000 + '";\n',
+            "30,000 blank lines": "const a = 1;\n" + "\n" * 30000,
+        }
+        for name, text in shapes.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                git(root, "init", "-q", "-b", "main")
+                git(root, "config", "user.name", "T")
+                git(root, "config", "user.email", "t@example.com")
+                (root / "x.test.ts").write_text(text)
+                git(root, "add", "-A")
+                git(root, "commit", "-q", "-m", "c")
+                try:
+                    proc = subprocess.run([sys.executable, "-c", self.CHILD, str(SCRIPT), str(root)],
+                                          capture_output=True, text=True, timeout=5)
+                except subprocess.TimeoutExpired:
+                    self.fail(f"fingerprinting a {name} took longer than 5 seconds")
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                digest, doubt = json.loads(proc.stdout)
+                self.assertRegex(digest, "^[0-9a-f]{64}$")
+                self.assertIsNone(doubt)
+
+
 if __name__ == "__main__":
     unittest.main()

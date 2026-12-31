@@ -1,0 +1,82 @@
+test_a_named_script_under_harness_is_never_trusted (__main__.CannotTell.test_a_named_script_under_harness_is_never_trusted)
+Nothing listed mentions .harness: only the command names the script. ... ok
+test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) ... ok
+test_command_that_changes_folder_is_not_recognised (__main__.CannotTell.test_command_that_changes_folder_is_not_recognised) ... ok
+test_complete_names_are_reused (__main__.CannotTell.test_complete_names_are_reused) ... ok
+test_complete_names_in_javascript_are_reused (__main__.CannotTell.test_complete_names_in_javascript_are_reused) ... ok
+test_default_export_is_not_followed_blindly (__main__.CannotTell.test_default_export_is_not_followed_blindly)
+M41 review F1, case 7. ... ok
+test_javascript_built_paths (__main__.CannotTell.test_javascript_built_paths) ... ok
+test_javascript_uses_that_are_not_recognised (__main__.CannotTell.test_javascript_uses_that_are_not_recognised) ... ok
+test_other_files_that_mention_harness (__main__.CannotTell.test_other_files_that_mention_harness) ... ok
+test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) ... ok
+test_paths_that_leave_a_container_a_call_or_the_folder (__main__.CannotTell.test_paths_that_leave_a_container_a_call_or_the_folder)
+M41 review F1, cases 1 to 6. ... ok
+test_real_command_line (__main__.CannotTell.test_real_command_line) ... ok
+test_recognised_uses_are_reused (__main__.CannotTell.test_recognised_uses_are_reused) ... ok
+test_relative_imports_that_are_all_there_are_reused (__main__.CannotTell.test_relative_imports_that_are_all_there_are_reused) ... ok
+test_uses_that_are_not_recognised (__main__.CannotTell.test_uses_that_are_not_recognised) ... ok
+test_variable_from_another_file (__main__.CannotTell.test_variable_from_another_file) ... ok
+test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses)
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... ok
+test_wildcard (__main__.CannotTell.test_wildcard) ... ok
+test_added_file (__main__.CodeChanges.test_added_file) ... ok
+test_deleted_tracked_file (__main__.CodeChanges.test_deleted_tracked_file) ... ok
+test_executable_bit_and_nested_harness_folder_count (__main__.CodeChanges.test_executable_bit_and_nested_harness_folder_count) ... ok
+test_harness_mention_in_command_or_test_file (__main__.CodeChanges.test_harness_mention_in_command_or_test_file) ... ok
+test_harness_mentions (__main__.CodeChanges.test_harness_mentions) ... ok
+test_symlink_target_contents_count (__main__.CodeChanges.test_symlink_target_contents_count) ... ok
+test_things_the_fingerprint_cannot_cover (__main__.CodeChanges.test_things_the_fingerprint_cannot_cover) ... ok
+test_tracked_edit_unstaged_and_staged (__main__.CodeChanges.test_tracked_edit_unstaged_and_staged) ... ok
+test_command_only (__main__.IndirectUse.test_command_only) ... ok
+test_imports_in_code_held_in_a_string (__main__.IndirectUse.test_imports_in_code_held_in_a_string) ... ok
+test_javascript_and_typescript_imports (__main__.IndirectUse.test_javascript_and_typescript_imports) ... ok
+test_mention_in_a_file_that_is_not_used_does_not_matter (__main__.IndirectUse.test_mention_in_a_file_that_is_not_used_does_not_matter) ... ok
+test_named_scripts_modules_conftest_and_tools (__main__.IndirectUse.test_named_scripts_modules_conftest_and_tools) ... ok
+test_package_manager_and_make_in_the_command (__main__.IndirectUse.test_package_manager_and_make_in_the_command) ... ok
+test_python_imports (__main__.IndirectUse.test_python_imports) ... ok
+test_real_command_line (__main__.IndirectUse.test_real_command_line) ... ok
+test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) ... ok
+test_a_test_that_changes_its_file_saves_no_pass (__main__.NamedFiles.test_a_test_that_changes_its_file_saves_no_pass) ... ok
+test_absent_folder_executable_bit_case_and_symlinked_file (__main__.NamedFiles.test_absent_folder_executable_bit_case_and_symlinked_file) ... ok
+test_folder_links_saved_passes_and_special_files_are_not_trusted (__main__.NamedFiles.test_folder_links_saved_passes_and_special_files_are_not_trusted) ... ok
+test_git_ignored_named_file (__main__.NamedFiles.test_git_ignored_named_file) ... ok
+test_named_file (__main__.NamedFiles.test_named_file) ... ok
+test_named_folder (__main__.NamedFiles.test_named_folder) ... ok
+test_real_command_line (__main__.NamedFiles.test_real_command_line) ... ok
+test_code_changes_during_the_run (__main__.NeverSaved.test_code_changes_during_the_run) ... ok
+test_command_killed_or_unstartable (__main__.NeverSaved.test_command_killed_or_unstartable) ... ok
+test_failed_run_removes_an_earlier_pass (__main__.NeverSaved.test_failed_run_removes_an_earlier_pass) ... ok
+test_ignored_test_file (__main__.NeverSaved.test_ignored_test_file) ... ok
+test_leftover_background_child_does_not_hang_run (__main__.NeverSaved.test_leftover_background_child_does_not_hang_run) ... ok
+test_old_pass_that_cannot_be_deleted_stops_the_run (__main__.NeverSaved.test_old_pass_that_cannot_be_deleted_stops_the_run) ... ok
+test_signals_stop_the_group (__main__.NeverSaved.test_signals_stop_the_group) ... ok
+test_timeout_stops_the_group (__main__.NeverSaved.test_timeout_stops_the_group) ... ok
+test_trouble_saving_keeps_the_exit_status (__main__.NeverSaved.test_trouble_saving_keeps_the_exit_status) ... ok
+test_worker_slow_pass (__main__.NeverSaved.test_worker_slow_pass) ... ok
+test_age_limit (__main__.PassNotUsable.test_age_limit) ... ok
+test_bad_arguments_and_places (__main__.PassNotUsable.test_bad_arguments_and_places) ... ok
+test_error_inside_the_script (__main__.PassNotUsable.test_error_inside_the_script) ... ok
+test_log_missing_cut_short_or_altered (__main__.PassNotUsable.test_log_missing_cut_short_or_altered) ... ok
+test_other_checkout (__main__.PassNotUsable.test_other_checkout) ... ok
+test_other_milestone_command_and_test_file (__main__.PassNotUsable.test_other_milestone_command_and_test_file) ... ok
+test_outside_git (__main__.PassNotUsable.test_outside_git) ... ok
+test_record_missing_cut_short_or_altered (__main__.PassNotUsable.test_record_missing_cut_short_or_altered) ... ok
+test_worker_record_and_nonzero_status (__main__.PassNotUsable.test_worker_record_and_nonzero_status) ... ok
+test_deletion_then_committed (__main__.SaveAndReuse.test_deletion_then_committed) ... ok
+test_harness_only_change_and_ignored_file_keep_the_pass (__main__.SaveAndReuse.test_harness_only_change_and_ignored_file_keep_the_pass) ... ok
+test_reviewer_pass_is_reused_and_absolute_test_file_and_subdirectory_work (__main__.SaveAndReuse.test_reviewer_pass_is_reused_and_absolute_test_file_and_subdirectory_work) ... ok
+test_still_reused_after_commit_including_untracked_file (__main__.SaveAndReuse.test_still_reused_after_commit_including_untracked_file) ... ok
+test_untracked_test_file_then_committed (__main__.SaveAndReuse.test_untracked_test_file_then_committed) ... ok
+test_verifier_pass_is_saved_and_reused (__main__.SaveAndReuse.test_verifier_pass_is_saved_and_reused) ... ok
+test_every_role_records_time_and_command (__main__.SlowList.test_every_role_records_time_and_command) ... ok
+test_failed_run_keeps_the_time_and_damaged_file_is_skipped (__main__.SlowList.test_failed_run_keeps_the_time_and_damaged_file_is_skipped) ... ok
+test_line_is_60_seconds_and_last_time_decides (__main__.SlowList.test_line_is_60_seconds_and_last_time_decides) ... ok
+test_nothing_measured (__main__.SlowList.test_nothing_measured) ... ok
+test_quick_time_blocks_reuse_of_an_intact_record (__main__.SlowList.test_quick_time_blocks_reuse_of_an_intact_record) ... ok
+
+----------------------------------------------------------------------
+Ran 72 tests in 56.535s
+
+OK
+python3 .harness-dev/test-slow-tests.py -v  24.13s user 17.32s system 73% cpu 56.620 total

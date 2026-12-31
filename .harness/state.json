@@ -5860,7 +5860,7 @@
     },
     "M40": {
       "outcome": "A slow test's pass by the verifier is saved with a fingerprint of the code, and one command answers \"reuse\" on unchanged code and \"run\" in every other case",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -5875,7 +5875,7 @@
       "criteria": [
         {
           "id": "M40-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Save and reuse: in a temporary git fixture, `python3 scripts/slow-tests.py run` as the verifier runs a passing slow test file's command, passes on its exit status, and saves a record holding test file, command, exit status, full log, time finished, who ran it, milestone, checkout and code fingerprint; `check` for the same file, command and milestone then prints `reuse` with a one-line reason, and still does after the unchanged code is committed (including a file that was untracked when the test ran) and after a change only to a `.harness/` file the test does not use — `.harness-dev/test-slow-tests.py` (FR92, FR93, FR95, AC39).",
           "evidence": [
             ".harness-dev/test-slow-tests.py SaveAndReuse (5 tests: record fields, reuse line, commit, untracked file, .harness-only change); 38 tests OK, exit 0; .harness/evidence/M40-T1-verifier.log"
@@ -5883,7 +5883,7 @@
         },
         {
           "id": "M40-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Code changes: after that save, `check` prints `run` with its reason when a tracked file is edited (staged or not), when a non-ignored file is added, and when a tracked file is deleted; putting the original contents back makes it print `reuse` again — same test (FR93, FR95, AC40).",
           "evidence": [
             ".harness-dev/test-slow-tests.py CodeChanges (tracked edit staged and unstaged, added file, deleted file, each restored to reuse); .harness/evidence/M40-T1-verifier.log"
@@ -5891,7 +5891,7 @@
         },
         {
           "id": "M40-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Pass not usable: `check` prints `run` with its reason when the pass is exactly 24 hours old or older, is from another milestone, checkout or command, was made by a worker, or its record or log is missing, cut short or altered, and when an error is forced inside the script — same test (FR95, FR96, AC41).",
           "evidence": [
             ".harness-dev/test-slow-tests.py PassNotUsable (24 h boundary, milestone, command, checkout, worker, record and log missing/cut/altered, forced error); .harness/evidence/M40-T1-verifier.log"
@@ -5899,7 +5899,7 @@
         },
         {
           "id": "M40-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Never saved: a run that fails, is stopped by a signal or times out, a run during which a code file changes, and a worker's passing slow run each leave no reusable pass — same test (FR92, FR96, AC42).",
           "evidence": [
             ".harness-dev/test-slow-tests.py NeverSaved (failed, SIGTERM/SIGINT/SIGHUP, timeout, code changed during run, worker's slow pass); .harness/evidence/M40-T1-verifier.log"
@@ -5907,7 +5907,7 @@
         },
         {
           "id": "M40-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Slow list: a passing run by any role records the test file's time and command in the project, and `list` prints it, marking it slow at 60 seconds or more and not slow at 59.9; the last measured time decides when a test crosses the line; `check` prints `run` for a test file under 1 minute and for one with no recorded time — same test (FR91, AC42).",
           "evidence": [
             ".harness-dev/test-slow-tests.py SlowList (every role timed, 60 slow and 59.9 quick, last time decides both ways, no time gives run); .harness/evidence/M40-T1-verifier.log"
@@ -5939,7 +5939,18 @@
           "verifier": "PASS"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; log .harness/evidence/M40-review.log",
+          "diff_range": "5230da42942b39c3507352a7b6b1e8f0d348361e..06a5138",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -5950,13 +5961,15 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || echo \"FAIL $f\"; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "PENDING"
+          "result": "PASS (cycle-1 review at 06a5138, 64 files, no failures; `.harness/evidence/M40-review.log`)"
         }
       ],
       "follow_ups": [
         "For M42/M43: a slow test that writes non-ignored output files into the project (screenshots, reports) changes the fingerprint, so its pass is not saved; `run` prints that reason.",
         "For M41: the fingerprint does not see git-ignored files (`node_modules`, `.env`), files outside the project, an edit made and undone during a run, or the contents of a symlinked folder pointing at an ignored folder inside the project. FR93 leaves out ignored files on purpose.",
-        "The log is saved only with a pass; output of any other run is printed, not kept."
+        "The log is saved only with a pass; output of any other run is printed, not kept.",
+        "For M42 (cycle-1 review, OPTIONAL): a partial run of a test file through `run` (for example a worker running one case with an extra argument) replaces that file's listed command and time and deletes the earlier verifier pass (`save` and `run` in `scripts/slow-tests.py`). The verifier and reviewer would then take the partial command from `list` as if it were the whole file. Either tell workers not to send partial runs through `run`, or stop a different command from replacing a saved slow command and time.",
+        "Cycle-1 review (OPTIONAL): T1 is recorded as passing on its first attempt and as attempt 3. Both are right: a task routed to Mid starts at rung 3 of the attempt ladder. No change needed."
       ]
     },
     "M41": {

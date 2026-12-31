@@ -232,71 +232,11 @@ Detail: `.harness/archive/M38.md`
 
 Status: DONE
 
-### Outcome
-When a milestone becomes `DONE` with telemetry on and, since the last review, at least 10 milestones have become `DONE` across all projects or at least 7 days have passed, the closing message carries one line suggesting `/harness:review-runs`, at most once a day. The README documents the whole batch, so it is written last. Depends on: M33 (status-change events counted as DONE), M36 (review date), M38. Operational-complexity signals: MULTIPLE_OUTCOMES (the nudge and the README); seam checked: the README describes every milestone of the batch, so it belongs at its end, and the nudge alone is too small for its own milestone.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M39-AC1: The nudge entry point used by the implement skill's DONE step prints the one suggestion line when, since the last review, 10 milestones have become `DONE` across fixture projects, or 7 days have passed; it prints nothing at 9 milestones and 6 days, and nothing when telemetry is off or there is no config — `.harness-dev/test-telemetry-nudge.py` (FR85, AC36).
-- [x] M39-AC2: A second milestone becoming `DONE` on the same day as a nudge prints no line; the next day it does again — same test (FR85, AC36).
-- [x] M39-AC3: Text assertions show the closing message of the DONE step in `skills/implement/SKILL.md` includes that line when the nudge prints one — same test (FR85, AC36).
-- [x] M39-AC4: Text assertions show `README.md` documents setup (`/harness:telemetry start`, Docker needed, memory use), what is sent (full text, kept on this computer), cost as a list-price estimate, `stop`, `status`, `off` and `on`, the outbox and its cap, where reports are kept, the review skill with its comparison with the previous report and its verdicts on harness changes, and the nudge — `.harness-dev/test-readme-telemetry.py` (FR86, AC37).
-- [x] M39-AC5: With no telemetry config, every `.harness-dev/test-*.py` passes, with the tests that existed before this batch unchanged — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR71, AC37).
-
-### Baseline
-e1bacde8bed3a2ceb51ed633af9455ce5e11c810 on m39-review-nudge
-
-### Evidence
-- T1 — The nudge script and the DONE step that relays its line: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M39-T1-verifier.log`.
-- T2 — README section on telemetry, its controls, the review and the nudge: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M39-T2-verifier.log`.
-- T3 — Proof that the tests from before the batch pass unedited; stricter README assertion for on: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M39-T3-verifier.log`.
-- M39-AC1: T1 (8ac368c): test-telemetry-nudge.py 18 OK, classes Due and Silent (.harness/evidence/M39-T1-verifier.log)
-- M39-AC2: T1 (8ac368c): test_once_a_day and test_two_processes_at_once_print_one_line (.harness/evidence/M39-T1-verifier.log)
-- M39-AC3: T1 (8ac368c): class DoneStep over skills/implement/SKILL.md; the guard ReviewRunsStaysOutOfTheLoop still passes (.harness/evidence/M39-T1-verifier.log)
-- M39-AC4: T2 (a588277) and T3: test-readme-telemetry.py 18 OK (.harness/evidence/M39-T2-verifier.log, .harness/evidence/M39-T3-verifier.log)
-- M39-AC5: T3, partial: since f7f49f4 only test-implement-loop.py is modified among the earlier tests, and its original version passes unedited against this code with an empty HOME, 115 OK (.harness/evidence/M39-T3-verifier.log). The full loop over every test is left for the reviewer to run once
-- M39-AC5: C1 (b6de513), after cycle-1 F1: test-telemetry-events.py 8 OK unedited, test-telemetry-nudge.py 18 OK, test-review-runs.py 49 OK (.harness/evidence/M39-C1-verifier.log). The cycle-1 review ran all 61 files and only test-telemetry-events.py failed (.harness/evidence/M39-review.log). The full loop has not been re-run since the correction
-- M39-AC5: cycle-2 review at 48e4b07: all 61 files exit 0 with the normal HOME (which has a telemetry config). With an empty HOME the loop stopped once at test-implement-loop.py on a temporary-directory cleanup error (OSError: Directory not empty); that file then passed 115 of 115 and every file after it passed. The pre-batch test-implement-loop.py (f7f49f4) passes unedited with an empty HOME, 115 of 115 (.harness/evidence/M39-review-cycle2.log)
-- C1 — F1: the nudge script renamed to scripts/review-nudge.py: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M39-C1-verifier.log`.
-
-### Validation
-- `python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-readme-telemetry.py` (tasks T1-T3): PASS (verifiers: 18 and 18 OK, exit 0)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): FAIL in review cycle 1 (60 of 61 files pass; test-telemetry-events.py fails, F1). Cycle 2 at 48e4b07: PASS, 61 files exit 0 with the normal HOME; with an empty HOME one cleanup error in test-implement-loop.py stopped the loop, and that file and all after it passed when rerun; `.harness/evidence/M39-review-cycle2.log`
-- `python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-telemetry-nudge.py && python3 .harness-dev/test-review-runs.py` (correction C1): PASS (verifier: 8, 18 and 49 OK, exit 0)
-
-### Review
-- Cycle 1 — Mid (sonnet), whole milestone e1bacde..54af714. Verdict CHANGES REQUIRED: AC1-AC4 PASS, AC5 FAIL; 1 BLOCKER (F1). Report `.harness/reviews/M39-cycle1.md`, log `.harness/evidence/M39-review.log`.
-Pre-correction: 54af714013046942c364470a46747579031c9ce0
-Corrections: F1 → C1 (b6de513), Cheap (haiku) attempt 1 PASS: `scripts/telemetry-nudge.py` renamed to `scripts/review-nudge.py`; the guard test was not edited. Added it to `.harness/guard-tests.md`.
-Files changed by corrections (`git diff --name-only 54af714 HEAD`, excluding `.harness/`): `scripts/telemetry-nudge.py` → `scripts/review-nudge.py`, `skills/implement/SKILL.md`, `.harness-dev/test-telemetry-nudge.py` (all F1). No correction changed a file that no finding named.
-Failed last cycle: `.harness-dev/test-telemetry-events.py::NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it`
-- Cycle 2 — Mid (sonnet), the review floor (correction task Cheap); correction diff 54af714..48e4b07. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (recorded under Follow-ups). No report file (PASS). Log `.harness/evidence/M39-review-cycle2.log`.
-
-### Review Cycles
-1
-
-### Decisions
-- Planning: Batch constraint (telemetry, FR71-FR90): Python standard library only; Docker only to run the local Langfuse; no long-running harness process. Tests use a fake local Langfuse (a loopback stdlib HTTP server started by the test) and point `HOME` at a temporary directory, so they never read or write the owner's real `~/.config/harness/telemetry/` or reach a real Langfuse. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects (owner rule: harness changes reach FootballGame only when the owner updates that copy). The loop's deny-list and the existing guard hooks' decisions are unchanged.
-- Implementation: the milestones since the last review are counted by the nudge script itself, in the per-user `state.json` (`nudge_done`, `nudge_day`), not by reading status-change events back from Langfuse as the outcome's dependency note suggests. Langfuse may be stopped when a milestone closes, and events may still be waiting in the outbox. While telemetry is off nothing is counted (FR80).
-- Implementation: "last review" is `last_review`, which every review sets, including one narrowed to a project or dates. With no review yet, the 7 days run from the first recorded milestone.
-- Implementation: `skills/implement/SKILL.md` does not name the review command; the script's line does. The guard `ReviewRunsStaysOutOfTheLoop` (M36-AC5) forbids the name there.
-- Implementation: AC5 "unchanged": M34 edited one earlier test, `test-implement-loop.py`, to give it a temporary HOME. So its original version was also run, unedited, against this code; it passes.
-
-### Follow-ups
-- The unattended loop: a step's closing message goes to the loop's log, not to the phone notification, so a line printed there can go unseen and still uses up that day's nudge. FR85 asks only for the closing message.
-- The count starts with the first milestone closed by this version with telemetry on. Milestones that became DONE earlier are only in Langfuse and are not counted.
-- If the DONE step is repeated for an old milestone after a review, that milestone counts once more.
-- Cycle-2 review (OPTIONAL): `test_fully_planned_requirements_start` (`.harness-dev/test-implement-loop.py:1283`) failed once during cleanup with `OSError: Directory not empty` on `project/.harness/loop` and did not recur. The likely cause, not confirmed, is the detached loop still writing. Have the test wait for that loop to exit before the directory is removed.
-- After M39 (PR #39 review, P2): a full review no longer moves `reviewed_to` while records are waiting in the outbox, so the next full review covers that period again; its report may overlap the one before. This closes M36's follow-up on waiting records. A call in progress during a review, M36's other follow-up, is covered too (PR #42 review): `reviewed_to` moves only to the earliest work an open session has not sent yet.
+Detail: `.harness/archive/M39.md`
 
 ## M40 — A slow test's pass by the verifier is saved with a fingerprint of the code, and one command answers "reuse" on unchanged code and "run" in every other case
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The walking skeleton of the slow-test batch (FR91-FR99). A new `scripts/slow-tests.py` has three commands: `run` runs one test file's command, times it and, for a verifier's or reviewer's slow pass, saves the FR92 record and full log; `check` answers `reuse` or `run` with a one-line reason; `list` prints the measured test files with their times and commands. Nothing calls it yet: M42 and M43 put it into the agents' instructions. Until M41, a test that may use `.harness/` files is always answered `run`. Depends on: nothing. Operational-complexity signals: none.
@@ -308,11 +248,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M40-AC1: Save and reuse: in a temporary git fixture, `python3 scripts/slow-tests.py run` as the verifier runs a passing slow test file's command, passes on its exit status, and saves a record holding test file, command, exit status, full log, time finished, who ran it, milestone, checkout and code fingerprint; `check` for the same file, command and milestone then prints `reuse` with a one-line reason, and still does after the unchanged code is committed (including a file that was untracked when the test ran) and after a change only to a `.harness/` file the test does not use — `.harness-dev/test-slow-tests.py` (FR92, FR93, FR95, AC39).
-- [ ] M40-AC2: Code changes: after that save, `check` prints `run` with its reason when a tracked file is edited (staged or not), when a non-ignored file is added, and when a tracked file is deleted; putting the original contents back makes it print `reuse` again — same test (FR93, FR95, AC40).
-- [ ] M40-AC3: Pass not usable: `check` prints `run` with its reason when the pass is exactly 24 hours old or older, is from another milestone, checkout or command, was made by a worker, or its record or log is missing, cut short or altered, and when an error is forced inside the script — same test (FR95, FR96, AC41).
-- [ ] M40-AC4: Never saved: a run that fails, is stopped by a signal or times out, a run during which a code file changes, and a worker's passing slow run each leave no reusable pass — same test (FR92, FR96, AC42).
-- [ ] M40-AC5: Slow list: a passing run by any role records the test file's time and command in the project, and `list` prints it, marking it slow at 60 seconds or more and not slow at 59.9; the last measured time decides when a test crosses the line; `check` prints `run` for a test file under 1 minute and for one with no recorded time — same test (FR91, AC42).
+- [x] M40-AC1: Save and reuse: in a temporary git fixture, `python3 scripts/slow-tests.py run` as the verifier runs a passing slow test file's command, passes on its exit status, and saves a record holding test file, command, exit status, full log, time finished, who ran it, milestone, checkout and code fingerprint; `check` for the same file, command and milestone then prints `reuse` with a one-line reason, and still does after the unchanged code is committed (including a file that was untracked when the test ran) and after a change only to a `.harness/` file the test does not use — `.harness-dev/test-slow-tests.py` (FR92, FR93, FR95, AC39).
+- [x] M40-AC2: Code changes: after that save, `check` prints `run` with its reason when a tracked file is edited (staged or not), when a non-ignored file is added, and when a tracked file is deleted; putting the original contents back makes it print `reuse` again — same test (FR93, FR95, AC40).
+- [x] M40-AC3: Pass not usable: `check` prints `run` with its reason when the pass is exactly 24 hours old or older, is from another milestone, checkout or command, was made by a worker, or its record or log is missing, cut short or altered, and when an error is forced inside the script — same test (FR95, FR96, AC41).
+- [x] M40-AC4: Never saved: a run that fails, is stopped by a signal or times out, a run during which a code file changes, and a worker's passing slow run each leave no reusable pass — same test (FR92, FR96, AC42).
+- [x] M40-AC5: Slow list: a passing run by any role records the test file's time and command in the project, and `list` prints it, marking it slow at 60 seconds or more and not slow at 59.9; the last measured time decides when a test crosses the line; `check` prints `run` for a test file under 1 minute and for one with no recorded time — same test (FR91, AC42).
 
 ### Baseline
 5230da42942b39c3507352a7b6b1e8f0d348361e on m40-save-slow-test-pass
@@ -327,9 +267,10 @@ N/A (no architecture.md)
 
 ### Validation
 - `python3 .harness-dev/test-slow-tests.py` (task T1): PASS (verifier: 38 OK, exit 0; `.harness/evidence/M40-T1-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PENDING
+- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 06a5138, 64 files, no failures; `.harness/evidence/M40-review.log`)
 
 ### Review
+Cycle 1 — Mid (sonnet), highest task Mid; whole milestone, 5230da4..06a5138. Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL (recorded under Follow-ups). No report file (PASS). Log `.harness/evidence/M40-review.log`.
 
 ### Review Cycles
 0
@@ -347,6 +288,8 @@ N/A (no architecture.md)
 - For M42/M43: a slow test that writes non-ignored output files into the project (screenshots, reports) changes the fingerprint, so its pass is not saved; `run` prints that reason.
 - For M41: the fingerprint does not see git-ignored files (`node_modules`, `.env`), files outside the project, an edit made and undone during a run, or the contents of a symlinked folder pointing at an ignored folder inside the project. FR93 leaves out ignored files on purpose.
 - The log is saved only with a pass; output of any other run is printed, not kept.
+- For M42 (cycle-1 review, OPTIONAL): a partial run of a test file through `run` (for example a worker running one case with an extra argument) replaces that file's listed command and time and deletes the earlier verifier pass (`save` and `run` in `scripts/slow-tests.py`). The verifier and reviewer would then take the partial command from `list` as if it were the whole file. Either tell workers not to send partial runs through `run`, or stop a different command from replacing a saved slow command and time.
+- Cycle-1 review (OPTIONAL): T1 is recorded as passing on its first attempt and as attempt 3. Both are right: a task routed to Mid starts at rung 3 of the attempt ladder. No change needed.
 
 ## M41 — A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses
 

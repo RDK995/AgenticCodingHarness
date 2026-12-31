@@ -1,0 +1,46 @@
+commit: 5230da42942b39c3507352a7b6b1e8f0d348361e
+command: python3 .harness-dev/test-slow-tests.py
+test_added_file (__main__.CodeChanges.test_added_file) ... ok
+test_deleted_tracked_file (__main__.CodeChanges.test_deleted_tracked_file) ... ok
+test_executable_bit_and_nested_harness_folder_count (__main__.CodeChanges.test_executable_bit_and_nested_harness_folder_count) ... ok
+test_harness_mention_in_command_or_test_file (__main__.CodeChanges.test_harness_mention_in_command_or_test_file) ... ok
+test_harness_mentions (__main__.CodeChanges.test_harness_mentions) ... ok
+test_symlink_target_contents_count (__main__.CodeChanges.test_symlink_target_contents_count) ... ok
+test_things_the_fingerprint_cannot_cover (__main__.CodeChanges.test_things_the_fingerprint_cannot_cover) ... ok
+test_tracked_edit_unstaged_and_staged (__main__.CodeChanges.test_tracked_edit_unstaged_and_staged) ... ok
+test_code_changes_during_the_run (__main__.NeverSaved.test_code_changes_during_the_run) ... ok
+test_command_killed_or_unstartable (__main__.NeverSaved.test_command_killed_or_unstartable) ... ok
+test_failed_run_removes_an_earlier_pass (__main__.NeverSaved.test_failed_run_removes_an_earlier_pass) ... ok
+test_ignored_test_file (__main__.NeverSaved.test_ignored_test_file) ... ok
+test_leftover_background_child_does_not_hang_run (__main__.NeverSaved.test_leftover_background_child_does_not_hang_run) ... ok
+test_old_pass_that_cannot_be_deleted_stops_the_run (__main__.NeverSaved.test_old_pass_that_cannot_be_deleted_stops_the_run) ... ok
+test_signals_stop_the_group (__main__.NeverSaved.test_signals_stop_the_group) ... ok
+test_timeout_stops_the_group (__main__.NeverSaved.test_timeout_stops_the_group) ... ok
+test_trouble_saving_keeps_the_exit_status (__main__.NeverSaved.test_trouble_saving_keeps_the_exit_status) ... ok
+test_worker_slow_pass (__main__.NeverSaved.test_worker_slow_pass) ... ok
+test_age_limit (__main__.PassNotUsable.test_age_limit) ... ok
+test_bad_arguments_and_places (__main__.PassNotUsable.test_bad_arguments_and_places) ... ok
+test_error_inside_the_script (__main__.PassNotUsable.test_error_inside_the_script) ... ok
+test_log_missing_cut_short_or_altered (__main__.PassNotUsable.test_log_missing_cut_short_or_altered) ... ok
+test_other_checkout (__main__.PassNotUsable.test_other_checkout) ... ok
+test_other_milestone_command_and_test_file (__main__.PassNotUsable.test_other_milestone_command_and_test_file) ... ok
+test_outside_git (__main__.PassNotUsable.test_outside_git) ... ok
+test_record_missing_cut_short_or_altered (__main__.PassNotUsable.test_record_missing_cut_short_or_altered) ... ok
+test_worker_record_and_nonzero_status (__main__.PassNotUsable.test_worker_record_and_nonzero_status) ... ok
+test_deletion_then_committed (__main__.SaveAndReuse.test_deletion_then_committed) ... ok
+test_harness_only_change_and_ignored_file_keep_the_pass (__main__.SaveAndReuse.test_harness_only_change_and_ignored_file_keep_the_pass) ... ok
+test_reviewer_pass_is_reused_and_absolute_test_file_and_subdirectory_work (__main__.SaveAndReuse.test_reviewer_pass_is_reused_and_absolute_test_file_and_subdirectory_work) ... ok
+test_still_reused_after_commit_including_untracked_file (__main__.SaveAndReuse.test_still_reused_after_commit_including_untracked_file) ... ok
+test_untracked_test_file_then_committed (__main__.SaveAndReuse.test_untracked_test_file_then_committed) ... ok
+test_verifier_pass_is_saved_and_reused (__main__.SaveAndReuse.test_verifier_pass_is_saved_and_reused) ... ok
+test_every_role_records_time_and_command (__main__.SlowList.test_every_role_records_time_and_command) ... ok
+test_failed_run_keeps_the_time_and_damaged_file_is_skipped (__main__.SlowList.test_failed_run_keeps_the_time_and_damaged_file_is_skipped) ... ok
+test_line_is_60_seconds_and_last_time_decides (__main__.SlowList.test_line_is_60_seconds_and_last_time_decides) ... ok
+test_nothing_measured (__main__.SlowList.test_nothing_measured) ... ok
+test_quick_time_blocks_reuse_of_an_intact_record (__main__.SlowList.test_quick_time_blocks_reuse_of_an_intact_record) ... ok
+
+----------------------------------------------------------------------
+Ran 38 tests in 33.251s
+
+OK
+exit status: 0

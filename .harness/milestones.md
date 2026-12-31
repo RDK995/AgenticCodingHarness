@@ -296,7 +296,7 @@ Failed last cycle: `.harness-dev/test-telemetry-events.py::NoAgentAsksForTelemet
 
 ## M40 — A slow test's pass by the verifier is saved with a fingerprint of the code, and one command answers "reuse" on unchanged code and "run" in every other case
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The walking skeleton of the slow-test batch (FR91-FR99). A new `scripts/slow-tests.py` has three commands: `run` runs one test file's command, times it and, for a verifier's or reviewer's slow pass, saves the FR92 record and full log; `check` answers `reuse` or `run` with a one-line reason; `list` prints the measured test files with their times and commands. Nothing calls it yet: M42 and M43 put it into the agents' instructions. Until M41, a test that may use `.harness/` files is always answered `run`. Depends on: nothing. Operational-complexity signals: none.
@@ -315,10 +315,19 @@ N/A (no architecture.md)
 - [ ] M40-AC5: Slow list: a passing run by any role records the test file's time and command in the project, and `list` prints it, marking it slow at 60 seconds or more and not slow at 59.9; the last measured time decides when a test crosses the line; `check` prints `run` for a test file under 1 minute and for one with no recorded time — same test (FR91, AC42).
 
 ### Baseline
+5230da42942b39c3507352a7b6b1e8f0d348361e on m40-save-slow-test-pass
 
 ### Evidence
+- M40-AC1: .harness-dev/test-slow-tests.py SaveAndReuse (5 tests: record fields, reuse line, commit, untracked file, .harness-only change); 38 tests OK, exit 0; .harness/evidence/M40-T1-verifier.log
+- M40-AC2: .harness-dev/test-slow-tests.py CodeChanges (tracked edit staged and unstaged, added file, deleted file, each restored to reuse); .harness/evidence/M40-T1-verifier.log
+- M40-AC3: .harness-dev/test-slow-tests.py PassNotUsable (24 h boundary, milestone, command, checkout, worker, record and log missing/cut/altered, forced error); .harness/evidence/M40-T1-verifier.log
+- M40-AC4: .harness-dev/test-slow-tests.py NeverSaved (failed, SIGTERM/SIGINT/SIGHUP, timeout, code changed during run, worker's slow pass); .harness/evidence/M40-T1-verifier.log
+- M40-AC5: .harness-dev/test-slow-tests.py SlowList (every role timed, 60 slow and 59.9 quick, last time decides both ways, no time gives run); .harness/evidence/M40-T1-verifier.log
+- T1 — slow-tests.py run, check and list with tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M40-T1-verifier.log`.
 
 ### Validation
+- `python3 .harness-dev/test-slow-tests.py` (task T1): PASS (verifier: 38 OK, exit 0; `.harness/evidence/M40-T1-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PENDING
 
 ### Review
 
@@ -335,6 +344,9 @@ N/A (no architecture.md)
 - Planning: tests change the clock and the 1-minute line inside the test process, not through an option or environment variable an agent could use.
 
 ### Follow-ups
+- For M42/M43: a slow test that writes non-ignored output files into the project (screenshots, reports) changes the fingerprint, so its pass is not saved; `run` prints that reason.
+- For M41: the fingerprint does not see git-ignored files (`node_modules`, `.env`), files outside the project, an edit made and undone during a run, or the contents of a symlinked folder pointing at an ignored folder inside the project. FR93 leaves out ignored files on purpose.
+- The log is saved only with a pass; output of any other run is printed, not kept.
 
 ## M41 — A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses
 

@@ -5860,12 +5860,12 @@
     },
     "M40": {
       "outcome": "A slow test's pass by the verifier is saved with a fingerprint of the code, and one command answers \"reuse\" on unchanged code and \"run\" in every other case",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "5230da42942b39c3507352a7b6b1e8f0d348361e",
+        "branch": "m40-save-slow-test-pass"
       },
       "as_built": {
         "artifact": null,
@@ -5877,38 +5877,87 @@
           "id": "M40-AC1",
           "status": "PENDING",
           "text": "Save and reuse: in a temporary git fixture, `python3 scripts/slow-tests.py run` as the verifier runs a passing slow test file's command, passes on its exit status, and saves a record holding test file, command, exit status, full log, time finished, who ran it, milestone, checkout and code fingerprint; `check` for the same file, command and milestone then prints `reuse` with a one-line reason, and still does after the unchanged code is committed (including a file that was untracked when the test ran) and after a change only to a `.harness/` file the test does not use — `.harness-dev/test-slow-tests.py` (FR92, FR93, FR95, AC39).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py SaveAndReuse (5 tests: record fields, reuse line, commit, untracked file, .harness-only change); 38 tests OK, exit 0; .harness/evidence/M40-T1-verifier.log"
+          ]
         },
         {
           "id": "M40-AC2",
           "status": "PENDING",
           "text": "Code changes: after that save, `check` prints `run` with its reason when a tracked file is edited (staged or not), when a non-ignored file is added, and when a tracked file is deleted; putting the original contents back makes it print `reuse` again — same test (FR93, FR95, AC40).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py CodeChanges (tracked edit staged and unstaged, added file, deleted file, each restored to reuse); .harness/evidence/M40-T1-verifier.log"
+          ]
         },
         {
           "id": "M40-AC3",
           "status": "PENDING",
           "text": "Pass not usable: `check` prints `run` with its reason when the pass is exactly 24 hours old or older, is from another milestone, checkout or command, was made by a worker, or its record or log is missing, cut short or altered, and when an error is forced inside the script — same test (FR95, FR96, AC41).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py PassNotUsable (24 h boundary, milestone, command, checkout, worker, record and log missing/cut/altered, forced error); .harness/evidence/M40-T1-verifier.log"
+          ]
         },
         {
           "id": "M40-AC4",
           "status": "PENDING",
           "text": "Never saved: a run that fails, is stopped by a signal or times out, a run during which a code file changes, and a worker's passing slow run each leave no reusable pass — same test (FR92, FR96, AC42).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py NeverSaved (failed, SIGTERM/SIGINT/SIGHUP, timeout, code changed during run, worker's slow pass); .harness/evidence/M40-T1-verifier.log"
+          ]
         },
         {
           "id": "M40-AC5",
           "status": "PENDING",
           "text": "Slow list: a passing run by any role records the test file's time and command in the project, and `list` prints it, marking it slow at 60 seconds or more and not slow at 59.9; the last measured time decides when a test crosses the line; `check` prints `run` for a test file under 1 minute and for one with no recorded time — same test (FR91, AC42).",
-          "evidence": []
+          "evidence": [
+            ".harness-dev/test-slow-tests.py SlowList (every role timed, 60 slow and 59.9 quick, last time decides both ways, no time gives run); .harness/evidence/M40-T1-verifier.log"
+          ]
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "slow-tests.py run, check and list with tests",
+          "packet": ".harness/tasks/M40-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Ordinary new script; passed on its first attempt"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M40-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 38 OK, exit 0; `.harness/evidence/M40-T1-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || echo \"FAIL $f\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
+      "follow_ups": [
+        "For M42/M43: a slow test that writes non-ignored output files into the project (screenshots, reports) changes the fingerprint, so its pass is not saved; `run` prints that reason.",
+        "For M41: the fingerprint does not see git-ignored files (`node_modules`, `.env`), files outside the project, an edit made and undone during a run, or the contents of a symlinked folder pointing at an ignored folder inside the project. FR93 leaves out ignored files on purpose.",
+        "The log is saved only with a pass; output of any other run is printed, not kept."
+      ]
     },
     "M41": {
       "outcome": "A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses",

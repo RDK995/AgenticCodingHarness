@@ -6542,12 +6542,12 @@
     },
     "M44": {
       "outcome": "A real run on a small fixture project shows a slow test run once by the verifier and reused by the first review, then run again after a code change, and the README explains it",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "2f995cffb4f05a07f5a882a66f6722840e4e6e28",
+        "branch": "m44-slow-test-live-proof-and-readme"
       },
       "as_built": {
         "artifact": null,
@@ -6579,7 +6579,9 @@
           "id": "M44-AC4",
           "status": "PENDING",
           "text": "README: text assertions show `README.md` says what counts as slow and that it is measured, who runs, saves and reuses a slow test, every FR95 condition, that failures, quick tests, builds, type checks and the full browser suite are never skipped, how reused passes are reported, and that changes to git-ignored files and installed software are not detected; and that it and the four agent files use the same limits (1 minute, 24 hours, same milestone and checkout) and never call a reused pass a fresh run — `.harness-dev/test-readme-slow-tests.py` (FR99).",
-          "evidence": []
+          "evidence": [
+            "test-readme-slow-tests.py, 27 tests, exit 0; 12 other README tests exit 0 (.harness/evidence/M44-T1-verifier.log); ten reversed rules each made it fail (.harness/evidence/M44-T1-worker.log)"
+          ]
         },
         {
           "id": "M44-AC5",
@@ -6588,7 +6590,31 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README section on slow tests, with a test that pins it",
+          "packet": ".harness/tasks/M44-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "README section and its text assertions, wording set by the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M44-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M44-T1-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

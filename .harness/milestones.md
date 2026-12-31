@@ -318,6 +318,8 @@ d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 - M41-AC1: .harness-dev/test-slow-tests.py NamedFiles (named file edited, deleted, absent then created, git-ignored; other file gives reuse; folder add, edit, delete, nested; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log
 - M41-AC2: .harness-dev/test-slow-tests.py IndirectUse (command only; Python and JS/TS imports, direct and through another file; scripts started by name; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log
 - M41-AC3: .harness-dev/test-slow-tests.py CannotTell (built paths, wildcards, variables, .go and .sh tests, code that cannot be followed, each with its reason; complete names give reuse; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log
+- C1 — F1: a .harness/ path counts as understood only when every use of it is recognised: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-C1-verifier.log`.
+- C2 — F1: close four more ways round the recognised uses: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-C2-verifier.log`.
 
 ### Validation
 - `python3 .harness-dev/test-slow-tests.py` (task T1): PASS (verifier: 58 OK, exit 0; `.harness/evidence/M41-T1-verifier.log`)

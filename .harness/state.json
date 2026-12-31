@@ -6058,6 +6058,52 @@
             ".harness/evidence/M41-T2-verifier.log"
           ],
           "verifier": "PASS"
+        },
+        {
+          "id": "C1",
+          "title": "F1: a .harness/ path counts as understood only when every use of it is recognised",
+          "packet": ".harness/tasks/M41-C1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "default-to-doubt rule with a settled design and a clear test"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-C1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C2",
+          "title": "F1: close four more ways round the recognised uses",
+          "packet": ".harness/tasks/M41-C2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "gap fixes found by the probes of C1"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-C2-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
       "reviews": [

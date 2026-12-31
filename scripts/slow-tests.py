@@ -149,6 +149,7 @@ PY_READERS = {"open", "exists", "lexists", "isfile", "isdir", "islink", "getsize
               "access", "listdir", "remove", "unlink", "mkdir", "makedirs", "rmtree"}
 PY_METHODS = {"read_text", "read_bytes", "write_text", "write_bytes", "open", "exists", "is_file", "is_dir", "stat",
               "lstat", "unlink", "mkdir", "touch"}
+PY_OWN = PY_READERS | PY_METHODS | PY_WRAPPERS | PY_SAME  # names that count as the project's once rebound
 PY_MODULES = {"os", "os.path", "shutil", "posixpath", "ntpath", "io", "codecs"}
 PY_STDLIB = PY_MODULES | {"pathlib", "builtins", "subprocess"}
 PY_BROWSERS = {"playwright", "selenium", "pyppeteer", "cypress", "puppeteer", "splinter"}
@@ -165,6 +166,9 @@ JS_JOINS = {"join", "resolve", "joinPath", "normalize"}
 JS_READERS = {"readFileSync", "readFile", "existsSync", "statSync", "stat", "lstatSync", "accessSync", "access",
               "readdirSync", "readdir", "createReadStream", "openSync", "open", "writeFileSync", "writeFile",
               "mkdirSync", "rmSync", "unlinkSync"}
+JS_OWN = JS_READERS | JS_JOINS | {"String", "split"}
+# Where a name is assigned, and the parameters of a function.
+JS_REBINDS = re.compile(r"([\w$]+)\s*=(?![=>])|\(([^()]*)\)\s*(?::[^=(){};]*)?(?:=>|\{)|([\w$]+)\s*=>")
 # A comment, a string, a regular expression, or what opens or closes a template's `${`.
 JS_TOKEN = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'"""
                       r"""|(?<=[(,=:\[!&|?;{])\s*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n\[])+/|[`{}]""", re.S)
@@ -207,16 +211,17 @@ def target_names(node):
 
 
 def only_reads(command):
-    """Whether every part of a shell command that names a `.harness/` path only reads what it is given."""
+    """Whether every part of a shell command only reads what it is given."""
     if CHDIR.search(command) or re.search(r"`|\$\(|[<>]\(", command):
         return False
-    return all(part.split()[0] in READS for part in re.split(r"[|&;\n]", command) if NAMED.search(part))
+    return all(part.split()[0] in READS for part in re.split(r"[|&;\n]", command) if part.strip())
 
 
-def py_use(node, parents, local):
+def py_use(node, parents, local, opens):
     """(what is wrong with this use of a path: None, BUILDS or ODD; the names that now hold it).
 
     `local` are the names that the project gives its own meaning, so a call by one is not known.
+    The calls that open the path are added to `opens`: the file they give back still knows it.
     """
     bound = set()
     while node in parents:
@@ -256,6 +261,8 @@ def py_use(node, parents, local):
                 return ODD, bound
             if up.args[0] is node and name in PY_READERS and (
                     isinstance(up.func, ast.Name) or ast.unparse(up.func.value) in PY_MODULES):
+                if name == "open":
+                    opens.add(up)
                 return None, bound
             if not (name in PY_WRAPPERS and up.args[-1] is node):
                 return ODD, bound
@@ -271,6 +278,8 @@ def py_use(node, parents, local):
                 if up.attr in local:
                     return ODD, bound
                 if up.attr in PY_METHODS:
+                    if up.attr == "open":
+                        opens.add(call)
                     return None, bound
                 if up.attr not in PY_SAME:
                     return ODD, bound
@@ -379,7 +388,7 @@ def js_joined(text, position):
         position += 1
 
 
-def js_use(code, start, end, local):
+def js_use(code, start, end, local, handles):
     """`py_use` for the JavaScript or TypeScript expression at code[start:end]."""
     while True:
         if js_joined(code, end):
@@ -396,6 +405,18 @@ def js_use(code, start, end, local):
     named = re.search(r"([\w$]+)\s*(?::\s*string\s*)?[=:]$", head)
     bound = {named[1]} if named else set()  # followed even when this use is not recognised
     if head.endswith("(") and name in JS_READERS and name not in local:
+        if name == "createReadStream":  # the stream gives the path back as `.path`
+            depth, position = 1, len(code[:start].rstrip())
+            for character in code[position:]:  # to the call's closing bracket
+                depth += {"(": 1, ")": -1}.get(character, 0)
+                position += 1
+                if not depth:
+                    break
+            if re.compile(r"\s*\??\.\s*path(?![\w$])").match(code, position):
+                return ODD, bound
+            kept = re.search(r"([\w$]+)\s*(?::[^=;{}\n]+)?=\s*(?:[\w$]+\s*\??\.\s*)*createReadStream\s*\($", head)
+            if kept:
+                handles.add(kept[1])
         return None, bound
     if code[start] in "\"'`" and re.search(r"(?:\bfrom|(?<![\w$.])import|(?<![\w$.])(?:require|import)\s*\()$", head):
         return None, bound
@@ -434,6 +455,8 @@ class Uses:
         self.scripts = []  # (file, text, masked text, strings, matches of a path)
         self.local = set()  # names that a Python file gives its own meaning
         self.held = {}  # file -> variables holding a named path
+        self.opens = set()  # Python calls that open a named path
+        self.handles = set()  # JavaScript variables holding a stream of a named path
         self.packages = None
 
     def build_doubt(self, source, why):
@@ -559,6 +582,11 @@ class Uses:
                     docstrings.add(first.value)
             if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                 self.local.add(node.name)
+            rebound = node.arg if isinstance(node, ast.arg) else None
+            if isinstance(getattr(node, "ctx", None), ast.Store):
+                rebound = getattr(node, "id", getattr(node, "attr", None))
+            if rebound in PY_OWN:
+                self.local.add(rebound)
             if takes_browser(node):
                 self.follow_doubt(name, "drives a browser")
             modules = []
@@ -621,7 +649,7 @@ class Uses:
         """Look at every use of a named path, and of a variable holding it wherever it was imported to."""
         for name, parents, _, literals in self.python:
             for node, value, at_end, alone in literals:
-                why, bound = py_use(node, parents, self.local)
+                why, bound = py_use(node, parents, self.local, self.opens)
                 if at_end:
                     self.held[name] |= bound
                 if not alone:  # only a whole shell command that just reads is known
@@ -656,11 +684,39 @@ class Uses:
                     if word not in known or stored and not isinstance(up, ast.AugAssign):
                         continue
                     used = True
-                    why, bound = py_use(node, parents, self.local)
+                    why, bound = py_use(node, parents, self.local, self.opens)
                     held |= bound
                     self.doubt(name, why)
                 if wild and (names_a_path or used):
                     self.build_doubt(name, WILD)
+        self.check_python_ways_round()
+
+    def check_python_ways_round(self):
+        """A held name given as a string, and a path read back off an opened file."""
+        held = set().union(*self.held.values()) if self.held else set()
+        handles = set()
+        for _, parents, _, _ in self.python:
+            for call in self.opens.intersection(parents):
+                up = parents[call][0]
+                if isinstance(up, ast.withitem):
+                    handles |= target_names(up.optional_vars)
+                elif isinstance(up, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
+                    for target in getattr(up, "targets", None) or [up.target]:
+                        handles |= target_names(target)
+        for name, parents, _, _ in self.python:
+            for node in parents:
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value in held:
+                    self.doubt(name, ODD)
+                elif isinstance(node, ast.Call) and callee(node) in ("eval", "exec"):
+                    for part in (part for arg in node.args for part in ast.walk(arg)):
+                        if isinstance(part, ast.Constant) and held.intersection(re.findall(r"\w+", str(part.value))):
+                            self.doubt(name, ODD)
+                elif isinstance(node, ast.Attribute) and node.attr == "name":
+                    part = node.value
+                    while part is not None:  # also `f.buffer.name`
+                        if part in self.opens or getattr(part, "id", getattr(part, "attr", None)) in handles:
+                            self.doubt(name, ODD)
+                        part = part.value if isinstance(part, ast.Attribute) else None
 
     def read_script(self, name, text):
         if JS_PATTERN_IMPORT.search(text):
@@ -740,6 +796,10 @@ class Uses:
 
     def check_scripts(self):
         local = {found[1] for script in self.scripts for pattern in JS_DEFINES for found in pattern.finditer(script[2])}
+        for script in self.scripts:
+            for found in JS_REBINDS.finditer(script[2]):
+                given = found[1] or found[2] or found[3] or ""  # in a parameter list, `fs.open` is not a parameter
+                local |= JS_OWN.intersection(re.findall(r"(?<![\w$.])[\w$]+" if found[2] else r"[\w$]+", given))
         for name, text, code, literals, matches in self.scripts:
             for match in matches:
                 self.check_literal(name, text, code, literals, match, local)
@@ -767,6 +827,12 @@ class Uses:
                             self.check_variable(name, text, code, literals, match, held, local)
                 if (matches or used) and JS_GLOB.search(text):
                     self.build_doubt(name, WILD)
+        everywhere = set().union(*self.held.values()) if self.held else set()
+        for name, text, code, literals, _ in self.scripts:
+            if (any(text[start + 1:end - 1] in everywhere for start, end in literals)
+                    or any(re.search(rf"(?<![\w$]){re.escape(handle)}\s*\??\.\s*path(?![\w$])", code)
+                           for handle in self.handles)):
+                self.doubt(name, ODD)
 
     def check_literal(self, name, text, code, literals, match, local):
         """Judge one named path where a script writes it."""
@@ -777,7 +843,7 @@ class Uses:
             return
         start, end = span
         at_end = not text[match.end():end - 1].strip(".")
-        why, bound = js_use(code, start, end, local)
+        why, bound = js_use(code, start, end, local, self.handles)
         if at_end:
             self.held[name] |= bound
         if not at_end or SHELL_BEFORE.search(re.sub(r"\$\{[^}]*\}", "", text[start + 1:match.start()])):
@@ -808,7 +874,7 @@ class Uses:
                     re.sub(r"\$\{[^}]*\}", "", text[span[0] + 1:start].rsplit("${", 1)[0])):
                 return self.doubt(name, ODD)
             start, end = span
-        why, bound = js_use(code, start, end, local)
+        why, bound = js_use(code, start, end, local, self.handles)
         held |= bound
         self.doubt(name, why)
 

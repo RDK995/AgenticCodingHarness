@@ -1088,11 +1088,39 @@ class CannotTell(HarnessFiles):
                     self.passed()
                     self.ran(f"{name} {self.ODD}")
 
+    def test_ways_round_the_recognised_uses(self):
+        """M41-C2: a name as a string, a path read back off the file, a second program, a rebound name."""
+        path = "'.harness/tasks/a.md'"
+        held = f"D = {path}\n"
+        python = [held + body for body in (
+            "globals()['D']", "locals().get('D')", "getattr(n, 'D')", "eval('str(D)')", "exec('x = D')",
+            "open(D).name", "Path(D).open().name", "with open(D) as f:\n    f.name", "f = open(D)\nf.buffer.name")]
+        python += [f"run('cat .harness/tasks/a.md | {rest}')" for rest in ("xargs python3 climb.py", "sh")]
+        python += [f"open = climb\nopen({path})", f"os.path.exists = climb\nos.path.exists({path})",
+                   f"def f(open):\n    open({path})"]
+        js = f'const D = "{path[1:-1]}";\n'
+        script = [js + line for line in (
+            'eval("D");', 'conf["D"];', "createReadStream(D).path;", "const s = fs.createReadStream(D);\ns.path;")]
+        script += [f"createReadStream({path}, o).path;", f"fs.readFileSync = climb;\nfs.readFileSync({path});",
+                   f"function f(readFileSync) {{\n  readFileSync({path});\n}}",
+                   f"const f = (n, existsSync) => {{\n  existsSync({path});\n}};"]
+        for body in python:
+            with self.subTest(body):
+                self.case({}, body)
+                self.passed()
+                self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+        for text in script:
+            with self.subTest(text):
+                self.case({"x.test.ts": text + "\n"}, test_file="x.test.ts")
+                self.passed()
+                self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+
     def test_recognised_uses_are_reused(self):
         for body in (
                 'D = ".harness/x.json"\nPath(D).exists()', 'D = ".harness/x.json"\nwith open(D) as f:\n    f.read()',
                 'run(["cat", ".harness/x.json"])', 'run("cat .harness/x.json && grep a app.py")',
-                'if n == ".harness/x.json":\n    pass'):
+                'if n == ".harness/x.json":\n    pass',
+                'D = ".harness/x.json"\nwith open(D) as f:\n    json.load(f)'):
             with self.subTest(body):
                 self.case({}, body)
                 self.tracks()

@@ -343,6 +343,8 @@ N/A (no architecture.md)
 1059046675028819b73bbb6c447372008855fd22 on m42-slow-tests-in-agent-text
 
 ### Evidence
+- T1 — Slow-test rules in worker, verifier and orchestrator text, with tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M42-T1-verifier.log. Logs: `.harness/evidence/M42-T1-worker.log`.
+- T2 — How to pass a command that needs a shell: Cheap (haiku), attempt 1 Cheap FAIL; attempt 2 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M42-T2-verifier.log. Logs: `.harness/evidence/M42-T2-worker.log`.
 
 ### Validation
 

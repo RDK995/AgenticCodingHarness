@@ -135,6 +135,9 @@ Run `list` before your first test.
   wrong time or a pass that proves too little. Where `list` shows a command that
   runs the whole file, use exactly that command, since a pass is reused only for
   the same command. It runs without a shell, from the project root.
+  If it needs a shell (`VAR=1 ...`, `cd web && ...`), write it as
+  `bash -c '<the whole command>'`; prefer the tool's own folder option
+  (`npm --prefix web ...`) to `cd`, since a command with `cd` is never reused.
 - A command covering several test files must not sweep in a slow one: leave the
   slow file out, or name the other files.
 - Files `list` marks `quick`, builds and type checks run as today, directly.

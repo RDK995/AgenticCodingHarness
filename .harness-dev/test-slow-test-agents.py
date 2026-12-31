@@ -75,6 +75,9 @@ SHARED = (
     "or name the other files.",
     "Files `list` marks `quick`, builds and type checks run as today, directly.",
     "If `list` fails, treat every file as having no recorded time.",
+    "It runs without a shell, from the project root. If it needs a shell (`VAR=1 ...`, `cd web && ...`), "
+    "write it as `bash -c '<the whole command>'`; prefer the tool's own folder option (`npm --prefix web ...`) "
+    "to `cd`, since a command with `cd` is never reused.",
 )
 
 
@@ -254,6 +257,22 @@ class CommandsAsWritten(unittest.TestCase):
         finally:
             os.chdir(old)
         self.assertEqual(status, 0, out.buffer.getvalue())
+
+    def test_bash_form_without_cd_runs_and_its_pass_is_reused(self):
+        self.command = ["bash", "-c", "V=1 " + shlex.quote(sys.executable) + " slow_test.py"]
+        verifier = commands("verifier.md")
+
+        self.run_slow(verifier["run"])
+        self.assertTrue(self.cli(verifier["check"]).startswith("reuse: "))
+
+    def test_bash_form_with_cd_runs_and_is_never_reused(self):
+        # Deliberate, not a gap: a command with `cd` is never reused, because a changed folder
+        # makes the named paths unknowable (M41). The agent text steers away from `cd` for this.
+        self.command = ["bash", "-c", "cd . && " + shlex.quote(sys.executable) + " slow_test.py"]
+        verifier = commands("verifier.md")
+
+        self.run_slow(verifier["run"])
+        self.assertTrue(self.cli(verifier["check"]).startswith("run: "))
 
     def test_worker_then_verifier_then_second_verifier(self):
         worker, verifier = commands("worker.md"), commands("verifier.md")

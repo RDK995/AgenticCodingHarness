@@ -6300,7 +6300,59 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Slow-test rules in worker, verifier and orchestrator text, with tests",
+          "packet": ".harness/tasks/M42-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Instruction text across three agent files plus tests"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M42-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M42-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "How to pass a command that needs a shell",
+          "packet": ".harness/tasks/M42-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "One wording rule in two files plus two fixture tests"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "FAIL"
+            },
+            {
+              "attempt": 2,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M42-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M42-T2-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

@@ -321,7 +321,7 @@ Failed last cycle: none
 
 ## M42 — The worker leaves slow tests to the verifier and names them, and the verifier runs each once through the script or reuses an earlier matching pass, which the orchestrator accepts as evidence
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `agents/worker.md`, `agents/verifier.md` and `agents/orchestrator.md` use `scripts/slow-tests.py` for slow test files, browser test files included. Quick tests, builds and type checks run as today. The reviewer changes in M43 and the README in M44. Depends on: M40, M41. Operational-complexity signals: none.
@@ -345,8 +345,16 @@ N/A (no architecture.md)
 ### Evidence
 - T1 — Slow-test rules in worker, verifier and orchestrator text, with tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M42-T1-verifier.log. Logs: `.harness/evidence/M42-T1-worker.log`.
 - T2 — How to pass a command that needs a shell: Cheap (haiku), attempt 1 Cheap FAIL; attempt 2 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M42-T2-verifier.log. Logs: `.harness/evidence/M42-T2-worker.log`.
+- M42-AC1: test-slow-test-agents.py class Worker, exit 0 (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)
+- M42-AC2: test-slow-test-agents.py class Verifier, exit 0 (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)
+- M42-AC3: test-slow-test-agents.py class Orchestrator and test-orchestrator-inventory.py, exit 0; agents/orchestrator.md is 719 lines (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)
+- M42-AC4: test-slow-test-agents.py class CommandsAsWritten, exit 0: commands taken from the agent text and run in a git fixture (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)
+- M42-AC5: test-telemetry-events.py test_verifier_return_with_reused_passes, exit 0; scripts/telemetry_events.py unchanged (.harness/evidence/M42-T1-verifier.log)
 
 ### Validation
+- `python3 .harness-dev/test-slow-test-agents.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-orchestrator-inventory.py` (task T1): PASS (verifier: 14, 9 and 3 OK, 12 guard and related files OK, exit 0; `.harness/evidence/M42-T1-verifier.log`)
+- `python3 .harness-dev/test-slow-test-agents.py` (task T2): PASS (verifier: 16 OK, 5 related files and guards OK, exit 0; `.harness/evidence/M42-T2-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): NOT YET RUN; test-combine-features.py alone takes about 6 minutes
 
 ### Review
 
@@ -357,8 +365,12 @@ N/A (no architecture.md)
 - Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
 - Planning: `agents/orchestrator.md` is at 715 of its 720 lines, so its new rule needs text trimmed elsewhere without losing a rule.
 - Planning: no file under `agents/` or `skills/implement/` may contain `telemetry` or `langfuse` (`.harness/guard-tests.md`).
+- T2 attempt 1 failed on a wrong packet, not wrong work: the packet expected a `cd` command to be reused, but `slow-tests.py` deliberately answers `run` for one. The text now steers to the tool's folder option.
+- A verifier whose required tests were all reused reports the `check` command(s) as its `Command`, so its return still names a command it ran.
 
 ### Follow-ups
+- For M44's README: a test command containing `cd` is never reused (M41's deliberate doubt), so projects should use the tool's own folder option.
+- A worker's `slow-tests.py run` deletes the file's earlier saved pass, so the next verifier runs it again. Safe, a small lost saving; script unchanged.
 
 ## M43 — The reviewer leaves slow tests with a matching saved pass out of its runs, runs everything else, and lists each reused pass separately
 

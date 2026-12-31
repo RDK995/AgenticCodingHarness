@@ -320,18 +320,24 @@ d023c89589f5f1cae4520b89a26cb09d438b725d on m41-harness-files-in-fingerprint
 - M41-AC3: .harness-dev/test-slow-tests.py CannotTell (built paths, wildcards, variables, .go and .sh tests, code that cannot be followed, each with its reason; complete names give reuse; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log
 - C1 — F1: a .harness/ path counts as understood only when every use of it is recognised: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-C1-verifier.log`.
 - C2 — F1: close four more ways round the recognised uses: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M41-C2-verifier.log`.
+- M41-AC3: After fix cycle 1: CannotTell also covers the seven F1 cases, the other unrecognised uses in Python and JS/TS, and the ways round them (test_ways_round_the_recognised_uses); 71 tests OK, exit 0; .harness/evidence/M41-C2-verifier.log
 
 ### Validation
 - `python3 .harness-dev/test-slow-tests.py` (task T1): PASS (verifier: 58 OK, exit 0; `.harness/evidence/M41-T1-verifier.log`)
 - `python3 .harness-dev/test-slow-tests.py` (task T2): PASS (verifier: 64 OK, exit 0; `.harness/evidence/M41-T2-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PENDING
+- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PASS in review cycle 1 at 202379c (64 files OK; `.harness/evidence/M41-review.log`); the corrections await cycle 2
+- `python3 .harness-dev/test-slow-tests.py` (correction C1): PASS (verifier: 70 OK, exit 0; `.harness/evidence/M41-C1-verifier.log`)
+- `python3 .harness-dev/test-slow-tests.py` (correction C2): PASS (verifier: 71 OK, exit 0; `.harness/evidence/M41-C2-verifier.log`)
 
 ### Review
 - Cycle 1 — whole milestone d023c89..202379c. Verdict CHANGES REQUIRED: AC1, AC2 PASS, AC3 FAIL; 1 IMPORTANT (F1). Report `.harness/reviews/M41-cycle1.md`, log `.harness/evidence/M41-review.log`.
 Pre-correction: 202379c3ed245a54556e4e2b46cf66e8a8307d87
+Corrections: F1 → C1 (dc9ad1a), Mid (sonnet) attempt 3 PASS: a `.harness/` path counts as understood only when every use of it is a recognised safe one, otherwise `run`; all seven F1 cases are tests. F1 → C2 (f1e1512), Mid (sonnet) attempt 3 PASS: four more ways round that rule, found by C1's own probes.
+Files changed by corrections (`git diff --name-only 202379c HEAD`, excluding `.harness/`): `scripts/slow-tests.py`, `.harness-dev/test-slow-tests.py` (both F1). No correction changed a file that no finding named.
+Failed last cycle: none
 
 ### Review Cycles
-0
+1
 
 ### Decisions
 - Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
@@ -342,10 +348,14 @@ Pre-correction: 202379c3ed245a54556e4e2b46cf66e8a8307d87
 - T1's design: a test that drives a browser cannot be followed into the app it opens, so it gives `run` if any project file (Markdown and `.gitignore` aside) mentions `.harness`.
 - Two M40 tests (`test_harness_mentions`, `test_harness_mention_in_command_or_test_file`) pinned the blanket rule this milestone replaces and were changed only for that.
 - T2 was added after judging T1: it fixed a wrong `reuse` for a script under `.harness/` named only in the command, plus four smaller gaps.
+- Fix cycle 1: the rule is now the other way round (F1's first suggestion): an unrecognised use of a `.harness/` path answers `run`. A needless run is accepted; a wrong reuse is not. A path named in the test's own command is still tracked and reused, because AC2 requires it.
 
 ### Follow-ups
-- `Path(*[".harness/tasks", name])` and `os.path.join(*[...])` through unpacked arguments are not seen as a built path; everything under the named folder is still in the fingerprint.
-- A path climbed out of (`.parent`, `..`) after being returned by a function or passed as a parameter is not noticed.
+- Still answers `reuse` when a test reads another `.harness/` path out of a named file's contents and opens it. No reading of the source can tell this from ordinary data.
+- An opened file that is renamed or passed on before its path is read back (`climb(open(D))`, `g = f; g.name`, JS `const {path} = createReadStream(D)`) is not noticed. Recorded from reading the code, not probed.
+- `from helpers import *` from a module outside the project that supplies its own `open` is not noticed.
+- Needless runs (safe, only slower): JS `root + "/.harness/x.json"`, JS code with a `new Promise((resolve) => ...)` beside `path.resolve`, a shell string with `2>&1`, lists or dicts of paths, paths passed to a project helper.
+- `.harness-dev/test-slow-tests.py` takes about 57 s, close to the 1-minute slow line.
 - A browser library imported only inside code held in a string (`python -c "import playwright"`) is not noticed.
 - For M42/M43: this project's own tests build `.harness/` paths, so T1's worker found the four it tried all answer `run`. The saving here is small; it is for projects whose tests do not touch `.harness/`.
 

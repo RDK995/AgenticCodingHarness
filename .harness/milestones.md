@@ -302,7 +302,7 @@ N/A (no architecture.md)
 
 ## M43 — The reviewer leaves slow tests with a matching saved pass out of its runs, runs everything else, and lists each reused pass separately
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 `agents/reviewer.md` reuses matching passes in the first review's whole non-browser run, in later cycles and for page-rule browser tests; the owner-approved full browser suite is never shortened. The whole-suite run also times each test file, so slow files that were never run on their own are found (FR91). Depends on: M40, M41, M42. Operational-complexity signals: none.
@@ -325,8 +325,17 @@ N/A (no architecture.md)
 
 ### Evidence
 - T1 — slow-tests.py times: record file times from a JUnit XML report: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M43-T1-verifier.log. Logs: `.harness/evidence/M43-T1-worker.log`.
+- T2 — Slow-test reuse, reporting and timing in the reviewer text, with tests: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M43-T2-verifier.log. Logs: `.harness/evidence/M43-T2-worker.log`.
+- M43-AC1: test-slow-test-reviewer.py class FirstReview, exit 0 (.harness/evidence/M43-T2-verifier.log)
+- M43-AC2: test-slow-test-reviewer.py class OtherRuns, exit 0 (.harness/evidence/M43-T2-verifier.log)
+- M43-AC3: test-slow-test-reviewer.py class Report, test-compact-returns.py and test-telemetry-events.py, exit 0; scripts/telemetry_events.py unchanged (.harness/evidence/M43-T2-verifier.log)
+- M43-AC4: test-slow-test-reviewer.py class CommandsAsWritten, exit 0: commands taken from the reviewer's text and run in a git fixture (.harness/evidence/M43-T2-verifier.log)
+- M43-AC5: test-slow-tests.py class Times, exit 0 (.harness/evidence/M43-T1-verifier.log); test-slow-test-reviewer.py class Timing and test_times_records_a_slow_file_and_no_pass, exit 0 (.harness/evidence/M43-T2-verifier.log)
 
 ### Validation
+- `python3 .harness-dev/test-slow-tests.py && python3 .harness-dev/test-slow-test-agents.py` (task T1): PASS (verifier: 82 and 16 OK, exit 0; `.harness/evidence/M43-T1-verifier.log`)
+- `python3 .harness-dev/test-slow-test-reviewer.py && python3 .harness-dev/test-compact-returns.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-interrupted-review.py` (task T2): PASS (verifier: 14, 5, 10 and 22 OK, 12 guard and related files OK, exit 0; `.harness/evidence/M43-T2-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || echo "FAIL $f"; done` (milestone (reviewer runs once)): PENDING (about 15 minutes at M42)
 
 ### Review
 
@@ -337,8 +346,12 @@ N/A (no architecture.md)
 - Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
 - Planning: FR91 (owned by M40) says a test file with no time runs as normal and is timed; a normal run often covers many files in one command, so its last part lands here. JUnit XML is used because common runners write it and the standard library reads it; a runner that cannot leaves such files untimed, and untimed files always run.
 - Planning: the compact envelope is the only place a `PASS` review can list reused passes, because a `PASS` writes no report. `skills/implement/SKILL.md` must keep reading the envelope as today.
+- An interrupted review may now leave files under `.harness/evidence/slow-tests/`; `skills/implement/SKILL.md` accepts them, or it would have stopped the loop. How it reads the envelope is unchanged.
+- A many-file report gives a file a time but no command, so `list` shows none and the reviewer writes one that runs the whole file.
 
 ### Follow-ups
+- In a project with many slow files, one `check` call each could press on the reviewer's 50 turns; M44's live run can show whether the text should say to ask several in one Bash call.
+- `whole_run()` in `.harness-dev/test-slow-test-reviewer.py` checks the one slow file whatever the loop variable; correct for the one-slow-file fixture, but it needs the file name if a second slow file is added.
 
 ## M44 — A real run on a small fixture project shows a slow test run once by the verifier and reused by the first review, then run again after a code change, and the README explains it
 

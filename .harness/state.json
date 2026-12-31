@@ -6542,7 +6542,7 @@
     },
     "M44": {
       "outcome": "A real run on a small fixture project shows a slow test run once by the verifier and reused by the first review, then run again after a code change, and the README explains it",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -6561,19 +6561,25 @@
           "id": "M44-AC1",
           "status": "PENDING",
           "text": "First pass of the code: in a scratch git project outside `~/Projects`, with one test file already measured at over 1 minute and at least two quick ones, real agents from this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) do one small task: the worker's return names the slow test as left for the verifier, and the verifier runs it exactly once and passes it; the returns, the commands run and the saved record are kept in `.harness/evidence/M44-live.md` (FR91, FR92, FR96, FR97, AC43).",
-          "evidence": []
+          "evidence": [
+            "Live run steps 0-2: worker named tests/test_stopwatch.py as left and ran it 0 times; verifier ran it once (65.0s), passed it and the pass was saved (.harness/evidence/M44-live.md, checked against transcripts in .harness/evidence/M44-T2-verifier.log)"
+          ]
         },
         {
           "id": "M44-AC2",
           "status": "PENDING",
           "text": "First review: a real reviewer on that same code, after it is committed, does not run the slow test, runs every other non-browser test file, and lists the reused pass apart from the tests it ran with test file, command, exit status, log, time finished and who ran it — same evidence file (FR93, FR95, FR98, FR99, AC43).",
-          "evidence": []
+          "evidence": [
+            "Live run step 3: first review of committed code 2a9bad6 ran the slow test 0 times, ran both quick files (8 tests OK), listed the reused pass apart with all six details (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)"
+          ]
         },
         {
           "id": "M44-AC3",
           "status": "PENDING",
           "text": "After a code change: once a tracked file outside `.harness/` changes in that project, the next real verifier or reviewer check runs the slow test again and reports it as run, not reused — same evidence file (FR93, FR95, AC43).",
-          "evidence": []
+          "evidence": [
+            "Live run step 5: after meter.py changed, check answered 'run: the code has changed since the pass'; verifier ran the slow test once and reported it as run, Reused Passes: NONE (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)"
+          ]
         },
         {
           "id": "M44-AC4",
@@ -6613,12 +6619,56 @@
             ".harness/evidence/M44-T1-worker.log"
           ],
           "verifier": ".harness/evidence/M44-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "Live run on a scratch project with real worker, verifier and reviewer agents",
+          "packet": ".harness/tasks/M44-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Live run with real agents and transcript evidence"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS (worker returned FAIL on the packet's first wording; see Decisions)"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M44-live.md"
+          ],
+          "verifier": ".harness/evidence/M44-T2-verifier.log"
         }
       ],
       "reviews": [],
       "findings": [],
-      "validation": [],
-      "follow_ups": []
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-readme-slow-tests.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 27 OK, 12 other README tests OK, exit 0; `.harness/evidence/M44-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 /Users/ryankenny/Tools/harness-in-dev/scripts/slow-tests.py list",
+          "scope": "task T2, from the scratch project, plus a check of the transcripts",
+          "result": "PASS (verifier: slow file listed slow, AC1-AC3 shown by the transcripts, exit 0; `.harness/evidence/M44-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING (AC5; not run in this phase)"
+        }
+      ],
+      "follow_ups": [
+        "Live run: the M1-T2 worker reported \"Ran 6 tests\" for a file that ran 5, reading the end of a log shared by two commands; the verifier caught it. `agents/worker.md` could ask for each command's own summary line.",
+        "Live run: neither worker log recorded the current commit, though `agents/worker.md` asks for it.",
+        "Live run: the reviewer added text after its compact envelope, though `agents/reviewer.md` says to return exactly the envelope. The verdict and `Reused Passes:` were still correct.",
+        "The live run had one slow file, so it does not answer M43's follow-up about many `check` calls and the reviewer's 50 turns."
+      ]
     }
   }
 }

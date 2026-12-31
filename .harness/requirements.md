@@ -71,6 +71,15 @@ messages nudge the owner when a review is due. Records
 that cannot be sent wait on disk and are sent later; telemetry never slows,
 blocks or fails harness work.
 
+Later batch (29 Dec 2026): stop slow tests being run again on unchanged code. Worker,
+verifier and reviewer each run the same slow tests, often on identical code (one
+15-minute test ran four times in a 68-minute session, three of them on the same
+code). A slow test's pass is now saved with a fingerprint of the code, and the
+verifier or reviewer reuses it when a script confirms nothing changed. Source:
+`.harness-dev/notes/2026-12-29-slow-milestones-review.md` and
+`~/.config/harness/telemetry/run-reviews/2026-12-29.md` ("Run each slow test once
+per version of the code").
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -602,6 +611,46 @@ Comparing reviews and judging harness changes
   batches at once, they share one before/after split; the report gives them a
   joint verdict and says plainly that their effects cannot be told apart.
 
+### Reusing slow-test passes on unchanged code (29 Dec 2026)
+
+- [FR91] A test file is **slow** when its last measured run took 1 minute or more.
+  The harness measures this itself and keeps the list, with times, in the project,
+  where every agent can read it. Browser test files are included. Quick tests,
+  builds and type checks always run. A test file with no recorded time runs as
+  normal and is timed.
+- [FR92] When the verifier or reviewer passes a slow test, a script saves the
+  result: test file, command, exit status, full log, time finished, who ran it,
+  milestone, checkout and code fingerprint (FR93). A failed, stopped or timed-out
+  run is never saved as a pass. If the fingerprint differs between the start and
+  end of the run, nothing is saved.
+- [FR93] The fingerprint covers the contents of every tracked file and every
+  untracked file git does not ignore, committed or not. It depends on contents, not
+  on the commit, so committing unchanged code keeps a pass valid.
+- [FR94] Files under `.harness/` are left out of the fingerprint, except those the
+  test itself uses, which are included. If a test appears to use `.harness/` files
+  but the script cannot tell which, the answer is "run".
+- [FR95] Before running a slow test, the verifier or reviewer asks a script, which
+  answers "reuse" or "run" with a one-line reason. "Reuse" needs all of: same test
+  file, same command, same fingerprint, same checkout, same milestone, a pass
+  finished less than 24 hours ago, and a complete record with its log intact.
+  Anything else, including any error in the script, means "run".
+- [FR96] The worker runs the quick tests, plus a slow test only when needed to prove
+  the fix. Its return names every slow test it left for the verifier. A worker's own
+  slow pass is never saved for reuse.
+- [FR97] The verifier does the slow run that counts. It reuses only a matching pass
+  (FR95) from an earlier verifier or reviewer; otherwise it runs the test itself.
+- [FR98] The reviewer reuses matching passes. In a milestone's first review, the run
+  of the whole non-browser suite leaves out only the test files with a matching
+  saved pass; every other test still runs. The same reuse applies to slow tests in
+  later review cycles and to browser tests chosen by the page rule. The full browser
+  suite run on the owner's per-batch line is never shortened by saved passes.
+- [FR99] Verifier and reviewer reports list each reused pass separately from the
+  tests they ran, with its test file, command, exit status, log, time finished and
+  who ran it. A reused pass is never described as a fresh run. The orchestrator
+  accepts a pass reused this way as evidence, and `agents/verifier.md`,
+  `agents/reviewer.md`, `agents/worker.md`, `agents/orchestrator.md` and the README
+  say the same thing about it.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -800,6 +849,23 @@ Comparing reviews and judging harness changes
   it is the first; with a non-git plugin directory it names both versions and
   says no history is available.
 
+- AC39 (FR92, FR93, FR95): A slow test passed by the verifier is answered "reuse" on unchanged code,
+  including after that code is committed and after a change only to `.harness/` files
+  the test does not use.
+- AC40 (FR93–FR95): The answer is "run" after any change to a tracked file, a new non-ignored
+  file, a deleted file, or a `.harness/` file the test uses; and when the test appears
+  to use `.harness/` files the script cannot identify.
+- AC41 (FR95, FR96): The answer is "run" when the pass is 24 hours old or more, comes from another
+  milestone, checkout or command, comes from a worker, or its record or log is missing
+  or damaged; and when the script itself fails.
+- AC42 (FR91, FR92): Failed, stopped and timed-out runs, and runs during which the code changed,
+  are never saved as passes. Tests under 1 minute and tests with no recorded time
+  always run.
+- AC43 (FR91–FR99): In a small fixture project with one slow test, the worker leaves the slow
+  test to the verifier and says so, the verifier runs it once, and the first review of
+  the same code leaves it out, runs every other non-browser test, and reports the
+  reused pass with the FR99 details. After a code change, the next check runs it again.
+
 ## Constraints
 
 - Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
@@ -824,6 +890,9 @@ Comparing reviews and judging harness changes
   standard library only; Docker is needed only to run the local Langfuse, which
   uses several GB of memory while it runs. Tests use a fake local Langfuse, never the owner's real one. The
   loop's deny-list and the existing guard hooks are unchanged.
+
+- Slow-test batch (FR91–FR99): scripts use the Python standard library only. No new
+  runtime infrastructure, server or database. Any doubt means the test runs.
 
 ## Non-Goals
 
@@ -873,6 +942,11 @@ Comparing reviews and judging harness changes
   labels are used); masking secrets in sent text (it stays on this computer); the
   review changing the harness or drafting requirements; the loop or orchestrator
   running the review; several users or computers.
+
+- Slow-test batch: splitting FootballGame's `replay-check.test.ts`; moving slow tests
+  to the final review only; changing how many tests run at once; changing the 3-hour
+  step limit; reusing failures, quick tests, builds or type checks; sharing passes
+  between checkouts.
 
 ## Edge Cases
 
@@ -968,6 +1042,18 @@ Comparing reviews and judging harness changes
 - **Several batches in one harness update.** One joint verdict that says their
   effects cannot be told apart (FR90).
 - **Outbox reaches its cap.** Oldest records dropped and counted (FR76).
+
+- **Something outside the code changes** (a git-ignored settings file, installed
+  software). The fingerprint cannot see it. The 24-hour, same-milestone limit reduces
+  this risk but does not remove it; the README says so.
+- **Later task changes the code after a slow pass.** The pass no longer matches, so
+  the next check that needs the test runs it.
+- **Slow test fails in the verifier.** The attempt fails as today; the worker may then
+  run that test because it is needed to prove the fix (FR96).
+- **Step stopped after a slow pass was saved.** The restarted step can reuse it if all
+  FR95 conditions hold. A run stopped part-way saves nothing.
+- **Test speeds up or slows down across the 1-minute line.** Its last measured time
+  decides.
 
 ## Decisions / Clarifications
 
@@ -1156,6 +1242,20 @@ Owner decisions, 24 Dec 2026 (review of the telemetry requirements):
   never from agents reporting telemetry; outbox owner-only, capped at 1 GB, kept
   across `off`; hooks return within 1 second; cost labelled as a list-price
   estimate; dirty plugin versions labelled; killed sessions marked incomplete.
+
+Owner decisions, 29 Dec 2026 (slow tests on unchanged code):
+
+- Reuse saved passes only; never failures. Quick tests always run. Not chosen:
+  splitting `replay-check.test.ts`; slow tests only at the final review.
+- Slow means 1 minute or more, measured. Not chosen: 5 minutes; an owner-kept list.
+- The first review's whole-suite run skips slow tests with a matching saved pass, and
+  lists them. Accepted risk: a test that only passes sometimes gets one fewer chance
+  to be caught. Not chosen: still running everything.
+- A pass lasts within its milestone and for at most 24 hours. Not chosen: no time
+  limit; reuse between milestones.
+- Claude's decisions presented with the requirements (accepted): a worker's slow pass
+  is never reused; the owner-approved full browser suite always runs in full; changes
+  to git-ignored files and installed software are not detected.
 
 ## Open Questions
 

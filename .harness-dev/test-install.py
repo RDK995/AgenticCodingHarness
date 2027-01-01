@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Text tests for the install guide, the README install section, the licence and the marketplace and plugin manifests (M45-AC3, M45-AC4, FR108, FR110).
+"""Tests for installing the harness: the guide, README, licence and manifests, and a real install (M45-AC1 to AC4,
+FR108, FR110).
 Run: python3 .harness-dev/test-install.py
 
-Each clause of M45-AC3 and M45-AC4 has its own assertion. `guide_commands(heading)` returns the command lines under a
-guide heading; the install test (M45-AC1, AC2) reuses it. `claude plugin validate .` runs only when `claude` is on the
-PATH; otherwise that one check is skipped with a message, and the skip is not evidence for M45-AC3.
+Each clause of M45-AC1 to AC4 has its own assertion. `RealInstall` runs the guide's install and uninstall commands with
+the real `claude` program in a throwaway configuration, against a local git copy of this checkout, with no model call.
+Every `claude` run goes through `run_claude`, which refuses a configuration outside the test's temporary directory. The
+`claude` checks are skipped with a message when it is not on the PATH, and a skip is not evidence for M45-AC1 to AC3.
 """
 
+import hashlib
 import json
+import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -64,6 +70,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 LINK = re.compile(r"\]\(([^)\s]+)\)")
+PLUGIN_ID = "harness@agentic-harness"
+GITHUB_PREFIXES = ("https://github.com/", "git@github.com:", "ssh://git@github.com/")
+REPOSITORY = "RDK995/AgenticCodingHarness"
+# The owner's settings, installed-plugin list and marketplace list: the files an install writes (probed, claude 2.1.358).
+OWNER_FILES = ("settings.json", "plugins/installed_plugins.json", "plugins/known_marketplaces.json")
+TIMEOUT = 300
 
 
 def read(name):
@@ -114,6 +126,93 @@ def readme_install_lines():
 
 def readme_licence_lines():
     return section_lines(read("README.md"), "## Licence")
+
+
+def isolated_env(temp):
+    """The only environment used for `claude` and for git in the copy. Its configuration is `<temp>/config`."""
+    temp = Path(temp).resolve()
+    config = (temp / "config").resolve()
+    if temp not in config.parents:
+        raise AssertionError(f"refusing a configuration outside the test's temporary directory: {config}")
+    # Dropping every CLAUDE* and GIT_* name stops an inherited one pointing either program somewhere else.
+    env = {name: value for name, value in os.environ.items() if not name.startswith(("CLAUDE", "GIT_"))}
+    env.update(
+        CLAUDE_CONFIG_DIR=str(config),
+        DISABLE_AUTOUPDATER="1",
+        GIT_CONFIG_GLOBAL=str(temp / "gitconfig"),
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_TERMINAL_PROMPT="0",
+    )
+    return env
+
+
+def run(argv, **kwargs):
+    result = subprocess.run(argv, capture_output=True, text=True, timeout=TIMEOUT, stdin=subprocess.DEVNULL, **kwargs)
+    if result.returncode != 0:
+        raise AssertionError(f"{shlex.join(argv)} exited {result.returncode}:\n{result.stdout}{result.stderr}")
+    return result.stdout
+
+
+def run_claude(temp, argv, cwd):
+    return run(argv, cwd=cwd, env=isolated_env(temp))
+
+
+def plugin_argv(line):
+    if not line.startswith("claude plugin "):
+        raise AssertionError(f"refusing a guide line that is not a `claude plugin` command: {line}")
+    return shlex.split(line)
+
+
+def copy_checkout(destination):
+    """This checkout as it is on disk: tracked and unignored untracked files, without `.harness-dev/notes/`."""
+    listing = run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                  env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+    for name in filter(None, listing.split("\0")):
+        source = ROOT / name
+        if name.startswith(".harness-dev/notes/") or not (source.is_symlink() or source.is_file()):
+            continue
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target, follow_symlinks=False)
+
+
+def commit_copy(temp, copy):
+    """Commit the copy with a throwaway identity and return the commit."""
+    env = isolated_env(temp)
+    run(["git", "init", "--quiet", "--initial-branch=main"], cwd=copy, env=env)
+    run(["git", "add", "--all", "--force"], cwd=copy, env=env)
+    run(["git", "-c", "user.name=Install Test", "-c", "user.email=test@example.invalid", "commit", "--quiet",
+         "--no-gpg-sign", "-m", "local copy"], cwd=copy, env=env)
+    return run(["git", "rev-parse", "HEAD"], cwd=copy, env=env).strip()
+
+
+def write_git_redirect(temp, copy):
+    """Send every spelling of the repository's GitHub address to the local copy."""
+    lines = [f'[url "{copy}"]']
+    lines += [f"\tinsteadOf = {prefix}{REPOSITORY}{suffix}" for prefix in GITHUB_PREFIXES for suffix in ("", ".git")]
+    (temp / "gitconfig").write_text("\n".join(lines) + "\n")
+
+
+def fingerprint(directory):
+    """A hash of each watched file, or None when it is missing. Contents are never kept or printed."""
+    paths = {name: directory / name for name in OWNER_FILES}
+    return {name: hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+            for name, path in paths.items()}
+
+
+def changed_files(before, after):
+    return [name for name in OWNER_FILES if before[name] != after[name]]
+
+
+def listed_components(details, kind):
+    """The names on the `Skills (n)` or `Agents (n)` line of `claude plugin details`."""
+    match = re.search(rf"^\s*{kind} \((\d+)\)[ \t]+(.+)$", details, re.MULTILINE)
+    if match is None:
+        raise AssertionError(f"no '{kind} (n)' line in the details output:\n{details}")
+    names = [name.strip() for name in match.group(2).split(",") if name.strip()]
+    if len(names) != int(match.group(1)):
+        raise AssertionError(f"'{kind}' says {match.group(1)} but names {len(names)}: {names}")
+    return set(names)
 
 
 class InstallGuide(unittest.TestCase):
@@ -217,9 +316,8 @@ class Licence(unittest.TestCase):
         if shutil.which("claude") is None:
             self.skipTest("claude is not on the PATH: `claude plugin validate .` did not run. "
                           "This skip is not evidence for M45-AC3.")
-        result = subprocess.run(["claude", "plugin", "validate", "."], cwd=ROOT,
-                                capture_output=True, text=True, timeout=120)
-        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        with tempfile.TemporaryDirectory() as temp:
+            run_claude(temp, ["claude", "plugin", "validate", "."], ROOT)
 
 
 class Marketplace(unittest.TestCase):
@@ -255,6 +353,112 @@ class ReadmeLinks(unittest.TestCase):
         for target in targets:
             with self.subTest(target=target):
                 self.assertTrue((ROOT / target).is_file(), f"{target} is not a file")
+
+
+class InstallGuards(unittest.TestCase):
+    """The two refusals that keep the real install away from anything but `claude plugin` in a throwaway place."""
+
+    def test_a_line_that_is_not_a_plugin_command_is_refused(self):
+        for line in ("claude --plugin-dir x", "rm -rf x", "claude -p hello"):
+            with self.subTest(line=line), self.assertRaises(AssertionError):
+                plugin_argv(line)
+
+    def test_a_configuration_that_leads_outside_the_temporary_directory_is_refused(self):
+        with tempfile.TemporaryDirectory() as temp, tempfile.TemporaryDirectory() as elsewhere:
+            (Path(temp) / "config").symlink_to(elsewhere)
+            with self.assertRaises(AssertionError):
+                isolated_env(temp)
+
+
+class RealInstall(unittest.TestCase):
+    """M45-AC1 and M45-AC2: one real install and uninstall, shared by the assertions below."""
+
+    @classmethod
+    def setUpClass(cls):
+        if shutil.which("claude") is None:
+            raise unittest.SkipTest("claude is not on the PATH: the install was NOT proven. "
+                                    "This skip is not evidence for M45-AC1 or M45-AC2.")
+        holder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(holder.cleanup)
+        temp = Path(holder.name).resolve()
+        cls.config, work, copy = temp / "config", temp / "work", temp / "copy"
+        for directory in (cls.config, work, copy):
+            directory.mkdir()
+        owner = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
+
+        install = [plugin_argv(line) for line in guide_commands("## Install")]
+        uninstall = [plugin_argv(line) for line in guide_commands("## Uninstall")]
+        copy_checkout(copy)
+        cls.copy_commit = commit_copy(temp, copy)
+        write_git_redirect(temp, copy)
+
+        cls.owner_before = fingerprint(owner)
+        cls.config_before = fingerprint(cls.config)
+        try:
+            cls.install_and_uninstall(temp, work, install, uninstall)
+        finally:
+            cls.owner_after = fingerprint(owner)
+            changed = changed_files(cls.owner_before, cls.owner_after)
+            if changed and sys.exc_info()[0] is not None:
+                print(f"The owner's files changed during a failed run: {changed}", file=sys.stderr)
+
+    @classmethod
+    def install_and_uninstall(cls, temp, work, install, uninstall):
+        def claude(*argv):
+            return run_claude(temp, list(argv), work)
+
+        def installed():
+            return [entry for entry in json.loads(claude("claude", "plugin", "list", "--json"))
+                    if entry["id"] == PLUGIN_ID]
+
+        for argv in install:
+            claude(*argv)
+        cls.listed_after_install = installed()
+        cls.config_installed = fingerprint(cls.config)
+        marketplaces = json.loads((cls.config / "plugins/known_marketplaces.json").read_text())
+        cls.clone = Path(marketplaces["agentic-harness"]["installLocation"]).resolve()
+        cls.clone_commit = run(["git", "rev-parse", "HEAD"], cwd=cls.clone, env=isolated_env(temp)).strip()
+        cls.install_path = Path(cls.listed_after_install[0]["installPath"]).resolve()
+        cls.details = claude("claude", "plugin", "details", PLUGIN_ID)
+        cls.check_state = subprocess.run(
+            [sys.executable, str(cls.install_path / "scripts/check-state.py"), "--help"], cwd=work,
+            env={**isolated_env(temp), "PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True,
+            timeout=TIMEOUT)
+        for argv in uninstall:
+            claude(*argv)
+        cls.listed_after_uninstall = installed()
+
+    def test_the_guide_commands_install_the_harness(self):
+        self.assertEqual([PLUGIN_ID], [entry["id"] for entry in self.listed_after_install])
+
+    def test_the_install_came_from_the_local_copy(self):
+        self.assertIn(self.config, self.clone.parents)
+        self.assertEqual(self.copy_commit, self.clone_commit)
+
+    def test_install_path_is_inside_the_temporary_configuration(self):
+        self.assertIn(self.config, self.install_path.parents)
+
+    def test_details_lists_exactly_the_skills(self):
+        expected = {path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md")}
+        self.assertEqual(expected, listed_components(self.details, "Skills"))
+
+    def test_details_lists_exactly_the_agents(self):
+        expected = {path.stem for path in (ROOT / "agents").glob("*.md")}
+        self.assertEqual(expected, listed_components(self.details, "Agents"))
+
+    def test_check_state_help_exits_zero_from_the_install_path(self):
+        self.assertEqual(0, self.check_state.returncode, self.check_state.stdout + self.check_state.stderr)
+
+    def test_the_uninstall_command_removes_it(self):
+        self.assertEqual([], self.listed_after_uninstall)
+
+    def test_the_watched_files_are_the_ones_an_install_writes(self):
+        self.assertEqual(dict.fromkeys(OWNER_FILES), self.config_before)
+        self.assertEqual([], [name for name, digest in self.config_installed.items() if digest is None])
+
+    def test_the_owners_configuration_is_untouched(self):
+        changed = changed_files(self.owner_before, self.owner_after)
+        self.assertEqual([], changed, f"the owner's files changed during the run: {', '.join(changed)}")
 
 
 if __name__ == "__main__":

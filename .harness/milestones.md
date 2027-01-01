@@ -319,7 +319,7 @@ N/A (no architecture.md)
 
 ## M45 — Two commands install the harness for good from its own marketplace, and an install guide and an MIT licence come with it
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 A newcomer adds this repository as a marketplace and installs the harness once, in place of loading a folder in every session. First because it is the part most likely to be wrong, and the README and the worked example rely on its commands. The fixed version stays until M46, so telemetry is unaffected here. Depends on: none. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the real proof is a scripted install with the real `claude` program in a temporary configuration, with no model call; updates and version reporting are split off to M46.
@@ -343,8 +343,15 @@ N/A (no architecture.md)
 ### Evidence
 - M45-AC3: test-install.py Licence tests pass, claude plugin validate . exit 0, not skipped (.harness/evidence/M45-T1-verifier.log)
 - M45-AC4: test-install.py InstallGuide and ReadmeInstall tests pass; 13 README/manifest tests exit 0 (.harness/evidence/M45-T1-verifier.log)
+- T1 — Marketplace file, MIT licence, install guide and README install section: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M45-T1-verifier.log. Logs: `.harness/evidence/M45-T1-worker.log`.
+- T2 — Real install and uninstall test in a throwaway configuration: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M45-T2-verifier.log. Logs: `.harness/evidence/M45-T2-worker.log`.
+- M45-AC1: test-install.py RealInstall: guide commands install from the local git copy (clone HEAD equals the copy's commit), exact skills and agents, check-state.py --help exit 0 from the install path, uninstall removes it; claude 2.1.358, 39 tests, 0 skipped (.harness/evidence/M45-T2-verifier.log)
+- M45-AC2: test-install.py owner check passes; verifier's own SHA-256 of the three files identical before and after, installed_plugins.json still absent (.harness/evidence/M45-T2-verifier.log)
 
 ### Validation
+- `python3 .harness-dev/test-install.py` (task T1): PASS (verifier: 28 OK, 0 skipped, 13 related README/manifest tests OK, exit 0; `.harness/evidence/M45-T1-verifier.log`)
+- `python3 .harness-dev/test-install.py` (task T2): PASS (verifier: 39 OK, 0 skipped, exit 0; `.harness/evidence/M45-T2-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): NOT RUN YET
 
 ### Review
 
@@ -359,9 +366,14 @@ N/A (no architecture.md)
 - Planning: probed on 1 Jan 2027 with claude 2.1.358 in a throwaway configuration. `claude plugin marketplace add RDK995/AgenticCodingHarness` and `claude plugin install harness@<marketplace>` work with git's `url.<local>.insteadOf` in `GIT_CONFIG_GLOBAL`. A `file://` address is refused. Adding a plain folder path installs but reports `Read from:` that folder, so it does not prove the installed copy runs; do not use it as the proof.
 - Planning: the marketplace is named `agentic-harness`, so the install name is `harness@agentic-harness`. It is an assumption the owner can change before merging; afterwards a change breaks existing installs.
 - Planning: if `claude` is not on the PATH, the install test skips and says so. A skip is never evidence for M45-AC1 or M45-AC2.
+- The install test copies the working tree (tracked and unignored files, without `.harness-dev/notes/`) into a throwaway git repository rather than cloning HEAD, so an uncommitted change is tested too.
+- The owner-configuration check compares whole files, as M45-AC2 says. Another Claude session that refreshes its marketplace list during the few seconds of the run changes a timestamp in `known_marketplaces.json` and can make it fail; rerun it and compare before treating that as a fault.
 
 ### Follow-ups
 - Owner, after this batch is merged to main: one final install from GitHub itself, using the commands in `docs/guides/install.md`. It cannot work before the marketplace file is on main (requirements, Edge Cases).
+- After an uninstall, Claude Code lists `harness@agentic-harness` under `declinedPlugins` in its general state file `.claude.json` (seen by the T2 worker in the throwaway configuration). Whether a later reinstall with the guide's commands is affected was not tested.
+- `claude plugin validate .` passes with advisory warnings: no author, no marketplace description, no icon, no declared network hosts.
+
 
 ## M46 — Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran
 

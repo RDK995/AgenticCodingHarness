@@ -511,7 +511,7 @@ class ArchivingRuleTextTests(unittest.TestCase):
         self.assertLessEqual(len(text.splitlines()), 720)
 
     def test_no_size_threshold_anywhere(self):
-        for path in (self.TEMPLATE, self.ORCH, self.NAV, self.README):
+        for path in (self.TEMPLATE, self.ORCH, self.NAV, self.README, *sorted((ROOT / "docs" / "guides").glob("*.md"))):
             text = path.read_text()
             for bad in ("400 lines", "~400", "archiving is due", "archiving due"):
                 self.assertNotIn(bad, text, f"{path.name}: {bad}")

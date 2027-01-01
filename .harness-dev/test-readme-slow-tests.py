@@ -38,7 +38,7 @@ def agent(name):
 
 def readme_section():
     """The README text from the slow-tests heading to the browser-suite heading, and whether the two are adjacent."""
-    text = read("README.md")
+    text = read("docs/guides/testing.md")
     lines = text.splitlines()
     if HEADING not in lines or NEXT_HEADING not in lines:
         return "", False
@@ -164,11 +164,11 @@ class Limits(unittest.TestCase):
     """The README's limits equal the script's constants, and no agent file gives another figure."""
 
     def test_readme_minute_limit_equals_slow_seconds(self):
-        minutes = int(re.search(r"(\d+) minute or more", flat(read("README.md"))).group(1))
+        minutes = int(re.search(r"(\d+) minute or more", flat(read("docs/guides/testing.md"))).group(1))
         self.assertEqual(minutes * 60, script_constants()["SLOW_SECONDS"])
 
     def test_readme_hour_limit_equals_max_age_seconds(self):
-        hours = int(re.search(r"less than (\d+) hours", flat(read("README.md"))).group(1))
+        hours = int(re.search(r"less than (\d+) hours", flat(read("docs/guides/testing.md"))).group(1))
         self.assertEqual(hours * 3600, script_constants()["MAX_AGE_SECONDS"])
 
     def test_agents_state_no_limit_other_than_the_readme_s(self):
@@ -205,6 +205,7 @@ class ReusedPassIsNeverFresh(unittest.TestCase):
 
     def test_no_document_calls_a_reused_pass_a_fresh_run(self):
         documents = {"README.md": read("README.md")}
+        documents.update({p.relative_to(ROOT).as_posix(): p.read_text() for p in sorted((ROOT / "docs" / "guides").glob("*.md"))})
         documents.update({f"agents/{name}.md": agent(name) for name in AGENTS})
         for label, text in documents.items():
             for sentence in sentences_with(text, r"fresh (run|pass|test run)"):

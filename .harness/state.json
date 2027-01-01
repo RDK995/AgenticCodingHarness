@@ -6988,12 +6988,12 @@
     },
     "M47": {
       "outcome": "The README's fine print lives in linked guide pages under docs/guides/, with every rule kept and every wording test following its text",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "f8e21cc41714219be01f10025a44917371607c2b",
+        "branch": "m47-readme-guides"
       },
       "as_built": {
         "artifact": null,

@@ -300,18 +300,19 @@ class ReadmeDocumentsFeatures(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.raw = (ROOT / "README.md").read_text()
+        cls.raw = (ROOT / "docs/guides/workflow.md").read_text()
+        cls.features = (ROOT / "docs/guides/features.md").read_text()
         cls.workflow_start = cls.raw.find(cls.WORKFLOW)
         cls.workflow_end = cls.raw.find(cls.AFTER)
         cls.workflow_raw = cls.raw[cls.workflow_start:cls.workflow_end] if cls.workflow_start != -1 and cls.workflow_end != -1 else ""
         cls.workflow = " ".join(cls.workflow_raw.split())
 
     def section(self, heading):
-        start = self.raw.find("\n" + heading + "\n")
+        start = self.features.find("\n" + heading + "\n")
         self.assertNotEqual(start, -1, f"missing heading {heading!r}")
         start += 1
-        end = self.raw.find("\n## ", start + len(heading))
-        return " ".join(self.raw[start:end].split())
+        end = self.features.find("\n## ", start + len(heading))
+        return " ".join(self.features[start:end].split())
 
     def test_workflow_and_after_headings_exist_in_order(self):
         self.assertNotEqual(self.workflow_start, -1, "missing '## Workflow'")
@@ -325,12 +326,20 @@ class ReadmeDocumentsFeatures(unittest.TestCase):
             "## Running loops in parallel",
             "## Combining features: /harness:combine-features",
         ]
+        position = -1
         for heading in headings:
             with self.subTest(heading=heading):
-                index = self.raw.find("\n" + heading + "\n")
+                index = self.features.find("\n" + heading + "\n")
                 self.assertNotEqual(index, -1, f"missing exact heading {heading!r}")
-                self.assertGreater(index, self.workflow_start)
-                self.assertLess(index, self.workflow_end)
+                self.assertGreater(index, position)
+                position = index
+        readme = (ROOT / "README.md").read_text()
+        guides = readme[readme.find("\n## Guides\n"):]
+        workflow_link = guides.find("](docs/guides/workflow.md)")
+        features_link = guides.find("](docs/guides/features.md)")
+        self.assertIn("\n## Guides\n", readme)
+        self.assertNotEqual(workflow_link, -1, "README does not link the workflow guide")
+        self.assertGreater(features_link, workflow_link)
 
     def test_workflow_names_plan_before_implement(self):
         plan = self.workflow.find("/harness:plan")
@@ -353,7 +362,9 @@ class ReadmeDocumentsFeatures(unittest.TestCase):
         self.assertIn("the unattended loop never runs it", self.workflow)
 
     def test_workflow_step_six_is_not_stale(self):
-        self.assertNotIn("planning them if", self.raw)
+        for page in [ROOT / "README.md", *sorted((ROOT / "docs" / "guides").glob("*.md"))]:
+            with self.subTest(page=page.name):
+                self.assertNotIn("planning them if", page.read_text())
 
     def test_planning_section(self):
         text = self.section("## Planning: /harness:plan")

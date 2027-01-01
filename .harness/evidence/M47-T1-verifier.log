@@ -1,0 +1,114 @@
+# M47-T1 verifier log
+commit: f8e21cc41714219be01f10025a44917371607c2b (working tree diff against f8e21cc41714219be01f10025a44917371607c2b)
+date: Fri Jan  1 06:31:50 GMT 2027
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.013s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-archive-milestones.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.455s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-design-skill.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-full-suite.py
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.319s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-implement-loop-skill.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.030s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.016s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== slow-tests run (no recorded time, run as verifier): .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.732s
+
+OK
+slow-tests: no pass saved: the run took under 1 minute
+exit=0
+== direct: python3 .harness-dev/test-install.py (list marks quick)
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 6.755s
+
+OK
+exit=0
+== slow-tests run: .harness-dev/test-combine-features.py (list marks slow)
+.......................................................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 376.551s
+
+OK
+slow-tests: pass saved: .harness/evidence/slow-tests/.harness-dev-test-combine-features.py-03448c2af8.log
+exit=0

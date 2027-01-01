@@ -328,7 +328,7 @@ a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 
 ## M47 — The README's fine print lives in linked guide pages under docs/guides/, with every rule kept and every wording test following its text
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Moves the detail out before the front page is rewritten, so nothing can be lost in the rewrite. The README keeps its short overview and links to each guide. Depends on: M45, M46. Operational-complexity signals: none.
@@ -347,6 +347,7 @@ N/A (no architecture.md)
 - [ ] M47-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR106).
 
 ### Baseline
+f8e21cc41714219be01f10025a44917371607c2b on m47-readme-guides
 
 ### Evidence
 

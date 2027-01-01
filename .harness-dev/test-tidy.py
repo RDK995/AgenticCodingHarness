@@ -314,7 +314,7 @@ class TestReadme(unittest.TestCase):
         return text[start:] if end == -1 else text[start:end]
 
     def test_readme_has_tidy_section_with_required_statements(self):
-        raw = (ROOT / "README.md").read_text()
+        raw = (ROOT / "docs/guides/features.md").read_text()
         self.assertIn("\n## Tidying spare copies: /harness:tidy\n", raw)
         section = flat(self._section(raw, "## Tidying spare copies: /harness:tidy"))
         for phrase in (
@@ -333,7 +333,7 @@ class TestReadme(unittest.TestCase):
             self.assertIn(phrase, section)
 
     def test_workflow_list_names_tidy_as_owner_only(self):
-        raw = (ROOT / "README.md").read_text()
+        raw = (ROOT / "docs/guides/workflow.md").read_text()
         workflow = flat(self._section(raw, "## Workflow"))
         idx = workflow.find("10. ")
         self.assertNotEqual(idx, -1, "Workflow list has no item 10")

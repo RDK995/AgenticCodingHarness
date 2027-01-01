@@ -993,7 +993,7 @@ class TestCatchUpText(unittest.TestCase):
         return " ".join(body.split())
 
     def readme(self):
-        return " ".join((ROOT / "README.md").read_text().split())
+        return " ".join((ROOT / "docs/guides/features.md").read_text().split())
 
     def test_skill_marks_feature_not_on_its_branch(self):
         body = self.body().lower()

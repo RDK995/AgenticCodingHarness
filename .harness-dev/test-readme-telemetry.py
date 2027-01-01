@@ -9,7 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 HEADING = "## Telemetry and reviewing runs"
 PREVIOUS_HEADING = "## Running the full browser suite"
-NEXT_HEADING = "## Philosophy"
+NEXT_HEADING = "## Measuring a run"
 
 
 def read(name):
@@ -25,11 +25,15 @@ class TelemetryReadmeSection(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        text = read("README.md")
+        text = read("docs/guides/telemetry.md")
         start = text.find(HEADING)
         end = text.find(NEXT_HEADING, start + 1) if start != -1 else -1
-        previous = text.find(PREVIOUS_HEADING)
-        cls.found = start != -1 and end != -1 and previous != -1 and previous < start < end
+        previous = read("docs/guides/testing.md").find(PREVIOUS_HEADING)
+        readme = read("README.md")
+        guides = readme[readme.find("## Guides"):]
+        before = guides.find("](docs/guides/testing.md)")
+        after = guides.find("](docs/guides/telemetry.md)")
+        cls.found = start != -1 and end != -1 and previous != -1 and start < end and "## Guides" in readme and -1 < before < after
         cls.section = text[start:end] if cls.found else ""
 
     def assertSentence(self, *phrases):
@@ -37,7 +41,7 @@ class TelemetryReadmeSection(unittest.TestCase):
         self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
 
     def test_section_sits_between_browser_suite_and_philosophy(self):
-        self.assertTrue(self.found, "missing '## Telemetry and reviewing runs' between '## Running the full browser suite' and '## Philosophy'")
+        self.assertTrue(self.found, "missing '## Telemetry and reviewing runs' before '## Measuring a run', or testing.md is not linked before telemetry.md")
 
     def test_optional_and_records_nothing_without_setup(self):
         self.assertSentence("optional", "without setup", "records nothing")

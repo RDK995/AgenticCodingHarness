@@ -10,7 +10,7 @@ SKILL = ROOT / "skills" / "design" / "SKILL.md"
 ROAST = ROOT / "skills" / "roast-requirements" / "SKILL.md"
 LOOP = ROOT / "skills" / "implement-loop" / "SKILL.md"
 ORCH = ROOT / "agents" / "orchestrator.md"
-README = ROOT / "README.md"
+README = ROOT / "docs/guides/workflow.md"
 
 
 def skill_text():

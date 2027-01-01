@@ -182,7 +182,7 @@ class Mistakes(unittest.TestCase):
             "roast": ("it asks you questions until", "it works until"),
             "milestone": ("which are testable chunks, ", ""),
             "loop": ("can build milestone after milestone", "can build"),
-            "worktree": ("spare copies of the project (git worktrees)", "git worktrees"),
+            "worktree": ("its own folder (a git worktree)", "its own git worktree"),
         }
         for word, (old, new) in removed.items():
             with self.subTest(word=word):

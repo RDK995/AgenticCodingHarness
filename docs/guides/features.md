@@ -88,9 +88,34 @@ Every notification from a feature worktree is labelled `[<project> / <feature>]`
 for example `[FootballGame / auction-v2]`, so two loops running at once can be
 told apart. Plain projects keep the `[<project>]` label.
 
+## Phone alerts with ntfy
+
+The background loop can send alerts to your phone through [ntfy](https://ntfy.sh).
+It sends one when a milestone starts, when a milestone is done, when it begins
+waiting for a usage limit to reset, when it stops, and when it refuses to start.
+Alerts are optional: without the settings file below, the loop still runs and
+writes each message to `.harness/loop/loop.log` instead.
+
+To set it up, install the ntfy app, subscribe to a topic name of your choice,
+and save this as `~/.config/harness-e2e/alert.json`:
+
+```json
+{
+  "ntfy_server": "https://ntfy.sh",
+  "ntfy_topic": "<your-topic>"
+}
+```
+
+One file covers every project. To keep it somewhere else, set
+`HARNESS_LOOP_ALERT_CONFIG` to its path. Choose a topic name that is hard to
+guess: on the public server, anyone who knows it can read your alerts, which
+include project names and milestone goals.
+
 If the connection to ntfy fails, the loop tries the notification up to three
 times in all. One that still fails is written to `.harness/loop/loop.log` as
 `notification not sent`, and the loop carries on.
+
+## Waiting for a usage limit
 
 If a loop step stops on a usage limit and the reset time can be read and is no
 more than 12 hours away, the loop waits until 2 minutes after the reset, then

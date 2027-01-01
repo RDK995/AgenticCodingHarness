@@ -59,6 +59,11 @@ Before you start, know this:
 - To build every milestone unattended, run `/harness:implement-loop start` instead of `/harness:implement`. The background loop works without asking permission. It will not start on `main`, so switch to a working branch first.
 - Runs use a meaningful amount of Claude usage.
 
+### Build features in parallel, with phone alerts
+
+- **Parallel building:** `/harness:plan` can split the work into features. Each gets its own branch and its own folder (a git worktree). Start a loop in each folder and they build at the same time. Then `/harness:combine-features` joins them for testing. See [parallel loops](docs/guides/features.md#running-loops-in-parallel).
+- **Phone alerts:** the background loop can message your phone through [ntfy](https://ntfy.sh) when a milestone starts or finishes, when it waits for a usage limit, and when it stops. Each alert names its project and feature. See [set up phone alerts](docs/guides/features.md#phone-alerts-with-ntfy).
+
 ## The whole journey
 
 ```mermaid

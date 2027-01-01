@@ -340,7 +340,7 @@ ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
 
 ## M49 — A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The finished front page, built around M48's lists. The last check that the whole rewrite lost nothing is here, because the README stops changing in substance after it. Depends on: M45, M46, M47, M48. Operational-complexity signals: none.
@@ -364,8 +364,16 @@ N/A (no architecture.md)
 ### Evidence
 - T1 — The finished front page with two diagrams, and the test that checks it: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M49-T1-verifier.log`.
 - T2 — Render both diagrams and trace every box and arrow to its source: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NO_TEST_ORACLE. Verifier: PASS. Logs: `.harness/evidence/M49-T2-verifier.log`.
+- T3 — Check the M47 rule list against the finished pages: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NO_TEST_ORACLE. Verifier: PASS. Logs: `.harness/evidence/M49-T4-verifier.log`.
+- T4 — Remove the three contradictions the rule check found: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NO_TEST_ORACLE. Verifier: PASS. Logs: `.harness/evidence/M49-T4-verifier.log`.
+- M49-AC1: README.md: 184 lines, 12 headings in the required order, four harness words explained at first use; test-readme-front-page.py 11 tests exit 0 (.harness/evidence/M49-T4-verifier.log)
+- M49-AC2: README.md ## Quick start and ## What it does to your repository; same test, with an altered copy failing for each missing or reversed fact (.harness/evidence/M49-T1-verifier.log)
+- M49-AC3: .harness/evidence/M49-diagrams.md: 19 boxes, 28 arrows, 70 rows, 0 unsupported; mermaid-cli 12.2.0 exit 0 for both, exit 1 for a broken one; images M49-journey.png and M49-build-step.png. Verifier opened every cited source and re-rendered byte-identical images (.harness/evidence/M49-T2-verifier.log)
+- M49-AC4: .harness/evidence/M49-rules.md: 172 rules, 169 kept, 3 permitted differences, 0 lost, 0 changed after T4 corrected three contradictions; verifier read the old README and all finished pages and agreed (.harness/evidence/M49-T4-verifier.log)
 
 ### Validation
+- `for t in readme-front-page readme-dictionary guides design-skill plan-skill readme-telemetry; do python3 .harness-dev/test-$t.py || exit 1; done` (tasks T1-T4, final pages): PASS (verifier: every file exit 0, plus 11 related files; `.harness/evidence/M49-T4-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): not run yet
 
 ### Review
 
@@ -377,8 +385,14 @@ N/A (no architecture.md)
 - Planning: the owner's untracked files under `.harness-dev/notes/` are not part of this batch. They are never added, committed, edited or removed; seeing them in `git status` is expected and is not an unclean tree to fix.
 - Planning: no Mermaid renderer is installed. Render with a one-off `npx` run of the Mermaid command-line tool from a scratch folder outside this checkout; it downloads a package and may download a browser. Nothing is added to this project, and rendering is never part of an automated test. If the download is not possible, report it; do not count an unrendered diagram as passing.
 - Planning: keep the order test on headings and the wording tests on facts, not on whole sentences.
+- Implementation: the rule check found three places where the README and a guide disagreed. Two old guide statements were too wide for what the harness does (rule 18, one milestone per run; rule 102, unclear uncommitted work), so `docs/guides/workflow.md` keeps every old sentence word for word and gains one clarifying sentence for each, taken from `skills/implement/SKILL.md` and `agents/orchestrator.md`. They are additions, not permitted differences P1-P3, and are for the reviewer to judge. The third (rule 164) was the README row, now corrected.
+- Implementation: T3 and T4 were verified together, because T4 finishes the record T3 started.
 
 ### Follow-ups
+- No skill or agent file says how a `BLOCKED` milestone is reopened once the owner has decided. The README tells the reader to ask Claude Code to record the decision and reopen it, and says no command does this. A defined step would be better.
+- `skills/scope-mvp/SKILL.md` (about line 284) still says `/harness:implement` will plan milestones; planning is `/harness:plan`. Skill text is outside this batch.
+- `skills/review-runs/SKILL.md` says its script writes the report and changes nothing else, but the script also records the review date and the end of the reviewed period.
+- `.harness/evidence/M48-dictionary.md` quotes the README as it was at M48; line numbers and the review-runs row have since moved on.
 
 ## M50 — A worked example shows a tiny project really built with the harness, from rough idea to DONE, with real shortened output
 

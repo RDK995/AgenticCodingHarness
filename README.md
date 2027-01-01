@@ -114,7 +114,7 @@ Type these in Claude Code. In the last column, `Yes` means the harness never sta
 | Command | What it does | When to use it | What it leaves behind | Only you can run it? |
 |---|---|---|---|---|
 | `/harness:telemetry` | Controls Langfuse, a run recorder that uses Docker on your computer: start, stop, status, off, on | You want your runs recorded, want that to stop, or want to check on it | After `start`, Langfuse keeps running; `off` and `on` change whether run data is sent | Yes |
-| `/harness:review-runs` | Studies the recorded runs: spend, repeated problems, causes and suggested changes | You want to learn from past runs | One dated report; nothing else is changed | Yes |
+| `/harness:review-runs` | Studies the recorded runs: spend, repeated problems, causes and suggested changes | You want to learn from past runs | One dated report and an updated review date; nothing else is changed | Yes |
 
 ## Inside one build step
 

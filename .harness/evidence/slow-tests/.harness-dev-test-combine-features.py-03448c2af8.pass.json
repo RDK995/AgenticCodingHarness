@@ -6,11 +6,11 @@
   ],
   "exit_status": 0,
   "log": ".harness/evidence/slow-tests/.harness-dev-test-combine-features.py-03448c2af8.log",
-  "log_sha256": "619a66a4680e23e9e31b57885e08ddb7d4558f57981fcafcee952cc457052245",
-  "finished": "2027-01-01T08:04:45.191790+00:00",
+  "log_sha256": "222bbe61c0858611fb681be6457c0d371606d5cfb8ab357f20aa87ec868e757b",
+  "finished": "2027-01-01T08:24:40.316415+00:00",
   "role": "verifier",
   "milestone": "M49",
   "checkout": "/Users/ryankenny/Tools/harness-in-dev",
-  "fingerprint": "f4fc4dad0157243a409f100c7cb091f1d5f2c46d84b688c0e8a0b69218a15ca0",
-  "checksum": "b935ae21605d1802a5bd71163a4c23b087e18d23c26328ae351adfb7ca4558d1"
+  "fingerprint": "20e1c2bab0158d69c392d4898a0c6223d9187d9635c02071a6980be0a308d0ba",
+  "checksum": "2ae1fc4e421b6bbb0df56c42f981b0bdd7f9ebbda276dcaff2e65486bd98f8c7"
 }

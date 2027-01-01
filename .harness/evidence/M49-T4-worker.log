@@ -1,0 +1,60 @@
+commit b5e589ceba0ea62f541626966e3dbb9b8539a101
+== mechanical check
+M45 baseline units: 134 found verbatim: 126 found after a listed difference: 6 not found: 2
+listed differences and additions used: ['A102', 'A18', 'L1', 'P1', 'P2', 'P3']
+NOT FOUND: A minimal Claude Code plugin that turns rough software requirements into reviewed, tested implementation through a controlled agentic workflow.
+NOT FOUND: ## Philosophy
+M47 README units: 27 found verbatim: 19 found after a listed difference: 0 not found: 8
+listed differences and additions used: []
+NOT FOUND: A minimal Claude Code plugin that turns rough software requirements into reviewed, tested implementation through a controlled agentic workflow.
+NOT FOUND: 1. Roast your rough requirement and agree the result: `/harness:roast-requirements <your rough requirement>`
+NOT FOUND: 2. For a new project, agree an architecture with `/harness:architect` (optional).
+NOT FOUND: 3. Carve a smaller first version with `/harness:scope-mvp` (optional).
+NOT FOUND: 4. Plan the agreed requirements into milestones: `/harness:plan`
+NOT FOUND: 5. Run implementation: `/harness:implement`. The harness works through the planned milestones, testing each one and getting it fresh-reviewed.
+NOT FOUND: If the harness stops with `BLOCKED`, that is deliberate: it needs a decision only you can make. The harness never pushes or merges.
+NOT FOUND: ## Philosophy
+exit 0
+== line check
+rows: 172
+line now outside its heading or page: []
+under 80% of the old lines' words in the cited lines: [(1, 0.61), (2, 0.62), (16, 0.6), (19, 0.57), (168, 0.64), (170, 0.23)]
+exit 0
+== tests
+-- readme-front-page
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.018s
+
+OK
+-- readme-dictionary
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.295s
+
+OK
+-- guides
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.019s
+
+OK
+-- design-skill
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+-- plan-skill
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.005s
+
+OK
+-- readme-telemetry
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+tests exit 0

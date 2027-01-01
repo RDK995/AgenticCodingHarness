@@ -1,0 +1,148 @@
+Commit read: b5e589ceba0ea62f541626966e3dbb9b8539a101 (plus uncommitted working tree)
+Packet tests and related quick tests, run from project root
+== python3 .harness-dev/test-readme-front-page.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.007s
+
+OK
+exit status 0
+== python3 .harness-dev/test-readme-dictionary.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.381s
+
+OK
+exit status 0
+== python3 .harness-dev/test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.019s
+
+OK
+exit status 0
+== python3 .harness-dev/test-design-skill.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+exit status 0
+== python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.005s
+
+OK
+exit status 0
+== python3 .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit status 0
+== python3 .harness-dev/test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit status 0
+== python3 .harness-dev/test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.032s
+
+OK
+exit status 0
+== python3 .harness-dev/test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.038s
+
+OK
+exit status 0
+== python3 .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 5.529s
+
+OK
+exit status 0
+== python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit status 0
+== python3 .harness-dev/test-implement-loop-skill.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit status 0
+== python3 .harness-dev/test-install.py
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 7.812s
+
+OK
+exit status 0
+== python3 .harness-dev/test-archive-milestones.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.594s
+
+OK
+exit status 0
+== python3 .harness-dev/test-telemetry-labels.py
+...................................................................
+----------------------------------------------------------------------
+Ran 67 tests in 33.584s
+
+OK
+exit status 0
+== python3 .harness-dev/test-implement-loop.py
+.......................................................................................................................
+----------------------------------------------------------------------
+Ran 119 tests in 139.480s
+
+OK
+exit status 0
+
+===== Independent verifier checks (M49-T4 verify) =====
+Commit: b5e589ceba0ea62f541626966e3dbb9b8539a101 plus uncommitted working tree
+== slow test (via slow-tests.py run, role verifier): python3 .harness-dev/test-combine-features.py
+exit status 0; Ran 151 tests in 392.590s OK; saved at .harness/evidence/slow-tests/.harness-dev-test-combine-features.py-03448c2af8.log
+== mechanical check: python3 -I /tmp/m49t4-check1.py (block 1 of M49-rules.md)
+M45 baseline units: 134 found verbatim: 126 found after a listed difference: 6 not found: 2
+listed differences and additions used: ['A102', 'A18', 'L1', 'P1', 'P2', 'P3']
+NOT FOUND: A minimal Claude Code plugin that turns rough software requirements into reviewed, tested implementation through a controlled agentic workflow.
+NOT FOUND: ## Philosophy
+M47 README units: 27 found verbatim: 19 found after a listed difference: 0 not found: 8
+listed differences and additions used: []
+NOT FOUND: A minimal Claude Code plugin that turns rough software requirements into reviewed, tested implementation through a controlled agentic workflow.
+NOT FOUND: 1. Roast your rough requirement and agree the result: `/harness:roast-requirements <your rough requirement>`
+NOT FOUND: 2. For a new project, agree an architecture with `/harness:architect` (optional).
+NOT FOUND: 3. Carve a smaller first version with `/harness:scope-mvp` (optional).
+NOT FOUND: 4. Plan the agreed requirements into milestones: `/harness:plan`
+NOT FOUND: 5. Run implementation: `/harness:implement`. The harness works through the planned milestones, testing each one and getting it fresh-reviewed.
+NOT FOUND: If the harness stops with `BLOCKED`, that is deliberate: it needs a decision only you can make. The harness never pushes or merges.
+NOT FOUND: ## Philosophy
+exit status 0
+== line-now check: python3 -I /tmp/m49t4-check2.py (block 2 of M49-rules.md)
+rows: 172
+line now outside its heading or page: []
+under 80% of the old lines' words in the cited lines: [(1, 0.61), (2, 0.62), (16, 0.6), (19, 0.57), (168, 0.64), (170, 0.23)]
+exit status 0
+== diagram check: python3 -I /tmp/m49t4-diag2.py (block 2 of M49-diagrams.md)
+journey: 11 boxes, 17 arrows
+build: 8 boxes, 11 arrows
+total: 19 boxes, 28 arrows
+rows 70, supported 70, quotes checked 86, problems 0
+exit status 0
+== README changes vs b5e589c
+@@ -117 +117 @@ Type these in Claude Code. In the last column, `Yes` means the harness never sta

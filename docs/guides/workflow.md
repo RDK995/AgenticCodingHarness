@@ -29,7 +29,9 @@ This page covers the steps from a rough requirement to finished milestones, what
    can be built separately, it suggests features (see [Planning](features.md#planning-harnessplan)).
 6. Run implementation: `/harness:implement`
 7. The harness works through planned milestones on its own, implementing,
-   testing, and getting each one fresh-reviewed before moving to the next. If the
+   testing, and getting each one fresh-reviewed before moving to the next. Each
+   run of `/harness:implement` finishes one milestone and stops, so you run
+   `/clear` and start it again, or let the background loop do that. If the
    agreed requirements have no milestones yet, it stops and points you to
    `/harness:plan`.
 8. When every milestone is `DONE`, the harness mechanically confirms requirement
@@ -66,9 +68,11 @@ Each milestone runs on its own branch — `m<n>-<slug>`, created when the
 milestone opens, off whatever `HEAD` was — and every task the harness accepts is
 committed to it. Uncommitted work already in your tree comes across to that
 branch and is committed there first, as its own commit, so the branch you were
-on is left exactly as you found it. The result is that a milestone's diff is
-`git diff <baseline> HEAD` and nothing else: the reviewer, the verifier and the
-as-built record all read it straight out of git rather than reconstructing it.
+on is left exactly as you found it. If it is unclear whether a change belongs to
+the job, the harness stops and asks you before committing it. The result is that
+a milestone's diff is `git diff <baseline> HEAD` and nothing else: the reviewer,
+the verifier and the as-built record all read it straight out of git rather than
+reconstructing it.
 
 The harness **never pushes, never merges, never deletes a branch, never squashes,
 and never rewrites history.** Integrating a finished milestone is your decision,

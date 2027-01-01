@@ -15,6 +15,8 @@ claude plugin install harness@agentic-harness
 
 ## Update
 
+Every change merged to main is available as an update; there is no version number to wait for. An installed copy has no git history, so run `/harness:review-runs` from a git checkout of the harness if you want the list of harness changes between two versions.
+
 Refresh the marketplace, then update the harness:
 
 ```

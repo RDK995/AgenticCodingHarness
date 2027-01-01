@@ -21,10 +21,13 @@ checkout_status(project_dir) -> (dict, bool)
 harness_version(plugin_root) -> str | None
   The plugin directory's full git commit when it is itself the top level of a git
   repository, with "-dirty" added when files under .claude-plugin, agents, hooks,
-  scripts or skills are changed, staged, deleted or untracked-and-not-ignored. Without
-  a .git entry of its own (including a plugin nested in another repository) it is the
-  version string of .claude-plugin/plugin.json. None when it cannot be told, and always
-  None when a git call fails inside the plugin's own repository.
+  scripts or skills are changed, staged, deleted or untracked-and-not-ignored. None
+  when a git call fails inside the plugin's own repository.
+  Without a .git entry of its own (including a plugin nested in another repository):
+  for an installed copy, <plugins>/cache/<marketplace>/<plugin>/<folder>, the full
+  commit <plugins>/installed_plugins.json records for exactly this folder (it must
+  start with <folder> when that is a commit), else <folder> when it is a commit; then
+  the version string of .claude-plugin/plugin.json. None when it cannot be told.
 
 current_milestone(project_dir) -> str | None
   The milestone the next session works on (same rule as implement-loop.py).
@@ -37,6 +40,7 @@ session_group(labels) -> str
 import hashlib
 import json
 import os
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -45,6 +49,8 @@ BUDGET = 0.28  # seconds of git time per public call; hooks have 1 s in all
 SETTLED_STATUSES = {"DONE", "DEFERRED"}
 PLUGIN_DIRS = [".claude-plugin", "agents", "hooks", "scripts", "skills"]
 MAX_ID = 200
+FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
+FOLDER_COMMIT = re.compile(r"[0-9a-f]{12,40}")  # Claude Code names an installed copy's folder with 12
 
 
 def _git_runner(directory):
@@ -133,11 +139,34 @@ def _plugin_version(root):
     return version if isinstance(version, str) and version else None
 
 
+def _installed_commit(root):
+    """The commit of an installed copy (no git history of its own), or None when root is not one
+    or neither Claude Code's list of installed plugins nor the folder name tells."""
+    if len(root.parents) < 4 or root.parents[2].name != "cache":
+        return None
+    folder = root.name if FOLDER_COMMIT.fullmatch(root.name) else None
+    try:
+        path = root.parents[3] / "installed_plugins.json"
+        plugins = json.loads(path.read_text(encoding="utf-8"))["plugins"] if path.is_file() else {}
+        entries = [entry for group in plugins.values() if isinstance(group, list) for entry in group]
+    except Exception:
+        entries = []
+    for entry in entries:
+        try:
+            sha = entry["gitCommitSha"]
+            if (FULL_COMMIT.fullmatch(sha) and sha.startswith(folder or "")
+                    and Path(entry["installPath"]).resolve() == root):
+                return sha
+        except Exception:
+            continue
+    return folder
+
+
 def harness_version(plugin_root):
     try:
         root = Path(plugin_root).resolve()
         if not (root / ".git").exists() and not (root / ".git").is_symlink():
-            return _plugin_version(root)
+            return _installed_commit(root) or _plugin_version(root)
         run = _git_runner(root)
         out = run("rev-parse", "--show-toplevel", "HEAD")
         lines = out.splitlines() if out else []

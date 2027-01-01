@@ -6844,12 +6844,12 @@
     },
     "M46": {
       "outcome": "Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "a7e27bfe821690d4880e82db260aafae766ec822",
+        "branch": "m46-commit-as-version"
       },
       "as_built": {
         "artifact": null,

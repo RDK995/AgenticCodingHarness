@@ -326,7 +326,7 @@ N/A (no architecture.md)
 
 ## M46 — Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 Removes the fixed version number, so each commit counts as an update, and teaches the version label to name an installed copy's commit, which has no git folder of its own. Depends on: M45. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: one production file and the manifest change; the proof reuses M45's scripted install and the existing fake Langfuse, with no model call.
@@ -345,6 +345,7 @@ N/A (no architecture.md)
 - [ ] M46-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR109).
 
 ### Baseline
+a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 
 ### Evidence
 

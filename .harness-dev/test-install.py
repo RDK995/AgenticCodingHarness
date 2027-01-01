@@ -248,6 +248,13 @@ class InstallGuide(unittest.TestCase):
     def test_restart_after_install_or_update(self):
         self.assertIn("Restart Claude Code after an install or an update.", flat(read(GUIDE)))
 
+    def test_update_says_every_change_is_available_and_reviews_need_a_checkout_for_history(self):
+        text = flat("\n".join(section_lines(read(GUIDE), "## Update")))
+        self.assertIn("Every change merged to main is available as an update", text)
+        self.assertIn("no version number to wait for", text)
+        self.assertIn("An installed copy has no git history", text)
+        self.assertIn("run `/harness:review-runs` from a git checkout of the harness", text)
+
     def test_folder_copy_wins_silently_over_an_installed_one(self):
         self.assertIn("A folder copy wins over an installed one silently, with no message.", flat(read(GUIDE)))
 
@@ -309,8 +316,8 @@ class Licence(unittest.TestCase):
     def test_plugin_manifest_says_mit(self):
         self.assertEqual("MIT", json.loads(read(".claude-plugin/plugin.json"))["license"])
 
-    def test_plugin_manifest_keeps_its_fixed_version(self):
-        self.assertEqual("0.2.0", json.loads(read(".claude-plugin/plugin.json"))["version"])
+    def test_plugin_manifest_has_no_version(self):
+        self.assertNotIn("version", json.loads(read(".claude-plugin/plugin.json")))
 
     def test_claude_plugin_validate_exits_zero(self):
         if shutil.which("claude") is None:

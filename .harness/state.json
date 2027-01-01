@@ -7175,7 +7175,7 @@
     },
     "M48": {
       "outcome": "The README lists every skill and agent with what it does and when to use it, and a test fails when a list, a link or the length goes wrong",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -7190,7 +7190,7 @@
       "criteria": [
         {
           "id": "M48-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Commands: `README.md` lists every skill in `skills/`, grouped by purpose, and each entry says what it does, when to use it, what it leaves behind and whether only the owner can run it — `.harness-dev/test-readme-dictionary.py` checks that each entry has all four (FR102).",
           "evidence": [
             "README.md ## Commands: 12 skills in 4 groups, 4 facts each; test-readme-dictionary.py 18 tests exit 0 (.harness/evidence/M48-T4-verifier.log)"
@@ -7198,7 +7198,7 @@
         },
         {
           "id": "M48-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Agents: `README.md` lists every agent in `agents/`; each entry says what it does, when it is used and what it never does, and the section says the user does not call agents directly — same test (FR103).",
           "evidence": [
             "README.md ## Agents: 6 agents, 3 facts each, and 'You do not call agents directly'; same test exit 0 (.harness/evidence/M48-T4-verifier.log)"
@@ -7206,7 +7206,7 @@
         },
         {
           "id": "M48-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "The check: run on temporary copies, it fails for each of: a skill missing from the list, an agent missing, a listed skill that does not exist, a listed agent that does not exist, a local link in the README that leads nowhere, one in a guide, and a README of 201 lines; it passes on the real pages — same test (FR111, AC48).",
           "evidence": [
             "test-readme-dictionary.py class Mistakes: one temporary-copy test per listed mistake, 201 lines fails, 200 passes; RealProject passes (.harness/evidence/M48-T1-verifier.log)"
@@ -7214,17 +7214,20 @@
         },
         {
           "id": "M48-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "True entries: `.harness/evidence/M48-dictionary.md` traces every statement in both lists to the skill or agent file and line that supports it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR102, FR103).",
           "evidence": [
-            ".harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log). Reviewer comparison pending"
+            ".harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log).",
+            "cycle-1 review: own comparison of both lists with the skill and agent files at fc51dca, no unsupported statement"
           ]
         },
         {
           "id": "M48-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR102, FR103, FR111).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review at fc51dca, 70 files, no failures, none skipped (.harness/evidence/M48-review.log)"
+          ]
         }
       ],
       "tasks": [
@@ -7321,7 +7324,19 @@
           "verifier": "PASS"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; own comparison of the README lists with the skill and agent files; every .harness-dev/test-*.py passed",
+          "diff_range": "ea2d67a65577e1f23f3584c6d637e6b5180704fc..fc51dca",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M48-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -7337,10 +7352,12 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "PENDING"
+          "result": "PASS (cycle-1 review at fc51dca, 70 files, no failures, none skipped; `.harness/evidence/M48-review.log`)"
         }
       ],
-      "follow_ups": []
+      "follow_ups": [
+        "Cycle-1 review (OPTIONAL): `.harness-dev/test-readme-dictionary.py` checks each table's column count and filled cells but not its headings, so a renamed or swapped heading would still pass. Assert the expected header rows."
+      ]
     },
     "M49": {
       "outcome": "A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams",

@@ -280,64 +280,11 @@ Detail: `.harness/archive/M46.md`
 
 Status: DONE
 
-### Outcome
-Moves the detail out before the front page is rewritten, so nothing can be lost in the rewrite. The README keeps its short overview and links to each guide. Depends on: M45, M46. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M47-AC1: Guides: each detailed section of the old README (planning, features, held work, parallel loops and notifications, combining, tidying, what it does to the repository, state, slow tests, the full browser suite, telemetry and reviewing runs, measuring a run) is in a page under `docs/guides/`; every page there is linked from `README.md`, and every local link in those pages and the README leads to a real file or heading — `.harness-dev/test-guides.py` (FR106).
-- [x] M47-AC2: Nothing lost: `.harness/evidence/M47-rules.md` lists every rule in the old README (`git show <M45 baseline>:README.md`) with its new page and heading and marks each as kept in meaning, with none lost or changed; the only permitted differences are the install and version text M45 and M46 replaced, each named — recorded check, compared independently by the verifier and the reviewer (FR106, AC45).
-- [x] M47-AC3: Notification retries: text assertions show a guide says the loop tries a notification up to three times in all when the connection to ntfy fails, writes one that still fails to `.harness/loop/loop.log` as `notification not sent`, and carries on — `.harness-dev/test-guides.py` (FR106).
-- [x] M47-AC4: Tests follow the text: every existing assertion about README wording still exists and checks the page that now holds the text; the recorded test diff changes only which page is read and, where a test relied on neighbouring README sections, the equivalent place in the guide; removing a moved rule from its guide makes its test fail, shown for at least one rule in each changed test file — `.harness/evidence/M47-tests.md` (FR106, AC45).
-- [x] M47-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR106).
-
-### Baseline
-f8e21cc41714219be01f10025a44917371607c2b on m47-readme-guides
-
-### Evidence
-- T1 — README detail moves to four guide pages; tests follow it; test-guides.py: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M47-T1-verifier.log. Logs: `.harness/evidence/M47-T1-worker.log`.
-- T2 — Rule-by-rule comparison of the old README with the new pages: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NO_TEST_ORACLE. Verifier: .harness/evidence/M47-T2-verifier.log. Logs: `.harness/evidence/M47-rules.md`.
-- T3 — Test diff, assertion counts and one removal per changed test file: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M47-T3-verifier.log. Logs: `.harness/evidence/M47-T3-worker.log`.
-- T4 — Two section-order checks restored to full strength: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M47-T4-verifier.log. Logs: `.harness/evidence/M47-T4-worker.log`.
-- M47-AC1: test-guides.py (11 tests, exit 0): all 13 section headings in their pages, every guide linked from README.md, every local link resolves to a file or heading; the checker is shown to catch a missing file and heading (.harness/evidence/M47-T1-verifier.log)
-- M47-AC2: .harness/evidence/M47-rules.md: 172 rules, 169 kept, 3 permitted differences named (two M45 install lead-ins, the M46 version phrase), 0 lost, 0 changed; compared independently by the verifier (.harness/evidence/M47-T2-verifier.log)
-- M47-AC3: test-guides.py NotificationRetries: three assertions, one per clause, pass (.harness/evidence/M47-T1-verifier.log)
-- M47-AC4: .harness/evidence/M47-tests.md: full test diff, assertion counts, one removal per changed test file, each reproduced by the verifier (.harness/evidence/M47-T3-verifier.log); section-order checks restored and mutation-tested (.harness/evidence/M47-T4-verifier.log), with one disputed bound under Decisions for the reviewer
-- M47-AC5: cycle-1 review at 976b9f8, 69 files, every exit 0, none skipped (.harness/evidence/M47-review.log)
-
-### Validation
-- the 14 README and guide test files named in the packet (task T1): PASS (verifier: every file exit 0; `.harness/evidence/M47-T1-verifier.log`)
-- `python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-readme-telemetry.py` (task T4): PASS (verifier: 35 OK and 18 OK, exit 0; `.harness/evidence/M47-T4-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 976b9f8, 69 files, no failures, none skipped; `.harness/evidence/M47-review.log`)
-
-### Review
-- Cycle 1 — whole milestone f8e21cc..976b9f8, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (the README "(see below)" wording, already the first Follow-up). The disputed M47-T4 section bound was judged the equivalent place under AC4. No report file (PASS). Log `.harness/evidence/M47-review.log`.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (easy uptake, FR100-FR111): how the harness plans, builds and reviews does not change; only installing and version reporting do. New scripts and tests use the Python standard library only. No test changes the owner's Claude Code configuration or makes a model call. Nothing in this batch touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects, pushes, or merges.
-- Planning: the owner's untracked files under `.harness-dev/notes/` are not part of this batch. They are never added, committed, edited or removed; seeing them in `git status` is expected and is not an unclean tree to fix.
-- Planning: these existing tests read `README.md`: test-archive-milestones, test-combine-features, test-design-skill, test-full-suite, test-implement-loop-skill, test-no-project-review, test-plan-skill, test-readme-held, test-readme-slow-tests, test-readme-telemetry, test-reference-layout, test-tidy. Move the text word for word where possible; editing it is what loses rules.
-- Planning: tests that forbid something in the README (such as test-no-project-review) must also cover the guides, or moving the text would weaken them.
-- The pages: `workflow.md` (workflow, what it does to your repository, state), `features.md` (planning to tidying, in the old order), `testing.md` and `telemetry.md`, moved by line range. The README keeps a short overview of the workflow, whose full text also moved, so the M49 rewrite cannot lose it.
-- M47-T3's verifier reported FAIL because M47-T1 had loosened two section-order checks; M47-T4 restored both with the neighbours the sections now have.
-- M47-T4's verifier reported FAIL on one remaining point, and the task was accepted over it: `test-readme-telemetry.py` ends the telemetry section at `## Measuring a run`, where it used to end at `## Philosophy`. In the old README the order was telemetry, Philosophy, Measuring a run. Philosophy stays in the README, so the next heading in the guide is Measuring a run, and the section is still checked to end at its next neighbour. M47-AC4 allows "the equivalent place in the guide". M47-T1's packet asked for this change; M47-T4 did not make it. The reviewer should judge this point itself.
-
-### Follow-ups
-- `README.md` line 17 still says the optional telemetry is described "below", where only the guide link now is. `.harness-dev/test-install.py` pins that sentence; M49 rewrites the page and can link the telemetry guide directly.
-- `.harness-dev/measure-context.py` still writes an always-empty `version` field; the guide now promises only the harness commit. Dropping the field is a code change outside M47.
-- Several test names and messages still say README although they now read a guide page; kept so that the M47 test diff changes only which page is read.
+Detail: `.harness/archive/M47.md`
 
 ## M48 — The README lists every skill and agent with what it does and when to use it, and a test fails when a list, a link or the length goes wrong
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The two dictionaries a newcomer looks things up in, and the automatic check that keeps them true as the harness changes. Depends on: M47. Operational-complexity signals: none.
@@ -349,11 +296,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M48-AC1: Commands: `README.md` lists every skill in `skills/`, grouped by purpose, and each entry says what it does, when to use it, what it leaves behind and whether only the owner can run it — `.harness-dev/test-readme-dictionary.py` checks that each entry has all four (FR102).
-- [ ] M48-AC2: Agents: `README.md` lists every agent in `agents/`; each entry says what it does, when it is used and what it never does, and the section says the user does not call agents directly — same test (FR103).
-- [ ] M48-AC3: The check: run on temporary copies, it fails for each of: a skill missing from the list, an agent missing, a listed skill that does not exist, a listed agent that does not exist, a local link in the README that leads nowhere, one in a guide, and a README of 201 lines; it passes on the real pages — same test (FR111, AC48).
-- [ ] M48-AC4: True entries: `.harness/evidence/M48-dictionary.md` traces every statement in both lists to the skill or agent file and line that supports it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR102, FR103).
-- [ ] M48-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR102, FR103, FR111).
+- [x] M48-AC1: Commands: `README.md` lists every skill in `skills/`, grouped by purpose, and each entry says what it does, when to use it, what it leaves behind and whether only the owner can run it — `.harness-dev/test-readme-dictionary.py` checks that each entry has all four (FR102).
+- [x] M48-AC2: Agents: `README.md` lists every agent in `agents/`; each entry says what it does, when it is used and what it never does, and the section says the user does not call agents directly — same test (FR103).
+- [x] M48-AC3: The check: run on temporary copies, it fails for each of: a skill missing from the list, an agent missing, a listed skill that does not exist, a listed agent that does not exist, a local link in the README that leads nowhere, one in a guide, and a README of 201 lines; it passes on the real pages — same test (FR111, AC48).
+- [x] M48-AC4: True entries: `.harness/evidence/M48-dictionary.md` traces every statement in both lists to the skill or agent file and line that supports it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR102, FR103).
+- [x] M48-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR102, FR103, FR111).
 
 ### Baseline
 ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
@@ -366,14 +313,17 @@ ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
 - M48-AC1: README.md ## Commands: 12 skills in 4 groups, 4 facts each; test-readme-dictionary.py 18 tests exit 0 (.harness/evidence/M48-T4-verifier.log)
 - M48-AC2: README.md ## Agents: 6 agents, 3 facts each, and 'You do not call agents directly'; same test exit 0 (.harness/evidence/M48-T4-verifier.log)
 - M48-AC3: test-readme-dictionary.py class Mistakes: one temporary-copy test per listed mistake, 201 lines fails, 200 passes; RealProject passes (.harness/evidence/M48-T1-verifier.log)
-- M48-AC4: .harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log). Reviewer comparison pending
+- M48-AC4: .harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log).
+- M48-AC4: cycle-1 review: own comparison of both lists with the skill and agent files at fc51dca, no unsupported statement
+- M48-AC5: cycle-1 review at fc51dca, 70 files, no failures, none skipped (.harness/evidence/M48-review.log)
 
 ### Validation
 - `for t in readme-dictionary guides; do python3 .harness-dev/test-$t.py || exit 1; done` (tasks T2-T4): PASS (verifier: 18 OK and 11 OK, exit 0; `.harness/evidence/M48-T4-verifier.log`)
 - the 10 README and guide test files named in the packet (task T1): PASS (verifier: every file exit 0; `.harness/evidence/M48-T1-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PENDING
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at fc51dca, 70 files, no failures, none skipped; `.harness/evidence/M48-review.log`)
 
 ### Review
+- Cycle 1 — whole milestone ea2d67a..fc51dca, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (see Follow-ups). No report file (PASS). Log `.harness/evidence/M48-review.log`.
 
 ### Review Cycles
 0
@@ -386,6 +336,7 @@ ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
 - Implementation: the last column's `Yes` means the command's own file reserves it for the owner (plan, design, combine-features, tidy, telemetry, review-runs); `No` means its own file sets no such limit, which the README says in those words.
 
 ### Follow-ups
+- Cycle-1 review (OPTIONAL): `.harness-dev/test-readme-dictionary.py` checks each table's column count and filled cells but not its headings, so a renamed or swapped heading would still pass. Assert the expected header rows.
 
 ## M49 — A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams
 

@@ -268,65 +268,11 @@ Detail: `.harness/archive/M44.md`
 
 Status: DONE
 
-### Outcome
-A newcomer adds this repository as a marketplace and installs the harness once, in place of loading a folder in every session. First because it is the part most likely to be wrong, and the README and the worked example rely on its commands. The fixed version stays until M46, so telemetry is unaffected here. Depends on: none. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the real proof is a scripted install with the real `claude` program in a temporary configuration, with no model call; updates and version reporting are split off to M46.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M45-AC1: Install: a test reads the install and uninstall commands from `docs/guides/install.md` and runs them with the real `claude` program in a temporary `CLAUDE_CONFIG_DIR`, with a temporary git configuration that sends the GitHub address to a local git copy of this checkout. The harness installs; `claude plugin details` lists exactly the skills in `skills/` and the agents in `agents/`; `scripts/check-state.py --help` exits 0 when run from the install path, which is inside the temporary configuration; the uninstall command removes it — `.harness-dev/test-install.py` (FR108, AC46).
-- [x] M45-AC2: Owner's configuration: the same test records the owner's Claude Code settings file, installed-plugin list and marketplace list before and after the run, and they are identical, a missing file staying missing — same test (FR108, AC46).
-- [x] M45-AC3: Licence: `LICENSE` holds the MIT text with "Copyright (c) 2027 Ryan Kenny", `.claude-plugin/plugin.json` has `"license": "MIT"`, `README.md` names the licence and links to the file, and `claude plugin validate .` exits 0 — same test (FR110, AC48).
-- [x] M45-AC4: Install guide: text assertions show `docs/guides/install.md` gives the two install commands, the update and uninstall commands and the load-from-a-folder method for developing the harness, and says that a folder copy wins silently over an installed one and that a running loop keeps its old copy until it is restarted; the `README.md` install section gives the same two commands and links to the guide — same test (FR108).
-- [x] M45-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR108, FR110).
-
-### Baseline
-98ec4316becb8c5250e05c4ab2da0160acff3489 on m45-marketplace-install
-
-### Evidence
-- M45-AC3: test-install.py Licence tests pass, claude plugin validate . exit 0, not skipped (.harness/evidence/M45-T1-verifier.log)
-- M45-AC4: test-install.py InstallGuide and ReadmeInstall tests pass; 13 README/manifest tests exit 0 (.harness/evidence/M45-T1-verifier.log)
-- T1 — Marketplace file, MIT licence, install guide and README install section: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M45-T1-verifier.log. Logs: `.harness/evidence/M45-T1-worker.log`.
-- T2 — Real install and uninstall test in a throwaway configuration: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M45-T2-verifier.log. Logs: `.harness/evidence/M45-T2-worker.log`.
-- M45-AC1: test-install.py RealInstall: guide commands install from the local git copy (clone HEAD equals the copy's commit), exact skills and agents, check-state.py --help exit 0 from the install path, uninstall removes it; claude 2.1.358, 39 tests, 0 skipped (.harness/evidence/M45-T2-verifier.log)
-- M45-AC2: test-install.py owner check passes; verifier's own SHA-256 of the three files identical before and after, installed_plugins.json still absent (.harness/evidence/M45-T2-verifier.log)
-- M45-AC5: cycle-1 review at 7f676aa, 68 files, every exit 0, none skipped (.harness/evidence/M45-review.log)
-
-### Validation
-- `python3 .harness-dev/test-install.py` (task T1): PASS (verifier: 28 OK, 0 skipped, 13 related README/manifest tests OK, exit 0; `.harness/evidence/M45-T1-verifier.log`)
-- `python3 .harness-dev/test-install.py` (task T2): PASS (verifier: 39 OK, 0 skipped, exit 0; `.harness/evidence/M45-T2-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 7f676aa, 68 files, no failures, none skipped; `.harness/evidence/M45-review.log`)
-
-### Review
-- Cycle 1 — whole milestone 98ec431..7f676aa, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Log `.harness/evidence/M45-review.log`.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (easy uptake, FR100-FR111): how the harness plans, builds and reviews does not change; only installing and version reporting do. New scripts and tests use the Python standard library only. No test changes the owner's Claude Code configuration or makes a model call. Nothing in this batch touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects, pushes, or merges.
-- Planning: owner's uncommitted edits. When this batch was planned, `README.md`, `scripts/implement-loop.py` and `.harness-dev/test-implement-loop.py` held the owner's finished notification-retry work, uncommitted (its test file passed: 119 tests, exit 0). It is the owner's work, not this milestone's. Best case: the owner commits it before the build starts. If it is still uncommitted when M45 opens, it is in scope to carry (FR106 needs the README text): after the milestone branch is created and before any task, those three files are committed exactly as they are, by path, as their own commit `harness: baseline for M45`, and `### Baseline` is recorded after it. They are never mixed into a task commit, reverted, stashed or rewritten. If any other file outside `.harness/` and `.harness-dev/notes/` is also changed, stop and ask.
-- Planning: M45's baseline commit is the reference for "the old README" in M47 and M49, so it must contain the notification-retry text; check `git show <baseline>:README.md` for `notification not sent` before the first task.
-- Planning: the owner's untracked files under `.harness-dev/notes/` are not part of this batch. They are never added, committed, edited or removed; seeing them in `git status` is expected and is not an unclean tree to fix.
-- Planning: probed on 1 Jan 2027 with claude 2.1.358 in a throwaway configuration. `claude plugin marketplace add RDK995/AgenticCodingHarness` and `claude plugin install harness@<marketplace>` work with git's `url.<local>.insteadOf` in `GIT_CONFIG_GLOBAL`. A `file://` address is refused. Adding a plain folder path installs but reports `Read from:` that folder, so it does not prove the installed copy runs; do not use it as the proof.
-- Planning: the marketplace is named `agentic-harness`, so the install name is `harness@agentic-harness`. It is an assumption the owner can change before merging; afterwards a change breaks existing installs.
-- Planning: if `claude` is not on the PATH, the install test skips and says so. A skip is never evidence for M45-AC1 or M45-AC2.
-- The install test copies the working tree (tracked and unignored files, without `.harness-dev/notes/`) into a throwaway git repository rather than cloning HEAD, so an uncommitted change is tested too.
-- The owner-configuration check compares whole files, as M45-AC2 says. Another Claude session that refreshes its marketplace list during the few seconds of the run changes a timestamp in `known_marketplaces.json` and can make it fail; rerun it and compare before treating that as a fault.
-
-### Follow-ups
-- Owner, after this batch is merged to main: one final install from GitHub itself, using the commands in `docs/guides/install.md`. It cannot work before the marketplace file is on main (requirements, Edge Cases).
-- After an uninstall, Claude Code lists `harness@agentic-harness` under `declinedPlugins` in its general state file `.claude.json` (seen by the T2 worker in the throwaway configuration). Whether a later reinstall with the guide's commands is affected was not tested.
-- `claude plugin validate .` passes with advisory warnings: no author, no marketplace description, no icon, no declared network hosts.
-- Cycle-1 review ran the slow `test-combine-features.py` at the same time as the other 67 files. It passed (151 tests), but `slow-tests.py` saved no pass because the checkout's fingerprint differed before and after, most likely a short-lived file from another test. Running slow tests on their own would let the pass be saved.
+Detail: `.harness/archive/M45.md`
 
 ## M46 — Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 Removes the fixed version number, so each commit counts as an update, and teaches the version label to name an installed copy's commit, which has no git folder of its own. Depends on: M45. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: one production file and the manifest change; the proof reuses M45's scripted install and the existing fake Langfuse, with no model call.
@@ -338,11 +284,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M46-AC1: Update: neither `.claude-plugin/plugin.json` nor the marketplace entry has a `version`; with M45's temporary configuration and local git copy, a new commit on the copy's main reaches the installed harness through the update commands in `docs/guides/install.md`, with no version number edited — `.harness-dev/test-install.py` (FR109).
-- [ ] M46-AC2: Telemetry: session events sent through the registered telemetry hook to the fake Langfuse carry, from a copy installed by the real `claude` program, the full commit it was installed from, and from a git checkout the full commit, with `-dirty` when plugin files are changed; neither is missing or "unknown" — `.harness-dev/test-install.py` and `.harness-dev/test-telemetry-labels.py` (FR109, AC49).
-- [ ] M46-AC3: Doubtful cases: for an older installed copy still in use after an update, the label names the older copy's commit, never the newer one; when Claude Code's installed-plugin list is missing, unreadable or does not name the copy, the label is the commit in the copy's folder name; a broken git entry still gives no label; nothing raises — `.harness-dev/test-telemetry-labels.py` (FR109).
-- [ ] M46-AC4: Existing version tests: every existing assertion in `.harness-dev/test-telemetry-labels.py` about clean, changed, nested, broken and non-git copies is still there; only the one that read the plugin's own fixed version uses a version or commit set up by the test — recorded diff check in the verifier's log (FR109).
-- [ ] M46-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR109).
+- [x] M46-AC1: Update: neither `.claude-plugin/plugin.json` nor the marketplace entry has a `version`; with M45's temporary configuration and local git copy, a new commit on the copy's main reaches the installed harness through the update commands in `docs/guides/install.md`, with no version number edited — `.harness-dev/test-install.py` (FR109).
+- [x] M46-AC2: Telemetry: session events sent through the registered telemetry hook to the fake Langfuse carry, from a copy installed by the real `claude` program, the full commit it was installed from, and from a git checkout the full commit, with `-dirty` when plugin files are changed; neither is missing or "unknown" — `.harness-dev/test-install.py` and `.harness-dev/test-telemetry-labels.py` (FR109, AC49).
+- [x] M46-AC3: Doubtful cases: for an older installed copy still in use after an update, the label names the older copy's commit, never the newer one; when Claude Code's installed-plugin list is missing, unreadable or does not name the copy, the label is the commit in the copy's folder name; a broken git entry still gives no label; nothing raises — `.harness-dev/test-telemetry-labels.py` (FR109).
+- [x] M46-AC4: Existing version tests: every existing assertion in `.harness-dev/test-telemetry-labels.py` about clean, changed, nested, broken and non-git copies is still there; only the one that read the plugin's own fixed version uses a version or commit set up by the test — recorded diff check in the verifier's log (FR109).
+- [x] M46-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR109).
 
 ### Baseline
 a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
@@ -354,13 +300,15 @@ a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 - M46-AC2: Through the registered hook into the fake Langfuse: installed copy labelled with its full 40-character commit, before and after the update (test-install.py, .harness/evidence/M46-T2-verifier.log); git checkout labelled with the full commit, and -dirty when a plugin file changed (test-telemetry-labels.py VersionTests, .harness/evidence/M46-T1-verifier.log)
 - M46-AC3: test-telemetry-labels.py InstalledCopyVersionTests: older copy, missing, unreadable, malformed and non-naming list, broken git entry (.harness/evidence/M46-T1-verifier.log); older copy also proven with a real update (.harness/evidence/M46-T2-verifier.log)
 - M46-AC4: Diff check in .harness/evidence/M46-T1-verifier.log: the only removed line is the VERSION definition, not an assertion; 67 tests pass
+- M46-AC5: cycle-1 review at 5a818fa, 68 files, every exit 0, none skipped (.harness/evidence/M46-review.log)
 
 ### Validation
 - `python3 .harness-dev/test-telemetry-labels.py` (task T1): PASS (verifier: 67 OK, exit 0; `.harness/evidence/M46-T1-verifier.log`)
 - `python3 .harness-dev/test-install.py` (task T2): PASS (verifier: 47 OK, 0 skipped, exit 0; `.harness/evidence/M46-T2-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): NOT RUN YET (for the reviewer; M46-AC5)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 5a818fa, 68 files, no failures, none skipped; `.harness/evidence/M46-review.log`)
 
 ### Review
+- Cycle 1 — whole milestone a7e27bf..5a818fa, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (see Follow-ups). No report file (PASS). Log `.harness/evidence/M46-review.log`.
 
 ### Review Cycles
 0
@@ -376,6 +324,7 @@ a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 - After an update, a session still using the older copy is labelled with the first 12 characters of its commit, because Claude Code's list no longer names it. `/harness:review-runs` therefore shows it as a different version from the same copy's earlier full-commit label.
 - `.harness-dev/measure-context.py` also reads the plugin's `version`, so its reports now show an empty version next to the commit; `README.md` (about line 439) still says both are recorded.
 - Seen once by the T1 worker: `pending()` in `.harness-dev/test-telemetry-send.py` checks that `outbox.jsonl` exists and then reads its size, and the file can vanish in between, which fails a test at random.
+- Cycle-1 review (OPTIONAL): `README.md` line 439 promises "the harness version and commit" from `measure-context.py`, but the version is now always empty. Say "the harness commit" and drop the `version` field from the script (line 234), for example when M47 moves that text.
 
 ## M47 — The README's fine print lives in linked guide pages under docs/guides/, with every rule kept and every wording test following its text
 

@@ -6844,7 +6844,7 @@
     },
     "M46": {
       "outcome": "Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -6861,7 +6861,7 @@
       "criteria": [
         {
           "id": "M46-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Update: neither `.claude-plugin/plugin.json` nor the marketplace entry has a `version`; with M45's temporary configuration and local git copy, a new commit on the copy's main reaches the installed harness through the update commands in `docs/guides/install.md`, with no version number edited — `.harness-dev/test-install.py` (FR109).",
           "evidence": [
             "test-install.py: no version in plugin.json or the marketplace entry at either commit; the guide's Update commands, run by claude 2.1.358, bring a new commit's marker into the installed copy and change its path; 47 tests, 0 skipped (.harness/evidence/M46-T2-verifier.log)"
@@ -6869,7 +6869,7 @@
         },
         {
           "id": "M46-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Telemetry: session events sent through the registered telemetry hook to the fake Langfuse carry, from a copy installed by the real `claude` program, the full commit it was installed from, and from a git checkout the full commit, with `-dirty` when plugin files are changed; neither is missing or \"unknown\" — `.harness-dev/test-install.py` and `.harness-dev/test-telemetry-labels.py` (FR109, AC49).",
           "evidence": [
             "Through the registered hook into the fake Langfuse: installed copy labelled with its full 40-character commit, before and after the update (test-install.py, .harness/evidence/M46-T2-verifier.log); git checkout labelled with the full commit, and -dirty when a plugin file changed (test-telemetry-labels.py VersionTests, .harness/evidence/M46-T1-verifier.log)"
@@ -6877,7 +6877,7 @@
         },
         {
           "id": "M46-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Doubtful cases: for an older installed copy still in use after an update, the label names the older copy's commit, never the newer one; when Claude Code's installed-plugin list is missing, unreadable or does not name the copy, the label is the commit in the copy's folder name; a broken git entry still gives no label; nothing raises — `.harness-dev/test-telemetry-labels.py` (FR109).",
           "evidence": [
             "test-telemetry-labels.py InstalledCopyVersionTests: older copy, missing, unreadable, malformed and non-naming list, broken git entry (.harness/evidence/M46-T1-verifier.log); older copy also proven with a real update (.harness/evidence/M46-T2-verifier.log)"
@@ -6885,7 +6885,7 @@
         },
         {
           "id": "M46-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Existing version tests: every existing assertion in `.harness-dev/test-telemetry-labels.py` about clean, changed, nested, broken and non-git copies is still there; only the one that read the plugin's own fixed version uses a version or commit set up by the test — recorded diff check in the verifier's log (FR109).",
           "evidence": [
             "Diff check in .harness/evidence/M46-T1-verifier.log: the only removed line is the VERSION definition, not an assertion; 67 tests pass"
@@ -6893,9 +6893,11 @@
         },
         {
           "id": "M46-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR109).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review at 5a818fa, 68 files, every exit 0, none skipped (.harness/evidence/M46-review.log)"
+          ]
         }
       ],
       "tasks": [
@@ -6946,7 +6948,19 @@
           "verifier": ".harness/evidence/M46-T2-verifier.log"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed",
+          "diff_range": "a7e27bfe821690d4880e82db260aafae766ec822..5a818fa",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M46-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -6962,13 +6976,14 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "NOT RUN YET (for the reviewer; M46-AC5)"
+          "result": "PASS (cycle-1 review at 5a818fa, 68 files, no failures, none skipped; `.harness/evidence/M46-review.log`)"
         }
       ],
       "follow_ups": [
         "After an update, a session still using the older copy is labelled with the first 12 characters of its commit, because Claude Code's list no longer names it. `/harness:review-runs` therefore shows it as a different version from the same copy's earlier full-commit label.",
         "`.harness-dev/measure-context.py` also reads the plugin's `version`, so its reports now show an empty version next to the commit; `README.md` (about line 439) still says both are recorded.",
-        "Seen once by the T1 worker: `pending()` in `.harness-dev/test-telemetry-send.py` checks that `outbox.jsonl` exists and then reads its size, and the file can vanish in between, which fails a test at random."
+        "Seen once by the T1 worker: `pending()` in `.harness-dev/test-telemetry-send.py` checks that `outbox.jsonl` exists and then reads its size, and the file can vanish in between, which fails a test at random.",
+        "Cycle-1 review (OPTIONAL): `README.md` line 439 promises \"the harness version and commit\" from `measure-context.py`, but the version is now always empty. Say \"the harness commit\" and drop the `version` field from the script (line 234), for example when M47 moves that text."
       ]
     },
     "M47": {

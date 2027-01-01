@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Tests for installing the harness: the guide, README, licence and manifests, and a real install (M45-AC1 to AC4,
-FR108, FR110).
+"""Tests for installing the harness: the guide, README, licence and manifests, and a real install and update
+(M45-AC1 to AC4, M46-AC1, the installed-copy half of M46-AC2; FR108, FR109, FR110).
 Run: python3 .harness-dev/test-install.py
 
-Each clause of M45-AC1 to AC4 has its own assertion. `RealInstall` runs the guide's install and uninstall commands with
-the real `claude` program in a throwaway configuration, against a local git copy of this checkout, with no model call.
-Every `claude` run goes through `run_claude`, which refuses a configuration outside the test's temporary directory. The
-`claude` checks are skipped with a message when it is not on the PATH, and a skip is not evidence for M45-AC1 to AC3.
+Each clause of M45-AC1 to AC4 and of M46-AC1 has its own assertion. `RealInstall` runs the guide's install, update and
+uninstall commands with the real `claude` program in a throwaway configuration, against a local git copy of this
+checkout, with no model call. Every `claude` run goes through `run_claude`, which refuses a configuration outside the
+test's temporary directory. Between the commands it runs the telemetry hook registered by the installed copy, as a plain
+subprocess with `HOME` in the temporary directory, into a fake local Langfuse. The `claude` checks are skipped with a
+message when it is not on the PATH, and a skip is not evidence for M45-AC1 to AC3, M46-AC1 or M46-AC2.
 """
 
 import hashlib
+import importlib.util
 import json
 import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -24,6 +28,13 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 ROOT = Path(__file__).resolve().parents[1]
+# The hook-firing helpers of the telemetry tests. Only the module is bound here, so its tests are not run again.
+_spec = importlib.util.spec_from_file_location("telemetry_send_test", str(ROOT / ".harness-dev/test-telemetry-send.py"))
+send = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(send)
+fx = send.fx
+MARKER_FILE, MARKER = "scripts/check-state.py", "# M46 update marker"
+SESSIONS = {name: f"46464646-aaaa-4bbb-8ccc-00000000000{n}" for n, name in enumerate(("first", "new", "old"), 1)}
 GUIDE = "docs/guides/install.md"
 GUIDE_HEADINGS = ("## Install", "## Update", "## Uninstall", "## Develop the harness from a folder")
 FENCE = "```"
@@ -377,14 +388,71 @@ class InstallGuards(unittest.TestCase):
                 isolated_env(temp)
 
 
+class InstalledHook(send.Base):
+    """Fires the hook an installed copy registers, into a fake Langfuse. Not a test: the helpers of `send.Base`."""
+
+    def prepare(self, temp):
+        self.temp = temp
+        self.tmp = temp / "hook"
+        self.home, self.project, self.transcripts = self.tmp / "home", self.tmp / "project", self.tmp / "transcripts"
+        self.dir = self.home / ".config" / "harness" / "telemetry"
+        self.home.mkdir(parents=True)
+        (self.project / ".harness").mkdir(parents=True)
+        self.langfuse = self.server()
+        self.addCleanup(self.stop_processes)  # cleanups run last first: before the fake server stops
+
+    def env(self, project_dir=None):
+        env = isolated_env(self.temp)
+        env.update(HOME=str(self.home), CLAUDE_PLUGIN_ROOT=str(self.plugin), CLAUDE_PROJECT_DIR=str(project_dir),
+                   PYTHONDONTWRITEBYTECODE="1")
+        return env
+
+    def running(self):
+        """Process ids of the hook children and senders started with this test's HOME."""
+        out = subprocess.run(["ps", "eww", "-ax", "-o", "pid=,command="], capture_output=True, text=True).stdout
+        return [int(line.split()[0]) for line in out.splitlines()
+                if "/scripts/telemetry-" in line and f"HOME={self.home} " in line + " "]
+
+    def stop_processes(self):
+        if not send.wait_for(lambda: not self.running(), timeout=10):
+            for pid in self.running():
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            send.wait_for(lambda: not self.running(), timeout=10)
+
+    def label(self, plugin, session):
+        """The `harness_version` Langfuse receives for a session of the copy in `plugin`."""
+        self.plugin = plugin
+        manifest = json.loads((plugin / ".claude-plugin/plugin.json").read_text())
+        hooks = json.loads((plugin / manifest["hooks"]).read_text())["hooks"]
+        self.commands = {event: entries[0]["hooks"][0]["command"].replace("${CLAUDE_PLUGIN_ROOT}", str(plugin))
+                         for event, entries in hooks.items()}
+        main = self.transcripts / f"{session}.jsonl"
+        fx.append(main, fx.user(1.0, "MARK-PROMPT") + fx.assistant(2.0, "msg_1", fx.text("MARK-ANSWER"), "m1"))
+        for event in ("Stop", "SessionEnd"):
+            self.fire(event, main)
+
+        def trace():
+            with self.langfuse.lock:
+                events = list(self.langfuse.events)
+            return send.merged(events, "trace-create").get(session)
+
+        if not send.wait_for(trace):
+            raise AssertionError(f"no trace reached the fake Langfuse from {plugin}")
+        self.settle()
+        return trace()["metadata"].get("harness_version")
+
+
 class RealInstall(unittest.TestCase):
-    """M45-AC1 and M45-AC2: one real install and uninstall, shared by the assertions below."""
+    """M45-AC1, M45-AC2, M46-AC1 and M46-AC2: one real install, update and uninstall, shared by the assertions below."""
 
     @classmethod
     def setUpClass(cls):
         if shutil.which("claude") is None:
-            raise unittest.SkipTest("claude is not on the PATH: the install was NOT proven. "
-                                    "This skip is not evidence for M45-AC1 or M45-AC2.")
+            raise unittest.SkipTest("claude is not on the PATH: the install and update were NOT proven. "
+                                    "This skip is not evidence for M45-AC1, M45-AC2, M46-AC1 or M46-AC2.")
         holder = tempfile.TemporaryDirectory()
         cls.addClassCleanup(holder.cleanup)
         temp = Path(holder.name).resolve()
@@ -394,15 +462,19 @@ class RealInstall(unittest.TestCase):
         owner = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").expanduser()
 
         install = [plugin_argv(line) for line in guide_commands("## Install")]
+        update = [plugin_argv(line) for line in guide_commands("## Update")]
         uninstall = [plugin_argv(line) for line in guide_commands("## Uninstall")]
         copy_checkout(copy)
         cls.copy_commit = commit_copy(temp, copy)
         write_git_redirect(temp, copy)
+        hook = InstalledHook()
+        cls.addClassCleanup(hook.doCleanups)  # runs before the temporary directory is removed
+        hook.prepare(temp)
 
         cls.owner_before = fingerprint(owner)
         cls.config_before = fingerprint(cls.config)
         try:
-            cls.install_and_uninstall(temp, work, install, uninstall)
+            cls.install_update_and_uninstall(temp, work, copy, hook, install, update, uninstall)
         finally:
             cls.owner_after = fingerprint(owner)
             changed = changed_files(cls.owner_before, cls.owner_after)
@@ -410,7 +482,7 @@ class RealInstall(unittest.TestCase):
                 print(f"The owner's files changed during a failed run: {changed}", file=sys.stderr)
 
     @classmethod
-    def install_and_uninstall(cls, temp, work, install, uninstall):
+    def install_update_and_uninstall(cls, temp, work, copy, hook, install, update, uninstall):
         def claude(*argv):
             return run_claude(temp, list(argv), work)
 
@@ -431,6 +503,23 @@ class RealInstall(unittest.TestCase):
             [sys.executable, str(cls.install_path / "scripts/check-state.py"), "--help"], cwd=work,
             env={**isolated_env(temp), "PYTHONDONTWRITEBYTECODE": "1"}, capture_output=True, text=True,
             timeout=TIMEOUT)
+        cls.marker_before = MARKER in (cls.install_path / MARKER_FILE).read_text()
+        cls.first_label = hook.label(cls.install_path, SESSIONS["first"])
+
+        with open(copy / MARKER_FILE, "a") as plugin_file:
+            plugin_file.write(f"\n{MARKER}\n")
+        cls.new_commit = commit_copy(temp, copy)
+        cls.manifests = {
+            (commit, name): json.loads(run(["git", "show", f"{commit}:.claude-plugin/{name}"], cwd=copy,
+                                           env=isolated_env(temp)))
+            for commit in (cls.copy_commit, cls.new_commit) for name in ("plugin.json", "marketplace.json")}
+        for argv in update:
+            claude(*argv)
+        cls.listed_after_update = installed()
+        cls.new_path = Path(cls.listed_after_update[0]["installPath"]).resolve()
+        cls.marker_after = MARKER in (cls.new_path / MARKER_FILE).read_text()
+        cls.new_label = hook.label(cls.new_path, SESSIONS["new"])
+        cls.old_label = hook.label(cls.install_path, SESSIONS["old"])
         for argv in uninstall:
             claude(*argv)
         cls.listed_after_uninstall = installed()
@@ -455,6 +544,37 @@ class RealInstall(unittest.TestCase):
 
     def test_check_state_help_exits_zero_from_the_install_path(self):
         self.assertEqual(0, self.check_state.returncode, self.check_state.stdout + self.check_state.stderr)
+
+    def test_neither_manifest_has_a_version_at_either_commit(self):
+        self.assertNotEqual(self.copy_commit, self.new_commit)
+        for commit in (self.copy_commit, self.new_commit):
+            with self.subTest(commit=commit):
+                self.assertNotIn("version", self.manifests[commit, "plugin.json"])
+                entries = self.manifests[commit, "marketplace.json"]["plugins"]
+                self.assertEqual(["harness"], [entry["name"] for entry in entries])
+                self.assertNotIn("version", entries[0])
+
+    def test_the_new_commit_is_absent_before_the_update(self):
+        self.assertFalse(self.marker_before)
+
+    def test_the_guide_update_commands_bring_the_new_commit(self):
+        self.assertEqual([PLUGIN_ID], [entry["id"] for entry in self.listed_after_update])
+        self.assertTrue(self.marker_after, f"the new commit did not reach the installed copy at {self.new_path}")
+
+    def test_the_update_changes_the_install_path(self):
+        self.assertNotEqual(self.install_path, self.new_path)
+        self.assertIn(self.config, self.new_path.parents)
+
+    def test_a_first_install_is_labelled_with_its_full_commit(self):
+        self.assertRegex(self.copy_commit, r"\A[0-9a-f]{40}\Z")
+        self.assertEqual(self.copy_commit, self.first_label)
+
+    def test_the_updated_copy_is_labelled_with_the_full_new_commit(self):
+        self.assertEqual(self.new_commit, self.new_label)
+
+    def test_the_old_copy_keeps_the_old_commit_after_the_update(self):
+        self.assertEqual(self.copy_commit[:12], self.old_label)
+        self.assertFalse(self.new_commit.startswith(self.old_label))
 
     def test_the_uninstall_command_removes_it(self):
         self.assertEqual([], self.listed_after_uninstall)

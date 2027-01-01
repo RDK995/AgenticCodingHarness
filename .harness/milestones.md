@@ -348,6 +348,8 @@ N/A (no architecture.md)
 a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 
 ### Evidence
+- T1 — Remove the fixed version; harness_version names an installed copy's commit: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M46-T1-verifier.log. Logs: `.harness/evidence/M46-T1-worker.log`.
+- T2 — Real install, update and telemetry labels proven with the claude program: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M46-T2-verifier.log. Logs: `.harness/evidence/M46-T2-worker.log`.
 
 ### Validation
 

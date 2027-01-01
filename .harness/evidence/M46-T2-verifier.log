@@ -1,0 +1,63 @@
+== commit: 56e52e90afa3b792c67463be26ca41e60fb1d854
+== command: python3 .harness-dev/test-install.py (exact packet command, from repo root)
+Fri Jan  1 06:02:23 GMT 2027
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 7.014s
+
+OK
+== exit status: 0  elapsed: 7s
+== command: python3 .harness-dev/test-install.py -v
+test_a_configuration_that_leads_outside_the_temporary_directory_is_refused (__main__.InstallGuards.test_a_configuration_that_leads_outside_the_temporary_directory_is_refused) ... ok
+test_a_line_that_is_not_a_plugin_command_is_refused (__main__.InstallGuards.test_a_line_that_is_not_a_plugin_command_is_refused) ... ok
+test_commands_run_in_a_terminal_once_and_the_harness_is_then_in_every_session (__main__.InstallGuide.test_commands_run_in_a_terminal_once_and_the_harness_is_then_in_every_session) ... ok
+test_folder_copy_wins_silently_over_an_installed_one (__main__.InstallGuide.test_folder_copy_wins_silently_over_an_installed_one) ... ok
+test_folder_method_has_the_plugin_dir_and_reload_blocks (__main__.InstallGuide.test_folder_method_has_the_plugin_dir_and_reload_blocks) ... ok
+test_guide_has_the_four_headings (__main__.InstallGuide.test_guide_has_the_four_headings) ... ok
+test_guide_promises_no_automatic_updates (__main__.InstallGuide.test_guide_promises_no_automatic_updates) ... ok
+test_install_block_holds_the_two_install_commands_only (__main__.InstallGuide.test_install_block_holds_the_two_install_commands_only) ... ok
+test_marketplace_remove_is_in_prose_and_removes_the_marketplace (__main__.InstallGuide.test_marketplace_remove_is_in_prose_and_removes_the_marketplace) ... ok
+test_restart_after_install_or_update (__main__.InstallGuide.test_restart_after_install_or_update) ... ok
+test_running_loop_keeps_old_copy_until_restarted (__main__.InstallGuide.test_running_loop_keeps_old_copy_until_restarted) ... ok
+test_uninstall_block_holds_the_uninstall_command_only (__main__.InstallGuide.test_uninstall_block_holds_the_uninstall_command_only) ... ok
+test_update_block_holds_the_two_update_commands_only (__main__.InstallGuide.test_update_block_holds_the_two_update_commands_only) ... ok
+test_update_says_every_change_is_available_and_reviews_need_a_checkout_for_history (__main__.InstallGuide.test_update_says_every_change_is_available_and_reviews_need_a_checkout_for_history) ... ok
+test_claude_plugin_validate_exits_zero (__main__.Licence.test_claude_plugin_validate_exits_zero) ... ok
+test_licence_file_holds_the_whole_mit_text (__main__.Licence.test_licence_file_holds_the_whole_mit_text) ... ok
+test_licence_first_line_is_mit_license (__main__.Licence.test_licence_first_line_is_mit_license) ... ok
+test_plugin_manifest_has_no_version (__main__.Licence.test_plugin_manifest_has_no_version) ... ok
+test_plugin_manifest_says_mit (__main__.Licence.test_plugin_manifest_says_mit) ... ok
+test_readme_licence_section_is_last_and_names_mit (__main__.Licence.test_readme_licence_section_is_last_and_names_mit) ... ok
+test_readme_licence_section_links_to_licence_file (__main__.Licence.test_readme_licence_section_links_to_licence_file) ... ok
+test_marketplace_name (__main__.Marketplace.test_marketplace_name) ... ok
+test_one_plugin_named_harness_from_this_checkout (__main__.Marketplace.test_one_plugin_named_harness_from_this_checkout) ... ok
+test_owner_is_ryan_kenny_with_no_email (__main__.Marketplace.test_owner_is_ryan_kenny_with_no_email) ... ok
+test_plugin_entry_has_no_version (__main__.Marketplace.test_plugin_entry_has_no_version) ... ok
+test_folder_method_has_moved_out_of_the_readme (__main__.ReadmeInstall.test_folder_method_has_moved_out_of_the_readme) ... ok
+test_install_block_equals_the_guide_install_block (__main__.ReadmeInstall.test_install_block_equals_the_guide_install_block) ... ok
+test_install_block_holds_the_two_install_commands (__main__.ReadmeInstall.test_install_block_holds_the_two_install_commands) ... ok
+test_install_section_links_to_the_guide (__main__.ReadmeInstall.test_install_section_links_to_the_guide) ... ok
+test_no_runtime_sentence_is_word_for_word (__main__.ReadmeInstall.test_no_runtime_sentence_is_word_for_word) ... ok
+test_readme_links_resolve_to_files (__main__.ReadmeLinks.test_readme_links_resolve_to_files) ... ok
+test_a_first_install_is_labelled_with_its_full_commit (__main__.RealInstall.test_a_first_install_is_labelled_with_its_full_commit) ... ok
+test_check_state_help_exits_zero_from_the_install_path (__main__.RealInstall.test_check_state_help_exits_zero_from_the_install_path) ... ok
+test_details_lists_exactly_the_agents (__main__.RealInstall.test_details_lists_exactly_the_agents) ... ok
+test_details_lists_exactly_the_skills (__main__.RealInstall.test_details_lists_exactly_the_skills) ... ok
+test_install_path_is_inside_the_temporary_configuration (__main__.RealInstall.test_install_path_is_inside_the_temporary_configuration) ... ok
+test_neither_manifest_has_a_version_at_either_commit (__main__.RealInstall.test_neither_manifest_has_a_version_at_either_commit) ... ok
+test_the_guide_commands_install_the_harness (__main__.RealInstall.test_the_guide_commands_install_the_harness) ... ok
+test_the_guide_update_commands_bring_the_new_commit (__main__.RealInstall.test_the_guide_update_commands_bring_the_new_commit) ... ok
+test_the_install_came_from_the_local_copy (__main__.RealInstall.test_the_install_came_from_the_local_copy) ... ok
+test_the_new_commit_is_absent_before_the_update (__main__.RealInstall.test_the_new_commit_is_absent_before_the_update) ... ok
+test_the_old_copy_keeps_the_old_commit_after_the_update (__main__.RealInstall.test_the_old_copy_keeps_the_old_commit_after_the_update) ... ok
+test_the_owners_configuration_is_untouched (__main__.RealInstall.test_the_owners_configuration_is_untouched) ... ok
+test_the_uninstall_command_removes_it (__main__.RealInstall.test_the_uninstall_command_removes_it) ... ok
+test_the_update_changes_the_install_path (__main__.RealInstall.test_the_update_changes_the_install_path) ... ok
+test_the_updated_copy_is_labelled_with_the_full_new_commit (__main__.RealInstall.test_the_updated_copy_is_labelled_with_the_full_new_commit) ... ok
+test_the_watched_files_are_the_ones_an_install_writes (__main__.RealInstall.test_the_watched_files_are_the_ones_an_install_writes) ... ok
+
+----------------------------------------------------------------------
+Ran 47 tests in 7.058s
+
+OK
+== exit status: 0  elapsed: 7s

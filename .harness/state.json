@@ -7032,7 +7032,54 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README detail moves to four guide pages; tests follow it; test-guides.py",
+          "packet": ".harness/tasks/M47-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "twelve wording tests and five pages must move together"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M47-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M47-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "Rule-by-rule comparison of the old README with the new pages",
+          "packet": ".harness/tasks/M47-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": "meaning is judged by reading"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M47-rules.md"
+          ],
+          "verifier": ".harness/evidence/M47-T2-verifier.log"
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

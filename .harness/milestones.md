@@ -350,6 +350,8 @@ N/A (no architecture.md)
 f8e21cc41714219be01f10025a44917371607c2b on m47-readme-guides
 
 ### Evidence
+- T1 — README detail moves to four guide pages; tests follow it; test-guides.py: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M47-T1-verifier.log. Logs: `.harness/evidence/M47-T1-worker.log`.
+- T2 — Rule-by-rule comparison of the old README with the new pages: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NO_TEST_ORACLE. Verifier: .harness/evidence/M47-T2-verifier.log. Logs: `.harness/evidence/M47-rules.md`.
 
 ### Validation
 

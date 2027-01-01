@@ -31,7 +31,7 @@ only you can make. The harness never pushes or merges.
 
 ## Commands
 
-Type these in Claude Code; `Yes` in the last column means the harness never starts that command by itself.
+Type these in Claude Code. In the last column, `Yes` means the harness never starts that command by itself; `No` means its own instructions set no such limit.
 
 ### Agree what to build
 
@@ -46,35 +46,35 @@ Type these in Claude Code; `Yes` in the last column means the harness never star
 
 | Command | What it does | When to use it | What it leaves behind | Only you can run it? |
 |---|---|---|---|---|
-| `/harness:plan` | Turns agreed requirements into milestones (testable chunks of work), then stops | Requirements are agreed, or you have added new ones | `.harness/milestones.md` and `.harness/state.json`; if you agree to split into separate features, a branch and folder with its own plan for each | Yes |
+| `/harness:plan` | Turns agreed requirements into milestones (testable chunks of work), then stops | Requirements are agreed, or you have added new ones | `.harness/milestones.md` and `.harness/state.json`; if you agree to split the work, or to plan requirements added while earlier work was unfinished, a branch and folder with its own plan for each feature | Yes |
 | `/harness:implement` | Builds, tests and reviews the next milestone | The plan is ready | In a git project, commits on a branch that it never pushes or merges; records of the checks in `.harness/` | No |
-| `/harness:implement-loop` | Starts, checks or stops a background loop that runs implement, milestone after milestone, unattended | You want building to carry on in the background | After a start, a process still running in the background | No |
-| `/harness:full-suite` | Runs all your browser tests (tests that use the app as a person would) | You want the whole set run | A report (nothing if no test command is set up); if tests fail, one fix milestone added or updated in the plan (the plan is left alone while the loop runs or that fix is under way) | No |
+| `/harness:implement-loop` | Starts, checks or stops a background loop that runs implement, milestone after milestone, unattended | The plan is ready and you want building to carry on in the background, or you want to check on or stop that loop | After a start, a process still running in the background | No |
+| `/harness:full-suite` | Runs all your browser tests (end-to-end tests of your app) | You want the whole set run | A report (nothing if no test command is set up or the settings cannot be read); if tests fail, one fix milestone added or updated in the plan (the plan is left alone while the loop runs, or if that fix is already started or blocked) | No |
 
 ### Work on several features
 
 | Command | What it does | When to use it | What it leaves behind | Only you can run it? |
 |---|---|---|---|---|
-| `/harness:combine-features` | Merges finished features into one branch and tests them together | Two or more features are ready for a joint review | A combined branch, sometimes with a fix milestone; main is not changed. With no feature names, only a list | Yes |
-| `/harness:tidy` | Lists spare copies of the project (git worktrees) and removes the ones you say yes to | Old copies are piling up | Approved, clean, already-merged copies are deleted, with their ignored files; branches are kept | Yes |
+| `/harness:combine-features` | Merges finished features (unfinished ones only if you say yes) into one branch and tests them together | Two or more features are ready for a joint review | A combined branch, sometimes with a fix milestone; main is not changed. With no feature names, only a list | Yes |
+| `/harness:tidy` | Lists spare copies of the project (git worktrees) and removes the ones you say yes to | You want spare copies cleared away | Approved, clean, already-merged copies are deleted, with their ignored files; branches are kept | Yes |
 
 ### See how runs went
 
 | Command | What it does | When to use it | What it leaves behind | Only you can run it? |
 |---|---|---|---|---|
-| `/harness:telemetry` | Controls Langfuse, a run recorder that uses Docker on your computer: start, stop, status, off, on | You want your runs recorded, or want that to stop | After `start`, Langfuse keeps running; `off` and `on` change whether run data is sent | Yes |
+| `/harness:telemetry` | Controls Langfuse, a run recorder that uses Docker on your computer: start, stop, status, off, on | You want your runs recorded, want that to stop, or want to check on it | After `start`, Langfuse keeps running; `off` and `on` change whether run data is sent | Yes |
 | `/harness:review-runs` | Studies the recorded runs: spend, repeated problems, causes and suggested changes | You want to learn from past runs | One dated report; nothing else is changed | Yes |
 
 ## Agents
 
-Agents are helpers that each do one job. You do not call agents directly: the harness's commands start them.
+Agents are helpers that each do one job. You do not call agents directly: the harness starts them when you run a command.
 
 | Agent | What it does | When it is used | What it never does |
 |---|---|---|---|
 | `orchestrator` | Splits the work into tasks, hands them out and checks the results | When a plan is written, and when a milestone is built or fixed | Writes the code itself, or trusts an agent's word that work is done |
 | `worker` | Carries out one task, following test-first steps | For each task the orchestrator hands out | Changes files outside its task's list, or declares a milestone done |
 | `verifier` | Checks a task by running its tests and seeing which files changed | After a worker finishes, before the result is recorded | Fixes anything, or judges the milestone |
-| `reviewer` | Checks a milestone's changes against the requirements, with no memory of the building | After a milestone is built, and again after fixes | Accepts a claim that something works without evidence |
+| `reviewer` | Checks a milestone's changes against the requirements, with no memory of the building | After a milestone is built, and again after fixes (except fixes only to the harness's own records) | Accepts a claim that something works without evidence |
 | `navigator` | Finds things in the project and quotes them exactly | When the orchestrator needs to locate something | Summarises, judges or changes what it finds |
 | `as-built` | Draws a diagram of what a milestone really built and notes where that differs from the claim | After a milestone passes review, if the project has an agreed architecture | Judges or repairs what it finds |
 

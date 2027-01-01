@@ -7175,7 +7175,7 @@
     },
     "M48": {
       "outcome": "The README lists every skill and agent with what it does and when to use it, and a test fails when a list, a link or the length goes wrong",
-      "status": "IN_PROGRESS",
+      "status": "REVIEW",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -7192,25 +7192,33 @@
           "id": "M48-AC1",
           "status": "PENDING",
           "text": "Commands: `README.md` lists every skill in `skills/`, grouped by purpose, and each entry says what it does, when to use it, what it leaves behind and whether only the owner can run it — `.harness-dev/test-readme-dictionary.py` checks that each entry has all four (FR102).",
-          "evidence": []
+          "evidence": [
+            "README.md ## Commands: 12 skills in 4 groups, 4 facts each; test-readme-dictionary.py 18 tests exit 0 (.harness/evidence/M48-T4-verifier.log)"
+          ]
         },
         {
           "id": "M48-AC2",
           "status": "PENDING",
           "text": "Agents: `README.md` lists every agent in `agents/`; each entry says what it does, when it is used and what it never does, and the section says the user does not call agents directly — same test (FR103).",
-          "evidence": []
+          "evidence": [
+            "README.md ## Agents: 6 agents, 3 facts each, and 'You do not call agents directly'; same test exit 0 (.harness/evidence/M48-T4-verifier.log)"
+          ]
         },
         {
           "id": "M48-AC3",
           "status": "PENDING",
           "text": "The check: run on temporary copies, it fails for each of: a skill missing from the list, an agent missing, a listed skill that does not exist, a listed agent that does not exist, a local link in the README that leads nowhere, one in a guide, and a README of 201 lines; it passes on the real pages — same test (FR111, AC48).",
-          "evidence": []
+          "evidence": [
+            "test-readme-dictionary.py class Mistakes: one temporary-copy test per listed mistake, 201 lines fails, 200 passes; RealProject passes (.harness/evidence/M48-T1-verifier.log)"
+          ]
         },
         {
           "id": "M48-AC4",
           "status": "PENDING",
           "text": "True entries: `.harness/evidence/M48-dictionary.md` traces every statement in both lists to the skill or agent file and line that supports it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR102, FR103).",
-          "evidence": []
+          "evidence": [
+            ".harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log). Reviewer comparison pending"
+          ]
         },
         {
           "id": "M48-AC5",
@@ -7219,10 +7227,119 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README command and agent dictionaries, and the test that checks them",
+          "packet": ".harness/tasks/M48-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Trace every dictionary statement to its source, correcting the README where unsupported",
+          "packet": ".harness/tasks/M48-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T3",
+          "title": "Exact wording for what No means",
+          "packet": ".harness/tasks/M48-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T3-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T4",
+          "title": "Fix the trace's weak citations and the implement-loop entry",
+          "packet": ".harness/tasks/M48-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T4-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
       "reviews": [],
       "findings": [],
-      "validation": [],
+      "validation": [
+        {
+          "command": "for t in readme-dictionary guides; do python3 .harness-dev/test-$t.py || exit 1; done",
+          "scope": "tasks T2-T4",
+          "result": "PASS (verifier: 18 OK and 11 OK, exit 0; `.harness/evidence/M48-T4-verifier.log`)"
+        },
+        {
+          "command": "the 10 README and guide test files named in the packet",
+          "scope": "task T1",
+          "result": "PASS (verifier: every file exit 0; `.harness/evidence/M48-T1-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PENDING"
+        }
+      ],
       "follow_ups": []
     },
     "M49": {

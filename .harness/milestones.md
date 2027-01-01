@@ -337,7 +337,7 @@ f8e21cc41714219be01f10025a44917371607c2b on m47-readme-guides
 
 ## M48 — The README lists every skill and agent with what it does and when to use it, and a test fails when a list, a link or the length goes wrong
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 The two dictionaries a newcomer looks things up in, and the automatic check that keeps them true as the harness changes. Depends on: M47. Operational-complexity signals: none.
@@ -359,8 +359,19 @@ N/A (no architecture.md)
 ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
 
 ### Evidence
+- T1 — README command and agent dictionaries, and the test that checks them: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M48-T1-verifier.log`.
+- T2 — Trace every dictionary statement to its source, correcting the README where unsupported: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M48-T2-verifier.log`.
+- T3 — Exact wording for what No means: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M48-T3-verifier.log`.
+- T4 — Fix the trace's weak citations and the implement-loop entry: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M48-T4-verifier.log`.
+- M48-AC1: README.md ## Commands: 12 skills in 4 groups, 4 facts each; test-readme-dictionary.py 18 tests exit 0 (.harness/evidence/M48-T4-verifier.log)
+- M48-AC2: README.md ## Agents: 6 agents, 3 facts each, and 'You do not call agents directly'; same test exit 0 (.harness/evidence/M48-T4-verifier.log)
+- M48-AC3: test-readme-dictionary.py class Mistakes: one temporary-copy test per listed mistake, 201 lines fails, 200 passes; RealProject passes (.harness/evidence/M48-T1-verifier.log)
+- M48-AC4: .harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log). Reviewer comparison pending
 
 ### Validation
+- `for t in readme-dictionary guides; do python3 .harness-dev/test-$t.py || exit 1; done` (tasks T2-T4): PASS (verifier: 18 OK and 11 OK, exit 0; `.harness/evidence/M48-T4-verifier.log`)
+- the 10 README and guide test files named in the packet (task T1): PASS (verifier: every file exit 0; `.harness/evidence/M48-T1-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PENDING
 
 ### Review
 
@@ -372,6 +383,7 @@ ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
 - Planning: the owner's untracked files under `.harness-dev/notes/` are not part of this batch. They are never added, committed, edited or removed; seeing them in `git status` is expected and is not an unclean tree to fix.
 - Planning: the README must stay at 200 lines or fewer from this milestone on, with room left for M49's two diagrams, so entries are short; table rows are one line each.
 - Planning: no skill file has a machine-readable owner-only mark; the fact comes from its description and text. `plan` is run by the owner, and the loop never plans.
+- Implementation: the last column's `Yes` means the command's own file reserves it for the owner (plan, design, combine-features, tidy, telemetry, review-runs); `No` means its own file sets no such limit, which the README says in those words.
 
 ### Follow-ups
 

@@ -1,0 +1,79 @@
+test_ac1_hello_world (test_wordcount.WordCountTests.test_ac1_hello_world) ... ok
+test_ac2_empty_file (test_wordcount.WordCountTests.test_ac2_empty_file) ... ok
+test_ac3_whitespace_only (test_wordcount.WordCountTests.test_ac3_whitespace_only) ... ok
+test_ac4_no_trailing_newline (test_wordcount.WordCountTests.test_ac4_no_trailing_newline) ... ok
+test_ac5_utf8_em_dash (test_wordcount.WordCountTests.test_ac5_utf8_em_dash) ... ok
+test_ac6_invalid_utf8 (test_wordcount.WordCountTests.test_ac6_invalid_utf8) ... FAIL
+test_ac7_missing_file (test_wordcount.WordCountTests.test_ac7_missing_file) ... FAIL
+test_ac8_directory (test_wordcount.WordCountTests.test_ac8_directory) ... FAIL
+test_ac9_no_arguments (test_wordcount.WordCountTests.test_ac9_no_arguments) ... FAIL
+test_ac9_two_arguments (test_wordcount.WordCountTests.test_ac9_two_arguments) ... FAIL
+test_fr4_permission_denied (test_wordcount.WordCountTests.test_fr4_permission_denied) ... FAIL
+
+======================================================================
+FAIL: test_ac6_invalid_utf8 (test_wordcount.WordCountTests.test_ac6_invalid_utf8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<PROJECT>/test_wordcount.py", line 62, in test_ac6_invalid_utf8
+    self.assertEqual(result.stdout, b"2\n")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'' != b'2\n'
+
+======================================================================
+FAIL: test_ac7_missing_file (test_wordcount.WordCountTests.test_ac7_missing_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<PROJECT>/test_wordcount.py", line 70, in test_ac7_missing_file
+    self.assertOneErrorLine(result, path)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "<PROJECT>/test_wordcount.py", line 27, in assertOneErrorLine
+    self.assertNotIn(b"Traceback", result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'Traceback' unexpectedly found in b'Traceback (most recent call last):\n  File "<PROJECT>/wordcount.py", line 16, in <module>\n    main()\n    ~~~~^^\n  File "<PROJECT>/wordcount.py", line 10, in main\n    with open(path, encoding="utf-8") as f:\n         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: \'<TMP>/...'\n'
+
+======================================================================
+FAIL: test_ac8_directory (test_wordcount.WordCountTests.test_ac8_directory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<PROJECT>/test_wordcount.py", line 75, in test_ac8_directory
+    self.assertOneErrorLine(result, tmpdir)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "<PROJECT>/test_wordcount.py", line 27, in assertOneErrorLine
+    self.assertNotIn(b"Traceback", result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'Traceback' unexpectedly found in b'Traceback (most recent call last):\n  File "<PROJECT>/wordcount.py", line 16, in <module>\n    main()\n    ~~~~^^\n  File "<PROJECT>/wordcount.py", line 10, in main\n    with open(path, encoding="utf-8") as f:\n         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^\nIsADirectoryError: [Errno 21] Is a directory: \'<TMP>/...'\n'
+
+======================================================================
+FAIL: test_ac9_no_arguments (test_wordcount.WordCountTests.test_ac9_no_arguments)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<PROJECT>/test_wordcount.py", line 96, in test_ac9_no_arguments
+    self.assertTrue(result.stderr.startswith(b"usage:"))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_ac9_two_arguments (test_wordcount.WordCountTests.test_ac9_two_arguments)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<PROJECT>/test_wordcount.py", line 104, in test_ac9_two_arguments
+    self.assertTrue(result.stderr.startswith(b"usage:"))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_fr4_permission_denied (test_wordcount.WordCountTests.test_fr4_permission_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<PROJECT>/test_wordcount.py", line 91, in test_fr4_permission_denied
+    self.assertOneErrorLine(result, path)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "<PROJECT>/test_wordcount.py", line 27, in assertOneErrorLine
+    self.assertNotIn(b"Traceback", result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: b'Traceback' unexpectedly found in b'Traceback (most recent call last):\n  File "<PROJECT>/wordcount.py", line 16, in <module>\n    main()\n    ~~~~^^\n  File "<PROJECT>/wordcount.py", line 10, in main\n    with open(path, encoding="utf-8") as f:\n         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^\nPermissionError: [Errno 13] Permission denied: \'<TMP>/...'\n'
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.360s
+
+FAILED (failures=6)

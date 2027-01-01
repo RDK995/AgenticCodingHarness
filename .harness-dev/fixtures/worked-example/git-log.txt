@@ -1,0 +1,9 @@
+* 640a597  (HEAD -> m2-bad-input) Harness: clear current_milestone after all milestones DONE
+* dee9d8f  M2 DONE: bad input and bad invocations fail cleanly, and the whole suite proves every requirement
+* af9964d  M2: implementation phase complete
+* ac518c0  M2 T1: skip invalid UTF-8, fail cleanly on unreadable paths and wrong argument count
+* 7385b13  (m1-word-count) M1 DONE: a text file's words are counted from the command line
+* 67655a7  M1: implementation phase complete
+* e52d49b  M1 T1: count whitespace-delimited words from the command line
+* f3a9572  harness: baseline for M1
+* 1ab6ea9  (main) Add gitignore

@@ -1,0 +1,62 @@
+PROMPT 1:
+/harness:implement
+
+ASSISTANT:
+All milestones DONE. Running the final all-done check.
+
+ASSISTANT:
+I didn't finish the last step. Both stages of the project are done and each passed its review, but the final check that should confirm everything is finished refused. I left it as it is and changed nothing.
+
+**What's done**
+- **M1** (words in a text file are counted from the command line): done. It passed its first review, which ran on the Sonnet model, with no problems found.
+- **M2** (bad files and wrong commands stop cleanly without a crash): done. It also passed its first review on Sonnet, with no problems found. All 6 of its checks passed.
+- The work is on branch `m2-bad-input`, in commits `ac518c0`, `af9964d` and `dee9d8f`. M1's work sits underneath, ending at `7385b13`. Nothing has been pushed or merged.
+- No review reports were written, because a passing review doesn't create one. The test records are in `.harness/evidence/`.
+
+**Why the final check refused**
+The project's record still lists M2 as the stage being worked on, even though M2 is marked done. The check wants that entry cleared before it will say everything is finished. The step that closed M2 should have cleared it and didn't. That looks like a fault in the harness, not in your code.
+
+I didn't fix it by hand. The rules say nothing may be written to the project's record after a stage is closed, and the check tells me to stop rather than guess. The fix would be a one-line change in `.harness/state.json` (set `current_milestone` to `null`) plus a small commit. Tell me if you want me to make it.
+
+**Notes for later (nothing was built for these)**
+- M2 had 6 checks, slightly over the usual target of 3 to 5.
+- A file name that contains a line break would make the error message run onto two lines. That case isn't covered by the requirements.
+
+RESULT:
+I didn't finish the last step. Both stages of the project are done and each passed its review, but the final check that should confirm everything is finished refused. I left it as it is and changed nothing.
+
+**What's done**
+- **M1** (words in a text file are counted from the command line): done. It passed its first review, which ran on the Sonnet model, with no problems found.
+- **M2** (bad files and wrong commands stop cleanly without a crash): done. It also passed its first review on Sonnet, with no problems found. All 6 of its checks passed.
+- The work is on branch `m2-bad-input`, in commits `ac518c0`, `af9964d` and `dee9d8f`. M1's work sits underneath, ending at `7385b13`. Nothing has been pushed or merged.
+- No review reports were written, because a passing review doesn't create one. The test records are in `.harness/evidence/`.
+
+**Why the final check refused**
+The project's record still lists M2 as the stage being worked on, even though M2 is marked done. The check wants that entry cleared before it will say everything is finished. The step that closed M2 should have cleared it and didn't. That looks like a fault in the harness, not in your code.
+
+I didn't fix it by hand. The rules say nothing may be written to the project's record after a stage is closed, and the check tells me to stop rather than guess. The fix would be a one-line change in `.harness/state.json` (set `current_milestone` to `null`) plus a small commit. Tell me if you want me to make it.
+
+**Notes for later (nothing was built for these)**
+- M2 had 6 checks, slightly over the usual target of 3 to 5.
+- A file name that contains a line break would make the error message run onto two lines. That case isn't covered by the requirements.
+
+PROMPT 2:
+Yes, go ahead.
+
+ASSISTANT:
+I fixed the project record, and the final check now confirms the whole project is finished.
+
+- **The fix:** the record now says no stage is being worked on. It's a one-line change in `.harness/state.json`, where `current_milestone` went from `"M2"` to `null`.
+- **Checks:** the normal check passes, and so does the final one that confirms everything is done. Every requirement belongs to a stage, both stages are done, all their checks passed, and no problems are left open.
+- **Where it is:** commit `640a597` on branch `m2-bad-input`. Nothing else in the project changed. The branch is not pushed or merged, so that's yours to do when you're ready.
+
+The bug that caused this is in the harness, not in your code: the step that closes the last stage should clear that entry itself. It's worth fixing there so it doesn't happen on the next project.
+
+RESULT:
+I fixed the project record, and the final check now confirms the whole project is finished.
+
+- **The fix:** the record now says no stage is being worked on. It's a one-line change in `.harness/state.json`, where `current_milestone` went from `"M2"` to `null`.
+- **Checks:** the normal check passes, and so does the final one that confirms everything is done. Every requirement belongs to a stage, both stages are done, all their checks passed, and no problems are left open.
+- **Where it is:** commit `640a597` on branch `m2-bad-input`. Nothing else in the project changed. The branch is not pushed or merged, so that's yours to do when you're ready.
+
+The bug that caused this is in the harness, not in your code: the step that closes the last stage should clear that entry itself. It's worth fixing there so it doesn't happen on the next project.

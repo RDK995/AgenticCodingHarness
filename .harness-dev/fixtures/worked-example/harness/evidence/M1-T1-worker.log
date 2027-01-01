@@ -1,0 +1,10 @@
+test_ac1_hello_world (test_wordcount.WordCountTests.test_ac1_hello_world) ... ok
+test_ac2_empty_file (test_wordcount.WordCountTests.test_ac2_empty_file) ... ok
+test_ac3_whitespace_only (test_wordcount.WordCountTests.test_ac3_whitespace_only) ... ok
+test_ac4_no_trailing_newline (test_wordcount.WordCountTests.test_ac4_no_trailing_newline) ... ok
+test_ac5_utf8_em_dash (test_wordcount.WordCountTests.test_ac5_utf8_em_dash) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.131s
+
+OK

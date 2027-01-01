@@ -1,0 +1,136 @@
+PROMPT 1:
+/harness:roast-requirements a small command-line tool that counts the words in a text file
+
+ASSISTANT:
+The requirements aren't agreed yet, because I need four answers from you first. I'd normally ask these in a pop-up, but that isn't available in this session, so they're below. My suggested answer comes first in each one.
+
+I've saved a draft to `.harness/requirements.md` with these four marked as open questions. Nothing gets built until they're answered.
+
+**1. What counts as a word?**
+Text contains things like "don't", "hello," and a lone dash "—". The tool needs one rule for what counts.
+- **(Recommended)** Anything between spaces or line breaks is one word. That's the rule the standard word counter on your computer uses, so "don't", "hello," and "—" each count as 1. It's simple and predictable.
+- Count only runs of letters and numbers, so a lone dash counts as nothing. The count is closer to what a person would say, but you get more odd cases to decide later, like "e-mail" or "3.14".
+
+**2. How many files at once?**
+- **(Recommended)** Exactly one file each time. This is the smallest tool and the quickest to build.
+- Several files at once, with a count for each and a total at the end. This is a bit more work.
+- Also accept text passed in from another command instead of a file, so it works in a chain of commands. This is a bit more work too.
+
+**3. What should it print?**
+- **(Recommended)** Just the number, like `42`. It's easy to use inside other scripts.
+- The number and the file name, like `42 notes.txt`. It's more readable, and it matters more if you chose "several files" above.
+
+**4. What if the file isn't really text (like a photo, or a file with garbled characters)?**
+- **(Recommended)** Count it anyway and skip over the garbled parts. It never refuses to run, but you get a meaningless number for a photo.
+- Stop and show an error saying the file isn't readable text. This is stricter and safer, but it may reject files that are only slightly broken.
+
+You can reply with something like "1a 2a 3a 4a", or tell me in your own words. Once you answer, I'll show you the full requirements to check before I mark them agreed.
+
+RESULT:
+The requirements aren't agreed yet, because I need four answers from you first. I'd normally ask these in a pop-up, but that isn't available in this session, so they're below. My suggested answer comes first in each one.
+
+I've saved a draft to `.harness/requirements.md` with these four marked as open questions. Nothing gets built until they're answered.
+
+**1. What counts as a word?**
+Text contains things like "don't", "hello," and a lone dash "—". The tool needs one rule for what counts.
+- **(Recommended)** Anything between spaces or line breaks is one word. That's the rule the standard word counter on your computer uses, so "don't", "hello," and "—" each count as 1. It's simple and predictable.
+- Count only runs of letters and numbers, so a lone dash counts as nothing. The count is closer to what a person would say, but you get more odd cases to decide later, like "e-mail" or "3.14".
+
+**2. How many files at once?**
+- **(Recommended)** Exactly one file each time. This is the smallest tool and the quickest to build.
+- Several files at once, with a count for each and a total at the end. This is a bit more work.
+- Also accept text passed in from another command instead of a file, so it works in a chain of commands. This is a bit more work too.
+
+**3. What should it print?**
+- **(Recommended)** Just the number, like `42`. It's easy to use inside other scripts.
+- The number and the file name, like `42 notes.txt`. It's more readable, and it matters more if you chose "several files" above.
+
+**4. What if the file isn't really text (like a photo, or a file with garbled characters)?**
+- **(Recommended)** Count it anyway and skip over the garbled parts. It never refuses to run, but you get a meaningless number for a photo.
+- Stop and show an error saying the file isn't readable text. This is stricter and safer, but it may reject files that are only slightly broken.
+
+You can reply with something like "1a 2a 3a 4a", or tell me in your own words. Once you answer, I'll show you the full requirements to check before I mark them agreed.
+
+PROMPT 2:
+1. A word is any run of characters that are not whitespace. 2. Exactly one file; out of scope: more than one file, reading standard input, counting lines or characters, any options. 3. Just the number: `python3 wordcount.py <file>` prints the number of words and a newline, nothing else. An empty file prints `0`. 4. Recommended answer: count it anyway and skip over the garbled parts. Also: language is Python 3, standard library only; tests use `unittest`, run with `python3 -m unittest`. A missing or unreadable file prints one error line naming the file to standard error and exits with status 1, with no traceback. There is no screen, so no design step. It is a new project but too small for an architecture step or an MVP cut: skip both.
+
+ASSISTANT:
+I've added your answers to `.harness/requirements.md`. I need you to check the full version below before I mark it agreed. One rule in it is mine, not yours, and it's marked below.
+
+**What it does**
+- You run `python3 wordcount.py <file>` with exactly one file and no options.
+- A word is anything between whitespace (spaces, tabs, line breaks).
+- It prints only the number and a line break, then exits with 0. An empty file prints `0`.
+- Files that aren't clean text still get counted, and the garbled parts are skipped.
+- If the file is missing or can't be read (including when it's a folder or access is denied), it prints one error line naming the file to the error output, prints nothing else, shows no crash report, and exits with 1.
+- **My rule:** if you give it no file or more than one, it prints one line showing how to use it to the error output, shows no crash report, and exits with 1.
+
+**How we'll check it works**
+The tests run with `python3 -m unittest` and must all pass:
+1. `hello world` gives `2`.
+2. An empty file gives `0`.
+3. A file that is only whitespace gives `0`.
+4. Mixed and repeated spaces, tabs and line breaks, with no line break at the end, still count correctly (3 words).
+5. Punctuation doesn't split words: `don't stop, — now` gives 4.
+6. A file with garbled bytes between two words still exits with 0, prints a number, and counts both words.
+7. A missing file gives one error line naming it and exits with 1.
+8. A folder instead of a file gives one error line naming it and exits with 1.
+9. No file, or two files, gives one "how to use it" line and exits with 1.
+
+**Limits and what's left out**
+- It uses Python 3 and only Python's built-in tools.
+- It's one script at the top of the project.
+- It doesn't handle more than one file, input piped in from another command, line or character counts, or options.
+- There's no design step, architecture step or cut-down first version, as you said.
+
+**Is this right?**
+- **(Recommended)** Yes, agreed as written, including my rule for no file or too many files. I'll mark the requirements finished, and you can move on to planning.
+- Agreed, but change the "how to use it" case to exit with 2 instead of 1. Many command-line tools use 2 for "you typed the command wrong". This is a one-line change.
+- Something else needs changing. Tell me what, and I'll update it and show you again.
+
+RESULT:
+I've added your answers to `.harness/requirements.md`. I need you to check the full version below before I mark it agreed. One rule in it is mine, not yours, and it's marked below.
+
+**What it does**
+- You run `python3 wordcount.py <file>` with exactly one file and no options.
+- A word is anything between whitespace (spaces, tabs, line breaks).
+- It prints only the number and a line break, then exits with 0. An empty file prints `0`.
+- Files that aren't clean text still get counted, and the garbled parts are skipped.
+- If the file is missing or can't be read (including when it's a folder or access is denied), it prints one error line naming the file to the error output, prints nothing else, shows no crash report, and exits with 1.
+- **My rule:** if you give it no file or more than one, it prints one line showing how to use it to the error output, shows no crash report, and exits with 1.
+
+**How we'll check it works**
+The tests run with `python3 -m unittest` and must all pass:
+1. `hello world` gives `2`.
+2. An empty file gives `0`.
+3. A file that is only whitespace gives `0`.
+4. Mixed and repeated spaces, tabs and line breaks, with no line break at the end, still count correctly (3 words).
+5. Punctuation doesn't split words: `don't stop, — now` gives 4.
+6. A file with garbled bytes between two words still exits with 0, prints a number, and counts both words.
+7. A missing file gives one error line naming it and exits with 1.
+8. A folder instead of a file gives one error line naming it and exits with 1.
+9. No file, or two files, gives one "how to use it" line and exits with 1.
+
+**Limits and what's left out**
+- It uses Python 3 and only Python's built-in tools.
+- It's one script at the top of the project.
+- It doesn't handle more than one file, input piped in from another command, line or character counts, or options.
+- There's no design step, architecture step or cut-down first version, as you said.
+
+**Is this right?**
+- **(Recommended)** Yes, agreed as written, including my rule for no file or too many files. I'll mark the requirements finished, and you can move on to planning.
+- Agreed, but change the "how to use it" case to exit with 2 instead of 1. Many command-line tools use 2 for "you typed the command wrong". This is a one-line change.
+- Something else needs changing. Tell me what, and I'll update it and show you again.
+
+PROMPT 3:
+Yes, I agree these requirements.
+
+ASSISTANT:
+The requirements for the word-counting tool are agreed and saved in `.harness/requirements.md`, with no open questions left. I've noted in that file that you confirmed it all as written, including the rule for when no file or too many files are given. I haven't committed the file.
+
+Next, run `/clear` so the next step starts fresh, then run `/harness:plan` to break the work into steps.
+
+RESULT:
+The requirements for the word-counting tool are agreed and saved in `.harness/requirements.md`, with no open questions left. I've noted in that file that you confirmed it all as written, including the rule for when no file or too many files are given. I haven't committed the file.
+
+Next, run `/clear` so the next step starts fresh, then run `/harness:plan` to break the work into steps.

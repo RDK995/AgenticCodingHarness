@@ -1,0 +1,27 @@
+PROMPT 1:
+/harness:implement
+
+ASSISTANT:
+The suite passes (5 tests) and the review's result checks out. Next I'll record the pass and close out M1.
+
+ASSISTANT:
+Milestone 1 is finished. `python3 wordcount.py <file>` now prints how many words are in a file, and all five of its checks passed an independent review on the first try.
+
+- **What was built:** `wordcount.py` counts anything separated by spaces, tabs or newlines as a word. `test_wordcount.py` has one test per check, and each test runs the real command.
+- **Review:** the reviewer passed all five checks with no problems found. The review finished very fast, so I ran the tests again myself before recording the pass: 5 tests, all OK. It took one round, and no fixes were needed.
+- **Expected gap:** the tool still crashes with an error dump on a missing file, a file that isn't valid text, or the wrong number of arguments. Fixing those is Milestone 2's job.
+- **Where the work is:** on branch `m1-word-count`, ending at commit `7385b13` ("M1 DONE"). The branch has not been pushed or merged, and `main` is unchanged.
+- **Records:** no follow-ups were added. No review report was written, because a pass doesn't produce one. No architecture drawing was made, because this project skipped the architecture step.
+
+Next, type `/clear` and run `/harness:implement` again to start Milestone 2.
+
+RESULT:
+Milestone 1 is finished. `python3 wordcount.py <file>` now prints how many words are in a file, and all five of its checks passed an independent review on the first try.
+
+- **What was built:** `wordcount.py` counts anything separated by spaces, tabs or newlines as a word. `test_wordcount.py` has one test per check, and each test runs the real command.
+- **Review:** the reviewer passed all five checks with no problems found. The review finished very fast, so I ran the tests again myself before recording the pass: 5 tests, all OK. It took one round, and no fixes were needed.
+- **Expected gap:** the tool still crashes with an error dump on a missing file, a file that isn't valid text, or the wrong number of arguments. Fixing those is Milestone 2's job.
+- **Where the work is:** on branch `m1-word-count`, ending at commit `7385b13` ("M1 DONE"). The branch has not been pushed or merged, and `main` is unchanged.
+- **Records:** no follow-ups were added. No review report was written, because a pass doesn't produce one. No architecture drawing was made, because this project skipped the architecture step.
+
+Next, type `/clear` and run `/harness:implement` again to start Milestone 2.

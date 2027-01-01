@@ -9,11 +9,19 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 HEADING = "## Telemetry and reviewing runs"
 PREVIOUS_HEADING = "## Running the full browser suite"
-NEXT_HEADING = "## Philosophy"
+NEXT_HEADING = "## Measuring a run"
 
 
 def read(name):
     return " ".join((ROOT / name).read_text().split())
+
+
+def raw(name):
+    return (ROOT / name).read_text()
+
+
+def level_two_headings(name):
+    return [line for line in raw(name).splitlines() if line.startswith("## ")]
 
 
 def sentences(text):
@@ -25,11 +33,22 @@ class TelemetryReadmeSection(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        text = read("README.md")
+        text = read("docs/guides/telemetry.md")
         start = text.find(HEADING)
         end = text.find(NEXT_HEADING, start + 1) if start != -1 else -1
-        previous = text.find(PREVIOUS_HEADING)
-        cls.found = start != -1 and end != -1 and previous != -1 and previous < start < end
+        previous = read("docs/guides/testing.md").find(PREVIOUS_HEADING)
+        readme = read("README.md")
+        guides = readme[readme.find("## Guides"):]
+        before = guides.find("](docs/guides/testing.md)")
+        after = guides.find("](docs/guides/telemetry.md)")
+        testing_headings = level_two_headings("docs/guides/testing.md")
+        telemetry_headings = level_two_headings("docs/guides/telemetry.md")
+        cls.last_testing_heading = testing_headings[-1] if testing_headings else ""
+        cls.first_telemetry_heading = telemetry_headings[0] if telemetry_headings else ""
+        cls.found = (
+            start != -1 and end != -1 and previous != -1 and start < end and "## Guides" in readme and -1 < before < after
+            and cls.last_testing_heading == PREVIOUS_HEADING and cls.first_telemetry_heading == HEADING
+        )
         cls.section = text[start:end] if cls.found else ""
 
     def assertSentence(self, *phrases):
@@ -37,7 +56,12 @@ class TelemetryReadmeSection(unittest.TestCase):
         self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
 
     def test_section_sits_between_browser_suite_and_philosophy(self):
-        self.assertTrue(self.found, "missing '## Telemetry and reviewing runs' between '## Running the full browser suite' and '## Philosophy'")
+        self.assertTrue(
+            self.found,
+            f"expected '## Telemetry and reviewing runs' as the first '## ' heading of telemetry.md (found {self.first_telemetry_heading!r}), "
+            f"'## Running the full browser suite' as the last '## ' heading of testing.md (found {self.last_testing_heading!r}), "
+            "'## Measuring a run' after it, and testing.md linked before telemetry.md in the README",
+        )
 
     def test_optional_and_records_nothing_without_setup(self):
         self.assertSentence("optional", "without setup", "records nothing")

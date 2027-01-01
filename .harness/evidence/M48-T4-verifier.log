@@ -1,0 +1,68 @@
+Verifier log M48-T4, commit aa641c6 plus working tree (diff range aa641c6..working tree)
+== Packet Tests ==
+command: for t in readme-dictionary guides; do python3 .harness-dev/test-$t.py || exit 1; done
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.210s
+
+OK
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.014s
+
+OK
+packet exit status: 0
+== Recorded Check script (copied to /tmp/m48t4/check.py) ==
+command: python3 -I /tmp/m48t4/check.py (cwd project root)
+rows 152, quotes checked 206, problems 0
+check exit status: 0
+== Related tests reading README.md ==
+command: python3 .harness-dev/test-archive-milestones.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.444s
+
+OK
+test-archive-milestones exit status: 0
+command: python3 .harness-dev/test-install.py
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 7.167s
+
+OK
+test-install exit status: 0
+command: python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+test-no-project-review exit status: 0
+command: python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+test-plan-skill exit status: 0
+command: python3 .harness-dev/test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.028s
+
+OK
+test-readme-slow-tests exit status: 0
+command: python3 .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+test-readme-telemetry exit status: 0
+command: python3 .harness-dev/test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.018s
+
+OK
+test-reference-layout exit status: 0

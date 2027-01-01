@@ -1,0 +1,547 @@
+commit: dc9ad1ab3cc1398212440aded383039d8be0ff43 (working tree uncommitted)
+command: python3 .harness-dev/test-slow-tests.py
+.......................................................................
+----------------------------------------------------------------------
+Ran 71 tests in 57.049s
+
+OK
+exit status: 0
+
+===== 2. Class run, current tree: NamedFiles IndirectUse CannotTell =====
+commit: dc9ad1ab3cc1398212440aded383039d8be0ff43 (working tree uncommitted)
+command: python3 .harness-dev/test-slow-tests.py -v NamedFiles IndirectUse CannotTell
+test_a_test_that_changes_its_file_saves_no_pass (__main__.NamedFiles.test_a_test_that_changes_its_file_saves_no_pass) ... ok
+test_absent_folder_executable_bit_case_and_symlinked_file (__main__.NamedFiles.test_absent_folder_executable_bit_case_and_symlinked_file) ... ok
+test_folder_links_saved_passes_and_special_files_are_not_trusted (__main__.NamedFiles.test_folder_links_saved_passes_and_special_files_are_not_trusted) ... ok
+test_git_ignored_named_file (__main__.NamedFiles.test_git_ignored_named_file) ... ok
+test_named_file (__main__.NamedFiles.test_named_file) ... ok
+test_named_folder (__main__.NamedFiles.test_named_folder) ... ok
+test_real_command_line (__main__.NamedFiles.test_real_command_line) ... ok
+test_command_only (__main__.IndirectUse.test_command_only) ... ok
+test_imports_in_code_held_in_a_string (__main__.IndirectUse.test_imports_in_code_held_in_a_string) ... ok
+test_javascript_and_typescript_imports (__main__.IndirectUse.test_javascript_and_typescript_imports) ... ok
+test_mention_in_a_file_that_is_not_used_does_not_matter (__main__.IndirectUse.test_mention_in_a_file_that_is_not_used_does_not_matter) ... ok
+test_named_scripts_modules_conftest_and_tools (__main__.IndirectUse.test_named_scripts_modules_conftest_and_tools) ... ok
+test_package_manager_and_make_in_the_command (__main__.IndirectUse.test_package_manager_and_make_in_the_command) ... ok
+test_python_imports (__main__.IndirectUse.test_python_imports) ... ok
+test_real_command_line (__main__.IndirectUse.test_real_command_line) ... ok
+test_a_named_script_under_harness_is_never_trusted (__main__.CannotTell.test_a_named_script_under_harness_is_never_trusted)
+Nothing listed mentions .harness: only the command names the script. ... ok
+test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) ... ok
+test_command_that_changes_folder_is_not_recognised (__main__.CannotTell.test_command_that_changes_folder_is_not_recognised) ... ok
+test_complete_names_are_reused (__main__.CannotTell.test_complete_names_are_reused) ... ok
+test_complete_names_in_javascript_are_reused (__main__.CannotTell.test_complete_names_in_javascript_are_reused) ... ok
+test_default_export_is_not_followed_blindly (__main__.CannotTell.test_default_export_is_not_followed_blindly)
+M41 review F1, case 7. ... ok
+test_javascript_built_paths (__main__.CannotTell.test_javascript_built_paths) ... ok
+test_javascript_uses_that_are_not_recognised (__main__.CannotTell.test_javascript_uses_that_are_not_recognised) ... ok
+test_other_files_that_mention_harness (__main__.CannotTell.test_other_files_that_mention_harness) ... ok
+test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) ... ok
+test_paths_that_leave_a_container_a_call_or_the_folder (__main__.CannotTell.test_paths_that_leave_a_container_a_call_or_the_folder)
+M41 review F1, cases 1 to 6. ... ok
+test_real_command_line (__main__.CannotTell.test_real_command_line) ... ok
+test_recognised_uses_are_reused (__main__.CannotTell.test_recognised_uses_are_reused) ... ok
+test_relative_imports_that_are_all_there_are_reused (__main__.CannotTell.test_relative_imports_that_are_all_there_are_reused) ... ok
+test_uses_that_are_not_recognised (__main__.CannotTell.test_uses_that_are_not_recognised) ... ok
+test_variable_from_another_file (__main__.CannotTell.test_variable_from_another_file) ... ok
+test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses)
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... ok
+test_wildcard (__main__.CannotTell.test_wildcard) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 22.477s
+
+OK
+exit status: 0
+
+===== 3. New method against HEAD script (temp copy) =====
+command: python3 .harness-dev/test-slow-tests.py -v CannotTell.test_ways_round_the_recognised_uses (cwd: temp copy of HEAD with the working-tree test file)
+test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses)
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... 
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+globals()['D']]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+locals().get('D')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+getattr(n, 'D')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+eval('str(D)')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+exec('x = D')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+open(D).name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+Path(D).open().name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+with open(D) as f:
+    f.name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+f = open(D)
+f.buffer.name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [run('cat .harness/tasks/a.md | xargs python3 climb.py')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [run('cat .harness/tasks/a.md | sh')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [open = climb
+open('.harness/tasks/a.md')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [os.path.exists = climb
+os.path.exists('.harness/tasks/a.md')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [def f(open):
+    open('.harness/tasks/a.md')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+eval("D");]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+conf["D"];]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+createReadStream(D).path;]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+const s = fs.createReadStream(D);
+s.path;]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [createReadStream('.harness/tasks/a.md', o).path;]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [fs.readFileSync = climb;
+fs.readFileSync('.harness/tasks/a.md');]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [function f(readFileSync) {
+  readFileSync('.harness/tasks/a.md');
+}]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+  test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const f = (n, existsSync) => {
+  existsSync('.harness/tasks/a.md');
+};]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name. ... FAIL
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+globals()['D']]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.335850+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+locals().get('D')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.391906+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+getattr(n, 'D')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.400400+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+eval('str(D)')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.408109+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+exec('x = D')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.415816+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+open(D).name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.423425+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+Path(D).open().name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.431119+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+with open(D) as f:
+    f.name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.438831+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [D = '.harness/tasks/a.md'
+f = open(D)
+f.buffer.name]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.446880+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [run('cat .harness/tasks/a.md | xargs python3 climb.py')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.454668+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [run('cat .harness/tasks/a.md | sh')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.462347+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [open = climb
+open('.harness/tasks/a.md')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.469892+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [os.path.exists = climb
+os.path.exists('.harness/tasks/a.md')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.483874+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [def f(open):
+    open('.harness/tasks/a.md')]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1111, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: slow_test.py {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T13:27:57.491604+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+eval("D");]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.546562+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+conf["D"];]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.599676+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+createReadStream(D).path;]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.609187+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const D = ".harness/tasks/a.md";
+const s = fs.createReadStream(D);
+s.path;]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.617478+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [createReadStream('.harness/tasks/a.md', o).path;]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.625517+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [fs.readFileSync = climb;
+fs.readFileSync('.harness/tasks/a.md');]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.633488+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [function f(readFileSync) {
+  readFileSync('.harness/tasks/a.md');
+}]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.641372+00:00 by the verifier
+
+======================================================================
+FAIL: test_ways_round_the_recognised_uses (__main__.CannotTell.test_ways_round_the_recognised_uses) [const f = (n, existsSync) => {
+  existsSync('.harness/tasks/a.md');
+};]
+M41-C2: a name as a string, a path read back off the file, a second program, a rebound name.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 1116, in test_ways_round_the_recognised_uses
+    self.ran(f"cannot tell which .harness/ files are used: x.test.ts {self.ODD}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m41c2-head.ULyDDk/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T13:27:57.649312+00:00 by the verifier
+
+----------------------------------------------------------------------
+Ran 1 test in 0.478s
+
+FAILED (failures=22)
+
+===== 4. Current tree: F1 methods (cases 1-6 and 7) and reuse method =====
+command: python3 .harness-dev/test-slow-tests.py -v CannotTell.test_paths_that_leave_a_container_a_call_or_the_folder
+test_paths_that_leave_a_container_a_call_or_the_folder (__main__.CannotTell.test_paths_that_leave_a_container_a_call_or_the_folder)
+M41 review F1, cases 1 to 6. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.489s
+
+OK
+exit status: 0
+command: python3 .harness-dev/test-slow-tests.py -v CannotTell.test_default_export_is_not_followed_blindly
+test_default_export_is_not_followed_blindly (__main__.CannotTell.test_default_export_is_not_followed_blindly)
+M41 review F1, case 7. ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.299s
+
+OK
+exit status: 0
+command: python3 .harness-dev/test-slow-tests.py -v CannotTell.test_recognised_uses_are_reused
+test_recognised_uses_are_reused (__main__.CannotTell.test_recognised_uses_are_reused) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.902s
+
+OK
+exit status: 0
+
+===== 5. Probe: f = open(D) then f.name, print(f.name), json.load reuse (probe in /tmp, not in repo) =====
+command: python3 /tmp/m41c2-probe/probe.py Probe.test_fix2_exact_form
+test_fix2_exact_form (__main__.Probe.test_fix2_exact_form) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.423s
+
+OK
+exit status: 1 (the HEAD-copy run above, recorded when it ran)

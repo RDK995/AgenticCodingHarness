@@ -20,7 +20,7 @@ class CompactReturnTests(unittest.TestCase):
         self.assertIn("never use it outside that directory", self.reviewer)
 
     def test_reviewer_returns_a_compact_envelope(self):
-        for field in ("Verdict:", "Report:", "Per-Criterion:", "Findings:", "Scope:", "Result:"):
+        for field in ("Verdict:", "Report:", "Per-Criterion:", "Reused Passes:", "Findings:", "Scope:", "Result:"):
             self.assertIn(field, self.reviewer)
         self.assertIn("not the report body", self.reviewer)
 

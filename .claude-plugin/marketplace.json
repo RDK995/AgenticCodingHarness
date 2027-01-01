@@ -1,0 +1,12 @@
+{
+  "name": "agentic-harness",
+  "owner": {
+    "name": "Ryan Kenny"
+  },
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./"
+    }
+  ]
+}

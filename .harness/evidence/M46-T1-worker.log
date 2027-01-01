@@ -1,0 +1,373 @@
+commit a7e27bfe821690d4880e82db260aafae766ec822
+== RED
+.......................................F..FFFFFFFFFFFFFFFFFFFFFFFFFFFF..........E...
+======================================================================
+ERROR: test_prompt_milestone_and_a_dispatcher_that_sorts_after_its_subagent (__main__.SubagentTests.test_prompt_milestone_and_a_dispatcher_that_sorts_after_its_subagent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 838, in test_prompt_milestone_and_a_dispatcher_that_sorts_after_its_subagent
+    self.finish(repo)
+    ~~~~~~~~~~~^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 496, in finish
+    self.settle()
+    ~~~~~~~~~~~^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-send.py", line 184, in settle
+    self.assertTrue(wait_for(idle), "outbox not drained / sender still running")
+                    ~~~~~~~~^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-send.py", line 58, in wait_for
+    if condition():
+       ~~~~~~~~~^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-send.py", line 183, in <lambda>
+    idle = lambda: not self.pending() and self.lock_free() and not self.sender_processes()  # noqa: E731
+                       ~~~~~~~~~~~~^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-send.py", line 180, in pending
+    return [p for p in (self.dir / "outbox.jsonl", self.dir / "sending.jsonl") if p.exists() and p.stat().st_size]
+                                                                                                 ~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 654, in stat
+    return os.stat(self, follow_symlinks=follow_symlinks)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/tmpfznnpr6g/home/.config/harness/telemetry/outbox.jsonl'
+
+======================================================================
+FAIL: test_installed_copy_traces_carry_the_full_commit (__main__.InstalledCopyTraceTests.test_installed_copy_traces_carry_the_full_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 768, in test_installed_copy_traces_carry_the_full_commit
+    self.assertEqual(meta, self.full(repo, harness_version=OLD_SHA))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'pro[83 chars]n', 'harness_version': '9.8.7-test', 'agent_ro[101 chars]s-9'} != {'pro[83 chars]n', 'milestone': 'M3', 'phase': 'implementatio[131 chars]ccc'}
+  {'agent_role': 'main',
+   'checkout_kind': 'main',
+   'checkout_name': 'main',
+   'git_branch': 'main',
+-  'harness_version': '9.8.7-test',
++  'harness_version': '0123456789abcccccccccccccccccccccccccccc',
+   'milestone': 'M3',
+   'model': 'claude-opus-9',
+   'phase': 'implementation',
+   'project': 'proj',
+   'skill': 'implement'}
+
+======================================================================
+FAIL: test_directory_in_place_of_the_list_gives_the_folder_commit (__main__.InstalledCopyVersionTests.test_directory_in_place_of_the_list_gives_the_folder_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 347, in test_directory_in_place_of_the_list_gives_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_folder_that_is_no_commit (__main__.InstalledCopyVersionTests.test_folder_that_is_no_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 385, in test_folder_that_is_no_commit
+    self.assertEqual(labels.harness_version(root), NEW_SHA)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '1.2.0' != 'fedcba987654dddddddddddddddddddddddddddd'
+- 1.2.0
++ fedcba987654dddddddddddddddddddddddddddd
+
+
+======================================================================
+FAIL: test_later_entry_of_several_names_the_copy (__main__.InstalledCopyVersionTests.test_later_entry_of_several_names_the_copy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 326, in test_later_entry_of_several_names_the_copy
+    self.assertEqual(labels.harness_version(root), OLD_SHA)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789abcccccccccccccccccccccccccccc'
+
+======================================================================
+FAIL: test_list_commit_that_disagrees_with_the_folder_is_not_trusted (__main__.InstalledCopyVersionTests.test_list_commit_that_disagrees_with_the_folder_is_not_trusted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 379, in test_list_commit_that_disagrees_with_the_folder_is_not_trusted
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_list_names_the_copy (__main__.InstalledCopyVersionTests.test_list_names_the_copy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 321, in test_list_names_the_copy
+    self.assertEqual(labels.harness_version(root), OLD_SHA)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789abcccccccccccccccccccccccccccc'
+
+======================================================================
+FAIL: test_list_not_naming_the_copy_gives_the_folder_commit (__main__.InstalledCopyVersionTests.test_list_not_naming_the_copy_gives_the_folder_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 374, in test_list_not_naming_the_copy_gives_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_missing_list_gives_the_folder_commit (__main__.InstalledCopyVersionTests.test_missing_list_gives_the_folder_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 335, in test_missing_list_gives_the_folder_commit
+    self.assertEqual(labels.harness_version(self.copy(version="1.0.0")), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '1.0.0' != '0123456789ab'
+- 1.0.0
++ 0123456789ab
+
+
+======================================================================
+FAIL: test_older_copy_keeps_its_own_commit_after_an_update (__main__.InstalledCopyVersionTests.test_older_copy_keeps_its_own_commit_after_an_update)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 331, in test_older_copy_keeps_its_own_commit_after_an_update
+    self.assertEqual(labels.harness_version(old), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_unparsable_list_gives_the_folder_commit (__main__.InstalledCopyVersionTests.test_unparsable_list_gives_the_folder_commit) [not JSON]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 355, in test_unparsable_list_gives_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_unparsable_list_gives_the_folder_commit (__main__.InstalledCopyVersionTests.test_unparsable_list_gives_the_folder_commit) [not UTF-8]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 355, in test_unparsable_list_gives_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_unparsable_list_gives_the_folder_commit (__main__.InstalledCopyVersionTests.test_unparsable_list_gives_the_folder_commit) [too deep]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 355, in test_unparsable_list_gives_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_unreadable_list_gives_the_folder_commit (__main__.InstalledCopyVersionTests.test_unreadable_list_gives_the_folder_commit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 342, in test_unreadable_list_gives_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data=[])
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data='x')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data=3)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': []})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': 'x'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': {}}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': 'x'}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': 5}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': ['x', None, 1]}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': [{'scope': 'user', 'installPath': 5, 'gitCommitSha': '0123456789abcccccccccccccccccccccccccccc'}]}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': [{'scope': 'user', 'installPath': 'a\x00b', 'gitCommitSha': '0123456789abcccccccccccccccccccccccccccc'}]}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': [{'scope': 'user', 'installPath': '/private/tmp/tmp_s65drnj/plugins/cache/agentic-harness/harness/0123456789ab', 'gitCommitSha': 5}]}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': [{'scope': 'user', 'installPath': '/private/tmp/tmp_s65drnj/plugins/cache/agentic-harness/harness/0123456789ab', 'gitCommitSha': '0123456789ab'}]}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+======================================================================
+FAIL: test_wrong_types_at_each_level_give_the_folder_commit (__main__.InstalledCopyVersionTests.test_wrong_types_at_each_level_give_the_folder_commit) (data={'plugins': {'p': [{'scope': 'user', 'installPath': '/private/tmp/tmp_s65drnj/plugins/cache/agentic-harness/harness/0123456789ab', 'gitCommitSha': 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz'}]}})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-telemetry-labels.py", line 369, in test_wrong_types_at_each_level_give_the_folder_commit
+    self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: None != '0123456789ab'
+
+----------------------------------------------------------------------
+Ran 67 tests in 35.502s
+
+FAILED (failures=29, errors=1)
+exit 1
+.............F...F......................
+======================================================================
+FAIL: test_update_says_every_change_is_available_and_reviews_need_a_checkout_for_history (__main__.InstallGuide.test_update_says_every_change_is_available_and_reviews_need_a_checkout_for_history)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 253, in test_update_says_every_change_is_available_and_reviews_need_a_checkout_for_history
+    self.assertIn("Every change merged to main is available as an update", text)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'Every change merged to main is available as an update' not found in 'Refresh the marketplace, then update the harness: ``` claude plugin marketplace update agentic-harness claude plugin update harness@agentic-harness ``` Then restart Claude Code.'
+
+======================================================================
+FAIL: test_plugin_manifest_has_no_version (__main__.Licence.test_plugin_manifest_has_no_version)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 320, in test_plugin_manifest_has_no_version
+    self.assertNotIn("version", json.loads(read(".claude-plugin/plugin.json")))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'version' unexpectedly found in {'name': 'harness', 'description': 'Turns rough software requirements into reviewed, tested implementation through a controlled agentic workflow: roast requirements, agree an architecture for new projects, optionally carve an MVP that delivers end-to-end value on its own, plan milestones, implement with Red-Green-Refactor, and require fresh-context review before completion.', 'version': '0.2.0', 'hooks': './hooks/telemetry.json', 'license': 'MIT'}
+
+----------------------------------------------------------------------
+Ran 40 tests in 4.154s
+
+FAILED (failures=2)
+exit 1
+== GREEN
+## test-telemetry-labels
+...................................................................
+----------------------------------------------------------------------
+Ran 67 tests in 38.706s
+
+OK
+exit 0
+## test-install
+........................................
+----------------------------------------------------------------------
+Ran 40 tests in 4.562s
+
+OK
+exit 0
+## test-telemetry-folders
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 5.382s
+
+OK
+exit 0
+## test-telemetry-outbox
+..........................................................
+----------------------------------------------------------------------
+Ran 58 tests in 59.892s
+
+OK
+exit 0
+## test-telemetry-send
+................
+----------------------------------------------------------------------
+Ran 16 tests in 28.325s
+
+OK
+exit 0

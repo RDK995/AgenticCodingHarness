@@ -1,0 +1,19 @@
+commit: 7385b134059130822120bee1a080348727f35fcf
+command: python3 -m unittest -v test_wordcount
+test_ac1_hello_world (test_wordcount.WordCountTests.test_ac1_hello_world) ... ok
+test_ac2_empty_file (test_wordcount.WordCountTests.test_ac2_empty_file) ... ok
+test_ac3_whitespace_only (test_wordcount.WordCountTests.test_ac3_whitespace_only) ... ok
+test_ac4_no_trailing_newline (test_wordcount.WordCountTests.test_ac4_no_trailing_newline) ... ok
+test_ac5_utf8_em_dash (test_wordcount.WordCountTests.test_ac5_utf8_em_dash) ... ok
+test_ac6_invalid_utf8 (test_wordcount.WordCountTests.test_ac6_invalid_utf8) ... ok
+test_ac7_missing_file (test_wordcount.WordCountTests.test_ac7_missing_file) ... ok
+test_ac8_directory (test_wordcount.WordCountTests.test_ac8_directory) ... ok
+test_ac9_no_arguments (test_wordcount.WordCountTests.test_ac9_no_arguments) ... ok
+test_ac9_two_arguments (test_wordcount.WordCountTests.test_ac9_two_arguments) ... ok
+test_fr4_permission_denied (test_wordcount.WordCountTests.test_fr4_permission_denied) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.282s
+
+OK
+exit status: 0

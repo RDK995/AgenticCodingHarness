@@ -45,12 +45,14 @@ DEFAULT_STEP_TIMEOUT = 3 * 60 * 60
 DEFAULT_NICE = 10
 DEFAULT_BASH_MAX_TIMEOUT_MS = 30 * 60 * 1000  # longest one Bash command may run in a step session
 START_WAIT = 4.0
-STOP_EXTRA_WAIT = 10.0
+STOP_EXTRA_WAIT = 45.0  # long enough for the stop notification to use every try
 POLL = 0.1
 WAIT_LIMIT = 12 * 3600  # a usage-limit reset further ahead than this still ends the loop
 WAIT_MARGIN = 120  # the loop starts the next step this long after the reset
 DEFAULT_ALERT_CONFIG = "~/.config/harness-e2e/alert.json"
 NTFY_TIMEOUT = 10  # seconds one ntfy POST may take
+NTFY_RETRY_DELAYS = (1, 3)  # seconds before each further try when the connection to ntfy fails
+NETWORK_ERROR = "network error: "
 NTFY_LIMIT = 4096  # largest message body ntfy accepts, in UTF-8 bytes
 TRUNCATED_MARK = " … [truncated]"
 CHECK_TIMEOUT = 120  # seconds the sign-in check session may run (2 minutes)
@@ -336,6 +338,10 @@ def ntfy_sink(path: str, opener=urllib.request.urlopen):
     Every reason is built from fixed text, status codes and class names, never from an
     exception's text or the URL, and is raised outside any except block so no chained
     exception (which would carry the URL) is attached.
+
+    A failed connection is tried again after each of NTFY_RETRY_DELAYS; any answer from the
+    server, and any config problem, is final. A timed-out try may still have been delivered,
+    so a message can rarely arrive twice.
     """
 
     def attempt(message: str) -> tuple[str | None, str]:
@@ -363,17 +369,24 @@ def ntfy_sink(path: str, opener=urllib.request.urlopen):
             return f"HTTP {code}", topic
         except urllib.error.URLError as error:
             cause = error.reason if isinstance(error.reason, BaseException) else error
-            return f"network error: {type(cause).__name__}", topic
+            return f"{NETWORK_ERROR}{type(cause).__name__}", topic
         except Exception as error:
-            return f"network error: {type(error).__name__}", topic
+            return f"{NETWORK_ERROR}{type(error).__name__}", topic
         if isinstance(status, int) and 200 <= status < 300:
             return None, f"ntfy HTTP {status}"
         return f"HTTP {status if isinstance(status, int) else 'status unknown'}", topic
 
     def send(message: str) -> str:
         reason, detail = attempt(message)
+        tries = 1
+        for delay in NTFY_RETRY_DELAYS:
+            if reason is None or not reason.startswith(NETWORK_ERROR):
+                break
+            time.sleep(delay)
+            reason, detail = attempt(message)
+            tries += 1
         if reason is None:
-            return detail
+            return detail if tries == 1 else f"{detail}, try {tries}"
         if detail:  # final guard: the topic never leaves the sink
             reason = reason.replace(detail, "<topic>")
         raise NotSent(reason) from None

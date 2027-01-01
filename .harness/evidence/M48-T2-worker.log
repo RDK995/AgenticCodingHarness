@@ -1,0 +1,15 @@
+commit aa641c62619c691d373d46d275e8c329852a41a3
+$ python3 .harness-dev/test-readme-dictionary.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.203s
+
+OK
+exit 0
+$ python3 .harness-dev/test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.013s
+
+OK
+exit 0

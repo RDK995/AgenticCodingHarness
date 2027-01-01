@@ -292,6 +292,112 @@ class HarnessVersionTests(Base):
                 os.environ["GIT_DIR"] = saved
 
 
+OLD_SHA = "0123456789ab" + "c" * 28
+NEW_SHA = "fedcba987654" + "d" * 28
+
+
+class InstalledCopyVersionTests(Base):
+    """M46-AC3: a copy in `<plugins>/cache/<marketplace>/<plugin>/<folder>`, with no `.git` entry."""
+
+    def copy(self, folder=OLD_SHA[:12], version=None):
+        root = self.tmp / "plugins" / "cache" / "agentic-harness" / "harness" / folder
+        (root / ".claude-plugin").mkdir(parents=True)
+        manifest = {"name": "harness"} if version is None else {"name": "harness", "version": version}
+        (root / ".claude-plugin" / "plugin.json").write_text(json.dumps(manifest))
+        return root
+
+    def list_path(self):
+        return self.tmp / "plugins" / "installed_plugins.json"
+
+    def write_list(self, *entries):
+        self.list_path().write_text(json.dumps({"version": 2, "plugins": {"harness@agentic-harness": list(entries)}}))
+
+    def entry(self, root, sha):
+        return {"scope": "user", "installPath": str(root), "gitCommitSha": sha}
+
+    def test_list_names_the_copy(self):
+        root = self.copy()
+        self.write_list(self.entry(root, OLD_SHA))
+        self.assertEqual(labels.harness_version(root), OLD_SHA)
+
+    def test_later_entry_of_several_names_the_copy(self):
+        root = self.copy()
+        self.write_list(self.entry(self.tmp / "elsewhere", NEW_SHA), self.entry(root, OLD_SHA))
+        self.assertEqual(labels.harness_version(root), OLD_SHA)
+
+    def test_older_copy_keeps_its_own_commit_after_an_update(self):
+        old, new = self.copy(OLD_SHA[:12]), self.copy(NEW_SHA[:12])
+        self.write_list(self.entry(new, NEW_SHA))
+        self.assertEqual(labels.harness_version(old), OLD_SHA[:12])
+        self.assertEqual(labels.harness_version(new), NEW_SHA)
+
+    def test_missing_list_gives_the_folder_commit(self):
+        self.assertEqual(labels.harness_version(self.copy(version="1.0.0")), OLD_SHA[:12])
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read a chmod 000 file")
+    def test_unreadable_list_gives_the_folder_commit(self):
+        root = self.copy()
+        self.write_list(self.entry(root, OLD_SHA))
+        self.list_path().chmod(0)
+        self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+
+    def test_directory_in_place_of_the_list_gives_the_folder_commit(self):
+        root = self.copy()
+        self.list_path().mkdir()
+        self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+
+    def test_unparsable_list_gives_the_folder_commit(self):
+        root = self.copy()
+        for name, data in (("not JSON", b"{not json"), ("not UTF-8", b"\xff\xfe\x00{"),
+                           ("too deep", b"[" * 100000)):
+            with self.subTest(name):
+                self.list_path().write_bytes(data)
+                self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+
+    def test_wrong_types_at_each_level_give_the_folder_commit(self):
+        root = self.copy()
+        good = self.entry(root, OLD_SHA)
+        for data in ([], "x", 3, None, {}, {"plugins": []}, {"plugins": "x"}, {"plugins": {"p": {}}},
+                     {"plugins": {"p": "x"}}, {"plugins": {"p": 5}}, {"plugins": {"p": ["x", None, 1]}},
+                     {"plugins": {"p": [dict(good, installPath=5)]}},
+                     {"plugins": {"p": [dict(good, installPath="a\x00b")]}},
+                     {"plugins": {"p": [dict(good, gitCommitSha=5)]}},
+                     {"plugins": {"p": [dict(good, gitCommitSha=OLD_SHA[:12])]}},
+                     {"plugins": {"p": [dict(good, gitCommitSha="z" * 40)]}}):
+            with self.subTest(data=data):
+                self.list_path().write_text(json.dumps(data))
+                self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+
+    def test_list_not_naming_the_copy_gives_the_folder_commit(self):
+        root = self.copy()
+        self.write_list(self.entry(root.parent, OLD_SHA), self.entry(root / "sub", OLD_SHA))
+        self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+
+    def test_list_commit_that_disagrees_with_the_folder_is_not_trusted(self):
+        root = self.copy()
+        self.write_list(self.entry(root, NEW_SHA))
+        self.assertEqual(labels.harness_version(root), OLD_SHA[:12])
+
+    def test_folder_that_is_no_commit(self):
+        root = self.copy("1.2.0", version="1.2.0")
+        self.assertEqual(labels.harness_version(root), "1.2.0")
+        self.write_list(self.entry(root, NEW_SHA))
+        self.assertEqual(labels.harness_version(root), NEW_SHA)
+        bare = self.copy("unknown")
+        self.assertIsNone(labels.harness_version(bare))
+
+    def test_commit_named_folder_outside_the_layout_is_not_a_label(self):
+        root = self.tmp / OLD_SHA[:12]
+        root.mkdir()
+        self.assertIsNone(labels.harness_version(root))
+
+    def test_broken_git_entry_is_none_even_when_the_list_names_it(self):
+        root = self.copy()
+        self.write_list(self.entry(root, OLD_SHA))
+        (root / ".git").write_text("gitdir: /nonexistent/place\n")
+        self.assertIsNone(labels.harness_version(root))
+
+
 class CurrentMilestoneTests(Base):
     def state(self, data):
         (self.tmp / ".harness").mkdir(exist_ok=True)
@@ -325,7 +431,7 @@ class CurrentMilestoneTests(Base):
 
 # ---- the labels on traces and subagent spans, through the registered hook into a fake Langfuse ----
 
-VERSION = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+VERSION = "9.8.7-test"  # written into the copied manifest; the real one has no version
 SPAN_KEYS = ("agent_id", "agent_type", "description", "dispatch", "dispatched_by")
 
 
@@ -347,6 +453,8 @@ def set_milestones(project, current, *others):
 def copy_plugin(target):
     for name in ("scripts", "hooks", ".claude-plugin"):
         shutil.copytree(str(ROOT / name), str(target / name), ignore=shutil.ignore_patterns("__pycache__"))
+    manifest = target / ".claude-plugin" / "plugin.json"
+    manifest.write_text(json.dumps(dict(json.loads(manifest.read_text()), version=VERSION)))
     return target
 
 
@@ -646,6 +754,18 @@ class VersionTests(HookBase):
         fx.append(self.main(), reply(3.0, "msg_2"))
         self.finish(repo)
         self.assertEqual(self.trace()[0]["harness_version"], git(plugin, "rev-parse", "HEAD"))
+
+
+class InstalledCopyTraceTests(HookBase):
+    def test_installed_copy_traces_carry_the_full_commit(self):
+        plugins = self.tmp / "config" / "plugins"
+        root = copy_plugin(plugins / "cache" / "agentic-harness" / "harness" / OLD_SHA[:12])
+        (plugins / "installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": {
+            "harness@agentic-harness": [{"scope": "user", "installPath": str(root), "gitCommitSha": OLD_SHA}]}}))
+        self.set_plugin(root)
+        repo = self.checkout()
+        meta, _ = self.played(repo, command("implement", 1.0), reply(2.0, "msg_1"))
+        self.assertEqual(meta, self.full(repo, harness_version=OLD_SHA))
 
 
 class SubagentTests(HookBase):

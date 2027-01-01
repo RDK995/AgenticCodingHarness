@@ -1,0 +1,759 @@
+BEFORE commit c9e5f835929a59ea9f327a7cfe8c4c4bd4422417
+..........................................................
+----------------------------------------------------------------------
+Ran 58 tests in 140.199s
+
+OK
+real 140.28
+user 76.18
+sys 40.23
+exit 0
+RED
+........FF......FFFFFFFFFF....FFFFFFFFFFF...
+======================================================================
+FAIL: test_imports_in_code_held_in_a_string (__main__.IndirectUse.test_imports_in_code_held_in_a_string) [import]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 732, in test_imports_in_code_held_in_a_string
+    self.tracks()
+    ~~~~~~~~~~~^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 613, in tracks
+    self.ran(command=command)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:40.239150+00:00 by the verifier
+
+======================================================================
+FAIL: test_imports_in_code_held_in_a_string (__main__.IndirectUse.test_imports_in_code_held_in_a_string) [from]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 732, in test_imports_in_code_held_in_a_string
+    self.tracks()
+    ~~~~~~~~~~~^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 613, in tracks
+    self.ran(command=command)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:40.570514+00:00 by the verifier
+
+======================================================================
+FAIL: test_a_named_script_under_harness_is_never_trusted (__main__.CannotTell.test_a_named_script_under_harness_is_never_trusted)
+Nothing listed mentions .harness: only the command names the script.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 825, in test_a_named_script_under_harness_is_never_trusted
+    self.ran(".harness/run.sh is a script under .harness/", command=["sh", ".harness/run.sh"])
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: sh .harness/run.sh; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:55.579848+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    def test_a(page): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:57.800105+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    async def test_a(self, browser): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:58.046139+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    def test_a(*, context): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:58.299094+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    def test_a(driver): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:58.544067+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    @pytest.fixture\n    def logged_in(page): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:58.794384+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py imports .generated, which cannot be followed', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    from .generated import VALUE\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:59.048154+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py imports ..gen.deep, which cannot', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    from . import a\n    from ..gen.deep import b\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:41:59.301903+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='x.test.ts imports ./generated, which cannot be followed', files={'x.test.ts': 'import x from "./generated";\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T12:41:59.562243+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='x.test.ts imports ../gen/client.js, which cannot', files={'x.test.ts': 'require("../gen/client.js");\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 978, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T12:41:59.823774+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [slow_test.py: Path(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:28.296492+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [uses.py: Path(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:28.419841+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [slow_test.py: PurePath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:28.545744+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [uses.py: PurePath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:28.668686+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [slow_test.py: pathlib.PosixPath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:28.792283+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [uses.py: pathlib.PosixPath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:28.918862+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [slow_test.py: PurePosixPath(root, ".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:29.043934+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [uses.py: PurePosixPath(root, ".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:29.171411+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [slow_test.py: D = ".harness/tasks"
+Path(D, n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:29.293609+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (__main__.CannotTell.test_path_built_while_running) [uses.py: D = ".harness/tasks"
+Path(D, n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 846, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 598, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:29.415869+00:00 by the verifier
+
+======================================================================
+FAIL: test_real_command_line (__main__.CannotTell.test_real_command_line)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 818, in test_real_command_line
+    self.real_command_line({}, 'open(".harness/x.json")\nopen(".harness/" + n)', "builds the path while running")
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 588, in real_command_line
+    self.assertRegex(Base.check(self), "^reuse: ")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Regex didn't match: '^reuse: ' not found in 'run: cannot tell which .harness/ files are used: slow_test.py builds the path while running'
+
+----------------------------------------------------------------------
+Ran 26 tests in 60.810s
+
+FAILED (failures=23)
+exit 1
+GREEN
+.F..............................................................
+======================================================================
+FAIL: test_code_that_cannot_be_followed (__main__.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    from playwright.sync_api import Page\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 985, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 601, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 168, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:42:52.096614+00:00 by the verifier
+
+----------------------------------------------------------------------
+Ran 64 tests in 97.236s
+
+FAILED (failures=1)
+real 97.32
+user 43.23
+sys 34.68
+exit 1
+GREEN (final)
+................................................................
+----------------------------------------------------------------------
+Ran 64 tests in 98.372s
+
+OK
+real 98.45
+user 43.53
+sys 35.28
+exit 0
+GREEN (git cached)
+................................................................
+----------------------------------------------------------------------
+Ran 64 tests in 52.601s
+
+OK
+real 52.68
+user 22.03
+sys 15.68
+exit 0
+RED (final tests, HEAD script)
+........FF......FFFFFFFFFF....FFFFFFFFFF....
+======================================================================
+FAIL: test_imports_in_code_held_in_a_string (t.IndirectUse.test_imports_in_code_held_in_a_string) [import]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 750, in test_imports_in_code_held_in_a_string
+    self.tracks()
+    ~~~~~~~~~~~^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 631, in tracks
+    self.ran(command=command)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:31.616327+00:00 by the verifier
+
+======================================================================
+FAIL: test_imports_in_code_held_in_a_string (t.IndirectUse.test_imports_in_code_held_in_a_string) [from]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 750, in test_imports_in_code_held_in_a_string
+    self.tracks()
+    ~~~~~~~~~~~^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 631, in tracks
+    self.ran(command=command)
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:31.774513+00:00 by the verifier
+
+======================================================================
+FAIL: test_a_named_script_under_harness_is_never_trusted (t.CannotTell.test_a_named_script_under_harness_is_never_trusted)
+Nothing listed mentions .harness: only the command names the script.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 847, in test_a_named_script_under_harness_is_never_trusted
+    self.ran(".harness/run.sh is a script under .harness/", command=["sh", ".harness/run.sh"])
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: sh .harness/run.sh; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:38.511890+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    def test_a(page): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:39.168521+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    async def test_a(self, browser): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:39.183722+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    def test_a(*, context): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:39.198548+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    def test_a(driver): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:39.214295+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py drives a browser', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    @pytest.fixture\n    def logged_in(page): pass\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:39.229820+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py imports .generated, which cannot be followed', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    from .generated import VALUE\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:39.244943+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='uses.py imports ..gen.deep, which cannot', files={'slow_test.py': 'import uses\nimport os, signal, subprocess, sys, time, unittest\n\nDO = os.environ.get("FIXTURE_DO", "")\n\n\ndef child():\n    code = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print(1, flush=True); time.sleep(30)"\n    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)\n    proc.stdout.readline()\n    with open(os.environ["FIXTURE_PIDFILE"] + ".new", "w") as out:\n        out.write(str(proc.pid))\n    os.replace(os.environ["FIXTURE_PIDFILE"] + ".new", os.environ["FIXTURE_PIDFILE"])\n\n\nclass AppTest(unittest.TestCase):\n    def test_app(self):\n        print("fixture output line", flush=True)\n        if DO == "fail":\n            self.fail("asked to fail")\n        if DO == "edit":\n            with open("app.py", "a") as out:\n                out.write("# changed during the run\\n")\n        if DO == "killed":\n            os.kill(os.getpid(), signal.SIGKILL)\n        if DO in ("leftover", "hang"):\n            child()\n        if DO == "hang":\n            time.sleep(30)\n\n\nif __name__ == "__main__":\n    unittest.main()\n', 'uses.py': 'def f(n):\n    from . import a\n    from ..gen.deep import b\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:39.259965+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='x.test.ts imports ./generated, which cannot be followed', files={'x.test.ts': 'import x from "./generated";\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T12:47:39.413174+00:00 by the verifier
+
+======================================================================
+FAIL: test_code_that_cannot_be_followed (t.CannotTell.test_code_that_cannot_be_followed) (reason='x.test.ts imports ../gen/client.js, which cannot', files={'x.test.ts': 'require("../gen/client.js");\n'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 1000, in test_code_that_cannot_be_followed
+    self.ran(f"cannot tell which .harness/ files are used: {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: x.test.ts passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/x.test.ts-b45f2073ec.log; finished 2026-12-31T12:47:39.461256+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [slow_test.py: Path(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.667322+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [uses.py: Path(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.675186+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [slow_test.py: PurePath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.682818+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [uses.py: PurePath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.690674+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [slow_test.py: pathlib.PosixPath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.698270+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [uses.py: pathlib.PosixPath(".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.705873+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [slow_test.py: PurePosixPath(root, ".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.713378+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [uses.py: PurePosixPath(root, ".harness/tasks", n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.721172+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [slow_test.py: D = ".harness/tasks"
+Path(D, n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.728657+00:00 by the verifier
+
+======================================================================
+FAIL: test_path_built_while_running (t.CannotTell.test_path_built_while_running) [uses.py: D = ".harness/tasks"
+Path(D, n)]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 868, in both_places
+    self.ran(f"cannot tell which .harness/ files are used: {name} {reason}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 616, in ran
+    self.assert_run(reason, command=command, test_file=self.test_file)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-slow-tests.py", line 169, in assert_run
+    self.assertTrue(answer.startswith("run: "), answer)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : reuse: slow_test.py passed: /opt/homebrew/opt/python@3.14/bin/python3.14 slow_test.py; exit status 0; log .harness/evidence/slow-tests/slow_test.py-d8953b1d3d.log; finished 2026-12-31T12:47:43.736312+00:00 by the verifier
+
+----------------------------------------------------------------------
+Ran 26 tests in 17.535s
+
+FAILED (failures=22)
+commit c9e5f835929a59ea9f327a7cfe8c4c4bd4422417

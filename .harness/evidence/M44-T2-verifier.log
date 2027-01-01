@@ -1,0 +1,40 @@
+M44-T2 verifier log
+Checkout HEAD: 2f995cffb4f05a07f5a882a66f6722840e4e6e28
+Checked artifact: .harness/evidence/M44-live.md (working tree)
+No claude session was started. The slow test was not run.
+
+[1] cd /private/tmp/m44-live/project && python3 /Users/ryankenny/Tools/harness-in-dev/scripts/slow-tests.py list ; echo "LIST_EXIT=$?"
+quick 0.0s tests/test_mean.py python3 -m unittest tests.test_mean
+slow 65.0s tests/test_stopwatch.py python3 -m unittest tests.test_stopwatch
+quick 0.0s tests/test_total.py python3 -m unittest tests.test_total
+LIST_EXIT=0
+
+[2] Raw transcript checks (python3 -I, script read from stdin, not saved). Results:
+- Bash commands per subagent transcript (deduplicated by tool id): 1-subagent 4; 2-subagent 5; 3-subagent 5; 4-subagent 3; 5-subagent 3.
+- Real slow-test runs, from tool output lines matching "Ran 1 test in 6x.xs":
+  2-subagent toolu_01Vrgi4A (slow-tests.py run --role verifier, M1-T1): 1 run, "Ran 1 test in 65.007s" OK
+  2-subagent toolu_01CVvhTp: cat of saved log only, not a run
+  3-subagent toolu_013Xk6rZ: git diff/cat output containing the saved log text, not a run
+  5-subagent toolu_01FywBPM (slow-tests.py run --role verifier, M1-T2): 1 run, "Ran 1 test in 65.010s" OK
+  1-subagent, 4-subagent, and the reviewer's check/list calls: 0 runs
+  No "discover" command in any transcript. No direct invocation of tests/test_stopwatch.py outside slow-tests.py.
+- Every slow-tests.py invocation in the transcripts uses /Users/ryankenny/Tools/harness-in-dev/scripts/slow-tests.py.
+- Session init (all 5): plugin harness, path /Users/ryankenny/Tools/harness-in-dev. permission_denials [] in all 5.
+- Returns copied into the next prompt: every non-empty line of 1-worker, 2-verifier, 4-worker and 5-verifier returns appears in the following prompt. Every line of all five returns appears in M44-live.md.
+- Code unchanged: git diff 98122403100e96d0693240401dcf0274de217418 2a9bad6 -- meter.py tests/test_mean.py has 25 +/- lines; the verifier's diff in 2-subagent toolu_01RFQCV4 has the same 25 lines (0 differences).
+- Saved records: 2-after-verifier.pass.json equals the record at 2a9bad6; 5-after-verifier.pass.json equals the current record; the M44-live.md quoted hashes and timestamps (4a854980..., 485abd9c..., daa55e3e..., 2026-12-31T15:34:45.401302+00:00) appear in the file.
+- Check outputs: "run: no saved pass" x6, "run: the code has changed since the pass" x4, "reuse: tests/test_stopwatch.py passed ... finished 2026-12-31T15:31:43.970542+00:00 by the verifier" x1.
+
+[3] Discrepancies found in M44-live.md:
+- Quoted commands are not verbatim. All 20 subagent Bash commands quoted in the evidence file omit the leading "cd /private/tmp/m44-live/project && " (or "cd ...; ") prefix the agent actually ran. The rest of each command matches.
+- "Exit code N (tool call succeeded)" labels report the tool-call status, not the shell exit status. The shell status is shown only where the agent printed it.
+- Worker M1-T2 "Ran 6 tests" for test_total: confirmed as a reporting slip. The worker's log only showed the tail of test_mean output (Ran 6); test_total ran 5 tests (verifier output "Ran 5 tests in 0.000s").
+- Scratch project files written by agents (M1-T1-verifier.log, M1-review.log, M1-T2-verifier.log) mention slow tests or reuse. These are agent outputs, not scaffold files; the scaffold (.harness/requirements.md, milestones.md, tasks/*.md, tests/) has no such mention.
+
+[4] Acceptance clause verdicts
+- M44-AC1 (scratch git project, slow file 65 s, two quick files, real agents from this checkout, worker names slow test, verifier runs once and passes, evidence kept): shown by transcripts 1-*, 2-* and the saved records. Met.
+- M44-AC2 (reviewer on the committed code, no slow run, other non-browser files run, reused pass listed with six details): shown by 3-subagent commands and return. Met.
+- M44-AC3 (tracked change outside .harness, next check runs slow test again and reports it as run): shown by 5-subagent check output "run: the code has changed since the pass" and the run at toolu_01FywBPM; return has "Reused Passes: NONE". Met.
+
+Command: python3 /Users/ryankenny/Tools/harness-in-dev/scripts/slow-tests.py list (from /private/tmp/m44-live/project), exit 0
+Result: PASS for M44-AC1, AC2, AC3 (see Discrepancies in the return).

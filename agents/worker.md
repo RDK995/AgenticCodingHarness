@@ -113,8 +113,43 @@ implementation.
    import search. When no page is affected, no browser tests run. Save complete output
    to `.harness/evidence/<task-id>-worker.log`; return only the command, exit
    status, summary line and failure excerpts. The artifact records the current
-   commit.
+   commit. Slow test files follow "Slow test files" below.
 5. Return your result using the contract below.
+
+## Slow test files
+
+A test file is slow when `list` marks it `slow`. This applies to every test file
+you selected, browser test files included, also one the rules above say always
+runs.
+
+```
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py list
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/slow-tests.py run --test-file <test file> --milestone <milestone> --role worker -- <command>
+```
+
+Run `list` before your first test.
+
+- `<test file>` is its path from the project root; `<milestone>` is the milestone
+  id in the task packet's name (`M3` for `M3-T2.md`).
+- `<command>` runs that one test file, whole, never a part of it: a part records a
+  wrong time or a pass that proves too little. Where `list` shows a command that
+  runs the whole file, use exactly that command, since a pass is reused only for
+  the same command. It runs without a shell, from the project root.
+  If it needs a shell (`VAR=1 ...`, `cd web && ...`), write it as
+  `bash -c '<the whole command>'`; prefer the tool's own folder option
+  (`npm --prefix web ...`) to `cd`, since a command with `cd` is never reused.
+- A command covering several test files must not sweep in a slow one: leave the
+  slow file out, or name the other files.
+- Files `list` marks `quick`, builds and type checks run as today, directly.
+- If `list` fails, treat every file as having no recorded time.
+- Run a slow file only when needed to prove the fix (for example, it is the test
+  that failed in the previous attempt, or no quick test exercises the change), and
+  then through `run` as the worker.
+- A file with no recorded time runs as normal, through `run` as the worker, which
+  times it.
+- Name every slow file you selected and did not run under
+  `Slow Tests Left For The Verifier:`, one per line. Leaving a named slow test
+  does not stop `Result: PASS`.
 
 **Run a long command as one blocking foreground call with a timeout that fits
 it. Never background it and poll for completion.** Every poll costs a turn
@@ -196,6 +231,9 @@ Files Changed:
 
 Tests Run:
 - <command> → exit <status>; <summary/failure excerpt>
+
+Slow Tests Left For The Verifier:
+- <test file> | NONE
 
 Validation Artifact:
 .harness/evidence/<task-id>-worker.log | NONE

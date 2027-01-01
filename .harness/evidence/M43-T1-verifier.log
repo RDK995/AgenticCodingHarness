@@ -1,0 +1,15 @@
+COMMIT: 55c6f787f669d7e70c9a72256fe5655a360cfee2
+COMMAND: python3 .harness-dev/test-slow-tests.py && python3 .harness-dev/test-slow-test-agents.py
+..................................................................................
+----------------------------------------------------------------------
+Ran 82 tests in 59.204s
+
+OK
+EXIT test-slow-tests.py: 0
+................
+----------------------------------------------------------------------
+Ran 16 tests in 1.445s
+
+OK
+EXIT test-slow-test-agents.py: 0
+CHAIN EXIT: 0

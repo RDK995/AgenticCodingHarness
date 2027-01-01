@@ -1,0 +1,37 @@
+== commit: aa641c62619c691d373d46d275e8c329852a41a3
+== python3 .harness-dev/test-readme-dictionary.py (via slow-tests run)
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.212s
+
+OK
+slow-tests: no pass saved: a worker's pass is never reused
+exit=0
+== python3 .harness-dev/test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.015s
+
+OK
+exit=0
+== python3 .harness-dev/test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit=0
+== python3 .harness-dev/test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.029s
+
+OK
+exit=0
+== python3 .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit=0

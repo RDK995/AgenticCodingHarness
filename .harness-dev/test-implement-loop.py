@@ -1642,6 +1642,7 @@ class ImplementLoopTests(unittest.TestCase):
 
     def test_sink_failure_reason_never_carries_the_topic(self):
         module = load_script()
+        module.NTFY_RETRY_DELAYS = (0, 0)
         topic = "leakytopic" + secrets.token_hex(6)
         server = "http://127.0.0.1:9"
         url = f"{server}/{topic}"
@@ -1668,7 +1669,8 @@ class ImplementLoopTests(unittest.TestCase):
                 sink = module.ntfy_sink(str(alert), opener=opener)
                 with self.assertRaises(module.NotSent) as caught:
                     sink("hello")
-                self.assertEqual(urls, [url])
+                # Only a failed connection is tried again; an HTTP answer is final.
+                self.assertEqual(urls, [url] * (1 if isinstance(error, urllib.error.HTTPError) else 3))
                 failure = caught.exception
                 self.assertTrue(str(failure))
                 chain, seen = [], failure
@@ -1685,6 +1687,39 @@ class ImplementLoopTests(unittest.TestCase):
                 logged = (self.loop / "loop.log").read_text()
                 self.assertIn("notification not sent: ", logged)
                 self.assertNotIn(topic, logged)
+
+    def test_dropped_connection_is_tried_again_and_an_http_error_is_not(self):
+        module = load_script()
+        topic = new_topic()
+        alert = self.write_alert("https://ntfy.example.invalid", topic)
+        reset = lambda: urllib.error.URLError(ConnectionResetError(54, "reset"))
+        answer = lambda status: mock.MagicMock(
+            __enter__=lambda self: mock.Mock(status=status), __exit__=lambda *args: False)
+        cases = [
+            ("one drop", [reset(), answer(200)], [1], "ntfy HTTP 200, try 2"),
+            ("two drops", [reset(), TimeoutError(), answer(200)], [1, 3], "ntfy HTTP 200, try 3"),
+            ("always dropped", [reset(), reset(), reset()], [1, 3], "network error: ConnectionResetError"),
+            ("http error", [urllib.error.HTTPError("u", 429, "no", {}, None)], [], "HTTP 429"),
+            ("drop then http error", [reset(), answer(302)], [1], "HTTP 302"),
+        ]
+        for label, answers, pauses, expected in cases:
+            with self.subTest(case=label):
+                opener = mock.Mock(side_effect=answers)
+                sink = module.ntfy_sink(str(alert), opener=opener)
+                with mock.patch.object(module.time, "sleep") as sleep:
+                    try:
+                        result = sink("hello")
+                    except module.NotSent as error:
+                        result = str(error)
+                self.assertEqual(result, expected)
+                self.assertEqual(opener.call_count, len(answers))
+                self.assertEqual([call.args[0] for call in sleep.call_args_list], pauses)
+                self.assertEqual({call.args[0].data for call in opener.call_args_list}, {b"hello"})
+
+    def test_stop_waits_long_enough_for_a_notification_that_uses_every_try(self):
+        module = load_script()
+        longest = module.NTFY_TIMEOUT * (len(module.NTFY_RETRY_DELAYS) + 1) + sum(module.NTFY_RETRY_DELAYS)
+        self.assertGreater(module.STOP_EXTRA_WAIT, longest)
 
     def test_sink_posts_the_body_and_reports_status_only(self):
         module = load_script()

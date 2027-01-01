@@ -7,7 +7,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "implement-loop" / "SKILL.md"
-README = ROOT / "README.md"
+README = ROOT / "docs/guides/features.md"
 
 COMMANDS = [
     'python3 "${CLAUDE_PLUGIN_ROOT}/scripts/implement-loop.py" start',

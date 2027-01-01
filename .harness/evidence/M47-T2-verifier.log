@@ -1,0 +1,236 @@
+commit: fe242389f1be908c4256d024f10faf3f91b71167
+$ python3 -I cmp.py 98ec4316  (verifier own text comparison)
+old units 134 missing as exact unit 4
+OLD 8 : For local development/testing, point Claude Code at this plugin directory:
+   substring of: []
+   closest: Use this to work on the harness itself. Point Claude Code at your checkout of this repository:
+OLD 14 : Inside an already-running session, load it (or pick up changes) with:
+   substring of: []
+   closest: Inside a session that is already running, load your changes with:
+OLD 43 : 5. Plan the agreed requirements: `/harness:plan` — it refuses until the requirements gate has passed, turns them into milestones, asks the per-batch full-suite question, and stops. When the requirements split into groups that can be built separately, it suggests features (see Planning below).
+   substring of: []
+   closest: 5. Plan the agreed requirements: `/harness:plan` — it refuses until the requirements gate has passed, turns them into milestones, asks the per-batch full-suite question, and stops. When the requirements split into groups that can be built separately, it suggests features (see Planning).
+OLD 439 : Use `python3 .harness-dev/measure-context.py <session-dir> [more...] --json report.json` to produce deduplicated token traffic, estimated cost, role/milestone splits, peak contexts, polling, repeated commands, duplicate validation, review/diff counts, and the harness version and commit. Price assumptions are replaceable with `--prices <json>`.
+   substring of: []
+   closest: Use `python3 .harness-dev/measure-context.py <session-dir> [more...] --json report.json` to produce deduplicated token traffic, estimated cost, role/milestone splits, peak contexts, polling, repeated commands, duplicate validation, review/diff counts, and the harness commit. Price assumptions are replaceable with `--prices <json>`.
+--- new units not in old
+README.md 8 : Add this repository as a marketplace, then install the harness from it. Run these in a terminal, once:
+README.md 11 : claude plugin marketplace add RDK995/AgenticCodingHarness
+README.md 12 : claude plugin install harness@agentic-harness
+README.md 15 : To update, uninstall, or work on the harness itself, see the install guide.
+README.md 21 : 1. Roast your rough requirement and agree the result: `/harness:roast-requirements <your rough requirement>`
+README.md 23 : 2. For a new project, agree an architecture with `/harness:architect` (optional).
+README.md 24 : 3. Carve a smaller first version with `/harness:scope-mvp` (optional).
+README.md 25 : 4. Plan the agreed requirements into milestones: `/harness:plan`
+README.md 26 : 5. Run implementation: `/harness:implement`. The harness works through the planned milestones, testing each one and getting it fresh-reviewed.
+README.md 29 : If the harness stops with `BLOCKED`, that is deliberate: it needs a decision only you can make. The harness never pushes or merges.
+README.md 32 : ## Guides
+README.md 34 : - Install: install, update, uninstall, and work on the harness itself.
+README.md 35 : - Workflow: every step, what the harness does to your repository, and the state it keeps.
+README.md 36 : - Features: planning, feature copies, parallel loops, combining and tidying.
+README.md 37 : - Testing: slow tests and the full browser suite.
+README.md 38 : - Telemetry: recording, reviewing and measuring runs.
+README.md 45 : ## Licence
+README.md 47 : The harness is released under the MIT licence.
+docs/guides/features.md 1 : # Features and parallel work
+docs/guides/features.md 3 : This page covers planning, splitting work into features, running loops side by side, combining features and tidying spare copies.
+docs/guides/install.md 1 : # Install the harness
+docs/guides/install.md 3 : Run the commands below in a terminal, once. After that, the harness is there in every Claude Code session.
+docs/guides/install.md 5 : Restart Claude Code after an install or an update. A running background loop keeps its old copy until it is stopped and started again.
+docs/guides/install.md 9 : Add this repository as a marketplace, then install the harness from it:
+docs/guides/install.md 12 : claude plugin marketplace add RDK995/AgenticCodingHarness
+docs/guides/install.md 13 : claude plugin install harness@agentic-harness
+docs/guides/install.md 16 : ## Update
+docs/guides/install.md 18 : Every change merged to main is available as an update; there is no version number to wait for. An installed copy has no git history, so run `/harness:review-runs` from a git checkout of the harness if you want the list of harness changes between two versions.
+docs/guides/install.md 20 : Refresh the marketplace, then update the harness:
+docs/guides/install.md 23 : claude plugin marketplace update agentic-harness
+docs/guides/install.md 24 : claude plugin update harness@agentic-harness
+docs/guides/install.md 27 : Then restart Claude Code.
+docs/guides/install.md 29 : ## Uninstall
+docs/guides/install.md 31 : Remove the harness:
+docs/guides/install.md 34 : claude plugin uninstall harness@agentic-harness
+docs/guides/install.md 37 : `claude plugin marketplace remove agentic-harness` also removes the marketplace. Run it only if you no longer want the marketplace at all.
+docs/guides/install.md 39 : ## Develop the harness from a folder
+docs/guides/install.md 41 : Use this to work on the harness itself. Point Claude Code at your checkout of this repository:
+docs/guides/install.md 47 : Inside a session that is already running, load your changes with:
+docs/guides/install.md 53 : A folder copy wins over an installed one silently, with no message. If you load a folder and also have the harness installed, the folder copy is the one that runs.
+docs/guides/telemetry.md 1 : # Telemetry and measurement
+docs/guides/telemetry.md 3 : This page covers recording and reviewing runs, and measuring what a run used.
+docs/guides/telemetry.md 60 : Use `python3 .harness-dev/measure-context.py <session-dir> [more...] --json report.json` to produce deduplicated token traffic, estimated cost, role/milestone splits, peak contexts, polling, repeated commands, duplicate validation, review/diff counts, and the harness commit. Price assumptions are replaceable with `--prices <json>`.
+docs/guides/testing.md 1 : # Testing guide
+docs/guides/testing.md 3 : This page covers how the harness treats slow tests and how to run the full browser suite.
+docs/guides/workflow.md 1 : # Workflow guide
+docs/guides/workflow.md 3 : This page covers the steps from a rough requirement to finished milestones, what the harness does to your repository, and the state it keeps.
+docs/guides/workflow.md 26 : 5. Plan the agreed requirements: `/harness:plan` — it refuses until the requirements gate has passed, turns them into milestones, asks the per-batch full-suite question, and stops. When the requirements split into groups that can be built separately, it suggests features (see Planning).
+--- sections
+# harness | contiguous in: ['README.md']
+## Install | contiguous in: []
+## Workflow | contiguous in: []
+## Planning: /harness:plan | contiguous in: ['docs/guides/features.md']
+## Features | contiguous in: ['docs/guides/features.md']
+## New work while earlier work is unfinished | contiguous in: ['docs/guides/features.md']
+## Running loops in parallel | contiguous in: ['docs/guides/features.md']
+## Combining features: /harness:combine-features | contiguous in: ['docs/guides/features.md']
+## Tidying spare copies: /harness:tidy | contiguous in: ['docs/guides/features.md']
+## What it does to your repository | contiguous in: ['docs/guides/workflow.md']
+## State | contiguous in: ['docs/guides/workflow.md']
+## Slow tests | contiguous in: ['docs/guides/testing.md']
+## Running the full browser suite | contiguous in: ['docs/guides/testing.md']
+## Telemetry and reviewing runs | contiguous in: ['docs/guides/telemetry.md']
+## Philosophy | contiguous in: ['README.md']
+## Measuring a run | contiguous in: []
+exit status: 0
+$ git diff 98ec4316 f8e21cc -- README.md
+diff --git a/README.md b/README.md
+index 5e1d7df..589f41a 100644
+--- a/README.md
++++ b/README.md
+@@ -5,17 +5,14 @@ reviewed, tested implementation through a controlled agentic workflow.
+ 
+ ## Install
+ 
+-For local development/testing, point Claude Code at this plugin directory:
++Add this repository as a marketplace, then install the harness from it. Run these in a terminal, once:
+ 
+ ```
+-claude --plugin-dir /path/to/this/repo
++claude plugin marketplace add RDK995/AgenticCodingHarness
++claude plugin install harness@agentic-harness
+ ```
+ 
+-Inside an already-running session, load it (or pick up changes) with:
+-
+-```
+-/reload-plugins
+-```
++To update, uninstall, or work on the harness itself, see the [install guide](docs/guides/install.md).
+ 
+ No database, MCP server, or other external runtime is required for the workflow; the optional telemetry (see below) uses Docker.
+ 
+@@ -446,3 +443,7 @@ After the behavioural fixtures and independent gates are confirmed, copy
+ `examples/accuracy-evidence.example.json` and run
+ `python3 .harness-dev/check-efficiency.py report.json --accuracy-evidence <file>`.
+ This fails if any release threshold in the token-efficiency plan is missed.
++
++## Licence
++
++The harness is released under the [MIT licence](LICENSE).
+exit status: 0
+$ python3 -I rows.py  (table rows, headings, coverage)
+rows 172 numbering ok True Counter({'kept': 169, 'permitted: P1': 1, 'permitted: P2': 1, 'permitted: P3': 1})
+row placement exceptions
+  (2, 'line not under heading', 8, 'For local development/testing, point Claude Code at this plugin directory:')
+  (3, 'line not under heading', 14, 'Inside an already-running session, load it (or pick up changes) with:')
+  (16, 'line not under heading', 46, 'can be built separately, it suggests features (see Planning below).')
+  (168, 'line not under heading', 442, 'counts, and the harness version and commit. Price assumptions are replaceable')
+  (169, 'line not under heading', 442, 'counts, and the harness version and commit. Price assumptions are replaceable')
+  (170, 'line not under heading', 442, 'counts, and the harness version and commit. Price assumptions are replaceable')
+uncovered non-blank old lines:
+  6 ## Install
+  10 ```
+  12 ```
+  16 ```
+  18 ```
+  22 ## Workflow
+  80 ## Planning: /harness:plan
+  104 ## Features
+  130 ## New work while earlier work is unfinished
+  156 ## Running loops in parallel
+  177 ## Combining features: /harness:combine-features
+  226 ## Tidying spare copies: /harness:tidy
+  257 ## What it does to your repository
+  274 ## State
+  279 ```
+  290 ```
+  313 ## Slow tests
+  351 ## Running the full browser suite
+  379 ## Telemetry and reviewing runs
+  432 ## Philosophy
+  437 ## Measuring a run
+exit status: 0
+$ python3 - < (block recorded in M47-rules.md)
+old units: 134 found verbatim: 130 found after a listed difference: 4 unexplained: 0
+listed differences used: ['L1', 'P1', 'P2', 'P3']
+exit status: 0
+--- cmp.py
+import re,subprocess,sys,glob,difflib
+def show(r): return subprocess.run(['git','show',r+':README.md'],capture_output=True,text=True,check=True).stdout
+BASE=sys.argv[1]
+old=show(BASE)
+pages=['README.md']+sorted(glob.glob('docs/guides/*.md'))
+def norm(s): return re.sub(r'\[([^\]]*)\]\([^)]*\)',r'\1',s)
+def units(t):
+    # paragraphs, list items and code lines, wrapped lines joined
+    out=[];cur=[];fence=False;start=0
+    def flush():
+        if cur: out.append((start,' '.join(cur)));cur.clear()
+    for n,l in enumerate(t.split('\n'),1):
+        if l.startswith('```'): flush();fence=not fence;out.append((n,l));continue
+        if fence: 
+            if l.strip(): out.append((n,l.rstrip()))
+            continue
+        if not l.strip(): flush();continue
+        if re.match(r'#|\s*(- |\d+\. )',l): flush()
+        if not cur: start=n
+        cur.append(l.strip())
+        if l.startswith('#'): flush()
+    flush();return out
+pt={p:norm(open(p).read()) for p in pages}
+pu={p:[u for _,u in units(pt[p])] for p in pages}
+allu=[u for p in pages for u in pu[p]]
+joined={p:' '.join(' '.join(pt[p].split()).split()) for p in pages}
+ou=units(norm(old))
+miss=[(n,u) for n,u in ou if u not in allu]
+print('old units',len(ou),'missing as exact unit',len(miss))
+for n,u in miss:
+    sub=[p for p in pages if ' '.join(u.split()) in joined[p]]
+    close=difflib.get_close_matches(u,allu,1,0.4)
+    print('OLD',n,':',u);print('   substring of:',sub);print('   closest:',close[0] if close else None)
+ous={u for _,u in ou}
+print('--- new units not in old')
+for p in pages:
+    for n,u in units(pt[p]):
+        if u not in ous: print(p,n,':',u)
+# order: every old section's word sequence must appear contiguously in one page
+print('--- sections')
+sec=[];
+for n,u in ou:
+    if u.startswith('#') and not (u.startswith('# ') and n>1) : sec.append((u,[]))
+    sec[-1][1].append(u)
+for h,us in sec:
+    body=' '.join(' '.join(us[1:]).split())
+    hit=[p for p in pages if body in ' '.join(' '.join(pu[p]).split())]
+    print(h,'| contiguous in:',hit)
+--- rows.py
+import re,subprocess,glob,collections
+old=subprocess.run(['git','show','98ec4316becb8c5250e05c4ab2da0160acff3489:README.md'],capture_output=True,text=True,check=True).stdout.split('\n')
+t=open('.harness/evidence/M47-rules.md').read()
+rows=[];sec=None
+for l in t.split('\n'):
+    if l.startswith('## '): sec=l
+    m=re.match(r'\| (\d+) \| ([\d,\- ]+) \| (.*) \| `([^`]+)` \| `(#+ [^`]+)` \| (.*) \|$',l)
+    if m: rows.append((int(m[1]),m[2],m[4],m[5],m[6],sec))
+print('rows',len(rows),'numbering ok',[r[0] for r in rows]==list(range(1,len(rows)+1)),collections.Counter(r[4] for r in rows))
+cov=set()
+def sections(p):
+    cur=None;out={};fence=False
+    for l in open(p).read().split('\n'):
+        if l.startswith('```'): fence=not fence
+        if not fence and l.startswith('#'): cur=l;out[cur]=[]
+        elif cur: out[cur].append(l)
+    return {k:' '.join(' '.join(v).split()) for k,v in out.items()}
+S={p:sections(p) for p in ['README.md']+glob.glob('docs/guides/*.md')}
+bad=[]
+for n,ls,p,h,res,sec in rows:
+    ns=[]
+    for part in ls.split(','):
+        a,*b=part.strip().split('-'); ns+=range(int(a),int(b[0] if b else a)+1)
+    cov|=set(ns)
+    if h not in S.get(p,{}): bad.append((n,'heading missing',p,h));continue
+    for i in ns:
+        s=' '.join(old[i-1].split())
+        if s and not s.startswith('```') and not s.startswith('#') and s not in S[p][h]: bad.append((n,'line not under heading',i,s))
+print('row placement exceptions');[print(' ',b) for b in bad]
+print('uncovered non-blank old lines:')
+for i,l in enumerate(old,1):
+    if l.strip() and i not in cov: print(' ',i,l)

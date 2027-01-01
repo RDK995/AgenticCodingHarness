@@ -1,0 +1,101 @@
+# M44-T1 worker validation log
+commit: 2f995cffb4f05a07f5a882a66f6722840e4e6e28
+
+$ python3 .harness-dev/test-readme-slow-tests.py
+test_agents_state_no_limit_other_than_the_readme_s (__main__.Limits.test_agents_state_no_limit_other_than_the_readme_s) ... ok
+test_agents_that_check_pass_the_milestone (__main__.Limits.test_agents_that_check_pass_the_milestone) ... ok
+test_orchestrator_accepts_a_reused_pass_only_with_every_field (__main__.Limits.test_orchestrator_accepts_a_reused_pass_only_with_every_field) ... ok
+test_readme_hour_limit_equals_max_age_seconds (__main__.Limits.test_readme_hour_limit_equals_max_age_seconds) ... ok
+test_readme_minute_limit_equals_slow_seconds (__main__.Limits.test_readme_minute_limit_equals_slow_seconds) ... ok
+test_running_agents_delegate_the_slow_rule_to_list (__main__.Limits.test_running_agents_delegate_the_slow_rule_to_list) ... ok
+test_worker_runs_its_slow_test_with_the_milestone_and_its_role (__main__.Limits.test_worker_runs_its_slow_test_with_the_milestone_and_its_role) ... ok
+test_any_doubt_or_error_means_the_test_runs (__main__.ReadmeSection.test_any_doubt_or_error_means_the_test_runs) ... ok
+test_browser_files_count_and_untimed_files_run_and_are_timed (__main__.ReadmeSection.test_browser_files_count_and_untimed_files_run_and_are_timed) ... ok
+test_failed_stopped_timed_out_or_changed_runs_are_never_saved (__main__.ReadmeSection.test_failed_stopped_timed_out_or_changed_runs_are_never_saved) ... ok
+test_failures_and_quick_checks_are_never_skipped (__main__.ReadmeSection.test_failures_and_quick_checks_are_never_skipped) ... ok
+test_first_review_leaves_out_only_files_with_a_matching_pass (__main__.ReadmeSection.test_first_review_leaves_out_only_files_with_a_matching_pass) ... ok
+test_git_ignored_files_and_installed_software_are_not_detected (__main__.ReadmeSection.test_git_ignored_files_and_installed_software_are_not_detected) ... ok
+test_reuse_needs_every_condition_of_fr95 (__main__.ReadmeSection.test_reuse_needs_every_condition_of_fr95) ... ok
+test_reused_pass_entry_gives_every_field (__main__.ReadmeSection.test_reused_pass_entry_gives_every_field) ... ok
+test_reused_pass_is_never_called_a_fresh_run (__main__.ReadmeSection.test_reused_pass_is_never_called_a_fresh_run) ... ok
+test_reused_passes_are_listed_apart_under_their_heading (__main__.ReadmeSection.test_reused_passes_are_listed_apart_under_their_heading) ... ok
+test_section_sits_directly_before_the_browser_suite_section (__main__.ReadmeSection.test_section_sits_directly_before_the_browser_suite_section) ... ok
+test_slow_means_one_minute_or_more_and_is_measured (__main__.ReadmeSection.test_slow_means_one_minute_or_more_and_is_measured) ... ok
+test_verifier_and_reviewer_passes_are_saved_by_script_and_reusable (__main__.ReadmeSection.test_verifier_and_reviewer_passes_are_saved_by_script_and_reusable) ... ok
+test_verifier_does_the_slow_run_that_counts (__main__.ReadmeSection.test_verifier_does_the_slow_run_that_counts) ... ok
+test_worker_names_every_slow_test_it_left (__main__.ReadmeSection.test_worker_names_every_slow_test_it_left) ... ok
+test_worker_own_pass_is_never_saved_for_reuse (__main__.ReadmeSection.test_worker_own_pass_is_never_saved_for_reuse) ... ok
+test_worker_runs_quick_tests_and_slow_only_to_prove_the_fix (__main__.ReadmeSection.test_worker_runs_quick_tests_and_slow_only_to_prove_the_fix) ... ok
+test_no_document_calls_a_reused_pass_a_fresh_run (__main__.ReusedPassIsNeverFresh.test_no_document_calls_a_reused_pass_a_fresh_run) ... ok
+test_reviewer_says_a_reused_pass_is_never_a_test_or_fresh_run (__main__.ReusedPassIsNeverFresh.test_reviewer_says_a_reused_pass_is_never_a_test_or_fresh_run) ... ok
+test_verifier_says_a_reused_pass_is_never_a_test_it_ran (__main__.ReusedPassIsNeverFresh.test_verifier_says_a_reused_pass_is_never_a_test_it_ran) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.029s
+
+OK
+exit=0
+
+$ for t in readme-held readme-telemetry archive-milestones combine-features design-skill full-suite implement-loop-skill no-project-review plan-skill reference-layout telemetry-labels tidy; do python3 .harness-dev/test-$t.py || echo FAILED $t; done
+--- test-readme-held.py
+Ran 10 tests in 0.001s
+
+OK
+exit=
+--- test-readme-telemetry.py
+Ran 18 tests in 0.002s
+
+OK
+exit=
+--- test-archive-milestones.py
+Ran 23 tests in 1.422s
+
+OK
+exit=
+--- test-combine-features.py
+Ran 151 tests in 350.543s
+
+OK
+exit=
+--- test-design-skill.py
+Ran 22 tests in 0.003s
+
+OK
+exit=
+--- test-full-suite.py
+Ran 9 tests in 0.323s
+
+OK
+exit=
+--- test-implement-loop-skill.py
+Ran 5 tests in 0.000s
+
+OK
+exit=
+--- test-no-project-review.py
+Ran 4 tests in 0.001s
+
+OK
+exit=
+--- test-plan-skill.py
+Ran 35 tests in 0.003s
+
+OK
+exit=
+--- test-reference-layout.py
+Ran 7 tests in 0.017s
+
+OK
+exit=
+--- test-telemetry-labels.py
+Ran 53 tests in 30.269s
+
+OK
+exit=
+--- test-tidy.py
+Ran 19 tests in 4.574s
+
+OK
+exit=
+
+$ mutation runs: see /tmp/m44t1-mut/drive.py (copies only)

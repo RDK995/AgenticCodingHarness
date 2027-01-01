@@ -1,0 +1,159 @@
+# Verifier log for M44-T1
+# commit: 2f995cffb4f05a07f5a882a66f6722840e4e6e28
+# date: Thu Dec 31 15:43:27 GMT 2026
+## git status --porcelain
+ M .harness/milestones.md
+ M .harness/state.json
+ M README.md
+?? .harness-dev/notes/2026-12-10-feature-branch-left-behind.md
+?? .harness-dev/notes/2026-12-11-token-spend-review/reports/2026-12-15-assessment.md
+?? .harness-dev/notes/2026-12-11-token-spend-review/reports/2026-12-20-assessment.md
+?? .harness-dev/notes/2026-12-11-token-spend-review/scripts/assess-2026-12-15/
+?? .harness-dev/notes/2026-12-11-token-spend-review/scripts/assess-2026-12-20/
+?? .harness-dev/notes/2026-12-29-slow-milestones-review.md
+?? .harness-dev/test-readme-slow-tests.py
+?? .harness/evidence/M44-T1-verifier.log
+?? .harness/evidence/M44-T1-worker.log
+?? .harness/evidence/M44-live.md
+?? .harness/tasks/M44-T1.md
+?? .harness/tasks/M44-T2.md
+## cmd: python3 .harness-dev/test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.028s
+
+OK
+## exit: 0
+## related loop
+## cmd: python3 .harness-dev/test-readme-held.py
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+## exit: 0
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+## cmd: python3 .harness-dev/test-readme-telemetry.py
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+## exit: 0
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+## cmd: python3 .harness-dev/test-archive-milestones.py
+----------------------------------------------------------------------
+Ran 23 tests in 1.480s
+
+OK
+## exit: 0
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.480s
+
+OK
+## cmd: python3 .harness-dev/test-combine-features.py
+----------------------------------------------------------------------
+Ran 151 tests in 348.732s
+
+OK
+## exit: 0
+.......................................................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 348.732s
+
+OK
+## cmd: python3 .harness-dev/test-design-skill.py
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+## exit: 0
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+## cmd: python3 .harness-dev/test-full-suite.py
+----------------------------------------------------------------------
+Ran 9 tests in 0.303s
+
+OK
+## exit: 0
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.303s
+
+OK
+## cmd: python3 .harness-dev/test-implement-loop-skill.py
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+## exit: 0
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+## cmd: python3 .harness-dev/test-no-project-review.py
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+## exit: 0
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+## cmd: python3 .harness-dev/test-plan-skill.py
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+## exit: 0
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+## cmd: python3 .harness-dev/test-reference-layout.py
+----------------------------------------------------------------------
+Ran 7 tests in 0.017s
+
+OK
+## exit: 0
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.017s
+
+OK
+## cmd: python3 .harness-dev/test-telemetry-labels.py
+----------------------------------------------------------------------
+Ran 53 tests in 29.893s
+
+OK
+## exit: 0
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 29.893s
+
+OK
+## cmd: python3 .harness-dev/test-tidy.py
+----------------------------------------------------------------------
+Ran 19 tests in 4.554s
+
+OK
+## exit: 0
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.554s
+
+OK

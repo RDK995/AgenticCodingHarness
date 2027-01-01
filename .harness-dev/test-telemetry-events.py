@@ -146,6 +146,40 @@ class SubagentReturnTests(send.Base):
         # the repeated stop re-sends the same id, which Langfuse stores once
         self.assertEqual(len({e["body"]["id"] for e in self.named(server, "verifier-result")}), 2)
 
+    def test_verifier_return_with_reused_passes(self):
+        """M42-AC5: the line's format comes from the verifier's return contract."""
+        text = (Path(__file__).resolve().parent.parent / "agents" / "verifier.md").read_text()
+        template = re.search(r"^Reused Passes:\n(- .*)$", text, re.M).group(1)
+        line = template
+        for placeholder, value in (("<test file>", "e2e/a.spec.ts"), ("<command>", "npx playwright test a"),
+                                   ("<path>", ".harness/evidence/slow-tests/a.log"),
+                                   ("<time>", "2026-12-31T10:00:00+00:00"), ("<role>", "reviewer")):
+            line = line.replace(placeholder, value)
+        self.assertNotIn("<", line)
+        failed = VERIFIER_PASS.replace("Status:\n0", "Status:\n1").replace("Result:\nPASS", "Result:\nFAIL")
+        cases = []
+        for base in (VERIFIER_PASS, failed):
+            used = base.replace("\nFiles Changed:", "\nReused Passes:\n%s\n\nFiles Changed:" % line)
+            self.assertIn(line, used)
+            cases += [(base, used), (base, re.sub(r"\n\n+", "\n", used))]
+        server, main = self.session()
+        self.fire("SessionStart", main)
+        agents = []
+        for number, (without, with_field) in enumerate(cases):
+            pair = ("a%d" % number, "b%d" % number)
+            self.stop(main, pair[0], "harness:verifier", without)
+            self.stop(main, pair[1], "harness:verifier", with_field)
+            agents.append(pair)
+        events = self.named(server, "verifier-result")
+        for without, with_field in agents:
+            found = []
+            for agent in (without, with_field):
+                (event,) = [e["body"] for e in events
+                            if e["body"]["parentObservationId"] == observation_id(fx.SESSION, agent)]
+                found.append({k: event["metadata"][k] for k in ("result", "exit_status", "task")})
+            self.assertEqual(found[0], found[1])
+            self.assertEqual(found[1]["task"], "M9-T1")
+
     def test_reviewer_verdict_and_other_roles(self):
         server, main = self.session()
         self.fire("SessionStart", main)
@@ -159,6 +193,40 @@ class SubagentReturnTests(send.Base):
             "verdict": "CHANGES REQUIRED", "findings": 6, "blocker": 1, "important": 2, "optional": 3,
             "review_cycle": 2, "milestone": "M9"})
         self.assertEqual(self.named(server, "verifier-result"), [])
+
+
+    def test_review_return_with_reused_passes(self):
+        """M43-AC3: the envelope and the line's format come from the reviewer's text."""
+        text = (Path(__file__).resolve().parent.parent / "agents" / "reviewer.md").read_text()
+        block = re.search(r"^```\n(Verdict: CHANGES REQUIRED\n.*?)^```", text, re.M | re.S).group(1)
+        line = re.search(r"^Reused Passes:\n(- .*)$", block, re.M).group(1)
+        for placeholder, value in (("<test file>", "e2e/a.spec.ts"), ("<command>", "npx playwright test a"),
+                                   ("<path>", ".harness/evidence/slow-tests/a.log"),
+                                   ("<time>", "2026-12-31T10:00:00+00:00"), ("<role>", "verifier")):
+            line = line.replace(placeholder, value)
+        self.assertNotIn("<", line)
+        passed = (REVIEW.replace("CHANGES REQUIRED", "PASS").replace(".harness/reviews/M9-cycle2.md", "NONE")
+                  .replace("AC2=FAIL", "AC2=PASS").replace("1, 2, 3", "0, 0, 0"))
+        server, main = self.session()
+        self.fire("SessionStart", main)
+        agents = []
+        for number, base in enumerate((REVIEW, passed)):
+            without = base.replace("\nFindings:", "\nReused Passes:\nNONE\nFindings:")
+            used = base.replace("\nFindings:", "\nReused Passes:\n%s\n%s\nFindings:" % (line, line))
+            self.assertIn(line, used)
+            agents.append(["%s%d" % (kind, number) for kind in ("plain", "none", "used")])
+            for agent, message in zip(agents[-1], (base, without, used)):
+                self.stop(main, agent, "harness:reviewer", message)
+        events = self.named(server, "review-verdict")
+        self.assertEqual(len(events), 6)
+        for group, verdict in zip(agents, ("CHANGES REQUIRED", "PASS")):
+            found = []
+            for agent in group:
+                (event,) = [e["body"] for e in events
+                            if e["body"]["parentObservationId"] == observation_id(fx.SESSION, agent)]
+                found.append(event["metadata"])
+            self.assertEqual(found[0]["verdict"], verdict)
+            self.assertEqual(found, [found[0]] * 3)
 
 
 class DispatchTests(send.Base):

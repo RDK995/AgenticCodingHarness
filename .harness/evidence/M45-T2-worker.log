@@ -1,0 +1,118 @@
+.......................................
+----------------------------------------------------------------------
+Ran 39 tests in 4.215s
+
+OK
+slow-tests: no pass saved: a worker's pass is never reused
+commit d8b9dd941e8a278d6805da68ba42c241ddddc1d5
+--- fault injections
+== claude-json
+claude.json keys naming the harness: {'declinedPlugins': ['harness@agentic-harness']}
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 3.805s
+
+OK
+== extra-agent
+.F.......
+======================================================================
+FAIL: test_details_lists_exactly_the_agents (ti.RealInstall.test_details_lists_exactly_the_agents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 447, in test_details_lists_exactly_the_agents
+    self.assertEqual(expected, listed_components(self.details, "Agents"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the second set but not the first:
+'extra'
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.660s
+
+FAILED (failures=1)
+== marketplace-name
+E
+======================================================================
+ERROR: setUpClass (ti.RealInstall)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 398, in setUpClass
+    cls.install_and_uninstall(temp, work, install, uninstall)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 415, in install_and_uninstall
+    claude(*argv)
+    ~~~~~~^^^^^^^
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 408, in claude
+    return run_claude(temp, list(argv), work)
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 157, in run_claude
+    return run(argv, cwd=cwd, env=isolated_env(temp))
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 152, in run
+    raise AssertionError(f"{shlex.join(argv)} exited {result.returncode}:\n{result.stdout}{result.stderr}")
+AssertionError: claude plugin install harness@wrong-name exited 1:
+Installing plugin "harness@wrong-name"...
+✘ Failed to install plugin "harness@wrong-name": Plugin "harness" not found in marketplace "wrong-name". No marketplace by that name has been added. Check the name. If it's right, ask whoever shared the plugin for the marketplace's source (a GitHub repository, git URL, or path), run `claude plugin marketplace add <source>`, then run the install again.
+
+
+----------------------------------------------------------------------
+Ran 0 tests in 2.260s
+
+FAILED (errors=1)
+== missing-skill
+..F......
+======================================================================
+FAIL: test_details_lists_exactly_the_skills (ti.RealInstall.test_details_lists_exactly_the_skills)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 443, in test_details_lists_exactly_the_skills
+    self.assertEqual(expected, listed_components(self.details, "Skills"))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Items in the first set but not the second:
+'tidy'
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.529s
+
+FAILED (failures=1)
+== owner-appears
+......F..
+======================================================================
+FAIL: test_the_owners_configuration_is_untouched (ti.RealInstall.test_the_owners_configuration_is_untouched)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 461, in test_the_owners_configuration_is_untouched
+    self.assertEqual([], changed, f"the owner's files changed during the run: {', '.join(changed)}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != ['plugins/installed_plugins.json']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'plugins/installed_plugins.json'
+
+- []
++ ['plugins/installed_plugins.json'] : the owner's files changed during the run: plugins/installed_plugins.json
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.847s
+
+FAILED (failures=1)
+== owner-changed
+......F..
+======================================================================
+FAIL: test_the_owners_configuration_is_untouched (ti.RealInstall.test_the_owners_configuration_is_untouched)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 461, in test_the_owners_configuration_is_untouched
+    self.assertEqual([], changed, f"the owner's files changed during the run: {', '.join(changed)}")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [] != ['settings.json']
+
+Second list contains 1 additional elements.
+First extra element 0:
+'settings.json'
+
+- []
++ ['settings.json'] : the owner's files changed during the run: settings.json
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.646s
+
+FAILED (failures=1)

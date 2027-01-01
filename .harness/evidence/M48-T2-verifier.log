@@ -1,0 +1,103 @@
+commit aa641c62619c691d373d46d275e8c329852a41a3 (plus working tree)
+$ python3 .harness-dev/test-readme-dictionary.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.211s
+
+OK
+exit 0
+$ python3 .harness-dev/test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.014s
+
+OK
+exit 0
+$ recorded check script
+      53 /var/folders/xt/1dk4f7_93nz9dsz8f771nlyr0000gn/T/tmp.e4iEixvUGC/check.py
+rows 151, quotes checked 199, problems 0
+exit 0
+$ python3 .harness-dev/test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit 0
+$ python3 .harness-dev/test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.029s
+
+OK
+exit 0
+$ python3 .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit 0
+$ python3 .harness-dev/test-install.py
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 7.110s
+
+OK
+exit 0
+$ python3 .harness-dev/test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.020s
+
+OK
+exit 0
+$ python3 .harness-dev/test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit 0
+$ python3 .harness-dev/test-archive-milestones.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.443s
+
+OK
+exit 0
+$ python3 .harness-dev/test-design-skill.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+exit 0
+$ python3 .harness-dev/test-implement-loop-skill.py
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+exit 0
+$ python3 .harness-dev/test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit 0
+$ python3 .harness-dev/test-telemetry-labels.py
+...................................................................
+----------------------------------------------------------------------
+Ran 67 tests in 31.251s
+
+OK
+exit 0
+$ python3 .harness-dev/test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.621s
+
+OK
+exit 0

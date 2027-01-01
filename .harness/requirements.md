@@ -71,6 +71,22 @@ messages nudge the owner when a review is due. Records
 that cannot be sent wait on disk and are sent later; telemetry never slows,
 blocks or fails harness work.
 
+Later batch (29 Dec 2026): stop slow tests being run again on unchanged code. Worker,
+verifier and reviewer each run the same slow tests, often on identical code (one
+15-minute test ran four times in a 68-minute session, three of them on the same
+code). A slow test's pass is now saved with a fingerprint of the code, and the
+verifier or reviewer reuses it when a script confirms nothing changed. Source:
+`.harness-dev/notes/2026-12-29-slow-milestones-review.md` and
+`~/.config/harness/telemetry/run-reviews/2026-12-29.md` ("Run each slow test once
+per version of the code").
+
+Later batch (1 Jan 2027): make the harness easy to take up. The README is about 450
+lines, mostly fine print, and the harness must be loaded from a folder in every
+session. A developer who uses Claude Code but has never seen the harness should be
+able to install it, understand it and start a first piece of work from a short front
+page, with a dictionary of skills and agents, two workflow diagrams, guide pages for
+the detail, one real worked example and an install that lasts.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -602,6 +618,91 @@ Comparing reviews and judging harness changes
   batches at once, they share one before/after split; the report gives them a
   joint verdict and says plainly that their effects cannot be told apart.
 
+### Reusing slow-test passes on unchanged code (29 Dec 2026)
+
+- [FR91] A test file is **slow** when its last measured run took 1 minute or more.
+  The harness measures this itself and keeps the list, with times, in the project,
+  where every agent can read it. Browser test files are included. Quick tests,
+  builds and type checks always run. A test file with no recorded time runs as
+  normal and is timed.
+- [FR92] When the verifier or reviewer passes a slow test, a script saves the
+  result: test file, command, exit status, full log, time finished, who ran it,
+  milestone, checkout and code fingerprint (FR93). A failed, stopped or timed-out
+  run is never saved as a pass. If the fingerprint differs between the start and
+  end of the run, nothing is saved.
+- [FR93] The fingerprint covers the contents of every tracked file and every
+  untracked file git does not ignore, committed or not. It depends on contents, not
+  on the commit, so committing unchanged code keeps a pass valid.
+- [FR94] Files under `.harness/` are left out of the fingerprint, except those the
+  test itself uses, which are included. If a test appears to use `.harness/` files
+  but the script cannot tell which, the answer is "run".
+- [FR95] Before running a slow test, the verifier or reviewer asks a script, which
+  answers "reuse" or "run" with a one-line reason. "Reuse" needs all of: same test
+  file, same command, same fingerprint, same checkout, same milestone, a pass
+  finished less than 24 hours ago, and a complete record with its log intact.
+  Anything else, including any error in the script, means "run".
+- [FR96] The worker runs the quick tests, plus a slow test only when needed to prove
+  the fix. Its return names every slow test it left for the verifier. A worker's own
+  slow pass is never saved for reuse.
+- [FR97] The verifier does the slow run that counts. It reuses only a matching pass
+  (FR95) from an earlier verifier or reviewer; otherwise it runs the test itself.
+- [FR98] The reviewer reuses matching passes. In a milestone's first review, the run
+  of the whole non-browser suite leaves out only the test files with a matching
+  saved pass; every other test still runs. The same reuse applies to slow tests in
+  later review cycles and to browser tests chosen by the page rule. The full browser
+  suite run on the owner's per-batch line is never shortened by saved passes.
+- [FR99] Verifier and reviewer reports list each reused pass separately from the
+  tests they ran, with its test file, command, exit status, log, time finished and
+  who ran it. A reused pass is never described as a fresh run. The orchestrator
+  accepts a pass reused this way as evidence, and `agents/verifier.md`,
+  `agents/reviewer.md`, `agents/worker.md`, `agents/orchestrator.md` and the README
+  say the same thing about it.
+
+### Easy uptake: README, guides and install (1 Jan 2027)
+
+- [FR100] `README.md` is rewritten for a developer who uses Claude Code but has never
+  seen the harness. It is at most 200 lines, including diagrams, and covers, in this
+  order: what it is and why to use it; what you need; install; quick start; the
+  journey diagram; commands; the build diagram; agents; what to do when it stops;
+  what it does to your repository; links to the guides; licence. Harness words
+  (such as milestone, loop, roast, worktree) are explained at first use.
+- [FR101] The quick start is one path to copy: agree requirements, plan, build, with
+  `/clear` between steps. Optional steps are marked as optional, with which suit a new
+  project and which an existing one.
+- [FR102] The command dictionary lists every skill in `skills/` (12 today), grouped by
+  purpose. Each entry says what it does, when to use it, what it leaves behind, and
+  whether only the owner can run it.
+- [FR103] The agent dictionary lists every agent in `agents/` (6 today). Each entry
+  says what it does, when it is used and what it never does. It says the user does not
+  call agents directly.
+- [FR104] The README has two Mermaid diagrams that match what the skills and agents
+  really do. (a) The whole journey: rough idea to finished work, with optional steps
+  and the points where the owner is needed. (b) Inside one build step: who does what,
+  including failed reviews, fix cycles and the `BLOCKED` stop.
+- [FR105] The README says plainly that the background loop works without asking
+  permission, that runs use a meaningful amount of Claude usage, and what the harness
+  never does (including push and merge into main).
+- [FR106] The detail in the README as it stood before this batch, including the
+  uncommitted notification-retry text, moves to guide pages under `docs/guides/`, each
+  linked from the README. Every rule stays true and findable. Existing tests that
+  check README wording follow the text to its new page and are not weakened.
+- [FR107] One guide page is a worked example: a tiny project really built with the
+  harness, from rough idea to `DONE`, shown with shortened real output. Cuts are
+  marked. Personal details and local paths are removed.
+- [FR108] The repository can be added to Claude Code as a marketplace and the harness
+  installed from it, so that two commands install it for good. The docs also give the
+  update and uninstall commands, and keep the load-from-a-folder method for developing
+  the harness.
+- [FR109] Every change merged to main is available as an update: the fixed `version`
+  is removed from `.claude-plugin/plugin.json` and is not set in the marketplace
+  entry. Telemetry still records which harness version ran, for an installed copy as
+  well as a git checkout (FR87).
+- [FR110] The repository has an MIT `LICENSE` file, copyright Ryan Kenny, named in the
+  README and the plugin manifest.
+- [FR111] An automatic test fails when a skill or agent is missing from the README's
+  dictionaries, when a listed one does not exist, when a local link in the README or a
+  guide leads nowhere, or when the README is over 200 lines.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -800,6 +901,40 @@ Comparing reviews and judging harness changes
   it is the first; with a non-git plugin directory it names both versions and
   says no history is available.
 
+- AC39 (FR92, FR93, FR95): A slow test passed by the verifier is answered "reuse" on unchanged code,
+  including after that code is committed and after a change only to `.harness/` files
+  the test does not use.
+- AC40 (FR93–FR95): The answer is "run" after any change to a tracked file, a new non-ignored
+  file, a deleted file, or a `.harness/` file the test uses; and when the test appears
+  to use `.harness/` files the script cannot identify.
+- AC41 (FR95, FR96): The answer is "run" when the pass is 24 hours old or more, comes from another
+  milestone, checkout or command, comes from a worker, or its record or log is missing
+  or damaged; and when the script itself fails.
+- AC42 (FR91, FR92): Failed, stopped and timed-out runs, and runs during which the code changed,
+  are never saved as passes. Tests under 1 minute and tests with no recorded time
+  always run.
+- AC43 (FR91–FR99): In a small fixture project with one slow test, the worker leaves the slow
+  test to the verifier and says so, the verifier runs it once, and the first review of
+  the same code leaves it out, runs every other non-browser test, and reports the
+  reused pass with the FR99 details. After a code change, the next check runs it again.
+
+- AC44 (FR100–FR105): The README has every listed part in order, in at most 200 lines;
+  both diagrams render without error, and each step in them is traced to the skill or
+  agent file that does it.
+- AC45 (FR106): A rule-by-rule comparison of the old README (including the
+  notification-retry text) with the new README and guides shows nothing lost or
+  changed in meaning, and every existing test passes.
+- AC46 (FR108): In a clean, separate Claude Code configuration, the documented commands
+  install the harness from a local git copy, its skills and agents are listed, and a
+  harness script runs from the installed copy. The owner's own configuration is
+  unchanged.
+- AC47 (FR107): Every output shown in the worked example matches its saved real run,
+  and the page holds no personal details or local paths.
+- AC48 (FR110, FR111): The test fails for each kind of mistake in FR111 and passes on
+  the finished pages. `LICENSE` exists and is named in the README and the manifest.
+- AC49 (FR109): With no fixed version, telemetry names the harness version for both an
+  installed copy and a git checkout; neither is "unknown".
+
 ## Constraints
 
 - Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
@@ -824,6 +959,15 @@ Comparing reviews and judging harness changes
   standard library only; Docker is needed only to run the local Langfuse, which
   uses several GB of memory while it runs. Tests use a fake local Langfuse, never the owner's real one. The
   loop's deny-list and the existing guard hooks are unchanged.
+
+- Slow-test batch (FR91–FR99): scripts use the Python standard library only. No new
+  runtime infrastructure, server or database. Any doubt means the test runs.
+
+- Easy-uptake batch (FR100–FR111): how the harness plans, builds and reviews does not
+  change; only installing and version reporting do. New scripts and tests use the
+  Python standard library only. Tests never change the owner's Claude Code
+  configuration. The worked example's run makes real model calls and is never part of
+  an automated test.
 
 ## Non-Goals
 
@@ -873,6 +1017,15 @@ Comparing reviews and judging harness changes
   labels are used); masking secrets in sent text (it stays on this computer); the
   review changing the harness or drafting requirements; the loop or orchestrator
   running the review; several users or computers.
+
+- Slow-test batch: splitting FootballGame's `replay-check.test.ts`; moving slow tests
+  to the final review only; changing how many tests run at once; changing the 3-hour
+  step limit; reusing failures, quick tests, builds or type checks; sharing passes
+  between checkouts.
+
+- Easy-uptake batch: a website, video or screenshots; a "which command do I need?"
+  chart or a several-features diagram; teaching Claude Code itself; listing the harness
+  in someone else's marketplace; turning on automatic updates for users.
 
 ## Edge Cases
 
@@ -968,6 +1121,28 @@ Comparing reviews and judging harness changes
 - **Several batches in one harness update.** One joint verdict that says their
   effects cannot be told apart (FR90).
 - **Outbox reaches its cap.** Oldest records dropped and counted (FR76).
+
+- **Something outside the code changes** (a git-ignored settings file, installed
+  software). The fingerprint cannot see it. The 24-hour, same-milestone limit reduces
+  this risk but does not remove it; the README says so.
+- **Later task changes the code after a slow pass.** The pass no longer matches, so
+  the next check that needs the test runs it.
+- **Slow test fails in the verifier.** The attempt fails as today; the worker may then
+  run that test because it is needed to prove the fix (FR96).
+- **Step stopped after a slow pass was saved.** The restarted step can reuse it if all
+  FR95 conditions hold. A run stopped part-way saves nothing.
+- **Test speeds up or slows down across the 1-minute line.** Its last measured time
+  decides.
+
+- **Install from GitHub before this batch is merged.** It cannot work until the
+  marketplace file is on main. It is tested from a local git copy first; the owner
+  does one final check from GitHub after merging.
+- **Installed and also loaded from a folder.** The folder copy wins, silently; the
+  install guide says so.
+- **Harness updated while a loop is running.** Claude Code keeps the old installed copy
+  for about 14 days, so the loop carries on with the copy it started from. The install
+  guide says to restart the loop to pick up the update.
+- **README already has uncommitted edits** (notification retries). That text is kept.
 
 ## Decisions / Clarifications
 
@@ -1156,6 +1331,33 @@ Owner decisions, 24 Dec 2026 (review of the telemetry requirements):
   never from agents reporting telemetry; outbox owner-only, capped at 1 GB, kept
   across `off`; hooks return within 1 second; cost labelled as a list-price
   estimate; dirty plugin versions labelled; killed sessions marked incomplete.
+
+Owner decisions, 29 Dec 2026 (slow tests on unchanged code):
+
+- Reuse saved passes only; never failures. Quick tests always run. Not chosen:
+  splitting `replay-check.test.ts`; slow tests only at the final review.
+- Slow means 1 minute or more, measured. Not chosen: 5 minutes; an owner-kept list.
+- The first review's whole-suite run skips slow tests with a matching saved pass, and
+  lists them. Accepted risk: a test that only passes sometimes gets one fewer chance
+  to be caught. Not chosen: still running everything.
+- A pass lasts within its milestone and for at most 24 hours. Not chosen: no time
+  limit; reuse between milestones.
+- Claude's decisions presented with the requirements (accepted): a worker's slow pass
+  is never reused; the owner-approved full browser suite always runs in full; changes
+  to git-ignored files and installed software are not detected.
+
+Owner decisions, 1 Jan 2027 (easy uptake):
+
+- Written for a newcomer who already uses Claude Code. Not chosen: mainly for the
+  owner; for people new to Claude Code.
+- Fine print moves to guide pages. Not chosen: one long page; cutting it.
+- Two diagrams: the whole journey and inside one build step. Not chosen: several
+  features at once; a "which command do I need?" chart.
+- Install-once is included. Every merged change counts as an update, with no fixed
+  version number. Not chosen: updates only when the owner raises the number.
+- The worked example comes from a real run. Not chosen: a written sketch; none.
+- An automatic check keeps the dictionaries and links correct.
+- MIT licence in the name Ryan Kenny. Not chosen: no licence for now; Apache 2.0.
 
 ## Open Questions
 

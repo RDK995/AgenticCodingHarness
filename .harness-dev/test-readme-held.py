@@ -24,7 +24,7 @@ class HeldReadmeSection(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        text = read("README.md")
+        text = read("docs/guides/features.md")
         start = text.find(HEADING)
         end = text.find(NEXT_HEADING, start + 1) if start != -1 else -1
         features = text.find("## Features")

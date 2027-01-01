@@ -1,0 +1,63 @@
+PROMPT 1:
+/harness:plan
+
+ASSISTANT:
+I've planned your word-count tool as two milestones. Nothing is built yet, and nothing is committed.
+
+**The plan:**
+- **M1: count the words in a text file from the command line.** This covers the basic command and what counts as a word. It has five checks: normal text, an empty file, a file of only spaces, messy spacing, and punctuation.
+- **M2: fail cleanly on bad input.** This covers files with garbled characters, a file that doesn't exist, a folder given instead of a file, a file you're not allowed to read, and running the tool with the wrong number of inputs. Its last check is that `python3 -m unittest` passes every test.
+
+It's one piece of work because it's all one small script. It's split in two only because ten checks is too many for one milestone.
+
+**Two changes from your written requirements.** Both are recorded in M2's notes, and you can undo either one:
+1. **Garbled-characters check.** Your requirements only say "prints some number." Now the test expects exactly `2`, because skipping the garbled characters leaves just "alpha" and "beta."
+2. **One new check.** Your requirements mention the "not allowed to read the file" case, but no test covered it. Now one does. That test is skipped when run as the administrator account, because that account can read any file.
+
+The plan's files pass the harness's consistency check, which confirms every requirement belongs to a milestone.
+
+**One question before you build.** I couldn't open the pop-up question tool in this session, so I'm asking here.
+
+The harness can run a full browser test pass once at the end of M2, as a final safety net. Your tool has no screen and no browser tests, so that run would have nothing to check and would only add time.
+
+- **No, skip it (Recommended).** Nothing changes.
+- **Yes, run it once at the end of M2.** I'll add that to the plan.
+
+Give me your answer here first, so I can record a yes. Then run `/clear` and `/harness:implement` to start building in a fresh session.
+
+RESULT:
+I've planned your word-count tool as two milestones. Nothing is built yet, and nothing is committed.
+
+**The plan:**
+- **M1: count the words in a text file from the command line.** This covers the basic command and what counts as a word. It has five checks: normal text, an empty file, a file of only spaces, messy spacing, and punctuation.
+- **M2: fail cleanly on bad input.** This covers files with garbled characters, a file that doesn't exist, a folder given instead of a file, a file you're not allowed to read, and running the tool with the wrong number of inputs. Its last check is that `python3 -m unittest` passes every test.
+
+It's one piece of work because it's all one small script. It's split in two only because ten checks is too many for one milestone.
+
+**Two changes from your written requirements.** Both are recorded in M2's notes, and you can undo either one:
+1. **Garbled-characters check.** Your requirements only say "prints some number." Now the test expects exactly `2`, because skipping the garbled characters leaves just "alpha" and "beta."
+2. **One new check.** Your requirements mention the "not allowed to read the file" case, but no test covered it. Now one does. That test is skipped when run as the administrator account, because that account can read any file.
+
+The plan's files pass the harness's consistency check, which confirms every requirement belongs to a milestone.
+
+**One question before you build.** I couldn't open the pop-up question tool in this session, so I'm asking here.
+
+The harness can run a full browser test pass once at the end of M2, as a final safety net. Your tool has no screen and no browser tests, so that run would have nothing to check and would only add time.
+
+- **No, skip it (Recommended).** Nothing changes.
+- **Yes, run it once at the end of M2.** I'll add that to the plan.
+
+Give me your answer here first, so I can record a yes. Then run `/clear` and `/harness:implement` to start building in a fresh session.
+
+PROMPT 2:
+No
+
+ASSISTANT:
+Got it. There won't be a full browser test pass, and the plan stays as written.
+
+The plan is ready: two milestones, no code yet. Run `/clear`, then `/harness:implement` to start building M1 in a fresh session.
+
+RESULT:
+Got it. There won't be a full browser test pass, and the plan stays as written.
+
+The plan is ready: two milestones, no code yet. Run `/clear`, then `/harness:implement` to start building M1 in a fresh session.

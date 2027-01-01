@@ -123,19 +123,19 @@ class ReadmePipelineTests(unittest.TestCase):
     HEADING = "## Running the full browser suite"
 
     def section(self):
-        text = (ROOT / "README.md").read_text()
+        text = (ROOT / "docs/guides/testing.md").read_text()
         self.assertIn(self.HEADING, text)
         body = text.split(self.HEADING, 1)[1]
         return body.split("\n## ", 1)[0]
 
     def test_readme_has_section(self):
-        text = (ROOT / "README.md").read_text()
+        text = (ROOT / "docs/guides/testing.md").read_text()
         self.assertIn(self.HEADING, text)
         self.assertIn("scripts/full-suite.py", text)
         self.assertIn("full_suite_command", text)
 
     def test_readme_states_failure_fails_pipeline(self):
-        text = (ROOT / "README.md").read_text()
+        text = (ROOT / "docs/guides/testing.md").read_text()
         self.assertIn("A failing suite exits non-zero, so it fails the pipeline.", text)
 
     def test_section_has_fenced_example_calling_script(self):

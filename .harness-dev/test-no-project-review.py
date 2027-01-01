@@ -8,6 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_FILES = [
     ROOT / "README.md",
+    *sorted((ROOT / "docs" / "guides").glob("*.md")),
     ROOT / "agents" / "as-built.md",
     ROOT / "agents" / "orchestrator.md",
     ROOT / "agents" / "reviewer.md",

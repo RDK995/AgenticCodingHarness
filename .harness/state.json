@@ -91,7 +91,28 @@
     "FR89": "M37",
     "FR90": "M38",
     "FR85": "M39",
-    "FR86": "M39"
+    "FR86": "M39",
+    "FR91": "M40",
+    "FR92": "M40",
+    "FR93": "M40",
+    "FR95": "M40",
+    "FR94": "M41",
+    "FR96": "M42",
+    "FR97": "M42",
+    "FR98": "M43",
+    "FR99": "M44",
+    "FR108": "M45",
+    "FR110": "M45",
+    "FR109": "M46",
+    "FR106": "M47",
+    "FR102": "M48",
+    "FR103": "M48",
+    "FR111": "M48",
+    "FR100": "M49",
+    "FR101": "M49",
+    "FR104": "M49",
+    "FR105": "M49",
+    "FR107": "M50"
   },
   "milestones": {
     "M1": {
@@ -5847,6 +5868,1820 @@
         "If the DONE step is repeated for an old milestone after a review, that milestone counts once more.",
         "Cycle-2 review (OPTIONAL): `test_fully_planned_requirements_start` (`.harness-dev/test-implement-loop.py:1283`) failed once during cleanup with `OSError: Directory not empty` on `project/.harness/loop` and did not recur. The likely cause, not confirmed, is the detached loop still writing. Have the test wait for that loop to exit before the directory is removed.",
         "After M39 (PR #39 review, P2): a full review no longer moves `reviewed_to` while records are waiting in the outbox, so the next full review covers that period again; its report may overlap the one before. This closes M36's follow-up on waiting records. A call in progress during a review, M36's other follow-up, is covered too (PR #42 review): `reviewed_to` moves only to the earliest work an open session has not sent yet."
+      ]
+    },
+    "M40": {
+      "outcome": "A slow test's pass by the verifier is saved with a fingerprint of the code, and one command answers \"reuse\" on unchanged code and \"run\" in every other case",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "5230da42942b39c3507352a7b6b1e8f0d348361e",
+        "branch": "m40-save-slow-test-pass"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M40-AC1",
+          "status": "PASS",
+          "text": "Save and reuse: in a temporary git fixture, `python3 scripts/slow-tests.py run` as the verifier runs a passing slow test file's command, passes on its exit status, and saves a record holding test file, command, exit status, full log, time finished, who ran it, milestone, checkout and code fingerprint; `check` for the same file, command and milestone then prints `reuse` with a one-line reason, and still does after the unchanged code is committed (including a file that was untracked when the test ran) and after a change only to a `.harness/` file the test does not use — `.harness-dev/test-slow-tests.py` (FR92, FR93, FR95, AC39).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py SaveAndReuse (5 tests: record fields, reuse line, commit, untracked file, .harness-only change); 38 tests OK, exit 0; .harness/evidence/M40-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M40-AC2",
+          "status": "PASS",
+          "text": "Code changes: after that save, `check` prints `run` with its reason when a tracked file is edited (staged or not), when a non-ignored file is added, and when a tracked file is deleted; putting the original contents back makes it print `reuse` again — same test (FR93, FR95, AC40).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py CodeChanges (tracked edit staged and unstaged, added file, deleted file, each restored to reuse); .harness/evidence/M40-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M40-AC3",
+          "status": "PASS",
+          "text": "Pass not usable: `check` prints `run` with its reason when the pass is exactly 24 hours old or older, is from another milestone, checkout or command, was made by a worker, or its record or log is missing, cut short or altered, and when an error is forced inside the script — same test (FR95, FR96, AC41).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py PassNotUsable (24 h boundary, milestone, command, checkout, worker, record and log missing/cut/altered, forced error); .harness/evidence/M40-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M40-AC4",
+          "status": "PASS",
+          "text": "Never saved: a run that fails, is stopped by a signal or times out, a run during which a code file changes, and a worker's passing slow run each leave no reusable pass — same test (FR92, FR96, AC42).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py NeverSaved (failed, SIGTERM/SIGINT/SIGHUP, timeout, code changed during run, worker's slow pass); .harness/evidence/M40-T1-verifier.log"
+          ]
+        },
+        {
+          "id": "M40-AC5",
+          "status": "PASS",
+          "text": "Slow list: a passing run by any role records the test file's time and command in the project, and `list` prints it, marking it slow at 60 seconds or more and not slow at 59.9; the last measured time decides when a test crosses the line; `check` prints `run` for a test file under 1 minute and for one with no recorded time — same test (FR91, AC42).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py SlowList (every role timed, 60 slow and 59.9 quick, last time decides both ways, no time gives run); .harness/evidence/M40-T1-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "slow-tests.py run, check and list with tests",
+          "packet": ".harness/tasks/M40-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Ordinary new script; passed on its first attempt"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M40-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; log .harness/evidence/M40-review.log",
+          "diff_range": "5230da42942b39c3507352a7b6b1e8f0d348361e..06a5138",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 38 OK, exit 0; `.harness/evidence/M40-T1-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || echo \"FAIL $f\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 06a5138, 64 files, no failures; `.harness/evidence/M40-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "For M42/M43: a slow test that writes non-ignored output files into the project (screenshots, reports) changes the fingerprint, so its pass is not saved; `run` prints that reason.",
+        "For M41: the fingerprint does not see git-ignored files (`node_modules`, `.env`), files outside the project, an edit made and undone during a run, or the contents of a symlinked folder pointing at an ignored folder inside the project. FR93 leaves out ignored files on purpose.",
+        "The log is saved only with a pass; output of any other run is printed, not kept.",
+        "For M42 (cycle-1 review, OPTIONAL): a partial run of a test file through `run` (for example a worker running one case with an extra argument) replaces that file's listed command and time and deletes the earlier verifier pass (`save` and `run` in `scripts/slow-tests.py`). The verifier and reviewer would then take the partial command from `list` as if it were the whole file. Either tell workers not to send partial runs through `run`, or stop a different command from replacing a saved slow command and time.",
+        "Cycle-1 review (OPTIONAL): T1 is recorded as passing on its first attempt and as attempt 3. Both are right: a task routed to Mid starts at rung 3 of the attempt ladder. No change needed."
+      ]
+    },
+    "M41": {
+      "outcome": "A slow test that uses `.harness/` files is reused only while those files are unchanged, and runs when the script cannot tell which ones it uses",
+      "status": "DONE",
+      "review_cycles": 2,
+      "review_override": null,
+      "baseline": {
+        "commit": "d023c89589f5f1cae4520b89a26cb09d438b725d",
+        "branch": "m41-harness-files-in-fingerprint"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M41-AC1",
+          "status": "PASS",
+          "text": "Files the test uses: in a temporary git fixture, after a saved verifier pass of a slow test that names a `.harness/` file, `python3 scripts/slow-tests.py check` prints `reuse` when nothing changed and when another `.harness/` file changes, and `run` when the named file is edited, deleted or, if it was absent, created; for a test that names a `.harness/` folder, any file added, edited or deleted in it gives `run` — `.harness-dev/test-slow-tests.py` (FR94, FR95, AC39, AC40).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py NamedFiles (named file edited, deleted, absent then created, git-ignored; other file gives reuse; folder add, edit, delete, nested; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M41-AC2",
+          "status": "PASS",
+          "text": "Indirect use: the same holds when the `.harness/` file is named only in the test's command, or only in a project file the test imports, directly or through another project file — same test (FR94, AC40).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py IndirectUse (command only; Python and JS/TS imports, direct and through another file; scripts started by name; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M41-AC3",
+          "status": "PASS",
+          "text": "Cannot tell: `check` prints `run`, with a reason saying so, when the test or a project file it imports builds a `.harness/` path while running or uses a wildcard, and when the test is in a language whose imports the script does not follow and any project source file mentions `.harness/` — same test (FR94, FR95, AC40).",
+          "evidence": [
+            ".harness-dev/test-slow-tests.py CannotTell (built paths, wildcards, variables, .go and .sh tests, code that cannot be followed, each with its reason; complete names give reuse; real command line); 64 tests OK, exit 0; .harness/evidence/M41-T2-verifier.log",
+            "After fix cycle 1: CannotTell also covers the seven F1 cases, the other unrecognised uses in Python and JS/TS, and the ways round them (test_ways_round_the_recognised_uses); 71 tests OK, exit 0; .harness/evidence/M41-C2-verifier.log",
+            "After fix cycle 2: large scripts are fingerprinted in under 5 s (LargeScripts) with the same names found; 72 tests OK, exit 0; .harness/evidence/M41-C3-verifier.log"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "fingerprint the .harness/ files a slow test uses",
+          "packet": ".harness/tasks/M41-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "static analysis of which files a test uses"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "close remaining wrong-reuse gaps and speed up the test",
+          "packet": ".harness/tasks/M41-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "gap fixes found when judging T1"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C1",
+          "title": "F1: a .harness/ path counts as understood only when every use of it is recognised",
+          "packet": ".harness/tasks/M41-C1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "default-to-doubt rule with a settled design and a clear test"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-C1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C2",
+          "title": "F1: close four more ways round the recognised uses",
+          "packet": ".harness/tasks/M41-C2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "gap fixes found by the probes of C1"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-C2-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "C3",
+          "title": "cycle 2 F1: fingerprint time grows with script size, not its square",
+          "packet": ".harness/tasks/M41-C3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "exact pattern edits, timed and stated in the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M41-C3-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review",
+          "diff_range": "d023c89589f5f1cae4520b89a26cb09d438b725d..202379c3ed245a54556e4e2b46cf66e8a8307d87",
+          "verdict": "CHANGES REQUIRED (AC1, AC2 PASS, AC3 FAIL; 1 IMPORTANT F1)",
+          "artifact": ".harness/reviews/M41-cycle1.md",
+          "log": ".harness/evidence/M41-review.log",
+          "pre_correction": "202379c3ed245a54556e4e2b46cf66e8a8307d87",
+          "correction_files": [
+            "scripts/slow-tests.py",
+            ".harness-dev/test-slow-tests.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": []
+        },
+        {
+          "cycle": 2,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-2 scoped re-review; tier from the routing table (corrections C1, C2 were Mid)",
+          "diff_range": "202379c3ed245a54556e4e2b46cf66e8a8307d87..e855400d780e65034f459aab4bff42ec235c41f5",
+          "verdict": "CHANGES REQUIRED (AC1, AC2, AC3 PASS; 1 IMPORTANT, 1 OPTIONAL)",
+          "artifact": ".harness/reviews/M41-cycle2.md",
+          "log": ".harness/evidence/M41-review.log",
+          "pre_correction": "e855400d780e65034f459aab4bff42ec235c41f5",
+          "correction_files": [
+            "scripts/slow-tests.py",
+            ".harness-dev/test-slow-tests.py"
+          ],
+          "files_not_named_by_a_finding": [],
+          "failed_last_cycle": []
+        },
+        {
+          "cycle": 3,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "scoped re-review after fix cycle 2; review floor (correction C3 was Cheap); not a counted cycle",
+          "diff_range": "e855400d780e65034f459aab4bff42ec235c41f5..8e9e123",
+          "verdict": "PASS (AC1-AC3 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M41-review.log"
+        }
+      ],
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "IMPORTANT",
+          "status": "RESOLVED",
+          "summary": "check answers reuse when the test builds a path to another .harness/ file from a named path passed through a container, return, argument, working-directory change or default export (M41-AC3)",
+          "fix": {
+            "task": "M41-C1, M41-C2",
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "attempts": "C1 attempt 3 Mid PASS; C2 attempt 3 Mid PASS",
+            "commit": "dc9ad1a, f1e1512",
+            "artifact": ".harness/evidence/M41-C1-verifier.log, .harness/evidence/M41-C2-verifier.log"
+          },
+          "resolution": "Fixed and confirmed by the re-review after cycle 2 (PASS)"
+        },
+        {
+          "id": "C2-F1",
+          "severity": "IMPORTANT",
+          "status": "RESOLVED",
+          "summary": "fingerprint time grows with the square of a long string's length in a JavaScript/TypeScript file",
+          "fix": {
+            "task": "M41-C3",
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "attempts": "C3 attempt 1 Cheap PASS",
+            "commit": "6101e2b",
+            "artifact": ".harness/evidence/M41-C3-verifier.log"
+          },
+          "resolution": "Fixed and confirmed by the re-review after cycle 2 (PASS)"
+        },
+        {
+          "id": "C2-F2",
+          "severity": "OPTIONAL",
+          "status": "RECORDED",
+          "summary": "contrived forms that still answer reuse; kept as a follow-up, no code change, as the review suggested"
+        }
+      ],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 58 OK, exit 0; `.harness/evidence/M41-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "task T2",
+          "result": "PASS (verifier: 64 OK, exit 0; `.harness/evidence/M41-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || echo \"FAIL $f\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS in review cycle 1 at 202379c (64 files OK; `.harness/evidence/M41-review.log`); the corrections await cycle 2"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "correction C1",
+          "result": "PASS (verifier: 70 OK, exit 0; `.harness/evidence/M41-C1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "correction C2",
+          "result": "PASS (verifier: 71 OK, exit 0; `.harness/evidence/M41-C2-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py",
+          "scope": "correction C3",
+          "result": "PASS (verifier: 72 OK, exit 0; `.harness/evidence/M41-C3-verifier.log`)"
+        }
+      ],
+      "follow_ups": []
+    },
+    "M42": {
+      "outcome": "The worker leaves slow tests to the verifier and names them, and the verifier runs each once through the script or reuses an earlier matching pass, which the orchestrator accepts as evidence",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "1059046675028819b73bbb6c447372008855fd22",
+        "branch": "m42-slow-tests-in-agent-text"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M42-AC1",
+          "status": "PASS",
+          "text": "Worker: text assertions show `agents/worker.md` says to look up slow test files with `slow-tests.py list`, run the quick tests, run a slow one only when needed to prove the fix, run a file with no recorded time as normal through `slow-tests.py run` as the worker, and name every slow test it left in a `Slow Tests Left For The Verifier:` field of its return — `.harness-dev/test-slow-test-agents.py` (FR91, FR96).",
+          "evidence": [
+            "test-slow-test-agents.py class Worker, exit 0 (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M42-AC2",
+          "status": "PASS",
+          "text": "Verifier: text assertions show `agents/verifier.md` says to ask `slow-tests.py check` before each slow test, treat anything but `reuse` (an error included) as `run`, run it through `slow-tests.py run` as the verifier, and list each reused pass in a `Reused Passes:` field with test file, command, exit status, log, time finished and who ran it, never as a test it ran; its rule on reporting only commands it ran allows exactly that field — same test (FR95, FR97, FR99).",
+          "evidence": [
+            "test-slow-test-agents.py class Verifier, exit 0 (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M42-AC3",
+          "status": "PASS",
+          "text": "Orchestrator: text assertions show `agents/orchestrator.md` accepts a pass listed under `Reused Passes:` with those details as evidence for the packet's `Tests`, and does not count a slow test the worker left and named as a failed attempt; the file stays at or under 720 lines — same test and `.harness-dev/test-orchestrator-inventory.py` (FR96, FR99).",
+          "evidence": [
+            "test-slow-test-agents.py class Orchestrator and test-orchestrator-inventory.py, exit 0; agents/orchestrator.md is 719 lines (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M42-AC4",
+          "status": "PASS",
+          "text": "Commands work as written: the test takes the `slow-tests.py` commands from the worker's and verifier's text, fills in their placeholders, and runs them in a temporary git fixture with one slow test: the worker's slow pass is answered `run`, the verifier's run is saved, a second verifier's check is answered `reuse` with every detail `Reused Passes:` needs, and after a code change the answer is `run` — same test (FR95, FR96, FR97).",
+          "evidence": [
+            "test-slow-test-agents.py class CommandsAsWritten, exit 0: commands taken from the agent text and run in a git fixture (.harness/evidence/M42-T1-verifier.log, .harness/evidence/M42-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M42-AC5",
+          "status": "PASS",
+          "text": "Telemetry still reads the return: a verifier return with a `Reused Passes:` field gives one `verifier-result` event with the same result, exit status and task as the same return without it — `.harness-dev/test-telemetry-events.py` (FR99).",
+          "evidence": [
+            "test-telemetry-events.py test_verifier_return_with_reused_passes, exit 0; scripts/telemetry_events.py unchanged (.harness/evidence/M42-T1-verifier.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Slow-test rules in worker, verifier and orchestrator text, with tests",
+          "packet": ".harness/tasks/M42-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Instruction text across three agent files plus tests"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M42-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M42-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "How to pass a command that needs a shell",
+          "packet": ".harness/tasks/M42-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "One wording rule in two files plus two fixture tests"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "FAIL"
+            },
+            {
+              "attempt": 2,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M42-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M42-T2-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed",
+          "diff_range": "1059046675028819b73bbb6c447372008855fd22..c671bd9",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M42-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-slow-test-agents.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-orchestrator-inventory.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 14, 9 and 3 OK, 12 guard and related files OK, exit 0; `.harness/evidence/M42-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-test-agents.py",
+          "scope": "task T2",
+          "result": "PASS (verifier: 16 OK, 5 related files and guards OK, exit 0; `.harness/evidence/M42-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || echo \"FAIL $f\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at c671bd9, 65 files, no failures, 897 s; `.harness/evidence/M42-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "For M44's README: a test command containing `cd` is never reused (M41's deliberate doubt), so projects should use the tool's own folder option.",
+        "A worker's `slow-tests.py run` deletes the file's earlier saved pass, so the next verifier runs it again. Safe, a small lost saving; script unchanged."
+      ]
+    },
+    "M43": {
+      "outcome": "The reviewer leaves slow tests with a matching saved pass out of its runs, runs everything else, and lists each reused pass separately",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "55c6f787f669d7e70c9a72256fe5655a360cfee2",
+        "branch": "m43-reviewer-reuses-slow-passes"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M43-AC1",
+          "status": "PASS",
+          "text": "First review: text assertions show `agents/reviewer.md` says to ask `slow-tests.py check` for each slow test file, leave out of the whole non-browser run only those answered `reuse`, run each other slow file through `slow-tests.py run` as the reviewer, and run every other test file, quick or with no recorded time — `.harness-dev/test-slow-test-reviewer.py` (FR95, FR98).",
+          "evidence": [
+            "test-slow-test-reviewer.py class FirstReview, exit 0 (.harness/evidence/M43-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M43-AC2",
+          "status": "PASS",
+          "text": "Other runs: text assertions show the same reuse applies to slow tests in a second or later cycle and to browser tests chosen by the page rule, and that the full browser suite run on the owner's `Full suite:` line always runs in full, whatever passes are saved — same test (FR98).",
+          "evidence": [
+            "test-slow-test-reviewer.py class OtherRuns, exit 0 (.harness/evidence/M43-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M43-AC3",
+          "status": "PASS",
+          "text": "Report: text assertions show the reviewer lists each reused pass under `Reused Passes:`, apart from the tests it ran and never as a fresh run, with test file, command, exit status, log, time finished and who ran it, both in the `CHANGES REQUIRED` report and in the compact envelope, so a `PASS` with no report still carries it — same test, with `.harness-dev/test-compact-returns.py` and `.harness-dev/test-telemetry-events.py` passing (FR99).",
+          "evidence": [
+            "test-slow-test-reviewer.py class Report, test-compact-returns.py and test-telemetry-events.py, exit 0; scripts/telemetry_events.py unchanged (.harness/evidence/M43-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M43-AC4",
+          "status": "PASS",
+          "text": "Commands work as written: the test takes the `slow-tests.py` commands from the reviewer's text and runs them in a temporary git fixture with one slow and two quick test files: after a verifier's pass the slow file is answered `reuse` and both quick files run; after a code change the slow file is answered `run`, and the reviewer's own pass is then reusable — same test (FR95, FR98).",
+          "evidence": [
+            "test-slow-test-reviewer.py class CommandsAsWritten, exit 0: commands taken from the reviewer's text and run in a git fixture (.harness/evidence/M43-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M43-AC5",
+          "status": "PASS",
+          "text": "Times from a run of many files: given a JUnit XML report from a passing run, `python3 scripts/slow-tests.py` records each project test file's time, so a file at 60 seconds or more is then listed as slow; it saves no reusable pass from such a run, and a missing or unreadable report changes no time; `agents/reviewer.md` says to use it when the test runner can write one — `.harness-dev/test-slow-tests.py` and the text test (FR91, AC42).",
+          "evidence": [
+            "test-slow-tests.py class Times, exit 0 (.harness/evidence/M43-T1-verifier.log); test-slow-test-reviewer.py class Timing and test_times_records_a_slow_file_and_no_pass, exit 0 (.harness/evidence/M43-T2-verifier.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "slow-tests.py times: record file times from a JUnit XML report",
+          "packet": ".harness/tasks/M43-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "New times command reading several JUnit XML shapes"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M43-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M43-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "Slow-test reuse, reporting and timing in the reviewer text, with tests",
+          "packet": ".harness/tasks/M43-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Reviewer instruction text, one line of the implement skill, and tests"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M43-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M43-T2-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed",
+          "diff_range": "55c6f787f669d7e70c9a72256fe5655a360cfee2..bd9f3d7",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M43-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-slow-tests.py && python3 .harness-dev/test-slow-test-agents.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 82 and 16 OK, exit 0; `.harness/evidence/M43-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-slow-test-reviewer.py && python3 .harness-dev/test-compact-returns.py && python3 .harness-dev/test-telemetry-events.py && python3 .harness-dev/test-interrupted-review.py",
+          "scope": "task T2",
+          "result": "PASS (verifier: 14, 5, 10 and 22 OK, 12 guard and related files OK, exit 0; `.harness/evidence/M43-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || echo \"FAIL $f\"; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at bd9f3d7, 66 files, no failures; `.harness/evidence/M43-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "In a project with many slow files, one `check` call each could press on the reviewer's 50 turns; M44's live run can show whether the text should say to ask several in one Bash call.",
+        "`whole_run()` in `.harness-dev/test-slow-test-reviewer.py` checks the one slow file whatever the loop variable; correct for the one-slow-file fixture, but it needs the file name if a second slow file is added.",
+        "Cycle-1 review (OPTIONAL): if a test runner cannot leave a file out, a slow file can run twice, once on its own and once in the whole suite. Safe, but wasted time; `agents/reviewer.md` could say to skip the separate run in that case or accept the double run."
+      ]
+    },
+    "M44": {
+      "outcome": "A real run on a small fixture project shows a slow test run once by the verifier and reused by the first review, then run again after a code change, and the README explains it",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "2f995cffb4f05a07f5a882a66f6722840e4e6e28",
+        "branch": "m44-slow-test-live-proof-and-readme"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M44-AC1",
+          "status": "PASS",
+          "text": "First pass of the code: in a scratch git project outside `~/Projects`, with one test file already measured at over 1 minute and at least two quick ones, real agents from this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) do one small task: the worker's return names the slow test as left for the verifier, and the verifier runs it exactly once and passes it; the returns, the commands run and the saved record are kept in `.harness/evidence/M44-live.md` (FR91, FR92, FR96, FR97, AC43).",
+          "evidence": [
+            "Live run steps 0-2: worker named tests/test_stopwatch.py as left and ran it 0 times; verifier ran it once (65.0s), passed it and the pass was saved (.harness/evidence/M44-live.md, checked against transcripts in .harness/evidence/M44-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M44-AC2",
+          "status": "PASS",
+          "text": "First review: a real reviewer on that same code, after it is committed, does not run the slow test, runs every other non-browser test file, and lists the reused pass apart from the tests it ran with test file, command, exit status, log, time finished and who ran it — same evidence file (FR93, FR95, FR98, FR99, AC43).",
+          "evidence": [
+            "Live run step 3: first review of committed code 2a9bad6 ran the slow test 0 times, ran both quick files (8 tests OK), listed the reused pass apart with all six details (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M44-AC3",
+          "status": "PASS",
+          "text": "After a code change: once a tracked file outside `.harness/` changes in that project, the next real verifier or reviewer check runs the slow test again and reports it as run, not reused — same evidence file (FR93, FR95, AC43).",
+          "evidence": [
+            "Live run step 5: after meter.py changed, check answered 'run: the code has changed since the pass'; verifier ran the slow test once and reported it as run, Reused Passes: NONE (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M44-AC4",
+          "status": "PASS",
+          "text": "README: text assertions show `README.md` says what counts as slow and that it is measured, who runs, saves and reuses a slow test, every FR95 condition, that failures, quick tests, builds, type checks and the full browser suite are never skipped, how reused passes are reported, and that changes to git-ignored files and installed software are not detected; and that it and the four agent files use the same limits (1 minute, 24 hours, same milestone and checkout) and never call a reused pass a fresh run — `.harness-dev/test-readme-slow-tests.py` (FR99).",
+          "evidence": [
+            "test-readme-slow-tests.py, 27 tests, exit 0; 12 other README tests exit 0 (.harness/evidence/M44-T1-verifier.log); ten reversed rules each made it fail (.harness/evidence/M44-T1-worker.log)"
+          ]
+        },
+        {
+          "id": "M44-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR91-FR99).",
+          "evidence": [
+            "cycle-1 review at 793258b, 67 files, every exit 0, one test skipped in test-state-cli.py (.harness/evidence/M44-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README section on slow tests, with a test that pins it",
+          "packet": ".harness/tasks/M44-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "README section and its text assertions, wording set by the packet"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M44-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M44-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "Live run on a scratch project with real worker, verifier and reviewer agents",
+          "packet": ".harness/tasks/M44-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "Live run with real agents and transcript evidence"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS (worker returned FAIL on the packet's first wording; see Decisions)"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M44-live.md"
+          ],
+          "verifier": ".harness/evidence/M44-T2-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed; live run checked against raw transcripts",
+          "diff_range": "2f995cffb4f05a07f5a882a66f6722840e4e6e28..793258b",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M44-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-readme-slow-tests.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 27 OK, 12 other README tests OK, exit 0; `.harness/evidence/M44-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 /Users/ryankenny/Tools/harness-in-dev/scripts/slow-tests.py list",
+          "scope": "task T2, from the scratch project, plus a check of the transcripts",
+          "result": "PASS (verifier: slow file listed slow, AC1-AC3 shown by the transcripts, exit 0; `.harness/evidence/M44-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 793258b, 67 files, no failures, one test skipped in test-state-cli.py; `.harness/evidence/M44-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "Live run: the M1-T2 worker reported \"Ran 6 tests\" for a file that ran 5, reading the end of a log shared by two commands; the verifier caught it. `agents/worker.md` could ask for each command's own summary line.",
+        "Live run: neither worker log recorded the current commit, though `agents/worker.md` asks for it.",
+        "Live run: the reviewer added text after its compact envelope, though `agents/reviewer.md` says to return exactly the envelope. The verdict and `Reused Passes:` were still correct.",
+        "The live run had one slow file, so it does not answer M43's follow-up about many `check` calls and the reviewer's 50 turns.",
+        "Cycle-1 review (OPTIONAL): the README's slow-tests section does not say that the orchestrator accepts a reused pass as evidence, and only when all six details are present (FR99). One sentence would fix it.",
+        "Cycle-1 review (OPTIONAL): the \"never a fresh run\" check in `.harness-dev/test-readme-slow-tests.py` accepts any sentence containing \"not\", \"never\", \"no\" or \"nor\", so a wrong sentence such as \"A reused pass is a fresh run, not a skip\" would pass it."
+      ]
+    },
+    "M45": {
+      "outcome": "Two commands install the harness for good from its own marketplace, and an install guide and an MIT licence come with it",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "98ec4316becb8c5250e05c4ab2da0160acff3489",
+        "branch": "m45-marketplace-install"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M45-AC1",
+          "status": "PASS",
+          "text": "Install: a test reads the install and uninstall commands from `docs/guides/install.md` and runs them with the real `claude` program in a temporary `CLAUDE_CONFIG_DIR`, with a temporary git configuration that sends the GitHub address to a local git copy of this checkout. The harness installs; `claude plugin details` lists exactly the skills in `skills/` and the agents in `agents/`; `scripts/check-state.py --help` exits 0 when run from the install path, which is inside the temporary configuration; the uninstall command removes it — `.harness-dev/test-install.py` (FR108, AC46).",
+          "evidence": [
+            "test-install.py RealInstall: guide commands install from the local git copy (clone HEAD equals the copy's commit), exact skills and agents, check-state.py --help exit 0 from the install path, uninstall removes it; claude 2.1.358, 39 tests, 0 skipped (.harness/evidence/M45-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M45-AC2",
+          "status": "PASS",
+          "text": "Owner's configuration: the same test records the owner's Claude Code settings file, installed-plugin list and marketplace list before and after the run, and they are identical, a missing file staying missing — same test (FR108, AC46).",
+          "evidence": [
+            "test-install.py owner check passes; verifier's own SHA-256 of the three files identical before and after, installed_plugins.json still absent (.harness/evidence/M45-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M45-AC3",
+          "status": "PASS",
+          "text": "Licence: `LICENSE` holds the MIT text with \"Copyright (c) 2027 Ryan Kenny\", `.claude-plugin/plugin.json` has `\"license\": \"MIT\"`, `README.md` names the licence and links to the file, and `claude plugin validate .` exits 0 — same test (FR110, AC48).",
+          "evidence": [
+            "test-install.py Licence tests pass, claude plugin validate . exit 0, not skipped (.harness/evidence/M45-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M45-AC4",
+          "status": "PASS",
+          "text": "Install guide: text assertions show `docs/guides/install.md` gives the two install commands, the update and uninstall commands and the load-from-a-folder method for developing the harness, and says that a folder copy wins silently over an installed one and that a running loop keeps its old copy until it is restarted; the `README.md` install section gives the same two commands and links to the guide — same test (FR108).",
+          "evidence": [
+            "test-install.py InstallGuide and ReadmeInstall tests pass; 13 README/manifest tests exit 0 (.harness/evidence/M45-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M45-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR108, FR110).",
+          "evidence": [
+            "cycle-1 review at 7f676aa, 68 files, every exit 0, none skipped (.harness/evidence/M45-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Marketplace file, MIT licence, install guide and README install section",
+          "packet": ".harness/tasks/M45-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M45-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M45-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "Real install and uninstall test in a throwaway configuration",
+          "packet": ".harness/tasks/M45-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M45-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M45-T2-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed",
+          "diff_range": "98ec4316becb8c5250e05c4ab2da0160acff3489..7f676aa",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M45-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-install.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 28 OK, 0 skipped, 13 related README/manifest tests OK, exit 0; `.harness/evidence/M45-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-install.py",
+          "scope": "task T2",
+          "result": "PASS (verifier: 39 OK, 0 skipped, exit 0; `.harness/evidence/M45-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 7f676aa, 68 files, no failures, none skipped; `.harness/evidence/M45-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "Owner, after this batch is merged to main: one final install from GitHub itself, using the commands in `docs/guides/install.md`. It cannot work before the marketplace file is on main (requirements, Edge Cases).",
+        "After an uninstall, Claude Code lists `harness@agentic-harness` under `declinedPlugins` in its general state file `.claude.json` (seen by the T2 worker in the throwaway configuration). Whether a later reinstall with the guide's commands is affected was not tested.",
+        "`claude plugin validate .` passes with advisory warnings: no author, no marketplace description, no icon, no declared network hosts.",
+        "Cycle-1 review ran the slow `test-combine-features.py` at the same time as the other 67 files. It passed (151 tests), but `slow-tests.py` saved no pass because the checkout's fingerprint differed before and after, most likely a short-lived file from another test. Running slow tests on their own would let the pass be saved."
+      ]
+    },
+    "M46": {
+      "outcome": "Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "a7e27bfe821690d4880e82db260aafae766ec822",
+        "branch": "m46-commit-as-version"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M46-AC1",
+          "status": "PASS",
+          "text": "Update: neither `.claude-plugin/plugin.json` nor the marketplace entry has a `version`; with M45's temporary configuration and local git copy, a new commit on the copy's main reaches the installed harness through the update commands in `docs/guides/install.md`, with no version number edited — `.harness-dev/test-install.py` (FR109).",
+          "evidence": [
+            "test-install.py: no version in plugin.json or the marketplace entry at either commit; the guide's Update commands, run by claude 2.1.358, bring a new commit's marker into the installed copy and change its path; 47 tests, 0 skipped (.harness/evidence/M46-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M46-AC2",
+          "status": "PASS",
+          "text": "Telemetry: session events sent through the registered telemetry hook to the fake Langfuse carry, from a copy installed by the real `claude` program, the full commit it was installed from, and from a git checkout the full commit, with `-dirty` when plugin files are changed; neither is missing or \"unknown\" — `.harness-dev/test-install.py` and `.harness-dev/test-telemetry-labels.py` (FR109, AC49).",
+          "evidence": [
+            "Through the registered hook into the fake Langfuse: installed copy labelled with its full 40-character commit, before and after the update (test-install.py, .harness/evidence/M46-T2-verifier.log); git checkout labelled with the full commit, and -dirty when a plugin file changed (test-telemetry-labels.py VersionTests, .harness/evidence/M46-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M46-AC3",
+          "status": "PASS",
+          "text": "Doubtful cases: for an older installed copy still in use after an update, the label names the older copy's commit, never the newer one; when Claude Code's installed-plugin list is missing, unreadable or does not name the copy, the label is the commit in the copy's folder name; a broken git entry still gives no label; nothing raises — `.harness-dev/test-telemetry-labels.py` (FR109).",
+          "evidence": [
+            "test-telemetry-labels.py InstalledCopyVersionTests: older copy, missing, unreadable, malformed and non-naming list, broken git entry (.harness/evidence/M46-T1-verifier.log); older copy also proven with a real update (.harness/evidence/M46-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M46-AC4",
+          "status": "PASS",
+          "text": "Existing version tests: every existing assertion in `.harness-dev/test-telemetry-labels.py` about clean, changed, nested, broken and non-git copies is still there; only the one that read the plugin's own fixed version uses a version or commit set up by the test — recorded diff check in the verifier's log (FR109).",
+          "evidence": [
+            "Diff check in .harness/evidence/M46-T1-verifier.log: the only removed line is the VERSION definition, not an assertion; 67 tests pass"
+          ]
+        },
+        {
+          "id": "M46-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR109).",
+          "evidence": [
+            "cycle-1 review at 5a818fa, 68 files, every exit 0, none skipped (.harness/evidence/M46-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "Remove the fixed version; harness_version names an installed copy's commit",
+          "packet": ".harness/tasks/M46-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M46-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M46-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "Real install, update and telemetry labels proven with the claude program",
+          "packet": ".harness/tasks/M46-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M46-T2-worker.log"
+          ],
+          "verifier": ".harness/evidence/M46-T2-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed",
+          "diff_range": "a7e27bfe821690d4880e82db260aafae766ec822..5a818fa",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M46-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 .harness-dev/test-telemetry-labels.py",
+          "scope": "task T1",
+          "result": "PASS (verifier: 67 OK, exit 0; `.harness/evidence/M46-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-install.py",
+          "scope": "task T2",
+          "result": "PASS (verifier: 47 OK, 0 skipped, exit 0; `.harness/evidence/M46-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 5a818fa, 68 files, no failures, none skipped; `.harness/evidence/M46-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "After an update, a session still using the older copy is labelled with the first 12 characters of its commit, because Claude Code's list no longer names it. `/harness:review-runs` therefore shows it as a different version from the same copy's earlier full-commit label.",
+        "`.harness-dev/measure-context.py` also reads the plugin's `version`, so its reports now show an empty version next to the commit; `README.md` (about line 439) still says both are recorded.",
+        "Seen once by the T1 worker: `pending()` in `.harness-dev/test-telemetry-send.py` checks that `outbox.jsonl` exists and then reads its size, and the file can vanish in between, which fails a test at random.",
+        "Cycle-1 review (OPTIONAL): `README.md` line 439 promises \"the harness version and commit\" from `measure-context.py`, but the version is now always empty. Say \"the harness commit\" and drop the `version` field from the script (line 234), for example when M47 moves that text."
+      ]
+    },
+    "M47": {
+      "outcome": "The README's fine print lives in linked guide pages under docs/guides/, with every rule kept and every wording test following its text",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "f8e21cc41714219be01f10025a44917371607c2b",
+        "branch": "m47-readme-guides"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M47-AC1",
+          "status": "PASS",
+          "text": "Guides: each detailed section of the old README (planning, features, held work, parallel loops and notifications, combining, tidying, what it does to the repository, state, slow tests, the full browser suite, telemetry and reviewing runs, measuring a run) is in a page under `docs/guides/`; every page there is linked from `README.md`, and every local link in those pages and the README leads to a real file or heading — `.harness-dev/test-guides.py` (FR106).",
+          "evidence": [
+            "test-guides.py (11 tests, exit 0): all 13 section headings in their pages, every guide linked from README.md, every local link resolves to a file or heading; the checker is shown to catch a missing file and heading (.harness/evidence/M47-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M47-AC2",
+          "status": "PASS",
+          "text": "Nothing lost: `.harness/evidence/M47-rules.md` lists every rule in the old README (`git show <M45 baseline>:README.md`) with its new page and heading and marks each as kept in meaning, with none lost or changed; the only permitted differences are the install and version text M45 and M46 replaced, each named — recorded check, compared independently by the verifier and the reviewer (FR106, AC45).",
+          "evidence": [
+            ".harness/evidence/M47-rules.md: 172 rules, 169 kept, 3 permitted differences named (two M45 install lead-ins, the M46 version phrase), 0 lost, 0 changed; compared independently by the verifier (.harness/evidence/M47-T2-verifier.log)"
+          ]
+        },
+        {
+          "id": "M47-AC3",
+          "status": "PASS",
+          "text": "Notification retries: text assertions show a guide says the loop tries a notification up to three times in all when the connection to ntfy fails, writes one that still fails to `.harness/loop/loop.log` as `notification not sent`, and carries on — `.harness-dev/test-guides.py` (FR106).",
+          "evidence": [
+            "test-guides.py NotificationRetries: three assertions, one per clause, pass (.harness/evidence/M47-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M47-AC4",
+          "status": "PASS",
+          "text": "Tests follow the text: every existing assertion about README wording still exists and checks the page that now holds the text; the recorded test diff changes only which page is read and, where a test relied on neighbouring README sections, the equivalent place in the guide; removing a moved rule from its guide makes its test fail, shown for at least one rule in each changed test file — `.harness/evidence/M47-tests.md` (FR106, AC45).",
+          "evidence": [
+            ".harness/evidence/M47-tests.md: full test diff, assertion counts, one removal per changed test file, each reproduced by the verifier (.harness/evidence/M47-T3-verifier.log); section-order checks restored and mutation-tested (.harness/evidence/M47-T4-verifier.log), with one disputed bound under Decisions for the reviewer"
+          ]
+        },
+        {
+          "id": "M47-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR106).",
+          "evidence": [
+            "cycle-1 review at 976b9f8, 69 files, every exit 0, none skipped (.harness/evidence/M47-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README detail moves to four guide pages; tests follow it; test-guides.py",
+          "packet": ".harness/tasks/M47-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "twelve wording tests and five pages must move together"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M47-T1-worker.log"
+          ],
+          "verifier": ".harness/evidence/M47-T1-verifier.log"
+        },
+        {
+          "id": "T2",
+          "title": "Rule-by-rule comparison of the old README with the new pages",
+          "packet": ".harness/tasks/M47-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": "meaning is judged by reading"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M47-rules.md"
+          ],
+          "verifier": ".harness/evidence/M47-T2-verifier.log"
+        },
+        {
+          "id": "T3",
+          "title": "Test diff, assertion counts and one removal per changed test file",
+          "packet": ".harness/tasks/M47-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "evidence accepted; its verifier's FAIL was about two order checks loosened in T1, repaired in T4"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M47-T3-worker.log"
+          ],
+          "verifier": ".harness/evidence/M47-T3-verifier.log"
+        },
+        {
+          "id": "T4",
+          "title": "Two section-order checks restored to full strength",
+          "packet": ".harness/tasks/M47-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "accepted over the verifier's FAIL on one point, see Decisions"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M47-T4-worker.log"
+          ],
+          "verifier": ".harness/evidence/M47-T4-verifier.log"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; own comparison of the old README with the new pages; the disputed M47-T4 section bound judged equivalent under AC4; every .harness-dev/test-*.py passed",
+          "diff_range": "f8e21cc41714219be01f10025a44917371607c2b..976b9f8",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M47-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "the 14 README and guide test files named in the packet",
+          "scope": "task T1",
+          "result": "PASS (verifier: every file exit 0; `.harness/evidence/M47-T1-verifier.log`)"
+        },
+        {
+          "command": "python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-readme-telemetry.py",
+          "scope": "task T4",
+          "result": "PASS (verifier: 35 OK and 18 OK, exit 0; `.harness/evidence/M47-T4-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 976b9f8, 69 files, no failures, none skipped; `.harness/evidence/M47-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "`README.md` line 17 still says the optional telemetry is described \"below\", where only the guide link now is. `.harness-dev/test-install.py` pins that sentence; M49 rewrites the page and can link the telemetry guide directly.",
+        "`.harness-dev/measure-context.py` still writes an always-empty `version` field; the guide now promises only the harness commit. Dropping the field is a code change outside M47.",
+        "Several test names and messages still say README although they now read a guide page; kept so that the M47 test diff changes only which page is read."
+      ]
+    },
+    "M48": {
+      "outcome": "The README lists every skill and agent with what it does and when to use it, and a test fails when a list, a link or the length goes wrong",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "ea2d67a65577e1f23f3584c6d637e6b5180704fc",
+        "branch": "m48-readme-dictionary"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M48-AC1",
+          "status": "PASS",
+          "text": "Commands: `README.md` lists every skill in `skills/`, grouped by purpose, and each entry says what it does, when to use it, what it leaves behind and whether only the owner can run it — `.harness-dev/test-readme-dictionary.py` checks that each entry has all four (FR102).",
+          "evidence": [
+            "README.md ## Commands: 12 skills in 4 groups, 4 facts each; test-readme-dictionary.py 18 tests exit 0 (.harness/evidence/M48-T4-verifier.log)"
+          ]
+        },
+        {
+          "id": "M48-AC2",
+          "status": "PASS",
+          "text": "Agents: `README.md` lists every agent in `agents/`; each entry says what it does, when it is used and what it never does, and the section says the user does not call agents directly — same test (FR103).",
+          "evidence": [
+            "README.md ## Agents: 6 agents, 3 facts each, and 'You do not call agents directly'; same test exit 0 (.harness/evidence/M48-T4-verifier.log)"
+          ]
+        },
+        {
+          "id": "M48-AC3",
+          "status": "PASS",
+          "text": "The check: run on temporary copies, it fails for each of: a skill missing from the list, an agent missing, a listed skill that does not exist, a listed agent that does not exist, a local link in the README that leads nowhere, one in a guide, and a README of 201 lines; it passes on the real pages — same test (FR111, AC48).",
+          "evidence": [
+            "test-readme-dictionary.py class Mistakes: one temporary-copy test per listed mistake, 201 lines fails, 200 passes; RealProject passes (.harness/evidence/M48-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M48-AC4",
+          "status": "PASS",
+          "text": "True entries: `.harness/evidence/M48-dictionary.md` traces every statement in both lists to the skill or agent file and line that supports it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR102, FR103).",
+          "evidence": [
+            ".harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log).",
+            "cycle-1 review: own comparison of both lists with the skill and agent files at fc51dca, no unsupported statement"
+          ]
+        },
+        {
+          "id": "M48-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR102, FR103, FR111).",
+          "evidence": [
+            "cycle-1 review at fc51dca, 70 files, no failures, none skipped (.harness/evidence/M48-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "README command and agent dictionaries, and the test that checks them",
+          "packet": ".harness/tasks/M48-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Trace every dictionary statement to its source, correcting the README where unsupported",
+          "packet": ".harness/tasks/M48-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T3",
+          "title": "Exact wording for what No means",
+          "packet": ".harness/tasks/M48-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T3-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T4",
+          "title": "Fix the trace's weak citations and the implement-loop entry",
+          "packet": ".harness/tasks/M48-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M48-T4-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; own comparison of the README lists with the skill and agent files; every .harness-dev/test-*.py passed",
+          "diff_range": "ea2d67a65577e1f23f3584c6d637e6b5180704fc..fc51dca",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M48-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "for t in readme-dictionary guides; do python3 .harness-dev/test-$t.py || exit 1; done",
+          "scope": "tasks T2-T4",
+          "result": "PASS (verifier: 18 OK and 11 OK, exit 0; `.harness/evidence/M48-T4-verifier.log`)"
+        },
+        {
+          "command": "the 10 README and guide test files named in the packet",
+          "scope": "task T1",
+          "result": "PASS (verifier: every file exit 0; `.harness/evidence/M48-T1-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at fc51dca, 70 files, no failures, none skipped; `.harness/evidence/M48-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "Cycle-1 review (OPTIONAL): `.harness-dev/test-readme-dictionary.py` checks each table's column count and filled cells but not its headings, so a renamed or swapped heading would still pass. Assert the expected header rows."
+      ]
+    },
+    "M49": {
+      "outcome": "A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "71b2a78236b47540d5cfc14f546752ec6394d933",
+        "branch": "m49-readme-front-page"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [],
+      "criteria": [
+        {
+          "id": "M49-AC1",
+          "status": "PASS",
+          "text": "Front page: `README.md` has, in this order and in at most 200 lines including diagrams, what it is and why to use it, what you need, install, quick start, the journey diagram, commands, the build diagram, agents, what to do when it stops, what it does to your repository, links to the guides, and licence; milestone, loop, roast and worktree are each explained where first used — `.harness-dev/test-readme-front-page.py` (FR100, AC44).",
+          "evidence": [
+            "README.md: 184 lines, 12 headings in the required order, four harness words explained at first use; test-readme-front-page.py 11 tests exit 0 (.harness/evidence/M49-T4-verifier.log)"
+          ]
+        },
+        {
+          "id": "M49-AC2",
+          "status": "PASS",
+          "text": "Quick start and plain warnings: text assertions show one path to copy (agree requirements, plan, build, with `/clear` between steps); architecture, MVP and design steps marked optional, with which suit a new project and which an existing one; that the background loop works without asking permission; that runs use a meaningful amount of Claude usage; and that the harness never pushes and never merges into main — same test (FR101, FR105, AC44).",
+          "evidence": [
+            "README.md ## Quick start and ## What it does to your repository; same test, with an altered copy failing for each missing or reversed fact (.harness/evidence/M49-T1-verifier.log)"
+          ]
+        },
+        {
+          "id": "M49-AC3",
+          "status": "PASS",
+          "text": "Diagrams: both Mermaid diagrams render without error with a real Mermaid renderer, with the command, its version and the two images kept; the journey shows the optional steps and where the owner is needed; the build step shows failed reviews, fix cycles and the `BLOCKED` stop; `.harness/evidence/M49-diagrams.md` traces every box and arrow to the skill or agent file and line that does it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR104, AC44).",
+          "evidence": [
+            ".harness/evidence/M49-diagrams.md: 19 boxes, 28 arrows, 70 rows, 0 unsupported; mermaid-cli 12.2.0 exit 0 for both, exit 1 for a broken one; images M49-journey.png and M49-build-step.png. Verifier opened every cited source and re-rendered byte-identical images (.harness/evidence/M49-T2-verifier.log)",
+            "cycle-1 review: re-rendered both diagrams, byte-identical images; own comparison of boxes and arrows with the skill and agent files at c2aa078, nothing unsupported"
+          ]
+        },
+        {
+          "id": "M49-AC4",
+          "status": "PASS",
+          "text": "Nothing lost: the M47 rule list, checked again against the finished README and guides, shows no rule of the old README lost or changed in meaning — `.harness/evidence/M49-rules.md`, compared independently by the verifier and the reviewer (FR100, AC45).",
+          "evidence": [
+            ".harness/evidence/M49-rules.md: 172 rules, 169 kept, 3 permitted differences, 0 lost, 0 changed after T4 corrected three contradictions; verifier read the old README and all finished pages and agreed (.harness/evidence/M49-T4-verifier.log)",
+            "cycle-1 review: own sentence-by-sentence comparison of the old README (98ec431) with the finished pages at c2aa078, no rule lost or changed"
+          ]
+        },
+        {
+          "id": "M49-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR100, FR101, FR104, FR105).",
+          "evidence": [
+            "cycle-1 review at c2aa078, 71 files, no failures, none skipped (.harness/evidence/M49-review.log)"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "The finished front page with two diagrams, and the test that checks it",
+          "packet": ".harness/tasks/M49-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M49-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Render both diagrams and trace every box and arrow to its source",
+          "packet": ".harness/tasks/M49-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M49-T2-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T3",
+          "title": "Check the M47 rule list against the finished pages",
+          "packet": ".harness/tasks/M49-T3.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M49-T4-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T4",
+          "title": "Remove the three contradictions the rule check found",
+          "packet": ".harness/tasks/M49-T4.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M49-T4-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; both diagrams re-rendered; own comparison with the skill and agent files and with the old README; every .harness-dev/test-*.py passed",
+          "diff_range": "71b2a78236b47540d5cfc14f546752ec6394d933..c2aa078",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M49-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "for t in readme-front-page readme-dictionary guides design-skill plan-skill readme-telemetry; do python3 .harness-dev/test-$t.py || exit 1; done",
+          "scope": "tasks T1-T4, final pages",
+          "result": "PASS (verifier: every file exit 0, plus 11 related files; `.harness/evidence/M49-T4-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at c2aa078, 71 files, no failures, none skipped; `.harness/evidence/M49-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "No skill or agent file says how a `BLOCKED` milestone is reopened once the owner has decided. The README tells the reader to ask Claude Code to record the decision and reopen it, and says no command does this. A defined step would be better.",
+        "`skills/scope-mvp/SKILL.md` (about line 284) still says `/harness:implement` will plan milestones; planning is `/harness:plan`. Skill text is outside this batch.",
+        "`skills/review-runs/SKILL.md` says its script writes the report and changes nothing else, but the script also records the review date and the end of the reviewed period.",
+        "`.harness/evidence/M48-dictionary.md` quotes the README as it was at M48; line numbers and the review-runs row have since moved on."
+      ]
+    },
+    "M50": {
+      "outcome": "A worked example shows a tiny project really built with the harness, from rough idea to DONE, with real shortened output",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "313a99f22f1c7e190f61ba3c7f2ab5704215a013",
+        "branch": "m50-worked-example"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A"
+      },
+      "complexity_signals": [
+        "IMPLEMENTATION_PLUS_LIVE_PROOF"
+      ],
+      "criteria": [
+        {
+          "id": "M50-AC1",
+          "status": "PASS",
+          "text": "Real run: in a new scratch git project outside this checkout and `~/Projects`, real sessions using this checkout's plugin follow the README quick start from a rough idea through agreed requirements and a plan to every milestone `DONE`; the sessions' output, the project's final `.harness/` files and its git log are saved in `.harness-dev/fixtures/worked-example/`, and `check-state.py --all-done` passes on the saved state — recorded run, `.harness/evidence/M50-live.md` (FR107).",
+          "evidence": [
+            "T1: real run, 5 sessions (roast, plan, implement x3) with plugin harness@inline from this checkout, 2 milestones DONE; saved in .harness-dev/fixtures/worked-example/; check-state --all-done on saved state exit 0 'OK: 2 milestone(s)' (verifier re-ran; sessions and harness copy regenerated byte-identical from raw streams); .harness/evidence/M50-live.md"
+          ]
+        },
+        {
+          "id": "M50-AC2",
+          "status": "PASS",
+          "text": "Matching output: every output block in `docs/guides/worked-example.md` names its saved file, and its lines appear in that file in the same order, with a visible cut mark wherever lines are left out; changing one shown line, or removing a cut mark, makes the test fail — `.harness-dev/test-worked-example.py` (FR107, AC47).",
+          "evidence": [
+            "T2: .harness-dev/test-worked-example.py RealPage.test_every_output_block_matches_its_saved_file plus changed-line, removed-cut, needless-cut, swapped-segment mutations; verifier mutations on a copy exit 1; .harness/evidence/M50-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M50-AC3",
+          "status": "PASS",
+          "text": "Private details: neither the page nor the saved run holds a home-folder or temporary path, the computer's user or host name, an email address, a session id or an access token; each is replaced by a fixed, named placeholder, and the same test fails when one is put back (FR107, AC47).",
+          "evidence": [
+            "T1 placeholders + T2 test_no_private_detail_in_the_page_or_the_saved_run and test_each_private_detail_fails_in_the_page_and_in_a_saved_file; verifier grep of page and fixture clean; .harness/evidence/M50-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M50-AC4",
+          "status": "PASS",
+          "text": "Findable and usable: the page is linked from `README.md`, its commands are those of the README quick start, it says the owner's answers were prepared for the example, and `.harness-dev/test-readme-dictionary.py` and `.harness-dev/test-readme-front-page.py` still pass (FR107).",
+          "evidence": [
+            "T2: README Guides bullet; test_the_page_is_linked_from_the_readme, test_the_commands_are_the_quick_start, test_the_answers_are_said_to_be_prepared; test-readme-dictionary (18 OK) and test-readme-front-page (11 OK) exit 0; .harness/evidence/M50-T2-verifier.log"
+          ]
+        },
+        {
+          "id": "M50-AC5",
+          "status": "PASS",
+          "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR107).",
+          "evidence": []
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "real quick-start run, saved with placeholders",
+          "packet": ".harness/tasks/M50-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NOT_LOW_RISK",
+            "detail": "real run spends the owner's allowance, done once"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M50-live.md"
+          ],
+          "verifier": "PASS: check-state --all-done exit 0; privacy grep clean; sessions and harness copy regenerated byte-identical from raw streams"
+        },
+        {
+          "id": "T2",
+          "title": "worked-example page, README link, test",
+          "packet": ".harness/tasks/M50-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": "guide page, README bullet and text test"
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M50-T2-verifier.log"
+          ],
+          "verifier": "PASS: 7 packet test files exit 0 (worked-example 22 OK); mutations on a copy fail as required; one README bullet"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed (72 files); check-state --all-done on the saved run re-run",
+          "diff_range": "313a99f22f1c7e190f61ba3c7f2ab5704215a013..6c421d3",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M50-review.log"
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 scripts/check-state.py .harness-dev/fixtures/worked-example/harness/state.json --milestones .harness-dev/fixtures/worked-example/harness/milestones.md --requirements .harness-dev/fixtures/worked-example/harness/requirements.md --all-done",
+          "scope": "task T1, saved run",
+          "result": "PASS (verifier: exit 0, OK: 2 milestone(s); `.harness/evidence/M50-live.md`)"
+        },
+        {
+          "command": "for t in worked-example guides readme-front-page readme-dictionary install plan-skill reference-layout; do python3 .harness-dev/test-$t.py || exit 1; done",
+          "scope": "task T2, page and README",
+          "result": "PASS (verifier: every file exit 0; `.harness/evidence/M50-T2-verifier.log`)"
+        },
+        {
+          "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
+          "scope": "milestone (reviewer runs once)",
+          "result": "PASS (cycle-1 review at 6c421d3, 72 files, all OK; `.harness/evidence/M50-review.log`)"
+        }
+      ],
+      "follow_ups": [
+        "Owner, after this batch is merged to main: the final install from GitHub noted under M45.",
+        "Harness fault seen in the M50 real run: after the last milestone reaches DONE, state.json keeps current_milestone set, so check-state.py --all-done fails until it is cleared; in the run the last implement session cleared it with the owner's yes (scratch commit 640a597). This batch does not change how the harness builds."
       ]
     }
   }

@@ -1,0 +1,59 @@
+VERIFIER LOG — task M46-T1 (worktree /Users/ryankenny/Tools/harness-in-dev)
+Date: 2027-01-01
+Commit at verification: a7e27bfe821690d4880e82db260aafae766ec822 (working tree uncommitted on top)
+Diff range: a7e27bfe821690d4880e82db260aafae766ec822 .. working tree
+
+== Slow-test list ==
+python3 /Users/ryankenny/Tools/AgenticCodingHarness/scripts/slow-tests.py list
+slow 495.9s .harness-dev/test-combine-features.py python3 .harness-dev/test-combine-features.py
+quick 4.3s .harness-dev/test-install.py python3 .harness-dev/test-install.py
+(.harness-dev/test-telemetry-labels.py, test-telemetry-outbox.py, test-telemetry-folders.py: no recorded time at start)
+Not selected: test-combine-features.py (slow; no changed file in its guard areas).
+
+== 1. Task Tests ==
+Command: python3 .harness-dev/test-telemetry-labels.py   [no recorded time; run as verifier]
+Command: slow-tests.py run --test-file .harness-dev/test-telemetry-labels.py --milestone M46 --role verifier -- python3 .harness-dev/test-telemetry-labels.py
+Exit Status: 0
+Output:
+  Ran 67 tests in 32.561s
+  OK
+
+Command: python3 .harness-dev/test-install.py
+Exit Status: 0
+Output:
+  Ran 40 tests in 3.880s
+  OK
+
+== 2. Related tests (test files importing scripts/telemetry_labels.py: outbox, folders) ==
+Command: slow-tests.py run --test-file .harness-dev/test-telemetry-outbox.py --milestone M46 --role verifier -- python3 .harness-dev/test-telemetry-outbox.py
+Exit Status: 0
+Output:
+  Ran 58 tests in 52.522s
+  OK
+Command: slow-tests.py run --test-file .harness-dev/test-telemetry-folders.py --milestone M46 --role verifier -- python3 .harness-dev/test-telemetry-folders.py
+Exit Status: 0
+Output:
+  Ran 5 tests in 5.111s
+  OK
+
+== 3. Guard tests ==
+.harness/guard-tests.md entries cover agents/, skills/, orchestrator and implement-loop text only; none covers scripts/telemetry_labels.py, plugin.json or docs/guides/install.md. None run.
+
+== 4. Browser tests ==
+.harness/page-tests.md has no entry for install guide or telemetry_labels. None run.
+
+== 5. M46-AC4 diff check ==
+Command: git diff a7e27bfe821690d4880e82db260aafae766ec822 -- .harness-dev/test-telemetry-labels.py | grep '^-'
+Removed lines (excluding the --- header):
+  -VERSION = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+Assertion among removed lines: NO. The one removed line is the definition of VERSION; it is replaced by
+  VERSION = "9.8.7-test"  # written into the copied manifest; the real one has no version
+and copy_plugin now writes VERSION into the copied manifest. No assert line was removed.
+
+== 6. Files changed (excluding .harness/) ==
+  .claude-plugin/plugin.json            allowed
+  .harness-dev/test-install.py          allowed
+  .harness-dev/test-telemetry-labels.py allowed
+  docs/guides/install.md                allowed
+  scripts/telemetry_labels.py           allowed
+Untracked under .harness-dev/notes/ are the owner's and were not touched.

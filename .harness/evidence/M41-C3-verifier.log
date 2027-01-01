@@ -1,0 +1,99 @@
+# verifier M41-C3 2026-12-31T13:43:55Z
+# commit: e855400d780e65034f459aab4bff42ec235c41f5
+# command: python3 .harness-dev/test-slow-tests.py
+........................................................................
+----------------------------------------------------------------------
+Ran 72 tests in 56.502s
+
+OK
+# exit status: 0 (elapsed 56s)
+
+# ---- step 1: new test against pre-fix copy (git show HEAD:scripts/slow-tests.py) in /tmp, outside repo ----
+# 6:FAIL: test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) [100,000-character string]
+# 33:AssertionError: fingerprinting a 100,000-character string took longer than 5 seconds
+# 36:FAIL: test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) [30,000 blank lines]
+# 63:AssertionError: fingerprinting a 30,000 blank lines took longer than 5 seconds
+# 66:Ran 1 test in 10.202s
+# 68:FAILED (failures=2)
+# ---- step 1 full output: new test against pre-fix copy, python3 .harness-dev/test-slow-tests.py LargeScripts -v (cwd /tmp/m41c3-old.6uPr3x) ----
+test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) ... 
+  test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) [100,000-character string] ... FAIL
+  test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) [30,000 blank lines] ... FAIL
+
+======================================================================
+FAIL: test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) [100,000-character string]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c3-old.6uPr3x/.harness-dev/test-slow-tests.py", line 1231, in test_large_scripts_are_fingerprinted_quickly
+    proc = subprocess.run([sys.executable, "-c", self.CHILD, str(SCRIPT), str(root)],
+                          capture_output=True, text=True, timeout=5)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 2154, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/opt/homebrew/opt/python@3.14/bin/python3.14', '-c', "import json, importlib.util, sys\nfrom pathlib import Path\nspec = importlib.util.spec_from_file_location('slow_tests', sys.argv[1])\nmod = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(mod)\ndigest, doubt = mod.fingerprint(Path(sys.argv[2]).resolve(), 'x.test.ts', ['node', 'x.test.ts'])\nprint(json.dumps([digest, doubt]))\n", '/private/tmp/m41c3-old.6uPr3x/scripts/slow-tests.py', '/private/tmp/tmpg5z9327b']' timed out after 5 seconds
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/m41c3-old.6uPr3x/.harness-dev/test-slow-tests.py", line 1234, in test_large_scripts_are_fingerprinted_quickly
+    self.fail(f"fingerprinting a {name} took longer than 5 seconds")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: fingerprinting a 100,000-character string took longer than 5 seconds
+
+======================================================================
+FAIL: test_large_scripts_are_fingerprinted_quickly (__main__.LargeScripts.test_large_scripts_are_fingerprinted_quickly) [30,000 blank lines]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m41c3-old.6uPr3x/.harness-dev/test-slow-tests.py", line 1231, in test_large_scripts_are_fingerprinted_quickly
+    proc = subprocess.run([sys.executable, "-c", self.CHILD, str(SCRIPT), str(root)],
+                          capture_output=True, text=True, timeout=5)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 2154, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['/opt/homebrew/opt/python@3.14/bin/python3.14', '-c', "import json, importlib.util, sys\nfrom pathlib import Path\nspec = importlib.util.spec_from_file_location('slow_tests', sys.argv[1])\nmod = importlib.util.module_from_spec(spec)\nspec.loader.exec_module(mod)\ndigest, doubt = mod.fingerprint(Path(sys.argv[2]).resolve(), 'x.test.ts', ['node', 'x.test.ts'])\nprint(json.dumps([digest, doubt]))\n", '/private/tmp/m41c3-old.6uPr3x/scripts/slow-tests.py', '/private/tmp/tmp0c8jr1ca']' timed out after 5 seconds
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/private/tmp/m41c3-old.6uPr3x/.harness-dev/test-slow-tests.py", line 1234, in test_large_scripts_are_fingerprinted_quickly
+    self.fail(f"fingerprinting a {name} took longer than 5 seconds")
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: fingerprinting a 30,000 blank lines took longer than 5 seconds
+
+----------------------------------------------------------------------
+Ran 1 test in 10.202s
+
+FAILED (failures=2)
+# exit=1 (expected: fails without fix)
+# ---- step 2: timing with fix, python3 -I timer.py scripts/slow-tests.py (working copy) ----
+100,000-character string: exit=0 elapsed=0.11s out=["9f74ba7ac3b2d843a598a9ce0bc4fef4db4646a296eb32dfab4fa9cb5d75e95d", null] err=
+30,000 blank lines: exit=0 elapsed=0.08s out=["c23d9a4fe4058efa0af02bfb4861f9e06fd065807fe3a943f1967a52d91bb78c", null] err=
+# ---- step 3: differential fuzz old HEAD vs working copy, python3 -I fuzz.py ----
+strings: 800 seed: 20261231 tokens: 24
+JS_REBINDS old==new pattern: False
+JS_REBINDS strings with any match: 430 differences: 0
+JS_DEFINES[0] differences: 0
+JS_DEFINES[1] differences: 0
+JS_DEFINES[2] differences: 0
+TOTAL differences: REBINDS 0 DEFINES 0
+# exit=0

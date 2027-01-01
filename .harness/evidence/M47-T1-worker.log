@@ -1,0 +1,230 @@
+commit f8e21cc41714219be01f10025a44917371607c2b (uncommitted tree)
+slow 376.5s .harness-dev/test-combine-features.py python3 .harness-dev/test-combine-features.py
+quick 4.3s .harness-dev/test-install.py python3 .harness-dev/test-install.py
+quick 5.2s .harness-dev/test-telemetry-folders.py python3 .harness-dev/test-telemetry-folders.py
+quick 32.7s .harness-dev/test-telemetry-labels.py python3 .harness-dev/test-telemetry-labels.py
+quick 52.6s .harness-dev/test-telemetry-outbox.py python3 .harness-dev/test-telemetry-outbox.py
+# Guard tests
+
+Tests that pin an exact list, shape or registry — every registered route, the
+exact public methods of a module, a full-object match on a shared type. A task
+that changes an area one of these covers runs it before hand-back.
+
+The harness keeps this file at `.harness/guard-tests.md` in the project: it seeds it by
+scanning the project's tests, and adds a test when a review finds the milestone broke
+it. It is a plain file — the owner may edit, add or remove entries at any time.
+
+One entry per test:
+
+- `<test file or test id>` — covers: <area, files or directories> — reason: <why it is a guard, or the review finding that added it>
+
+## Tests
+
+- `.harness-dev/test-implement-loop.py::test_builder_returns_locked_down_command` — covers: `scripts/implement-loop.py` `DENY_RULES` and the step-session environment — reason: asserts the exact deny-rule list and the exact environment dict.
+- `.harness-dev/test-implement-loop.py::test_check_session_is_built_like_a_step_session` and the `REQUIRED_DENY` list — covers: `scripts/implement-loop.py` session command line, `RESULT_INSTRUCTION` and deny rules — reason: asserts the appended system prompt equals `RESULT_INSTRUCTION` and every required deny rule is present.
+- `.harness-dev/test-implement-loop.py` notification label assertions (`test_check_subcommand_reports_without_starting`, `test_loop_announces_each_milestone_start_and_finish_once_in_order` and the `[{project.name}] ` label checks after them) — covers: `scripts/implement-loop.py` `prepare_message` and every notification text — reason: pins the exact `[<project>] ` label and message prefixes.
+- `.harness-dev/test-orchestrator-inventory.py` — covers: `agents/orchestrator.md` — reason: caps the file at 720 lines (currently at the cap) and checks its inventory.
+- `.harness-dev/test-state.py` — covers: `scripts/check-state.py`, `scripts/migrate-state.py`, `.harness/state.json` shape — reason: full-object matches on migrated state (`as_built`, criteria statuses, requirement map).
+- `.harness-dev/test-combine-features.py::TestOwnerOnlyText.test_orchestrator_never_invokes_combine` — covers: `agents/orchestrator.md` Rules bullet "Never invoke `/harness:combine-features` either." and the 720-line cap — reason: M14 cycle-1 F1 BLOCKER, the M14 edit rewrote that exact sentence and broke this test.
+- `.harness-dev/test-combine-features.py::TestNoFeatureProject.test_everyday_skills_and_agents_do_not_require_features` — covers: `skills/implement/SKILL.md`, `skills/implement-loop/SKILL.md`, `skills/full-suite/SKILL.md`, `agents/orchestrator.md`, `agents/worker.md`, `agents/verifier.md`, `agents/reviewer.md` (no `.features/`; no `feature/` outside implement SKILL.md and orchestrator.md) — reason: M15 cycle-1 F1 BLOCKER, M15's orchestrator and implement-skill text added `feature/` and broke this test.
+- `.harness-dev/test-review-runs.py::ReviewRunsStaysOutOfTheLoop` — covers: `agents/`, `skills/implement/`, `skills/implement-loop/`, the prompt `scripts/implement-loop.py` appends — reason: none of them may contain `review-runs` (M36-AC5).
+- `.harness-dev/test-telemetry-events.py::NoAgentAsksForTelemetryTests.test_only_telemetry_and_review_runs_skills_mention_it` — covers: every file under `agents/` and `skills/` except `skills/telemetry/` and `skills/review-runs/` (none may contain `telemetry` or `langfuse`, script names included) — reason: M39 cycle-1 F1 BLOCKER, the DONE step named `scripts/telemetry-nudge.py` in `skills/implement/SKILL.md` and broke this test.
+== guides
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.013s
+
+OK
+guides exit 0 Ran 11 tests in 0.013s OK 
+== archive-milestones
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.447s
+
+OK
+archive-milestones exit 0 Ran 23 tests in 1.447s OK 
+== design-skill
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+design-skill exit 0 Ran 22 tests in 0.002s OK 
+== full-suite
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.311s
+
+OK
+full-suite exit 0 Ran 9 tests in 0.311s OK 
+== implement-loop-skill
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+implement-loop-skill exit 0 Ran 5 tests in 0.000s OK 
+== no-project-review
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+no-project-review exit 0 Ran 4 tests in 0.001s OK 
+== plan-skill
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+plan-skill exit 0 Ran 35 tests in 0.004s OK 
+== readme-held
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+readme-held exit 0 Ran 10 tests in 0.001s OK 
+== readme-slow-tests
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.029s
+
+OK
+readme-slow-tests exit 0 Ran 27 tests in 0.029s OK 
+== readme-telemetry
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+readme-telemetry exit 0 Ran 18 tests in 0.002s OK 
+== reference-layout
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.022s
+
+OK
+reference-layout exit 0 Ran 7 tests in 0.022s OK 
+== tidy
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.705s
+
+OK
+tidy exit 0 Ran 19 tests in 4.705s OK 
+== install
+.............................F.................
+======================================================================
+FAIL: test_no_runtime_sentence_is_word_for_word (__main__.ReadmeInstall.test_no_runtime_sentence_is_word_for_word)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/ryankenny/Tools/harness-in-dev/.harness-dev/test-install.py", line 299, in test_no_runtime_sentence_is_word_for_word
+    self.assertIn(NO_RUNTIME_SENTENCE, flat("\n".join(readme_install_lines())))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'No database, MCP server, or other external runtime is required for the workflow; the optional telemetry (see below) uses Docker.' not found in 'Add this repository as a marketplace, then install the harness from it. Run these in a terminal, once: ``` claude plugin marketplace add RDK995/AgenticCodingHarness claude plugin install harness@agentic-harness ``` To update, uninstall, or work on the harness itself, see the [install guide](docs/guides/install.md). No database, MCP server, or other external runtime is required for the workflow; the optional telemetry (see [Telemetry](docs/guides/telemetry.md)) uses Docker.'
+
+----------------------------------------------------------------------
+Ran 47 tests in 6.963s
+
+FAILED (failures=1)
+install exit 1 Ran 47 tests in 6.963s FAILED (failures=1) 
+== re-run after restoring the pinned README sentence
+== guides
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.013s
+
+OK
+guides exit 0 Ran 11 tests in 0.013s OK 
+== archive-milestones
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.439s
+
+OK
+archive-milestones exit 0 Ran 23 tests in 1.439s OK 
+== design-skill
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.002s
+
+OK
+design-skill exit 0 Ran 22 tests in 0.002s OK 
+== full-suite
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 0.318s
+
+OK
+full-suite exit 0 Ran 9 tests in 0.318s OK 
+== implement-loop-skill
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.000s
+
+OK
+implement-loop-skill exit 0 Ran 5 tests in 0.000s OK 
+== no-project-review
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+no-project-review exit 0 Ran 4 tests in 0.001s OK 
+== plan-skill
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+plan-skill exit 0 Ran 35 tests in 0.003s OK 
+== readme-held
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+readme-held exit 0 Ran 10 tests in 0.001s OK 
+== readme-slow-tests
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.028s
+
+OK
+readme-slow-tests exit 0 Ran 27 tests in 0.028s OK 
+== readme-telemetry
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+readme-telemetry exit 0 Ran 18 tests in 0.002s OK 
+== reference-layout
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.017s
+
+OK
+reference-layout exit 0 Ran 7 tests in 0.017s OK 
+== tidy
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.717s
+
+OK
+tidy exit 0 Ran 19 tests in 4.717s OK 
+== install
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 6.791s
+
+OK
+install exit 0 Ran 47 tests in 6.791s OK 
+== combine-features (slow-tests.py run) exit 0
+.......................................................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 371.865s
+
+OK
+slow-tests: no pass saved: a worker's pass is never reused

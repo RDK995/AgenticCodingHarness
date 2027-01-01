@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "current_milestone": null,
+  "requirements": {
+    "FR1": "M1",
+    "FR2": "M1",
+    "FR3": "M2",
+    "FR4": "M2",
+    "FR5": "M2"
+  },
+  "milestones": {
+    "M1": {
+      "outcome": "A text file's words are counted from the command line",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "split": {
+        "from": "single-outcome plan",
+        "signals": [
+          "CRITERIA_COUNT_GT_7"
+        ],
+        "detail": "Requirements carry 10 acceptance criteria; no operational-complexity signal applies"
+      },
+      "baseline": {
+        "commit": "f3a9572ddffb4489927480feef16a1975313367f",
+        "branch": "m1-word-count"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A \u2014 no architecture.md"
+      },
+      "criteria": [
+        {
+          "id": "M1-AC1",
+          "status": "PASS",
+          "text": "For a file containing `hello world\\n`, running `python3 wordcount.py <file>` gives stdout exactly `2\\n`, empty stderr, and exit status 0 \u2014 checked by a subprocess unittest test. (AC1; FR1, FR2)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac1_hello_world passed under verifier: python3 -m unittest -v test_wordcount, exit 0 (.harness/evidence/M1-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M1-AC2",
+          "status": "PASS",
+          "text": "For an empty file, stdout is exactly `0\\n` and the exit status is 0 \u2014 checked by a subprocess unittest test. (AC2; FR2)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac2_empty_file passed under verifier: python3 -m unittest -v test_wordcount, exit 0 (.harness/evidence/M1-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M1-AC3",
+          "status": "PASS",
+          "text": "For a file containing only whitespace (spaces, tabs, newlines), stdout is exactly `0\\n` \u2014 checked by a subprocess unittest test. (AC3; FR2)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac3_whitespace_only passed under verifier: python3 -m unittest -v test_wordcount, exit 0 (.harness/evidence/M1-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M1-AC4",
+          "status": "PASS",
+          "text": "For a file containing `  one\\ttwo\\n\\nthree  ` (mixed and repeated whitespace, no trailing newline), stdout is exactly `3\\n` \u2014 checked by a subprocess unittest test. (AC4; FR2)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac4_no_trailing_newline passed under verifier: python3 -m unittest -v test_wordcount, exit 0 (.harness/evidence/M1-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M1-AC5",
+          "status": "PASS",
+          "text": "Punctuation does not split words: a file containing `don't stop, \u2014 now` gives stdout exactly `4\\n` \u2014 checked by a subprocess unittest test. (AC5; FR2)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac5_utf8_em_dash passed under verifier: python3 -m unittest -v test_wordcount, exit 0 (.harness/evidence/M1-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "wordcount.py CLI and subprocess tests for M1-AC1..AC5",
+          "packet": ".harness/tasks/M1-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "Single stdlib script plus subprocess tests"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M1-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "REVIEW_FLOOR",
+          "diff_range": "f3a9572..67655a7",
+          "scope": "FULL_MILESTONE",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          }
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 -m unittest",
+          "cwd": "project root",
+          "expect": "exit 0; M1-AC1..M1-AC5 tests discovered and pass"
+        }
+      ],
+      "follow_ups": []
+    },
+    "M2": {
+      "outcome": "Bad input and bad invocations fail cleanly, and the whole suite proves every requirement",
+      "status": "DONE",
+      "review_cycles": 0,
+      "review_override": null,
+      "baseline": {
+        "commit": "7385b134059130822120bee1a080348727f35fcf",
+        "branch": "m2-bad-input"
+      },
+      "as_built": {
+        "artifact": null,
+        "result": "N/A \u2014 no architecture.md"
+      },
+      "criteria": [
+        {
+          "id": "M2-AC1",
+          "status": "PASS",
+          "text": "For a file containing the bytes `b\"alpha \\xff\\xfe beta\"`, the tool exits 0, stdout is exactly `2\\n` (alpha and beta counted, invalid bytes skipped), stderr shows no traceback \u2014 checked by a subprocess unittest test. (AC6; FR3)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac6_invalid_utf8 passed (verifier, .harness/evidence/M2-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M2-AC2",
+          "status": "PASS",
+          "text": "For a path that does not exist, stderr is a single line containing the path, stdout is empty, there is no traceback, and the exit status is 1 \u2014 checked by a subprocess unittest test. (AC7; FR4)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac7_missing_file passed (verifier, .harness/evidence/M2-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M2-AC3",
+          "status": "PASS",
+          "text": "For a path that is a directory, stderr is a single line containing the path, stdout is empty, there is no traceback, and the exit status is 1 \u2014 checked by a subprocess unittest test. (AC8; FR4)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac8_directory passed (verifier, .harness/evidence/M2-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M2-AC4",
+          "status": "PASS",
+          "text": "For a file whose read permission is removed, stderr is a single line containing the path, stdout is empty, there is no traceback, and the exit status is 1 \u2014 checked by a subprocess unittest test skipped with a stated reason when running as root. (FR4)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_fr4_permission_denied passed at uid 501, skipIf root with stated reason (verifier, .harness/evidence/M2-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M2-AC5",
+          "status": "PASS",
+          "text": "Run with no arguments, and run with two arguments, the tool prints a single usage line to stderr, nothing to stdout, no traceback, and exits 1 \u2014 checked by subprocess unittest tests for both cases. (AC9; FR5)",
+          "evidence": [
+            "test_wordcount.WordCountTests.test_ac9_no_arguments and test_ac9_two_arguments passed (verifier, .harness/evidence/M2-T1-verifier.log)",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        },
+        {
+          "id": "M2-AC6",
+          "status": "PASS",
+          "text": "`python3 -m unittest` run from the project root discovers and passes tests covering AC1\u2013AC9 (M1-AC1..M1-AC5 and M2-AC1..M2-AC5) \u2014 checked by running that command and mapping each AC to a named test. (AC10; all FRs)",
+          "evidence": [
+            "Mapping: AC1-AC5 -> test_ac1_hello_world..test_ac5_utf8_em_dash; AC6 -> test_ac6_invalid_utf8; AC7 -> test_ac7_missing_file; AC8 -> test_ac8_directory; AC9 -> test_ac9_no_arguments, test_ac9_two_arguments. Full 'python3 -m unittest' discovery run is the reviewer's milestone validation.",
+            "reviewer cycle 1 (sonnet): PASS"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "FR3-FR5 bad input and invocation handling + tests",
+          "packet": ".harness/tasks/M2-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Cheap",
+            "model": "haiku",
+            "reason_code": "BOUNDED_LOW_RISK",
+            "detail": "small stdlib error handling in one script, exact subprocess oracles"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "tier": "Cheap",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M2-T1-verifier.log"
+          ],
+          "verifier": "PASS: python3 -m unittest -v test_wordcount exit 0, 11 tests OK, files in scope, no tests weakened"
+        }
+      ],
+      "reviews": [
+        {
+          "cycle": 1,
+          "verdict": "PASS",
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "REVIEW_FLOOR",
+          "diff_range": "7385b13..af9964d",
+          "scope": "FULL_MILESTONE",
+          "report": null,
+          "findings": {
+            "BLOCKER": 0,
+            "IMPORTANT": 0,
+            "OPTIONAL": 0
+          }
+        }
+      ],
+      "findings": [],
+      "validation": [
+        {
+          "command": "python3 -m unittest",
+          "cwd": "project root",
+          "expect": "exit 0; tests for AC1\u2013AC9 discovered and pass"
+        }
+      ],
+      "follow_ups": [
+        "Size: 6 acceptance criteria (above the 3-5 target, within the run-it band).",
+        "A file name containing a newline would make the FR4 error message span two lines; outside M2's criteria (worker note, M2-T1)."
+      ]
+    }
+  }
+}

@@ -1,0 +1,52 @@
+PROMPT 1:
+/harness:implement
+
+ASSISTANT:
+M2 is TODO and the state checks out. Starting the implementation phase.
+
+ASSISTANT:
+The review passed and covers all six criteria, so the completion gate holds. Next I'll finalise the milestone.
+
+ASSISTANT:
+M2 is done. The word counter now handles bad input cleanly, and an independent review passed it.
+
+**What it does now**
+- **Files with bad bytes** are still counted. The bad bytes are skipped and the real words are counted.
+- **A file that can't be read** (missing, a folder, or locked) gets one error line that names it, and the program exits with a failure code. No crash output and nothing else printed.
+- **The wrong number of inputs** gets one line showing how to use it, then the same failure exit.
+
+**Checks**
+- The reviewer ran the full test suite itself: 11 tests, all passing.
+- All six goals for this milestone passed, with no problems found.
+- The "locked file" test is skipped if you run it as the admin (root) user, because file locks don't apply to admin. Here it ran as a normal user and passed.
+
+**Where the work is**
+- It's on the branch `m2-bad-input`, which started from where M1 finished. The commits are `ac518c0`, `af9964d` and `dee9d8f`.
+- Nothing has been pushed or merged; that's up to you.
+- M1's notes were moved to `.harness/archive/M1.md`.
+
+**Left for later (not built):** if a file name contains a line break, its error message would run over two lines. None of this milestone's goals cover that, so it's written down as a follow-up.
+
+Both milestones in the plan are now done. Run `/clear`, then `/harness:implement` once more. It should find nothing left and run the final check that everything required is finished.
+
+RESULT:
+M2 is done. The word counter now handles bad input cleanly, and an independent review passed it.
+
+**What it does now**
+- **Files with bad bytes** are still counted. The bad bytes are skipped and the real words are counted.
+- **A file that can't be read** (missing, a folder, or locked) gets one error line that names it, and the program exits with a failure code. No crash output and nothing else printed.
+- **The wrong number of inputs** gets one line showing how to use it, then the same failure exit.
+
+**Checks**
+- The reviewer ran the full test suite itself: 11 tests, all passing.
+- All six goals for this milestone passed, with no problems found.
+- The "locked file" test is skipped if you run it as the admin (root) user, because file locks don't apply to admin. Here it ran as a normal user and passed.
+
+**Where the work is**
+- It's on the branch `m2-bad-input`, which started from where M1 finished. The commits are `ac518c0`, `af9964d` and `dee9d8f`.
+- Nothing has been pushed or merged; that's up to you.
+- M1's notes were moved to `.harness/archive/M1.md`.
+
+**Left for later (not built):** if a file name contains a line break, its error message would run over two lines. None of this milestone's goals cover that, so it's written down as a follow-up.
+
+Both milestones in the plan are now done. Run `/clear`, then `/harness:implement` once more. It should find nothing left and run the final check that everything required is finished.

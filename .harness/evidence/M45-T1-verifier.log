@@ -1,0 +1,164 @@
+# verifier log M45-T1 commit 98ec431 Fri Jan  1 05:18:35 GMT 2027
+## packet test
+$ python3 .harness-dev/test-install.py
+............................
+----------------------------------------------------------------------
+Ran 28 tests in 0.650s
+
+OK
+exit 0
+## claude plugin validate
+$ claude plugin validate .
+Validating marketplace manifest: /Users/ryankenny/Tools/harness-in-dev/.claude-plugin/marketplace.json
+
+⚠ Found 2 warnings:
+
+  ❯ description: No marketplace description provided. Adding a description helps users understand what this marketplace offers
+  ❯ plugins[0] plugin.json → author: No author information provided. Consider adding author details for plugin attribution
+
+Validating plugin: /Users/ryankenny/Tools/harness-in-dev/.claude-plugin/plugin.json
+
+⚠ Found 1 warning:
+
+  ❯ author: No author information provided. Consider adding author details for plugin attribution
+
+Validating plugin: /Users/ryankenny/Tools/harness-in-dev/CLAUDE.md
+
+⚠ Found 1 warning:
+
+  ❯ root: CLAUDE.md at the plugin root is not loaded as project context. To ship context with your plugin, use a skill (skills/<name>/SKILL.md) instead.
+
+Provides:
+
+  ❯ hooks: PreToolUse Bash command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-bash.py\""
+  ❯ hooks: PreToolUse Bash|Edit|Write|MultiEdit|NotebookEdit command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
+  ❯ hooks: PostToolUse SubagentHandback command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
+  ❯ hooks: PostToolUse command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-hook.py\""
+  ❯ hooks: SubagentStop ^(harness:)?(worker|verifier)$ command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/guard-after-handback.py\""
+  ❯ hooks: SubagentStop command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-hook.py\""
+  ❯ hooks: SessionStart command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-hook.py\""
+  ❯ hooks: UserPromptSubmit command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-hook.py\""
+  ❯ hooks: PostToolUseFailure command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-hook.py\""
+  ❯ hooks: Stop command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-hook.py\""
+  ❯ hooks: SessionEnd command "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/telemetry-hook.py\""
+  ❯ skills: harness:architect
+  ❯ skills: harness:combine-features
+  ❯ skills: harness:design
+  ❯ skills: harness:full-suite
+  ❯ skills: harness:implement
+  ❯ skills: harness:implement-loop
+  ❯ skills: harness:plan
+  ❯ skills: harness:review-runs
+  ❯ skills: harness:roast-requirements
+  ❯ skills: harness:scope-mvp
+  ❯ skills: harness:telemetry
+  ❯ skills: harness:tidy
+  ❯ agents: harness:as-built
+  ❯ agents: harness:navigator
+  ❯ agents: harness:orchestrator
+  ❯ agents: harness:reviewer
+  ❯ agents: harness:verifier
+  ❯ agents: harness:worker
+
+Hosts not read for: hooks (8), skills (12)
+Hosts not declared: list what these parts reach under "network.hosts" in plugin.json
+
+Plugin directory checks for /Users/ryankenny/Tools/harness-in-dev. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+
+⚠ Found 1 plugin directory warning:
+
+  ❯ .claude-plugin/plugin.json icon: No icon (ICON_MISSING). No icon found in the plugin. The validator looked for `icon` in plugin.json and for a file at .claude-plugin/icon.png or .svg, assets/icon.png or .svg, or a similar path.
+    Fix: Add a square PNG to the plugin folder at .claude-plugin/icon.png, or a square JPEG at .claude-plugin/icon.jpg with `icon` in plugin.json set to it: 512 to 2048 px on each side, under 2 MB. SVG and WebP are not accepted. That file may become the listing icon only once: the first time the plugin is saved or submitted in the developer portal. Adding or changing it later does not change the icon.
+
+About these checks:
+
+  ❯ This folder also holds a marketplace manifest. The plugin directory treats such a folder as a plugin, so these checks cover only the plugin in this folder. To check another plugin that the marketplace lists, run validate on that plugin's folder.
+
+These plugin directory checks do not change the result below.
+
+The directory also runs a safety scan and a policy review that this command does not.
+
+✔ Validation passed with warnings
+exit 0
+## related quick tests
+$ python3 .harness-dev/test-archive-milestones.py
+----------------------------------------------------------------------
+Ran 23 tests in 1.559s
+
+OK
+exit 0
+$ python3 .harness-dev/test-design-skill.py
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK
+exit 0
+$ python3 .harness-dev/test-full-suite.py
+----------------------------------------------------------------------
+Ran 9 tests in 0.334s
+
+OK
+exit 0
+$ python3 .harness-dev/test-implement-loop-skill.py
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+exit 0
+$ python3 .harness-dev/test-no-project-review.py
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit 0
+$ python3 .harness-dev/test-plan-skill.py
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit 0
+$ python3 .harness-dev/test-readme-held.py
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit 0
+$ python3 .harness-dev/test-readme-slow-tests.py
+----------------------------------------------------------------------
+Ran 27 tests in 0.030s
+
+OK
+exit 0
+$ python3 .harness-dev/test-readme-telemetry.py
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit 0
+$ python3 .harness-dev/test-reference-layout.py
+----------------------------------------------------------------------
+Ran 7 tests in 0.022s
+
+OK
+exit 0
+$ python3 .harness-dev/test-telemetry-labels.py
+----------------------------------------------------------------------
+Ran 53 tests in 34.701s
+
+OK
+exit 0
+$ python3 .harness-dev/test-tidy.py
+----------------------------------------------------------------------
+Ran 19 tests in 5.796s
+
+OK
+exit 0
+## slow: combine-features (run as verifier)
+$ python3 scripts/slow-tests.py run --test-file .harness-dev/test-combine-features.py --milestone M45 --role verifier -- python3 .harness-dev/test-combine-features.py
+.......................................................................................................................................................
+----------------------------------------------------------------------
+Ran 151 tests in 496.663s
+
+OK
+slow-tests: pass saved: .harness/evidence/slow-tests/.harness-dev-test-combine-features.py-03448c2af8.log
+exit 0

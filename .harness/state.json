@@ -6700,12 +6700,12 @@
     },
     "M45": {
       "outcome": "Two commands install the harness for good from its own marketplace, and an install guide and an MIT licence come with it",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "98ec4316becb8c5250e05c4ab2da0160acff3489",
+        "branch": "m45-marketplace-install"
       },
       "as_built": {
         "artifact": null,
@@ -6731,13 +6731,17 @@
           "id": "M45-AC3",
           "status": "PENDING",
           "text": "Licence: `LICENSE` holds the MIT text with \"Copyright (c) 2027 Ryan Kenny\", `.claude-plugin/plugin.json` has `\"license\": \"MIT\"`, `README.md` names the licence and links to the file, and `claude plugin validate .` exits 0 — same test (FR110, AC48).",
-          "evidence": []
+          "evidence": [
+            "test-install.py Licence tests pass, claude plugin validate . exit 0, not skipped (.harness/evidence/M45-T1-verifier.log)"
+          ]
         },
         {
           "id": "M45-AC4",
           "status": "PENDING",
           "text": "Install guide: text assertions show `docs/guides/install.md` gives the two install commands, the update and uninstall commands and the load-from-a-folder method for developing the harness, and says that a folder copy wins silently over an installed one and that a running loop keeps its old copy until it is restarted; the `README.md` install section gives the same two commands and links to the guide — same test (FR108).",
-          "evidence": []
+          "evidence": [
+            "test-install.py InstallGuide and ReadmeInstall tests pass; 13 README/manifest tests exit 0 (.harness/evidence/M45-T1-verifier.log)"
+          ]
         },
         {
           "id": "M45-AC5",

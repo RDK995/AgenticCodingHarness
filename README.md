@@ -5,17 +5,14 @@ reviewed, tested implementation through a controlled agentic workflow.
 
 ## Install
 
-For local development/testing, point Claude Code at this plugin directory:
+Add this repository as a marketplace, then install the harness from it. Run these in a terminal, once:
 
 ```
-claude --plugin-dir /path/to/this/repo
+claude plugin marketplace add RDK995/AgenticCodingHarness
+claude plugin install harness@agentic-harness
 ```
 
-Inside an already-running session, load it (or pick up changes) with:
-
-```
-/reload-plugins
-```
+To update, uninstall, or work on the harness itself, see the [install guide](docs/guides/install.md).
 
 No database, MCP server, or other external runtime is required for the workflow; the optional telemetry (see below) uses Docker.
 
@@ -446,3 +443,7 @@ After the behavioural fixtures and independent gates are confirmed, copy
 `examples/accuracy-evidence.example.json` and run
 `python3 .harness-dev/check-efficiency.py report.json --accuracy-evidence <file>`.
 This fails if any release threshold in the token-efficiency plan is missed.
+
+## Licence
+
+The harness is released under the [MIT licence](LICENSE).

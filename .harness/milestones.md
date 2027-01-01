@@ -319,7 +319,7 @@ N/A (no architecture.md)
 
 ## M45 — Two commands install the harness for good from its own marketplace, and an install guide and an MIT licence come with it
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 A newcomer adds this repository as a marketplace and installs the harness once, in place of loading a folder in every session. First because it is the part most likely to be wrong, and the README and the worked example rely on its commands. The fixed version stays until M46, so telemetry is unaffected here. Depends on: none. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the real proof is a scripted install with the real `claude` program in a temporary configuration, with no model call; updates and version reporting are split off to M46.
@@ -338,8 +338,11 @@ N/A (no architecture.md)
 - [ ] M45-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR108, FR110).
 
 ### Baseline
+98ec4316becb8c5250e05c4ab2da0160acff3489 on m45-marketplace-install
 
 ### Evidence
+- M45-AC3: test-install.py Licence tests pass, claude plugin validate . exit 0, not skipped (.harness/evidence/M45-T1-verifier.log)
+- M45-AC4: test-install.py InstallGuide and ReadmeInstall tests pass; 13 README/manifest tests exit 0 (.harness/evidence/M45-T1-verifier.log)
 
 ### Validation
 

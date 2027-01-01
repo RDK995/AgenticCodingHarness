@@ -1,0 +1,16 @@
+{
+  "test_file": ".harness-dev/test-combine-features.py",
+  "command": [
+    "python3",
+    ".harness-dev/test-combine-features.py"
+  ],
+  "exit_status": 0,
+  "log": ".harness/evidence/slow-tests/.harness-dev-test-combine-features.py-03448c2af8.log",
+  "log_sha256": "d5aa63a769e9b0088e7e14e88c86ac2da367df5603c2a4aee4067ce56ecc27b1",
+  "finished": "2027-01-01T05:27:41.995693+00:00",
+  "role": "verifier",
+  "milestone": "M45",
+  "checkout": "/Users/ryankenny/Tools/harness-in-dev",
+  "fingerprint": "b4ba518085e2a3780bd5679a82ce460397cbe3e9eb49811c7d8ed4acbd940042",
+  "checksum": "9c3038bd6ea84d5e8446ea15912de22a57663b3048b407869893349ea6862fa6"
+}

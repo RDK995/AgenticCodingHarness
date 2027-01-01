@@ -46,6 +46,8 @@ Type these in Claude Code, in your project, one at a time:
 
 Each implement run finishes one milestone and stops. Type `/clear` and run `/harness:implement` again for the next. If you let `/harness:plan` split the work into features, run implement in each feature's folder.
 
+To see what this looks like for real, read the [worked example](docs/guides/worked-example.md): a tiny project taken from rough idea to done.
+
 Optional steps, with `/clear` between steps as above:
 
 - Optional: `/harness:design`, for either a new or an existing project, when a screen changes. Roasting offers it; you can also run it yourself before planning.
@@ -54,7 +56,7 @@ Optional steps, with `/clear` between steps as above:
 
 Before you start, know this:
 
-- The background loop works without asking permission. It will not start on `main`, so switch to a working branch first.
+- To build every milestone unattended, run `/harness:implement-loop start` instead of `/harness:implement`. The background loop works without asking permission. It will not start on `main`, so switch to a working branch first.
 - Runs use a meaningful amount of Claude usage.
 
 ## The whole journey

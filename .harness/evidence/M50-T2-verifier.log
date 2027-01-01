@@ -1,0 +1,79 @@
+Commit: c05285784845f9e7e11fec6cb4f08dd5d9c9c64e (HEAD; worktree uncommitted)
+Command: for t in worked-example guides readme-front-page readme-dictionary install plan-skill reference-layout; do python3 .harness-dev/test-$t.py || exit 1; done   (run without early exit; per-file exit codes below)
+Also: python3 .harness-dev/test-{readme-held,readme-slow-tests,readme-telemetry}.py
+Independent checks: /tmp/m50t2-tools/handcheck.py (16 blocks), /tmp/m50t2-tools/mutate.py (copy under /tmp/m50t2-mut)
+
+commit: c05285784845f9e7e11fec6cb4f08dd5d9c9c64e
+command: for t in worked-example guides readme-front-page readme-dictionary install plan-skill reference-layout; do python3 .harness-dev/test-$t.py || exit 1; done
+== test-worked-example.py
+......................
+----------------------------------------------------------------------
+Ran 22 tests in 0.798s
+
+OK
+exit 0
+== test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.019s
+
+OK
+exit 0
+== test-readme-front-page.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.007s
+
+OK
+exit 0
+== test-readme-dictionary.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.226s
+
+OK
+exit 0
+== test-install.py
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 7.357s
+
+OK
+exit 0
+== test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit 0
+== test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.019s
+
+OK
+exit 0
+
+== related README tests (not in packet list, run for the README change)
+-- test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit 0
+-- test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.033s
+
+OK
+exit 0
+-- test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit 0

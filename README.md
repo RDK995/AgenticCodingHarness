@@ -178,6 +178,7 @@ More in the [workflow guide](docs/guides/workflow.md#what-it-does-to-your-reposi
 - [Features](docs/guides/features.md): planning, feature copies, parallel loops, combining and tidying.
 - [Testing](docs/guides/testing.md): slow tests and the full browser suite.
 - [Telemetry](docs/guides/telemetry.md): recording, reviewing and measuring runs.
+- [Worked example](docs/guides/worked-example.md): a tiny project really built with the harness, from rough idea to every milestone done, with shortened real output.
 
 ## Licence
 

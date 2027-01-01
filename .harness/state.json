@@ -6700,7 +6700,7 @@
     },
     "M45": {
       "outcome": "Two commands install the harness for good from its own marketplace, and an install guide and an MIT licence come with it",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -6717,7 +6717,7 @@
       "criteria": [
         {
           "id": "M45-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Install: a test reads the install and uninstall commands from `docs/guides/install.md` and runs them with the real `claude` program in a temporary `CLAUDE_CONFIG_DIR`, with a temporary git configuration that sends the GitHub address to a local git copy of this checkout. The harness installs; `claude plugin details` lists exactly the skills in `skills/` and the agents in `agents/`; `scripts/check-state.py --help` exits 0 when run from the install path, which is inside the temporary configuration; the uninstall command removes it — `.harness-dev/test-install.py` (FR108, AC46).",
           "evidence": [
             "test-install.py RealInstall: guide commands install from the local git copy (clone HEAD equals the copy's commit), exact skills and agents, check-state.py --help exit 0 from the install path, uninstall removes it; claude 2.1.358, 39 tests, 0 skipped (.harness/evidence/M45-T2-verifier.log)"
@@ -6725,7 +6725,7 @@
         },
         {
           "id": "M45-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Owner's configuration: the same test records the owner's Claude Code settings file, installed-plugin list and marketplace list before and after the run, and they are identical, a missing file staying missing — same test (FR108, AC46).",
           "evidence": [
             "test-install.py owner check passes; verifier's own SHA-256 of the three files identical before and after, installed_plugins.json still absent (.harness/evidence/M45-T2-verifier.log)"
@@ -6733,7 +6733,7 @@
         },
         {
           "id": "M45-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Licence: `LICENSE` holds the MIT text with \"Copyright (c) 2027 Ryan Kenny\", `.claude-plugin/plugin.json` has `\"license\": \"MIT\"`, `README.md` names the licence and links to the file, and `claude plugin validate .` exits 0 — same test (FR110, AC48).",
           "evidence": [
             "test-install.py Licence tests pass, claude plugin validate . exit 0, not skipped (.harness/evidence/M45-T1-verifier.log)"
@@ -6741,7 +6741,7 @@
         },
         {
           "id": "M45-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Install guide: text assertions show `docs/guides/install.md` gives the two install commands, the update and uninstall commands and the load-from-a-folder method for developing the harness, and says that a folder copy wins silently over an installed one and that a running loop keeps its old copy until it is restarted; the `README.md` install section gives the same two commands and links to the guide — same test (FR108).",
           "evidence": [
             "test-install.py InstallGuide and ReadmeInstall tests pass; 13 README/manifest tests exit 0 (.harness/evidence/M45-T1-verifier.log)"
@@ -6749,9 +6749,11 @@
         },
         {
           "id": "M45-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR108, FR110).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review at 7f676aa, 68 files, every exit 0, none skipped (.harness/evidence/M45-review.log)"
+          ]
         }
       ],
       "tasks": [
@@ -6802,7 +6804,19 @@
           "verifier": ".harness/evidence/M45-T2-verifier.log"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; every .harness-dev/test-*.py passed",
+          "diff_range": "98ec4316becb8c5250e05c4ab2da0160acff3489..7f676aa",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M45-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -6818,13 +6832,14 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "NOT RUN YET"
+          "result": "PASS (cycle-1 review at 7f676aa, 68 files, no failures, none skipped; `.harness/evidence/M45-review.log`)"
         }
       ],
       "follow_ups": [
         "Owner, after this batch is merged to main: one final install from GitHub itself, using the commands in `docs/guides/install.md`. It cannot work before the marketplace file is on main (requirements, Edge Cases).",
         "After an uninstall, Claude Code lists `harness@agentic-harness` under `declinedPlugins` in its general state file `.claude.json` (seen by the T2 worker in the throwaway configuration). Whether a later reinstall with the guide's commands is affected was not tested.",
-        "`claude plugin validate .` passes with advisory warnings: no author, no marketplace description, no icon, no declared network hosts."
+        "`claude plugin validate .` passes with advisory warnings: no author, no marketplace description, no icon, no declared network hosts.",
+        "Cycle-1 review ran the slow `test-combine-features.py` at the same time as the other 67 files. It passed (151 tests), but `slow-tests.py` saved no pass because the checkout's fingerprint differed before and after, most likely a short-lived file from another test. Running slow tests on their own would let the pass be saved."
       ]
     },
     "M46": {

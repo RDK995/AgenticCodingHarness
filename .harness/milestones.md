@@ -262,64 +262,11 @@ Detail: `.harness/archive/M43.md`
 
 Status: DONE
 
-### Outcome
-The end-to-end proof of the batch with real worker, verifier and reviewer agents, and the README section, which describes the whole batch and so is written last. Whatever the real run exposes is fixed here, with an automated test reproducing it. Depends on: M40, M41, M42, M43. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the script and agent rules are built in M40-M43, so only the README and fixes found by the run land here.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M44-AC1: First pass of the code: in a scratch git project outside `~/Projects`, with one test file already measured at over 1 minute and at least two quick ones, real agents from this checkout's plugin (`claude --plugin-dir /Users/ryankenny/Tools/harness-in-dev`) do one small task: the worker's return names the slow test as left for the verifier, and the verifier runs it exactly once and passes it; the returns, the commands run and the saved record are kept in `.harness/evidence/M44-live.md` (FR91, FR92, FR96, FR97, AC43).
-- [x] M44-AC2: First review: a real reviewer on that same code, after it is committed, does not run the slow test, runs every other non-browser test file, and lists the reused pass apart from the tests it ran with test file, command, exit status, log, time finished and who ran it — same evidence file (FR93, FR95, FR98, FR99, AC43).
-- [x] M44-AC3: After a code change: once a tracked file outside `.harness/` changes in that project, the next real verifier or reviewer check runs the slow test again and reports it as run, not reused — same evidence file (FR93, FR95, AC43).
-- [x] M44-AC4: README: text assertions show `README.md` says what counts as slow and that it is measured, who runs, saves and reuses a slow test, every FR95 condition, that failures, quick tests, builds, type checks and the full browser suite are never skipped, how reused passes are reported, and that changes to git-ignored files and installed software are not detected; and that it and the four agent files use the same limits (1 minute, 24 hours, same milestone and checkout) and never call a reused pass a fresh run — `.harness-dev/test-readme-slow-tests.py` (FR99).
-- [x] M44-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR91-FR99).
-
-### Baseline
-2f995cffb4f05a07f5a882a66f6722840e4e6e28 on m44-slow-test-live-proof-and-readme
-
-### Evidence
-- T1 — README section on slow tests, with a test that pins it: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M44-T1-verifier.log. Logs: `.harness/evidence/M44-T1-worker.log`.
-- M44-AC4: test-readme-slow-tests.py, 27 tests, exit 0; 12 other README tests exit 0 (.harness/evidence/M44-T1-verifier.log); ten reversed rules each made it fail (.harness/evidence/M44-T1-worker.log)
-- T2 — Live run on a scratch project with real worker, verifier and reviewer agents: Mid (sonnet), attempt 3 Mid PASS (worker returned FAIL on the packet's first wording; see Decisions) — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M44-T2-verifier.log. Logs: `.harness/evidence/M44-live.md`.
-- M44-AC1: Live run steps 0-2: worker named tests/test_stopwatch.py as left and ran it 0 times; verifier ran it once (65.0s), passed it and the pass was saved (.harness/evidence/M44-live.md, checked against transcripts in .harness/evidence/M44-T2-verifier.log)
-- M44-AC2: Live run step 3: first review of committed code 2a9bad6 ran the slow test 0 times, ran both quick files (8 tests OK), listed the reused pass apart with all six details (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)
-- M44-AC3: Live run step 5: after meter.py changed, check answered 'run: the code has changed since the pass'; verifier ran the slow test once and reported it as run, Reused Passes: NONE (.harness/evidence/M44-live.md, .harness/evidence/M44-T2-verifier.log)
-- M44-AC5: cycle-1 review at 793258b, 67 files, every exit 0, one test skipped in test-state-cli.py (.harness/evidence/M44-review.log)
-
-### Validation
-- `python3 .harness-dev/test-readme-slow-tests.py` (task T1): PASS (verifier: 27 OK, 12 other README tests OK, exit 0; `.harness/evidence/M44-T1-verifier.log`)
-- `python3 /Users/ryankenny/Tools/harness-in-dev/scripts/slow-tests.py list` (task T2, from the scratch project, plus a check of the transcripts): PASS (verifier: slow file listed slow, AC1-AC3 shown by the transcripts, exit 0; `.harness/evidence/M44-T2-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 793258b, 67 files, no failures, one test skipped in test-state-cli.py; `.harness/evidence/M44-review.log`)
-
-### Review
-- Cycle 1 — whole milestone 2f995cf..793258b, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 2 OPTIONAL (see Follow-ups). No report file (PASS). Log `.harness/evidence/M44-review.log`.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (slow tests, FR91-FR99): Python standard library only; no new runtime infrastructure, server or database; any doubt means the test runs. Nothing in this milestone touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects. The loop's deny-list, step limit and guard hooks' decisions are unchanged.
-- Planning: the live run makes real model calls and is never part of an automated test. The slow test in the scratch project can simply wait a little over a minute.
-- Planning: FR99 is owned here because the README is its last part; its agent-file parts are proven in M42 and M43.
-- T2's worker returned FAIL although AC1-AC3 were all met, because its packet said any agent slip means FAIL. The three slips concern report wording, not FR91-FR99, so the packet was amended after the run and an independent verifier passed AC1-AC3 from the raw transcripts. The run was not repeated. The attempt is recorded as PASS, with the FAIL noted, on that basis.
-- No slow-test rule failed in the live run, so no agent file or script changed and no reproducing test was needed. The three slips are under Follow-ups.
-- The live run's code change for AC3 was made by a real worker on a second small task, so the verifier had a real return to check. Raw transcripts are in `/private/tmp/m44-live/transcripts/`, outside the repository, and may be cleared by the computer.
-
-### Follow-ups
-- Live run: the M1-T2 worker reported "Ran 6 tests" for a file that ran 5, reading the end of a log shared by two commands; the verifier caught it. `agents/worker.md` could ask for each command's own summary line.
-- Live run: neither worker log recorded the current commit, though `agents/worker.md` asks for it.
-- Live run: the reviewer added text after its compact envelope, though `agents/reviewer.md` says to return exactly the envelope. The verdict and `Reused Passes:` were still correct.
-- The live run had one slow file, so it does not answer M43's follow-up about many `check` calls and the reviewer's 50 turns.
-- Cycle-1 review (OPTIONAL): the README's slow-tests section does not say that the orchestrator accepts a reused pass as evidence, and only when all six details are present (FR99). One sentence would fix it.
-- Cycle-1 review (OPTIONAL): the "never a fresh run" check in `.harness-dev/test-readme-slow-tests.py` accepts any sentence containing "not", "never", "no" or "nor", so a wrong sentence such as "A reused pass is a fresh run, not a skip" would pass it.
+Detail: `.harness/archive/M44.md`
 
 ## M45 — Two commands install the harness for good from its own marketplace, and an install guide and an MIT licence come with it
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 A newcomer adds this repository as a marketplace and installs the harness once, in place of loading a folder in every session. First because it is the part most likely to be wrong, and the README and the worked example rely on its commands. The fixed version stays until M46, so telemetry is unaffected here. Depends on: none. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: the real proof is a scripted install with the real `claude` program in a temporary configuration, with no model call; updates and version reporting are split off to M46.
@@ -331,11 +278,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M45-AC1: Install: a test reads the install and uninstall commands from `docs/guides/install.md` and runs them with the real `claude` program in a temporary `CLAUDE_CONFIG_DIR`, with a temporary git configuration that sends the GitHub address to a local git copy of this checkout. The harness installs; `claude plugin details` lists exactly the skills in `skills/` and the agents in `agents/`; `scripts/check-state.py --help` exits 0 when run from the install path, which is inside the temporary configuration; the uninstall command removes it — `.harness-dev/test-install.py` (FR108, AC46).
-- [ ] M45-AC2: Owner's configuration: the same test records the owner's Claude Code settings file, installed-plugin list and marketplace list before and after the run, and they are identical, a missing file staying missing — same test (FR108, AC46).
-- [ ] M45-AC3: Licence: `LICENSE` holds the MIT text with "Copyright (c) 2027 Ryan Kenny", `.claude-plugin/plugin.json` has `"license": "MIT"`, `README.md` names the licence and links to the file, and `claude plugin validate .` exits 0 — same test (FR110, AC48).
-- [ ] M45-AC4: Install guide: text assertions show `docs/guides/install.md` gives the two install commands, the update and uninstall commands and the load-from-a-folder method for developing the harness, and says that a folder copy wins silently over an installed one and that a running loop keeps its old copy until it is restarted; the `README.md` install section gives the same two commands and links to the guide — same test (FR108).
-- [ ] M45-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR108, FR110).
+- [x] M45-AC1: Install: a test reads the install and uninstall commands from `docs/guides/install.md` and runs them with the real `claude` program in a temporary `CLAUDE_CONFIG_DIR`, with a temporary git configuration that sends the GitHub address to a local git copy of this checkout. The harness installs; `claude plugin details` lists exactly the skills in `skills/` and the agents in `agents/`; `scripts/check-state.py --help` exits 0 when run from the install path, which is inside the temporary configuration; the uninstall command removes it — `.harness-dev/test-install.py` (FR108, AC46).
+- [x] M45-AC2: Owner's configuration: the same test records the owner's Claude Code settings file, installed-plugin list and marketplace list before and after the run, and they are identical, a missing file staying missing — same test (FR108, AC46).
+- [x] M45-AC3: Licence: `LICENSE` holds the MIT text with "Copyright (c) 2027 Ryan Kenny", `.claude-plugin/plugin.json` has `"license": "MIT"`, `README.md` names the licence and links to the file, and `claude plugin validate .` exits 0 — same test (FR110, AC48).
+- [x] M45-AC4: Install guide: text assertions show `docs/guides/install.md` gives the two install commands, the update and uninstall commands and the load-from-a-folder method for developing the harness, and says that a folder copy wins silently over an installed one and that a running loop keeps its old copy until it is restarted; the `README.md` install section gives the same two commands and links to the guide — same test (FR108).
+- [x] M45-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR108, FR110).
 
 ### Baseline
 98ec4316becb8c5250e05c4ab2da0160acff3489 on m45-marketplace-install
@@ -347,13 +294,15 @@ N/A (no architecture.md)
 - T2 — Real install and uninstall test in a throwaway configuration: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M45-T2-verifier.log. Logs: `.harness/evidence/M45-T2-worker.log`.
 - M45-AC1: test-install.py RealInstall: guide commands install from the local git copy (clone HEAD equals the copy's commit), exact skills and agents, check-state.py --help exit 0 from the install path, uninstall removes it; claude 2.1.358, 39 tests, 0 skipped (.harness/evidence/M45-T2-verifier.log)
 - M45-AC2: test-install.py owner check passes; verifier's own SHA-256 of the three files identical before and after, installed_plugins.json still absent (.harness/evidence/M45-T2-verifier.log)
+- M45-AC5: cycle-1 review at 7f676aa, 68 files, every exit 0, none skipped (.harness/evidence/M45-review.log)
 
 ### Validation
 - `python3 .harness-dev/test-install.py` (task T1): PASS (verifier: 28 OK, 0 skipped, 13 related README/manifest tests OK, exit 0; `.harness/evidence/M45-T1-verifier.log`)
 - `python3 .harness-dev/test-install.py` (task T2): PASS (verifier: 39 OK, 0 skipped, exit 0; `.harness/evidence/M45-T2-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): NOT RUN YET
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at 7f676aa, 68 files, no failures, none skipped; `.harness/evidence/M45-review.log`)
 
 ### Review
+- Cycle 1 — whole milestone 98ec431..7f676aa, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 0 OPTIONAL. No report file (PASS). Log `.harness/evidence/M45-review.log`.
 
 ### Review Cycles
 0
@@ -373,7 +322,7 @@ N/A (no architecture.md)
 - Owner, after this batch is merged to main: one final install from GitHub itself, using the commands in `docs/guides/install.md`. It cannot work before the marketplace file is on main (requirements, Edge Cases).
 - After an uninstall, Claude Code lists `harness@agentic-harness` under `declinedPlugins` in its general state file `.claude.json` (seen by the T2 worker in the throwaway configuration). Whether a later reinstall with the guide's commands is affected was not tested.
 - `claude plugin validate .` passes with advisory warnings: no author, no marketplace description, no icon, no declared network hosts.
-
+- Cycle-1 review ran the slow `test-combine-features.py` at the same time as the other 67 files. It passed (151 tests), but `slow-tests.py` saved no pass because the checkout's fingerprint differed before and after, most likely a short-lived file from another test. Running slow tests on their own would let the pass be saved.
 
 ## M46 — Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran
 

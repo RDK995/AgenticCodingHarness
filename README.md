@@ -1,6 +1,6 @@
 # harness
 
-A small Claude Code plugin that turns a rough software idea into reviewed, tested code.
+A full agentic, self-improving coding harness for Claude Code. It takes a rough software idea all the way to reviewed, tested code, using a team of agents that plan, build, check and review the work.
 
 Why use it:
 
@@ -8,6 +8,7 @@ Why use it:
 - It splits the work into milestones, which are testable chunks, and builds one at a time.
 - A fresh reviewer, with no memory of the building, checks each milestone.
 - An optional background loop can build milestone after milestone while you do other things.
+- It improves from its own runs: with recording switched on, `/harness:review-runs` finds what cost too much or went wrong, suggests changes with evidence, and checks whether earlier changes worked. You decide which changes go in.
 
 Requirements, tests, diffs and evidence are authoritative.
 Agent confidence is not.

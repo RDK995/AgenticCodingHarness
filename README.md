@@ -1,7 +1,23 @@
 # harness
 
-A minimal Claude Code plugin that turns rough software requirements into
-reviewed, tested implementation through a controlled agentic workflow.
+A small Claude Code plugin that turns a rough software idea into reviewed, tested code.
+
+Why use it:
+
+- It roasts your idea first: it asks you questions until it is clear what to build.
+- It splits the work into milestones, which are testable chunks, and builds one at a time.
+- A fresh reviewer, with no memory of the building, checks each milestone.
+- An optional background loop can build milestone after milestone while you do other things.
+
+Requirements, tests, diffs and evidence are authoritative.
+Agent confidence is not.
+
+## What you need
+
+- [Claude Code](https://claude.com/claude-code). The harness is a plugin for it.
+- Python 3, run as `python3`, for the harness scripts.
+- git, for branches and commits. In a folder that is not a git repository the harness still builds, but with no branches or commits.
+- Optional: Docker, only for recording your runs (telemetry).
 
 ## Install
 
@@ -16,18 +32,53 @@ To update, uninstall, or work on the harness itself, see the [install guide](doc
 
 No database, MCP server, or other external runtime is required for the workflow; the optional telemetry (see below) uses Docker.
 
-## Workflow
+## Quick start
 
-1. Roast your rough requirement and agree the result:
-   `/harness:roast-requirements <your rough requirement>`
-2. For a new project, agree an architecture with `/harness:architect` (optional).
-3. Carve a smaller first version with `/harness:scope-mvp` (optional).
-4. Plan the agreed requirements into milestones: `/harness:plan`
-5. Run implementation: `/harness:implement`. The harness works through the
-   planned milestones, testing each one and getting it fresh-reviewed.
+Type these in Claude Code, in your project, one at a time:
 
-If the harness stops with `BLOCKED`, that is deliberate: it needs a decision
-only you can make. The harness never pushes or merges.
+```
+/harness:roast-requirements <your rough idea>
+/clear
+/harness:plan
+/clear
+/harness:implement
+```
+
+Each implement run finishes one milestone and stops. Type `/clear` and run `/harness:implement` again for the next. If you let `/harness:plan` split the work into features, run implement in each feature's folder.
+
+Optional steps, with `/clear` between steps as above:
+
+- Optional: `/harness:design`, for either a new or an existing project, when a screen changes. Roasting offers it; you can also run it yourself before planning.
+- Optional: `/harness:architect`, for a new project, after roasting and before planning. Skip it on existing code: the harness inspects the code instead.
+- Optional: `/harness:scope-mvp`, for either a new or an existing project, when the scope is bigger than the first useful version. Run it after roasting (and architect) and before planning.
+
+Before you start, know this:
+
+- The background loop works without asking permission. It will not start on `main`, so switch to a working branch first.
+- Runs use a meaningful amount of Claude usage.
+
+## The whole journey
+
+```mermaid
+flowchart TD
+  idea["Your rough idea"] --> roast["Roast: You answer questions<br/>and agree the result"]
+  roast -->|"screen changes"| design["optional: design<br/>You pick a look"]
+  design --> roast
+  roast --> arch["optional: architect (new project)<br/>You agree it"]
+  roast --> scope["optional: scope-mvp<br/>You agree the cut"]
+  roast --> plan["Plan into milestones<br/>You answer its questions"]
+  arch --> scope
+  arch --> plan
+  scope --> plan
+  plan --> hand["Build by hand:<br/>You run implement"]
+  plan --> loop["optional: background loop<br/>You start it"]
+  hand -->|"more milestones"| hand
+  hand --> blocked["BLOCKED: it stops.<br/>You make a decision"]
+  loop --> blocked
+  hand --> done["All milestones DONE"]
+  loop --> done
+  done --> merge["You review and merge"]
+```
 
 ## Commands
 
@@ -65,6 +116,27 @@ Type these in Claude Code. In the last column, `Yes` means the harness never sta
 | `/harness:telemetry` | Controls Langfuse, a run recorder that uses Docker on your computer: start, stop, status, off, on | You want your runs recorded, want that to stop, or want to check on it | After `start`, Langfuse keeps running; `off` and `on` change whether run data is sent | Yes |
 | `/harness:review-runs` | Studies the recorded runs: spend, repeated problems, causes and suggested changes | You want to learn from past runs | One dated report; nothing else is changed | Yes |
 
+## Inside one build step
+
+This is one milestone inside `/harness:implement`.
+
+```mermaid
+flowchart TD
+  split["orchestrator splits<br/>the milestone into tasks"] --> work["worker does one task"]
+  work --> check{"verifier checks it"}
+  check -->|"fails: retry, stronger<br/>model if needed"| work
+  check -->|"retries run out"| blocked["BLOCKED:<br/>your decision"]
+  check -->|"passes"| commit["orchestrator commits the task"]
+  commit -->|"next task"| work
+  commit -->|"all tasks done"| review{"fresh reviewer"}
+  review -->|"changes needed"| fix["fix cycle: orchestrator,<br/>worker, verifier"]
+  fix --> review
+  review -->|"still failing after<br/>2 fix cycles"| blocked
+  review -->|"PASS"| done["DONE<br/>as-built draws it if there<br/>is an agreed architecture"]
+```
+
+The drawing leaves out side paths, such as fixes only to the harness's own records, which need no new review.
+
 ## Agents
 
 Agents are helpers that each do one job. You do not call agents directly: the harness starts them when you run a command.
@@ -78,6 +150,27 @@ Agents are helpers that each do one job. You do not call agents directly: the ha
 | `navigator` | Finds things in the project and quotes them exactly | When the orchestrator needs to locate something | Summarises, judges or changes what it finds |
 | `as-built` | Draws a diagram of what a milestone really built and notes where that differs from the claim | After a milestone passes review, if the project has an agreed architecture | Judges or repairs what it finds |
 
+## When it stops
+
+If the harness stops with `BLOCKED`, that is deliberate: it needs a decision only you can make, rather than continuing to guess. There are two reasons:
+
+- a question is unresolved; or
+- work is still failing after the allowed tries (a task's retries, or two review and fix cycles).
+
+The problem and a recommended decision are in the milestone's entry in `.harness/milestones.md`. Read it, decide, then tell Claude Code your decision and ask it to record it and reopen the milestone. No command does that for you, and running `/harness:implement` again before then stops at the same milestone.
+
+## What it does to your repository
+
+- In a git project, each milestone runs on its own branch, `m<n>-<slug>`. In a feature folder or on a combined branch, it stays on that branch.
+- Each accepted task is one commit.
+- Uncommitted work you already had comes across to that branch. If it clearly belongs to the job, it is committed there first, as its own commit. If that is unclear, the harness asks you.
+- Its records live in `.harness/`.
+- It never pushes and never merges into main. It never rewrites history. Merging your finished work is your decision.
+- `/harness:combine-features`, which only you can run, does merge features into a separate combined branch; main is not changed.
+- `/harness:tidy`, which only you can run, removes the spare project folders you say yes to; branches are kept.
+
+More in the [workflow guide](docs/guides/workflow.md#what-it-does-to-your-repository).
+
 ## Guides
 
 - [Install](docs/guides/install.md): install, update, uninstall, and work on the harness itself.
@@ -85,11 +178,6 @@ Agents are helpers that each do one job. You do not call agents directly: the ha
 - [Features](docs/guides/features.md): planning, feature copies, parallel loops, combining and tidying.
 - [Testing](docs/guides/testing.md): slow tests and the full browser suite.
 - [Telemetry](docs/guides/telemetry.md): recording, reviewing and measuring runs.
-
-## Philosophy
-
-Requirements, tests, diffs and evidence are authoritative.
-Agent confidence is not.
 
 ## Licence
 

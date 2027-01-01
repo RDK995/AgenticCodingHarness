@@ -1,0 +1,94 @@
+commit: 71b2a78236b47540d5cfc14f546752ec6394d933
+command: for t in readme-front-page readme-dictionary guides install no-project-review archive-milestones plan-skill reference-layout; do python3 .harness-dev/test-$t.py || exit 1; done
+== test-readme-front-page.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.007s
+
+OK
+exit status 0
+== test-readme-dictionary.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.209s
+
+OK
+exit status 0
+== test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.015s
+
+OK
+exit status 0
+== test-install.py
+...............................................
+----------------------------------------------------------------------
+Ran 47 tests in 6.999s
+
+OK
+exit status 0
+== test-no-project-review.py
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+exit status 0
+== test-archive-milestones.py
+.......................
+----------------------------------------------------------------------
+Ran 23 tests in 1.452s
+
+OK
+exit status 0
+== test-plan-skill.py
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit status 0
+== test-reference-layout.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.018s
+
+OK
+exit status 0
+
+== related README-reading tests (run by verifier)
+== test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit status 0
+== test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.030s
+
+OK
+exit status 0
+== test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit status 0
+== test-tidy.py
+...................
+----------------------------------------------------------------------
+Ran 19 tests in 4.599s
+
+OK
+exit status 0
+== slow check combine-features
+run: no saved pass
+check exit status 0
+== slow test combine-features run (verifier)
+command: python3 /Users/ryankenny/Tools/AgenticCodingHarness/scripts/slow-tests.py run --test-file .harness-dev/test-combine-features.py --milestone M49 --role verifier -- python3 .harness-dev/test-combine-features.py
+output: Ran 151 tests in 511.601s / OK / pass saved: .harness/evidence/slow-tests/.harness-dev-test-combine-features.py-03448c2af8.log

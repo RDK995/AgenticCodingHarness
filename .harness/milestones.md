@@ -340,7 +340,7 @@ ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
 
 ## M49 — A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The finished front page, built around M48's lists. The last check that the whole rewrite lost nothing is here, because the README stops changing in substance after it. Depends on: M45, M46, M47, M48. Operational-complexity signals: none.
@@ -359,8 +359,10 @@ N/A (no architecture.md)
 - [ ] M49-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR100, FR101, FR104, FR105).
 
 ### Baseline
+71b2a78236b47540d5cfc14f546752ec6394d933 on m49-readme-front-page
 
 ### Evidence
+- T1 — The finished front page with two diagrams, and the test that checks it: Mid (sonnet) — routed Mid: ORDINARY_IMPLEMENTATION.
 
 ### Validation
 

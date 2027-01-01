@@ -7361,12 +7361,12 @@
     },
     "M49": {
       "outcome": "A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams",
-      "status": "TODO",
+      "status": "IN_PROGRESS",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
-        "commit": "",
-        "branch": ""
+        "commit": "71b2a78236b47540d5cfc14f546752ec6394d933",
+        "branch": "m49-readme-front-page"
       },
       "as_built": {
         "artifact": null,
@@ -7405,7 +7405,22 @@
           "evidence": []
         }
       ],
-      "tasks": [],
+      "tasks": [
+        {
+          "id": "T1",
+          "title": "The finished front page with two diagrams, and the test that checks it",
+          "packet": ".harness/tasks/M49-T1.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "ORDINARY_IMPLEMENTATION",
+            "detail": ""
+          },
+          "attempts": [],
+          "evidence": []
+        }
+      ],
       "reviews": [],
       "findings": [],
       "validation": [],

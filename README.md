@@ -163,6 +163,10 @@ Every notification from a feature worktree is labelled `[<project> / <feature>]`
 for example `[FootballGame / auction-v2]`, so two loops running at once can be
 told apart. Plain projects keep the `[<project>]` label.
 
+If the connection to ntfy fails, the loop tries the notification up to three
+times in all. One that still fails is written to `.harness/loop/loop.log` as
+`notification not sent`, and the loop carries on.
+
 If a loop step stops on a usage limit and the reset time can be read and is no
 more than 12 hours away, the loop waits until 2 minutes after the reset, then
 starts the next step and carries on by itself. It sends one notification naming

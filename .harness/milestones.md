@@ -337,7 +337,7 @@ f8e21cc41714219be01f10025a44917371607c2b on m47-readme-guides
 
 ## M48 — The README lists every skill and agent with what it does and when to use it, and a test fails when a list, a link or the length goes wrong
 
-Status: TODO
+Status: IN_PROGRESS
 
 ### Outcome
 The two dictionaries a newcomer looks things up in, and the automatic check that keeps them true as the harness changes. Depends on: M47. Operational-complexity signals: none.
@@ -356,6 +356,7 @@ N/A (no architecture.md)
 - [ ] M48-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR102, FR103, FR111).
 
 ### Baseline
+ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
 
 ### Evidence
 

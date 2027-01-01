@@ -7361,7 +7361,7 @@
     },
     "M49": {
       "outcome": "A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams",
-      "status": "REVIEW",
+      "status": "DONE",
       "review_cycles": 0,
       "review_override": null,
       "baseline": {
@@ -7376,7 +7376,7 @@
       "criteria": [
         {
           "id": "M49-AC1",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Front page: `README.md` has, in this order and in at most 200 lines including diagrams, what it is and why to use it, what you need, install, quick start, the journey diagram, commands, the build diagram, agents, what to do when it stops, what it does to your repository, links to the guides, and licence; milestone, loop, roast and worktree are each explained where first used — `.harness-dev/test-readme-front-page.py` (FR100, AC44).",
           "evidence": [
             "README.md: 184 lines, 12 headings in the required order, four harness words explained at first use; test-readme-front-page.py 11 tests exit 0 (.harness/evidence/M49-T4-verifier.log)"
@@ -7384,7 +7384,7 @@
         },
         {
           "id": "M49-AC2",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Quick start and plain warnings: text assertions show one path to copy (agree requirements, plan, build, with `/clear` between steps); architecture, MVP and design steps marked optional, with which suit a new project and which an existing one; that the background loop works without asking permission; that runs use a meaningful amount of Claude usage; and that the harness never pushes and never merges into main — same test (FR101, FR105, AC44).",
           "evidence": [
             "README.md ## Quick start and ## What it does to your repository; same test, with an altered copy failing for each missing or reversed fact (.harness/evidence/M49-T1-verifier.log)"
@@ -7392,25 +7392,29 @@
         },
         {
           "id": "M49-AC3",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Diagrams: both Mermaid diagrams render without error with a real Mermaid renderer, with the command, its version and the two images kept; the journey shows the optional steps and where the owner is needed; the build step shows failed reviews, fix cycles and the `BLOCKED` stop; `.harness/evidence/M49-diagrams.md` traces every box and arrow to the skill or agent file and line that does it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR104, AC44).",
           "evidence": [
-            ".harness/evidence/M49-diagrams.md: 19 boxes, 28 arrows, 70 rows, 0 unsupported; mermaid-cli 12.2.0 exit 0 for both, exit 1 for a broken one; images M49-journey.png and M49-build-step.png. Verifier opened every cited source and re-rendered byte-identical images (.harness/evidence/M49-T2-verifier.log)"
+            ".harness/evidence/M49-diagrams.md: 19 boxes, 28 arrows, 70 rows, 0 unsupported; mermaid-cli 12.2.0 exit 0 for both, exit 1 for a broken one; images M49-journey.png and M49-build-step.png. Verifier opened every cited source and re-rendered byte-identical images (.harness/evidence/M49-T2-verifier.log)",
+            "cycle-1 review: re-rendered both diagrams, byte-identical images; own comparison of boxes and arrows with the skill and agent files at c2aa078, nothing unsupported"
           ]
         },
         {
           "id": "M49-AC4",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Nothing lost: the M47 rule list, checked again against the finished README and guides, shows no rule of the old README lost or changed in meaning — `.harness/evidence/M49-rules.md`, compared independently by the verifier and the reviewer (FR100, AC45).",
           "evidence": [
-            ".harness/evidence/M49-rules.md: 172 rules, 169 kept, 3 permitted differences, 0 lost, 0 changed after T4 corrected three contradictions; verifier read the old README and all finished pages and agreed (.harness/evidence/M49-T4-verifier.log)"
+            ".harness/evidence/M49-rules.md: 172 rules, 169 kept, 3 permitted differences, 0 lost, 0 changed after T4 corrected three contradictions; verifier read the old README and all finished pages and agreed (.harness/evidence/M49-T4-verifier.log)",
+            "cycle-1 review: own sentence-by-sentence comparison of the old README (98ec431) with the finished pages at c2aa078, no rule lost or changed"
           ]
         },
         {
           "id": "M49-AC5",
-          "status": "PENDING",
+          "status": "PASS",
           "text": "Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done` (FR100, FR101, FR104, FR105).",
-          "evidence": []
+          "evidence": [
+            "cycle-1 review at c2aa078, 71 files, no failures, none skipped (.harness/evidence/M49-review.log)"
+          ]
         }
       ],
       "tasks": [
@@ -7507,7 +7511,19 @@
           "verifier": "PASS"
         }
       ],
-      "reviews": [],
+      "reviews": [
+        {
+          "cycle": 1,
+          "tier": "Mid",
+          "model": "sonnet",
+          "reason_code": "SUBSTANTIVE",
+          "detail": "cycle-1 review; whole milestone; both diagrams re-rendered; own comparison with the skill and agent files and with the old README; every .harness-dev/test-*.py passed",
+          "diff_range": "71b2a78236b47540d5cfc14f546752ec6394d933..c2aa078",
+          "verdict": "PASS (AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL)",
+          "artifact": null,
+          "log": ".harness/evidence/M49-review.log"
+        }
+      ],
       "findings": [],
       "validation": [
         {
@@ -7518,7 +7534,7 @@
         {
           "command": "for f in .harness-dev/test-*.py; do python3 \"$f\" || exit 1; done",
           "scope": "milestone (reviewer runs once)",
-          "result": "not run yet"
+          "result": "PASS (cycle-1 review at c2aa078, 71 files, no failures, none skipped; `.harness/evidence/M49-review.log`)"
         }
       ],
       "follow_ups": [

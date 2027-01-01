@@ -286,61 +286,11 @@ Detail: `.harness/archive/M47.md`
 
 Status: DONE
 
-### Outcome
-The two dictionaries a newcomer looks things up in, and the automatic check that keeps them true as the harness changes. Depends on: M47. Operational-complexity signals: none.
-
-### Architecture
-N/A
-
-### As-Built
-N/A (no architecture.md)
-
-### Acceptance Criteria
-- [x] M48-AC1: Commands: `README.md` lists every skill in `skills/`, grouped by purpose, and each entry says what it does, when to use it, what it leaves behind and whether only the owner can run it — `.harness-dev/test-readme-dictionary.py` checks that each entry has all four (FR102).
-- [x] M48-AC2: Agents: `README.md` lists every agent in `agents/`; each entry says what it does, when it is used and what it never does, and the section says the user does not call agents directly — same test (FR103).
-- [x] M48-AC3: The check: run on temporary copies, it fails for each of: a skill missing from the list, an agent missing, a listed skill that does not exist, a listed agent that does not exist, a local link in the README that leads nowhere, one in a guide, and a README of 201 lines; it passes on the real pages — same test (FR111, AC48).
-- [x] M48-AC4: True entries: `.harness/evidence/M48-dictionary.md` traces every statement in both lists to the skill or agent file and line that supports it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR102, FR103).
-- [x] M48-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR102, FR103, FR111).
-
-### Baseline
-ea2d67a65577e1f23f3584c6d637e6b5180704fc on m48-readme-dictionary
-
-### Evidence
-- T1 — README command and agent dictionaries, and the test that checks them: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M48-T1-verifier.log`.
-- T2 — Trace every dictionary statement to its source, correcting the README where unsupported: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M48-T2-verifier.log`.
-- T3 — Exact wording for what No means: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M48-T3-verifier.log`.
-- T4 — Fix the trace's weak citations and the implement-loop entry: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: PASS. Logs: `.harness/evidence/M48-T4-verifier.log`.
-- M48-AC1: README.md ## Commands: 12 skills in 4 groups, 4 facts each; test-readme-dictionary.py 18 tests exit 0 (.harness/evidence/M48-T4-verifier.log)
-- M48-AC2: README.md ## Agents: 6 agents, 3 facts each, and 'You do not call agents directly'; same test exit 0 (.harness/evidence/M48-T4-verifier.log)
-- M48-AC3: test-readme-dictionary.py class Mistakes: one temporary-copy test per listed mistake, 201 lines fails, 200 passes; RealProject passes (.harness/evidence/M48-T1-verifier.log)
-- M48-AC4: .harness/evidence/M48-dictionary.md: 152 claims, 0 unsupported, 206 quotes matched by script; verifier compared all rows (a few from the quoted text, not by opening the file), then the corrected ones (M48-T2-verifier.log, M48-T4-verifier.log).
-- M48-AC4: cycle-1 review: own comparison of both lists with the skill and agent files at fc51dca, no unsupported statement
-- M48-AC5: cycle-1 review at fc51dca, 70 files, no failures, none skipped (.harness/evidence/M48-review.log)
-
-### Validation
-- `for t in readme-dictionary guides; do python3 .harness-dev/test-$t.py || exit 1; done` (tasks T2-T4): PASS (verifier: 18 OK and 11 OK, exit 0; `.harness/evidence/M48-T4-verifier.log`)
-- the 10 README and guide test files named in the packet (task T1): PASS (verifier: every file exit 0; `.harness/evidence/M48-T1-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at fc51dca, 70 files, no failures, none skipped; `.harness/evidence/M48-review.log`)
-
-### Review
-- Cycle 1 — whole milestone ea2d67a..fc51dca, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (see Follow-ups). No report file (PASS). Log `.harness/evidence/M48-review.log`.
-
-### Review Cycles
-0
-
-### Decisions
-- Planning: Batch constraint (easy uptake, FR100-FR111): how the harness plans, builds and reviews does not change; only installing and version reporting do. New scripts and tests use the Python standard library only. No test changes the owner's Claude Code configuration or makes a model call. Nothing in this batch touches /Users/ryankenny/Tools/AgenticCodingHarness or any project under ~/Projects, pushes, or merges.
-- Planning: the owner's untracked files under `.harness-dev/notes/` are not part of this batch. They are never added, committed, edited or removed; seeing them in `git status` is expected and is not an unclean tree to fix.
-- Planning: the README must stay at 200 lines or fewer from this milestone on, with room left for M49's two diagrams, so entries are short; table rows are one line each.
-- Planning: no skill file has a machine-readable owner-only mark; the fact comes from its description and text. `plan` is run by the owner, and the loop never plans.
-- Implementation: the last column's `Yes` means the command's own file reserves it for the owner (plan, design, combine-features, tidy, telemetry, review-runs); `No` means its own file sets no such limit, which the README says in those words.
-
-### Follow-ups
-- Cycle-1 review (OPTIONAL): `.harness-dev/test-readme-dictionary.py` checks each table's column count and filled cells but not its headings, so a renamed or swapped heading would still pass. Assert the expected header rows.
+Detail: `.harness/archive/M48.md`
 
 ## M49 — A developer new to the harness can read a front page of at most 200 lines, copy one quick start, and see the whole journey and one build step as diagrams
 
-Status: REVIEW
+Status: DONE
 
 ### Outcome
 The finished front page, built around M48's lists. The last check that the whole rewrite lost nothing is here, because the README stops changing in substance after it. Depends on: M45, M46, M47, M48. Operational-complexity signals: none.
@@ -352,11 +302,11 @@ N/A
 N/A (no architecture.md)
 
 ### Acceptance Criteria
-- [ ] M49-AC1: Front page: `README.md` has, in this order and in at most 200 lines including diagrams, what it is and why to use it, what you need, install, quick start, the journey diagram, commands, the build diagram, agents, what to do when it stops, what it does to your repository, links to the guides, and licence; milestone, loop, roast and worktree are each explained where first used — `.harness-dev/test-readme-front-page.py` (FR100, AC44).
-- [ ] M49-AC2: Quick start and plain warnings: text assertions show one path to copy (agree requirements, plan, build, with `/clear` between steps); architecture, MVP and design steps marked optional, with which suit a new project and which an existing one; that the background loop works without asking permission; that runs use a meaningful amount of Claude usage; and that the harness never pushes and never merges into main — same test (FR101, FR105, AC44).
-- [ ] M49-AC3: Diagrams: both Mermaid diagrams render without error with a real Mermaid renderer, with the command, its version and the two images kept; the journey shows the optional steps and where the owner is needed; the build step shows failed reviews, fix cycles and the `BLOCKED` stop; `.harness/evidence/M49-diagrams.md` traces every box and arrow to the skill or agent file and line that does it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR104, AC44).
-- [ ] M49-AC4: Nothing lost: the M47 rule list, checked again against the finished README and guides, shows no rule of the old README lost or changed in meaning — `.harness/evidence/M49-rules.md`, compared independently by the verifier and the reviewer (FR100, AC45).
-- [ ] M49-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR100, FR101, FR104, FR105).
+- [x] M49-AC1: Front page: `README.md` has, in this order and in at most 200 lines including diagrams, what it is and why to use it, what you need, install, quick start, the journey diagram, commands, the build diagram, agents, what to do when it stops, what it does to your repository, links to the guides, and licence; milestone, loop, roast and worktree are each explained where first used — `.harness-dev/test-readme-front-page.py` (FR100, AC44).
+- [x] M49-AC2: Quick start and plain warnings: text assertions show one path to copy (agree requirements, plan, build, with `/clear` between steps); architecture, MVP and design steps marked optional, with which suit a new project and which an existing one; that the background loop works without asking permission; that runs use a meaningful amount of Claude usage; and that the harness never pushes and never merges into main — same test (FR101, FR105, AC44).
+- [x] M49-AC3: Diagrams: both Mermaid diagrams render without error with a real Mermaid renderer, with the command, its version and the two images kept; the journey shows the optional steps and where the owner is needed; the build step shows failed reviews, fix cycles and the `BLOCKED` stop; `.harness/evidence/M49-diagrams.md` traces every box and arrow to the skill or agent file and line that does it, with none unsupported — recorded check, compared independently by the verifier and the reviewer (FR104, AC44).
+- [x] M49-AC4: Nothing lost: the M47 rule list, checked again against the finished README and guides, shows no rule of the old README lost or changed in meaning — `.harness/evidence/M49-rules.md`, compared independently by the verifier and the reviewer (FR100, AC45).
+- [x] M49-AC5: Every `.harness-dev/test-*.py` passes — `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (FR100, FR101, FR104, FR105).
 
 ### Baseline
 71b2a78236b47540d5cfc14f546752ec6394d933 on m49-readme-front-page
@@ -370,12 +320,16 @@ N/A (no architecture.md)
 - M49-AC2: README.md ## Quick start and ## What it does to your repository; same test, with an altered copy failing for each missing or reversed fact (.harness/evidence/M49-T1-verifier.log)
 - M49-AC3: .harness/evidence/M49-diagrams.md: 19 boxes, 28 arrows, 70 rows, 0 unsupported; mermaid-cli 12.2.0 exit 0 for both, exit 1 for a broken one; images M49-journey.png and M49-build-step.png. Verifier opened every cited source and re-rendered byte-identical images (.harness/evidence/M49-T2-verifier.log)
 - M49-AC4: .harness/evidence/M49-rules.md: 172 rules, 169 kept, 3 permitted differences, 0 lost, 0 changed after T4 corrected three contradictions; verifier read the old README and all finished pages and agreed (.harness/evidence/M49-T4-verifier.log)
+- M49-AC3: cycle-1 review: re-rendered both diagrams, byte-identical images; own comparison of boxes and arrows with the skill and agent files at c2aa078, nothing unsupported
+- M49-AC4: cycle-1 review: own sentence-by-sentence comparison of the old README (98ec431) with the finished pages at c2aa078, no rule lost or changed
+- M49-AC5: cycle-1 review at c2aa078, 71 files, no failures, none skipped (.harness/evidence/M49-review.log)
 
 ### Validation
 - `for t in readme-front-page readme-dictionary guides design-skill plan-skill readme-telemetry; do python3 .harness-dev/test-$t.py || exit 1; done` (tasks T1-T4, final pages): PASS (verifier: every file exit 0, plus 11 related files; `.harness/evidence/M49-T4-verifier.log`)
-- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): not run yet
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PASS (cycle-1 review at c2aa078, 71 files, no failures, none skipped; `.harness/evidence/M49-review.log`)
 
 ### Review
+- Cycle 1 — whole milestone 71b2a78..c2aa078, Mid (sonnet). Verdict PASS: AC1-AC5 PASS; 0 BLOCKER, 0 IMPORTANT, 1 OPTIONAL (the `scope-mvp` wording, already in Follow-ups). No report file (PASS). Log `.harness/evidence/M49-review.log`.
 
 ### Review Cycles
 0

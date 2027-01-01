@@ -80,6 +80,13 @@ verifier or reviewer reuses it when a script confirms nothing changed. Source:
 `~/.config/harness/telemetry/run-reviews/2026-12-29.md` ("Run each slow test once
 per version of the code").
 
+Later batch (1 Jan 2027): make the harness easy to take up. The README is about 450
+lines, mostly fine print, and the harness must be loaded from a folder in every
+session. A developer who uses Claude Code but has never seen the harness should be
+able to install it, understand it and start a first piece of work from a short front
+page, with a dictionary of skills and agents, two workflow diagrams, guide pages for
+the detail, one real worked example and an install that lasts.
+
 ## Functional Requirements
 
 ### Planning and starting features: `/harness:plan`
@@ -651,6 +658,51 @@ Comparing reviews and judging harness changes
   `agents/reviewer.md`, `agents/worker.md`, `agents/orchestrator.md` and the README
   say the same thing about it.
 
+### Easy uptake: README, guides and install (1 Jan 2027)
+
+- [FR100] `README.md` is rewritten for a developer who uses Claude Code but has never
+  seen the harness. It is at most 200 lines, including diagrams, and covers, in this
+  order: what it is and why to use it; what you need; install; quick start; the
+  journey diagram; commands; the build diagram; agents; what to do when it stops;
+  what it does to your repository; links to the guides; licence. Harness words
+  (such as milestone, loop, roast, worktree) are explained at first use.
+- [FR101] The quick start is one path to copy: agree requirements, plan, build, with
+  `/clear` between steps. Optional steps are marked as optional, with which suit a new
+  project and which an existing one.
+- [FR102] The command dictionary lists every skill in `skills/` (12 today), grouped by
+  purpose. Each entry says what it does, when to use it, what it leaves behind, and
+  whether only the owner can run it.
+- [FR103] The agent dictionary lists every agent in `agents/` (6 today). Each entry
+  says what it does, when it is used and what it never does. It says the user does not
+  call agents directly.
+- [FR104] The README has two Mermaid diagrams that match what the skills and agents
+  really do. (a) The whole journey: rough idea to finished work, with optional steps
+  and the points where the owner is needed. (b) Inside one build step: who does what,
+  including failed reviews, fix cycles and the `BLOCKED` stop.
+- [FR105] The README says plainly that the background loop works without asking
+  permission, that runs use a meaningful amount of Claude usage, and what the harness
+  never does (including push and merge into main).
+- [FR106] The detail in the README as it stood before this batch, including the
+  uncommitted notification-retry text, moves to guide pages under `docs/guides/`, each
+  linked from the README. Every rule stays true and findable. Existing tests that
+  check README wording follow the text to its new page and are not weakened.
+- [FR107] One guide page is a worked example: a tiny project really built with the
+  harness, from rough idea to `DONE`, shown with shortened real output. Cuts are
+  marked. Personal details and local paths are removed.
+- [FR108] The repository can be added to Claude Code as a marketplace and the harness
+  installed from it, so that two commands install it for good. The docs also give the
+  update and uninstall commands, and keep the load-from-a-folder method for developing
+  the harness.
+- [FR109] Every change merged to main is available as an update: the fixed `version`
+  is removed from `.claude-plugin/plugin.json` and is not set in the marketplace
+  entry. Telemetry still records which harness version ran, for an installed copy as
+  well as a git checkout (FR87).
+- [FR110] The repository has an MIT `LICENSE` file, copyright Ryan Kenny, named in the
+  README and the plugin manifest.
+- [FR111] An automatic test fails when a skill or agent is missing from the README's
+  dictionaries, when a listed one does not exist, when a local link in the README or a
+  guide leads nowhere, or when the README is over 200 lines.
+
 ## Acceptance Criteria
 
 - AC1 (FR1–FR3, FR20–FR22): in a git fixture whose agreed requirements form two
@@ -866,6 +918,23 @@ Comparing reviews and judging harness changes
   the same code leaves it out, runs every other non-browser test, and reports the
   reused pass with the FR99 details. After a code change, the next check runs it again.
 
+- AC44 (FR100–FR105): The README has every listed part in order, in at most 200 lines;
+  both diagrams render without error, and each step in them is traced to the skill or
+  agent file that does it.
+- AC45 (FR106): A rule-by-rule comparison of the old README (including the
+  notification-retry text) with the new README and guides shows nothing lost or
+  changed in meaning, and every existing test passes.
+- AC46 (FR108): In a clean, separate Claude Code configuration, the documented commands
+  install the harness from a local git copy, its skills and agents are listed, and a
+  harness script runs from the installed copy. The owner's own configuration is
+  unchanged.
+- AC47 (FR107): Every output shown in the worked example matches its saved real run,
+  and the page holds no personal details or local paths.
+- AC48 (FR110, FR111): The test fails for each kind of mistake in FR111 and passes on
+  the finished pages. `LICENSE` exists and is named in the README and the manifest.
+- AC49 (FR109): With no fixed version, telemetry names the harness version for both an
+  installed copy and a git checkout; neither is "unknown".
+
 ## Constraints
 
 - Parallel work uses `git worktree`. No new runtime infrastructure, server, queue
@@ -893,6 +962,12 @@ Comparing reviews and judging harness changes
 
 - Slow-test batch (FR91–FR99): scripts use the Python standard library only. No new
   runtime infrastructure, server or database. Any doubt means the test runs.
+
+- Easy-uptake batch (FR100–FR111): how the harness plans, builds and reviews does not
+  change; only installing and version reporting do. New scripts and tests use the
+  Python standard library only. Tests never change the owner's Claude Code
+  configuration. The worked example's run makes real model calls and is never part of
+  an automated test.
 
 ## Non-Goals
 
@@ -947,6 +1022,10 @@ Comparing reviews and judging harness changes
   to the final review only; changing how many tests run at once; changing the 3-hour
   step limit; reusing failures, quick tests, builds or type checks; sharing passes
   between checkouts.
+
+- Easy-uptake batch: a website, video or screenshots; a "which command do I need?"
+  chart or a several-features diagram; teaching Claude Code itself; listing the harness
+  in someone else's marketplace; turning on automatic updates for users.
 
 ## Edge Cases
 
@@ -1054,6 +1133,16 @@ Comparing reviews and judging harness changes
   FR95 conditions hold. A run stopped part-way saves nothing.
 - **Test speeds up or slows down across the 1-minute line.** Its last measured time
   decides.
+
+- **Install from GitHub before this batch is merged.** It cannot work until the
+  marketplace file is on main. It is tested from a local git copy first; the owner
+  does one final check from GitHub after merging.
+- **Installed and also loaded from a folder.** The folder copy wins, silently; the
+  install guide says so.
+- **Harness updated while a loop is running.** Claude Code keeps the old installed copy
+  for about 14 days, so the loop carries on with the copy it started from. The install
+  guide says to restart the loop to pick up the update.
+- **README already has uncommitted edits** (notification retries). That text is kept.
 
 ## Decisions / Clarifications
 
@@ -1256,6 +1345,19 @@ Owner decisions, 29 Dec 2026 (slow tests on unchanged code):
 - Claude's decisions presented with the requirements (accepted): a worker's slow pass
   is never reused; the owner-approved full browser suite always runs in full; changes
   to git-ignored files and installed software are not detected.
+
+Owner decisions, 1 Jan 2027 (easy uptake):
+
+- Written for a newcomer who already uses Claude Code. Not chosen: mainly for the
+  owner; for people new to Claude Code.
+- Fine print moves to guide pages. Not chosen: one long page; cutting it.
+- Two diagrams: the whole journey and inside one build step. Not chosen: several
+  features at once; a "which command do I need?" chart.
+- Install-once is included. Every merged change counts as an update, with no fixed
+  version number. Not chosen: updates only when the owner raises the number.
+- The worked example comes from a real run. Not chosen: a written sketch; none.
+- An automatic check keeps the dictionaries and links correct.
+- MIT licence in the name Ryan Kenny. Not chosen: no licence for now; Apache 2.0.
 
 ## Open Questions
 

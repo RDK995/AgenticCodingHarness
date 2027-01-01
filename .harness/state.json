@@ -7417,8 +7417,40 @@
             "reason_code": "ORDINARY_IMPLEMENTATION",
             "detail": ""
           },
-          "attempts": [],
-          "evidence": []
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M49-T1-verifier.log"
+          ],
+          "verifier": "PASS"
+        },
+        {
+          "id": "T2",
+          "title": "Render both diagrams and trace every box and arrow to its source",
+          "packet": ".harness/tasks/M49-T2.md",
+          "status": "ACCEPTED",
+          "routing": {
+            "tier": "Mid",
+            "model": "sonnet",
+            "reason_code": "NO_TEST_ORACLE",
+            "detail": ""
+          },
+          "attempts": [
+            {
+              "attempt": 3,
+              "tier": "Mid",
+              "result": "PASS"
+            }
+          ],
+          "evidence": [
+            ".harness/evidence/M49-T2-verifier.log"
+          ],
+          "verifier": "PASS"
         }
       ],
       "reviews": [],

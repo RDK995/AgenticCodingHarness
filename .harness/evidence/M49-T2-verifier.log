@@ -1,0 +1,68 @@
+# M49-T2 verifier log
+commit: feac6626526a545c411307174e41fac845eb40d0
+sources read at: feac6626526a545c411307174e41fac845eb40d0 plus working tree
+date: Fri Jan  1 08:10:11 GMT 2027
+
+== command: python3 .harness-dev/test-readme-front-page.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.007s
+
+OK
+exit status: 0
+
+== command: python3 .harness-dev/test-readme-dictionary.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.243s
+
+OK
+exit status: 0
+
+== command: python3 .harness-dev/test-guides.py
+...........
+----------------------------------------------------------------------
+Ran 11 tests in 0.017s
+
+OK
+exit status: 0
+
+== command: python3 .harness-dev/test-readme-held.py
+..........
+----------------------------------------------------------------------
+Ran 10 tests in 0.001s
+
+OK
+exit status: 0
+
+== command: python3 .harness-dev/test-readme-slow-tests.py
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.031s
+
+OK
+exit status: 0
+
+== command: python3 .harness-dev/test-readme-telemetry.py
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit status: 0
+
+== command: python3 -I <scratch>/check-recorded.py (recorded check, run from project root)
+journey: 11 boxes, 17 arrows
+build: 8 boxes, 11 arrows
+total: 19 boxes, 28 arrows
+rows 70, supported 70, quotes checked 86, problems 0
+exit status: 0
+
+== render (scratch /tmp/m49-verifier.nSGg0d), npx --yes -p @mermaid-js/mermaid-cli mmdc -p puppeteer.json -s 2 -b white -i <block>.mmd -o <block>.png
+mmdc --version: 12.2.0 (exit 0)
+journey exit 0; build-step exit 0; broken.mmd exit 1 (Error: Parse error on line 4)
+sha256 journey.mmd ed077e3be8685682968aaaccf84e14af07e289226392db0f50b1c1700ab99816 (matches recorded)
+sha256 build-step.mmd 8f72a8505c011b47654f077f79a534a6f5b2bcc6c758adab521c25bfe5e5507a (matches recorded)
+re-rendered journey.png 1ff30cf88c6a565dacc7edacd7ec6968fca37fac6c0688c6db3839f804337b53 = kept M49-journey.png
+re-rendered build-step.png 1de942b8b4882aac2271e3b7966a038bddac918a23ff49a54e1dd51ae5a2d7eb = kept M49-build-step.png
+trace rows opened: 70 of 70 (cited source lines printed from /tmp/m49-verifier.nSGg0d/show.out)

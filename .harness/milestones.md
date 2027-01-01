@@ -362,7 +362,8 @@ N/A (no architecture.md)
 71b2a78236b47540d5cfc14f546752ec6394d933 on m49-readme-front-page
 
 ### Evidence
-- T1 — The finished front page with two diagrams, and the test that checks it: Mid (sonnet) — routed Mid: ORDINARY_IMPLEMENTATION.
+- T1 — The finished front page with two diagrams, and the test that checks it: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: PASS. Logs: `.harness/evidence/M49-T1-verifier.log`.
+- T2 — Render both diagrams and trace every box and arrow to its source: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NO_TEST_ORACLE. Verifier: PASS. Logs: `.harness/evidence/M49-T2-verifier.log`.
 
 ### Validation
 

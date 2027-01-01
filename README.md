@@ -62,7 +62,7 @@ Before you start, know this:
 ```mermaid
 flowchart TD
   idea["Your rough idea"] --> roast["Roast: You answer questions<br/>and agree the result"]
-  roast -->|"screen changes"| design["optional: design<br/>You pick a look"]
+  roast -->|"screen changes,<br/>no design yet"| design["optional: design<br/>You pick a look"]
   design --> roast
   roast --> arch["optional: architect (new project)<br/>You agree it"]
   roast --> scope["optional: scope-mvp<br/>You agree the cut"]
@@ -73,10 +73,10 @@ flowchart TD
   plan --> hand["Build by hand:<br/>You run implement"]
   plan --> loop["optional: background loop<br/>You start it"]
   hand -->|"more milestones"| hand
-  hand --> blocked["BLOCKED: it stops.<br/>You make a decision"]
-  loop --> blocked
-  hand --> done["All milestones DONE"]
-  loop --> done
+  hand -->|"stuck"| blocked["BLOCKED: it stops.<br/>You make a decision"]
+  loop -->|"stuck"| blocked
+  hand -->|"last one passes"| done["All milestones DONE"]
+  loop -->|"last one passes"| done
   done --> merge["You review and merge"]
 ```
 
@@ -135,7 +135,7 @@ flowchart TD
   review -->|"PASS"| done["DONE<br/>as-built draws it if there<br/>is an agreed architecture"]
 ```
 
-The drawing leaves out side paths, such as fixes only to the harness's own records, which need no new review.
+The drawing leaves out side paths, such as fixes only to the harness's own records after every criterion has passed, which need no new review.
 
 ## Agents
 

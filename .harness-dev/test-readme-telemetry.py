@@ -16,6 +16,14 @@ def read(name):
     return " ".join((ROOT / name).read_text().split())
 
 
+def raw(name):
+    return (ROOT / name).read_text()
+
+
+def level_two_headings(name):
+    return [line for line in raw(name).splitlines() if line.startswith("## ")]
+
+
 def sentences(text):
     return re.split(r"(?<=\.)\s+", text)
 
@@ -33,7 +41,14 @@ class TelemetryReadmeSection(unittest.TestCase):
         guides = readme[readme.find("## Guides"):]
         before = guides.find("](docs/guides/testing.md)")
         after = guides.find("](docs/guides/telemetry.md)")
-        cls.found = start != -1 and end != -1 and previous != -1 and start < end and "## Guides" in readme and -1 < before < after
+        testing_headings = level_two_headings("docs/guides/testing.md")
+        telemetry_headings = level_two_headings("docs/guides/telemetry.md")
+        cls.last_testing_heading = testing_headings[-1] if testing_headings else ""
+        cls.first_telemetry_heading = telemetry_headings[0] if telemetry_headings else ""
+        cls.found = (
+            start != -1 and end != -1 and previous != -1 and start < end and "## Guides" in readme and -1 < before < after
+            and cls.last_testing_heading == PREVIOUS_HEADING and cls.first_telemetry_heading == HEADING
+        )
         cls.section = text[start:end] if cls.found else ""
 
     def assertSentence(self, *phrases):
@@ -41,7 +56,12 @@ class TelemetryReadmeSection(unittest.TestCase):
         self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
 
     def test_section_sits_between_browser_suite_and_philosophy(self):
-        self.assertTrue(self.found, "missing '## Telemetry and reviewing runs' before '## Measuring a run', or testing.md is not linked before telemetry.md")
+        self.assertTrue(
+            self.found,
+            f"expected '## Telemetry and reviewing runs' as the first '## ' heading of telemetry.md (found {self.first_telemetry_heading!r}), "
+            f"'## Running the full browser suite' as the last '## ' heading of testing.md (found {self.last_testing_heading!r}), "
+            "'## Measuring a run' after it, and testing.md linked before telemetry.md in the README",
+        )
 
     def test_optional_and_records_nothing_without_setup(self):
         self.assertSentence("optional", "without setup", "records nothing")

@@ -328,7 +328,7 @@ a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 
 ## M47 — The README's fine print lives in linked guide pages under docs/guides/, with every rule kept and every wording test following its text
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Moves the detail out before the front page is rewritten, so nothing can be lost in the rewrite. The README keeps its short overview and links to each guide. Depends on: M45, M46. Operational-complexity signals: none.
@@ -352,8 +352,17 @@ f8e21cc41714219be01f10025a44917371607c2b on m47-readme-guides
 ### Evidence
 - T1 — README detail moves to four guide pages; tests follow it; test-guides.py: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M47-T1-verifier.log. Logs: `.harness/evidence/M47-T1-worker.log`.
 - T2 — Rule-by-rule comparison of the old README with the new pages: Mid (sonnet), attempt 3 Mid PASS — routed Mid: NO_TEST_ORACLE. Verifier: .harness/evidence/M47-T2-verifier.log. Logs: `.harness/evidence/M47-rules.md`.
+- T3 — Test diff, assertion counts and one removal per changed test file: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M47-T3-verifier.log. Logs: `.harness/evidence/M47-T3-worker.log`.
+- T4 — Two section-order checks restored to full strength: Cheap (haiku), attempt 1 Cheap PASS — routed Cheap: BOUNDED_LOW_RISK. Verifier: .harness/evidence/M47-T4-verifier.log. Logs: `.harness/evidence/M47-T4-worker.log`.
+- M47-AC1: test-guides.py (11 tests, exit 0): all 13 section headings in their pages, every guide linked from README.md, every local link resolves to a file or heading; the checker is shown to catch a missing file and heading (.harness/evidence/M47-T1-verifier.log)
+- M47-AC2: .harness/evidence/M47-rules.md: 172 rules, 169 kept, 3 permitted differences named (two M45 install lead-ins, the M46 version phrase), 0 lost, 0 changed; compared independently by the verifier (.harness/evidence/M47-T2-verifier.log)
+- M47-AC3: test-guides.py NotificationRetries: three assertions, one per clause, pass (.harness/evidence/M47-T1-verifier.log)
+- M47-AC4: .harness/evidence/M47-tests.md: full test diff, assertion counts, one removal per changed test file, each reproduced by the verifier (.harness/evidence/M47-T3-verifier.log); section-order checks restored and mutation-tested (.harness/evidence/M47-T4-verifier.log), with one disputed bound under Decisions for the reviewer
 
 ### Validation
+- the 14 README and guide test files named in the packet (task T1): PASS (verifier: every file exit 0; `.harness/evidence/M47-T1-verifier.log`)
+- `python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-readme-telemetry.py` (task T4): PASS (verifier: 35 OK and 18 OK, exit 0; `.harness/evidence/M47-T4-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): PENDING
 
 ### Review
 
@@ -365,8 +374,14 @@ f8e21cc41714219be01f10025a44917371607c2b on m47-readme-guides
 - Planning: the owner's untracked files under `.harness-dev/notes/` are not part of this batch. They are never added, committed, edited or removed; seeing them in `git status` is expected and is not an unclean tree to fix.
 - Planning: these existing tests read `README.md`: test-archive-milestones, test-combine-features, test-design-skill, test-full-suite, test-implement-loop-skill, test-no-project-review, test-plan-skill, test-readme-held, test-readme-slow-tests, test-readme-telemetry, test-reference-layout, test-tidy. Move the text word for word where possible; editing it is what loses rules.
 - Planning: tests that forbid something in the README (such as test-no-project-review) must also cover the guides, or moving the text would weaken them.
+- The pages: `workflow.md` (workflow, what it does to your repository, state), `features.md` (planning to tidying, in the old order), `testing.md` and `telemetry.md`, moved by line range. The README keeps a short overview of the workflow, whose full text also moved, so the M49 rewrite cannot lose it.
+- M47-T3's verifier reported FAIL because M47-T1 had loosened two section-order checks; M47-T4 restored both with the neighbours the sections now have.
+- M47-T4's verifier reported FAIL on one remaining point, and the task was accepted over it: `test-readme-telemetry.py` ends the telemetry section at `## Measuring a run`, where it used to end at `## Philosophy`. In the old README the order was telemetry, Philosophy, Measuring a run. Philosophy stays in the README, so the next heading in the guide is Measuring a run, and the section is still checked to end at its next neighbour. M47-AC4 allows "the equivalent place in the guide". M47-T1's packet asked for this change; M47-T4 did not make it. The reviewer should judge this point itself.
 
 ### Follow-ups
+- `README.md` line 17 still says the optional telemetry is described "below", where only the guide link now is. `.harness-dev/test-install.py` pins that sentence; M49 rewrites the page and can link the telemetry guide directly.
+- `.harness-dev/measure-context.py` still writes an always-empty `version` field; the guide now promises only the harness commit. Dropping the field is a code change outside M47.
+- Several test names and messages still say README although they now read a guide page; kept so that the M47 test diff changes only which page is read.
 
 ## M48 — The README lists every skill and agent with what it does and when to use it, and a test fails when a list, a link or the length goes wrong
 

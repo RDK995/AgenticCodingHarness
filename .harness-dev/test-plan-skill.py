@@ -326,12 +326,18 @@ class ReadmeDocumentsFeatures(unittest.TestCase):
             "## Running loops in parallel",
             "## Combining features: /harness:combine-features",
         ]
+        first_heading = re.search(r"(?m)^## .*$", self.features)
+        self.assertIsNotNone(first_heading, "features.md has no '## ' heading")
+        self.assertEqual(first_heading.group(0), "## Planning: /harness:plan", "first '## ' heading in features.md is not Planning")
+        tidying = self.features.find("\n## Tidying spare copies: /harness:tidy\n")
+        self.assertNotEqual(tidying, -1, "missing '## Tidying spare copies: /harness:tidy' after the four headings")
         position = -1
         for heading in headings:
             with self.subTest(heading=heading):
                 index = self.features.find("\n" + heading + "\n")
                 self.assertNotEqual(index, -1, f"missing exact heading {heading!r}")
                 self.assertGreater(index, position)
+                self.assertLess(index, tidying, f"{heading!r} does not come before the Tidying section")
                 position = index
         readme = (ROOT / "README.md").read_text()
         guides = readme[readme.find("\n## Guides\n"):]

@@ -1,0 +1,606 @@
+# M47-T4 verifier log
+commit: 4d9384f566d5b9c7b575f02ef12dcda2519047c3
+branch: m47-readme-guides
+started: 2027-01-01T06:54:21Z
+
+## 1. Packet Tests (in the repository)
+$ (cd /Users/ryankenny/Tools/harness-in-dev && sh -c python3 .harness-dev/test-plan-skill.py && python3 .harness-dev/test-readme-telemetry.py; echo "chained exit: $?")
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+chained exit: 0
+exit status: 0
+
+## 2. Throwaway clone: /tmp/m47-t4-clone.tak45e (outside the repository)
+clone ready, HEAD 4d9384f, working files copied
+
+## 3. Control (no mutation)
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-plan-skill.py)
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit status: 0
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-readme-telemetry.py)
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit status: 0
+
+## 4. Mutation: tidy-above-combining
+clone restored: guides clean above (empty = clean)
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 /tmp/m47-t4-scripts/mutate.py /tmp/m47-t4-clone.tak45e/repo tidy-above-combining)
+mutated tidy-above-combining
+exit status: 0
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-plan-skill.py)
+........................F..........
+======================================================================
+FAIL: test_four_new_headings_sit_between_workflow_and_after (__main__.ReadmeDocumentsFeatures.test_four_new_headings_sit_between_workflow_and_after) (heading='## Combining features: /harness:combine-features')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-plan-skill.py", line 340, in test_four_new_headings_sit_between_workflow_and_after
+    self.assertLess(index, tidying, f"{heading!r} does not come before the Tidying section")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 6631 not less than 5250 : '## Combining features: /harness:combine-features' does not come before the Tidying section
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+FAILED (failures=1)
+exit status: 1
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-readme-telemetry.py)
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit status: 0
+ .harness-dev/test-plan-skill.py       |  6 ++++
+ .harness-dev/test-readme-telemetry.py | 24 ++++++++++++--
+ docs/guides/features.md               | 61 ++++++++++++++++++-----------------
+ 3 files changed, 59 insertions(+), 32 deletions(-)
+
+## 4. Mutation: extra-before-planning
+clone restored: guides clean above (empty = clean)
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 /tmp/m47-t4-scripts/mutate.py /tmp/m47-t4-clone.tak45e/repo extra-before-planning)
+mutated extra-before-planning
+exit status: 0
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-plan-skill.py)
+........................F..........
+======================================================================
+FAIL: test_four_new_headings_sit_between_workflow_and_after (__main__.ReadmeDocumentsFeatures.test_four_new_headings_sit_between_workflow_and_after)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-plan-skill.py", line 331, in test_four_new_headings_sit_between_workflow_and_after
+    self.assertEqual(first_heading.group(0), "## Planning: /harness:plan", "first '## ' heading in features.md is not Planning")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '## Extra heading before planning' != '## Planning: /harness:plan'
+- ## Extra heading before planning
++ ## Planning: /harness:plan
+ : first '## ' heading in features.md is not Planning
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+FAILED (failures=1)
+exit status: 1
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-readme-telemetry.py)
+..................
+----------------------------------------------------------------------
+Ran 18 tests in 0.002s
+
+OK
+exit status: 0
+ .harness-dev/test-plan-skill.py       |  6 ++++++
+ .harness-dev/test-readme-telemetry.py | 24 ++++++++++++++++++++++--
+ docs/guides/features.md               |  4 ++++
+ 3 files changed, 32 insertions(+), 2 deletions(-)
+
+## 4. Mutation: extra-before-telemetry
+clone restored: guides clean above (empty = clean)
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 /tmp/m47-t4-scripts/mutate.py /tmp/m47-t4-clone.tak45e/repo extra-before-telemetry)
+mutated extra-before-telemetry
+exit status: 0
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-plan-skill.py)
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.003s
+
+OK
+exit status: 0
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-readme-telemetry.py)
+FFFFFFFFFFFFFFFFFF
+======================================================================
+FAIL: test_cost_is_list_price_estimate_not_a_bill (__main__.TelemetryReadmeSection.test_cost_is_list_price_estimate_not_a_bill)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 88, in test_cost_is_list_price_estimate_not_a_bill
+    self.assertSentence("list-price estimate", "not a bill")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('list-price estimate', 'not a bill')
+
+======================================================================
+FAIL: test_names_the_six_verdicts (__main__.TelemetryReadmeSection.test_names_the_six_verdicts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 120, in test_names_the_six_verdicts
+    self.assertSentence("worked", "partly worked", "no effect seen", "made things worse", "too little data", "intent unclear")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('worked', 'partly worked', 'no effect seen', 'made things worse', 'too little data', 'intent unclear')
+
+======================================================================
+FAIL: test_nudge_when_done_with_telemetry_on (__main__.TelemetryReadmeSection.test_nudge_when_done_with_telemetry_on)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 126, in test_nudge_when_done_with_telemetry_on
+    self.assertSentence("DONE", "telemetry", "on", "/harness:review-runs")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('DONE', 'telemetry', 'on', '/harness:review-runs')
+
+======================================================================
+FAIL: test_off_and_on_switch_sending (__main__.TelemetryReadmeSection.test_off_and_on_switch_sending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 98, in test_off_and_on_switch_sending
+    self.assertSentence("`off`", "nothing new is recorded", "waiting records stay")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`off`', 'nothing new is recorded', 'waiting records stay')
+
+======================================================================
+FAIL: test_optional_and_records_nothing_without_setup (__main__.TelemetryReadmeSection.test_optional_and_records_nothing_without_setup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 67, in test_optional_and_records_nothing_without_setup
+    self.assertSentence("optional", "without setup", "records nothing")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('optional', 'without setup', 'records nothing')
+
+======================================================================
+FAIL: test_outbox_waits_on_disk_and_is_capped (__main__.TelemetryReadmeSection.test_outbox_waits_on_disk_and_is_capped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 105, in test_outbox_waits_on_disk_and_is_capped
+    self.assertSentence("outbox", "~/.config/harness/telemetry/", "Langfuse cannot be reached")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('outbox', '~/.config/harness/telemetry/', 'Langfuse cannot be reached')
+
+======================================================================
+FAIL: test_reports_are_kept_in_one_folder_for_all_projects (__main__.TelemetryReadmeSection.test_reports_are_kept_in_one_folder_for_all_projects)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 114, in test_reports_are_kept_in_one_folder_for_all_projects
+    self.assertSentence("~/.config/harness/telemetry/run-reviews/<date>.md", "all projects")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('~/.config/harness/telemetry/run-reviews/<date>.md', 'all projects')
+
+======================================================================
+FAIL: test_review_changes_nothing_but_the_report_and_review_date (__main__.TelemetryReadmeSection.test_review_changes_nothing_but_the_report_and_review_date)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 123, in test_review_changes_nothing_but_the_report_and_review_date
+    self.assertSentence("changes nothing", "report", "review date")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('changes nothing', 'report', 'review date')
+
+======================================================================
+FAIL: test_review_gives_verdict_for_each_change_and_suggestion (__main__.TelemetryReadmeSection.test_review_gives_verdict_for_each_change_and_suggestion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 117, in test_review_gives_verdict_for_each_change_and_suggestion
+    self.assertSentence("each harness change", "each suggestion of the previous report", "one verdict")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('each harness change', 'each suggestion of the previous report', 'one verdict')
+
+======================================================================
+FAIL: test_review_is_run_by_owner_and_names_what_it_holds (__main__.TelemetryReadmeSection.test_review_is_run_by_owner_and_names_what_it_holds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 110, in test_review_is_run_by_owner_and_names_what_it_holds
+    self.assertSentence("/harness:review-runs", "only by the owner")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('/harness:review-runs', 'only by the owner')
+
+======================================================================
+FAIL: test_says_the_model_provider_still_receives_the_calls (__main__.TelemetryReadmeSection.test_says_the_model_provider_still_receives_the_calls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 85, in test_says_the_model_provider_still_receives_the_calls
+    self.assertSentence("model provider", "as any Claude Code session does")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('model provider', 'as any Claude Code session does')
+
+======================================================================
+FAIL: test_section_sits_between_browser_suite_and_philosophy (__main__.TelemetryReadmeSection.test_section_sits_between_browser_suite_and_philosophy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 59, in test_section_sits_between_browser_suite_and_philosophy
+    self.assertTrue(
+    ~~~~~~~~~~~~~~~^
+        self.found,
+        ^^^^^^^^^^^
+    ...<2 lines>...
+        "'## Measuring a run' after it, and testing.md linked before telemetry.md in the README",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: False is not true : expected '## Telemetry and reviewing runs' as the first '## ' heading of telemetry.md (found '## Extra heading before telemetry'), '## Running the full browser suite' as the last '## ' heading of testing.md (found '## Running the full browser suite'), '## Measuring a run' after it, and testing.md linked before telemetry.md in the README
+
+======================================================================
+FAIL: test_sends_full_text_unmasked_and_kept_on_this_computer (__main__.TelemetryReadmeSection.test_sends_full_text_unmasked_and_kept_on_this_computer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 80, in test_sends_full_text_unmasked_and_kept_on_this_computer
+    self.assertSentence("full text")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('full text',)
+
+======================================================================
+FAIL: test_setup_prints_address_and_login_and_default_port (__main__.TelemetryReadmeSection.test_setup_prints_address_and_login_and_default_port)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 76, in test_setup_prints_address_and_login_and_default_port
+    self.assertSentence("web address", "login")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('web address', 'login')
+
+======================================================================
+FAIL: test_setup_starts_with_docker_and_memory_use (__main__.TelemetryReadmeSection.test_setup_starts_with_docker_and_memory_use)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 71, in test_setup_starts_with_docker_and_memory_use
+    self.assertSentence("/harness:telemetry start")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('/harness:telemetry start',)
+
+======================================================================
+FAIL: test_status_shows_what_is_running_and_waiting (__main__.TelemetryReadmeSection.test_status_shows_what_is_running_and_waiting)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 95, in test_status_shows_what_is_running_and_waiting
+    self.assertSentence("`status`", "waiting")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`status`', 'waiting')
+
+======================================================================
+FAIL: test_stop_and_off_are_told_apart (__main__.TelemetryReadmeSection.test_stop_and_off_are_told_apart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 102, in test_stop_and_off_are_told_apart
+    self.assertSentence("`off`", "leaves Langfuse running")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`off`', 'leaves Langfuse running')
+
+======================================================================
+FAIL: test_stop_keeps_data_and_records_wait (__main__.TelemetryReadmeSection.test_stop_keeps_data_and_records_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 92, in test_stop_keeps_data_and_records_wait
+    self.assertSentence("`stop`", "keeps its data", "wait")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`stop`', 'keeps its data', 'wait')
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.003s
+
+FAILED (failures=18)
+exit status: 1
+ .harness-dev/test-plan-skill.py       |  6 ++++++
+ .harness-dev/test-readme-telemetry.py | 24 ++++++++++++++++++++++--
+ docs/guides/telemetry.md              |  4 ++++
+ 3 files changed, 32 insertions(+), 2 deletions(-)
+
+## 4. Mutation: extra-after-browser-suite
+clone restored: guides clean above (empty = clean)
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 /tmp/m47-t4-scripts/mutate.py /tmp/m47-t4-clone.tak45e/repo extra-after-browser-suite)
+mutated extra-after-browser-suite
+exit status: 0
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-plan-skill.py)
+...................................
+----------------------------------------------------------------------
+Ran 35 tests in 0.004s
+
+OK
+exit status: 0
+$ (cd /tmp/m47-t4-clone.tak45e/repo && python3 -I .harness-dev/test-readme-telemetry.py)
+FFFFFFFFFFFFFFFFFF
+======================================================================
+FAIL: test_cost_is_list_price_estimate_not_a_bill (__main__.TelemetryReadmeSection.test_cost_is_list_price_estimate_not_a_bill)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 88, in test_cost_is_list_price_estimate_not_a_bill
+    self.assertSentence("list-price estimate", "not a bill")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('list-price estimate', 'not a bill')
+
+======================================================================
+FAIL: test_names_the_six_verdicts (__main__.TelemetryReadmeSection.test_names_the_six_verdicts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 120, in test_names_the_six_verdicts
+    self.assertSentence("worked", "partly worked", "no effect seen", "made things worse", "too little data", "intent unclear")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('worked', 'partly worked', 'no effect seen', 'made things worse', 'too little data', 'intent unclear')
+
+======================================================================
+FAIL: test_nudge_when_done_with_telemetry_on (__main__.TelemetryReadmeSection.test_nudge_when_done_with_telemetry_on)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 126, in test_nudge_when_done_with_telemetry_on
+    self.assertSentence("DONE", "telemetry", "on", "/harness:review-runs")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('DONE', 'telemetry', 'on', '/harness:review-runs')
+
+======================================================================
+FAIL: test_off_and_on_switch_sending (__main__.TelemetryReadmeSection.test_off_and_on_switch_sending)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 98, in test_off_and_on_switch_sending
+    self.assertSentence("`off`", "nothing new is recorded", "waiting records stay")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`off`', 'nothing new is recorded', 'waiting records stay')
+
+======================================================================
+FAIL: test_optional_and_records_nothing_without_setup (__main__.TelemetryReadmeSection.test_optional_and_records_nothing_without_setup)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 67, in test_optional_and_records_nothing_without_setup
+    self.assertSentence("optional", "without setup", "records nothing")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('optional', 'without setup', 'records nothing')
+
+======================================================================
+FAIL: test_outbox_waits_on_disk_and_is_capped (__main__.TelemetryReadmeSection.test_outbox_waits_on_disk_and_is_capped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 105, in test_outbox_waits_on_disk_and_is_capped
+    self.assertSentence("outbox", "~/.config/harness/telemetry/", "Langfuse cannot be reached")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('outbox', '~/.config/harness/telemetry/', 'Langfuse cannot be reached')
+
+======================================================================
+FAIL: test_reports_are_kept_in_one_folder_for_all_projects (__main__.TelemetryReadmeSection.test_reports_are_kept_in_one_folder_for_all_projects)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 114, in test_reports_are_kept_in_one_folder_for_all_projects
+    self.assertSentence("~/.config/harness/telemetry/run-reviews/<date>.md", "all projects")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('~/.config/harness/telemetry/run-reviews/<date>.md', 'all projects')
+
+======================================================================
+FAIL: test_review_changes_nothing_but_the_report_and_review_date (__main__.TelemetryReadmeSection.test_review_changes_nothing_but_the_report_and_review_date)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 123, in test_review_changes_nothing_but_the_report_and_review_date
+    self.assertSentence("changes nothing", "report", "review date")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('changes nothing', 'report', 'review date')
+
+======================================================================
+FAIL: test_review_gives_verdict_for_each_change_and_suggestion (__main__.TelemetryReadmeSection.test_review_gives_verdict_for_each_change_and_suggestion)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 117, in test_review_gives_verdict_for_each_change_and_suggestion
+    self.assertSentence("each harness change", "each suggestion of the previous report", "one verdict")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('each harness change', 'each suggestion of the previous report', 'one verdict')
+
+======================================================================
+FAIL: test_review_is_run_by_owner_and_names_what_it_holds (__main__.TelemetryReadmeSection.test_review_is_run_by_owner_and_names_what_it_holds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 110, in test_review_is_run_by_owner_and_names_what_it_holds
+    self.assertSentence("/harness:review-runs", "only by the owner")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('/harness:review-runs', 'only by the owner')
+
+======================================================================
+FAIL: test_says_the_model_provider_still_receives_the_calls (__main__.TelemetryReadmeSection.test_says_the_model_provider_still_receives_the_calls)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 85, in test_says_the_model_provider_still_receives_the_calls
+    self.assertSentence("model provider", "as any Claude Code session does")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('model provider', 'as any Claude Code session does')
+
+======================================================================
+FAIL: test_section_sits_between_browser_suite_and_philosophy (__main__.TelemetryReadmeSection.test_section_sits_between_browser_suite_and_philosophy)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 59, in test_section_sits_between_browser_suite_and_philosophy
+    self.assertTrue(
+    ~~~~~~~~~~~~~~~^
+        self.found,
+        ^^^^^^^^^^^
+    ...<2 lines>...
+        "'## Measuring a run' after it, and testing.md linked before telemetry.md in the README",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: False is not true : expected '## Telemetry and reviewing runs' as the first '## ' heading of telemetry.md (found '## Telemetry and reviewing runs'), '## Running the full browser suite' as the last '## ' heading of testing.md (found '## Extra heading after browser suite'), '## Measuring a run' after it, and testing.md linked before telemetry.md in the README
+
+======================================================================
+FAIL: test_sends_full_text_unmasked_and_kept_on_this_computer (__main__.TelemetryReadmeSection.test_sends_full_text_unmasked_and_kept_on_this_computer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 80, in test_sends_full_text_unmasked_and_kept_on_this_computer
+    self.assertSentence("full text")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('full text',)
+
+======================================================================
+FAIL: test_setup_prints_address_and_login_and_default_port (__main__.TelemetryReadmeSection.test_setup_prints_address_and_login_and_default_port)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 76, in test_setup_prints_address_and_login_and_default_port
+    self.assertSentence("web address", "login")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('web address', 'login')
+
+======================================================================
+FAIL: test_setup_starts_with_docker_and_memory_use (__main__.TelemetryReadmeSection.test_setup_starts_with_docker_and_memory_use)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 71, in test_setup_starts_with_docker_and_memory_use
+    self.assertSentence("/harness:telemetry start")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('/harness:telemetry start',)
+
+======================================================================
+FAIL: test_status_shows_what_is_running_and_waiting (__main__.TelemetryReadmeSection.test_status_shows_what_is_running_and_waiting)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 95, in test_status_shows_what_is_running_and_waiting
+    self.assertSentence("`status`", "waiting")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`status`', 'waiting')
+
+======================================================================
+FAIL: test_stop_and_off_are_told_apart (__main__.TelemetryReadmeSection.test_stop_and_off_are_told_apart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 102, in test_stop_and_off_are_told_apart
+    self.assertSentence("`off`", "leaves Langfuse running")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`off`', 'leaves Langfuse running')
+
+======================================================================
+FAIL: test_stop_keeps_data_and_records_wait (__main__.TelemetryReadmeSection.test_stop_keeps_data_and_records_wait)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 92, in test_stop_keeps_data_and_records_wait
+    self.assertSentence("`stop`", "keeps its data", "wait")
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/m47-t4-clone.tak45e/repo/.harness-dev/test-readme-telemetry.py", line 56, in assertSentence
+    self.assertTrue(matches, f"no sentence in the section contains all of: {phrases}")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: [] is not true : no sentence in the section contains all of: ('`stop`', 'keeps its data', 'wait')
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.003s
+
+FAILED (failures=18)
+exit status: 1
+ .harness-dev/test-plan-skill.py       |  6 ++++++
+ .harness-dev/test-readme-telemetry.py | 24 ++++++++++++++++++++++--
+ docs/guides/testing.md                |  4 ++++
+ 3 files changed, 32 insertions(+), 2 deletions(-)
+clone restored: guides clean above (empty = clean)
+
+## 5. Cleanup
+deleted /tmp/m47-t4-clone.tak45e: gone
+finished: 2027-01-01T06:54:23Z
+
+## 6. Verifier checks on the evidence and the diff (no file in the repository was edited)
+- M47-tests.md diff block (lines 41-337) is byte-identical to `git diff f8e21cc41714219be01f10025a44917371607c2b -- .harness-dev/ ':(exclude).harness-dev/test-guides.py'` (297 lines).
+- Assertion counts (grep -o 'self\.assert'): test-plan-skill.py 75 (f8e21cc) / 77 (HEAD) / 81 (working tree); test-readme-telemetry.py 32 / 32 / 32. The other nine changed existing files match the table (99, 699, 109, 40, 10, 7, 20, 32, 81) before and after.
+- Removal table in M47-tests.md lists all 11 changed existing test files (archive-milestones, combine-features, design-skill, full-suite, implement-loop-skill, no-project-review, plan-skill, readme-held, readme-slow-tests, readme-telemetry, tidy). These rows were recorded at the T3 commit and were not re-run by the verifier.
+- Test-file change that was NOT in the packet: test-readme-telemetry.py NEXT_HEADING changed from "## Philosophy" (f8e21cc) to "## Measuring a run". The original upper bound (section must end before "## Philosophy") has no remaining check. Packet constraint: "Only add checks; remove none that is there now."

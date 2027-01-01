@@ -326,7 +326,7 @@ N/A (no architecture.md)
 
 ## M46 — Every change merged to main reaches installed copies through the update command, and telemetry still names the exact version that ran
 
-Status: IN_PROGRESS
+Status: REVIEW
 
 ### Outcome
 Removes the fixed version number, so each commit counts as an update, and teaches the version label to name an installed copy's commit, which has no git folder of its own. Depends on: M45. Operational-complexity signals: IMPLEMENTATION_PLUS_LIVE_PROOF; seam checked: one production file and the manifest change; the proof reuses M45's scripted install and the existing fake Langfuse, with no model call.
@@ -350,8 +350,15 @@ a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 ### Evidence
 - T1 — Remove the fixed version; harness_version names an installed copy's commit: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M46-T1-verifier.log. Logs: `.harness/evidence/M46-T1-worker.log`.
 - T2 — Real install, update and telemetry labels proven with the claude program: Mid (sonnet), attempt 3 Mid PASS — routed Mid: ORDINARY_IMPLEMENTATION. Verifier: .harness/evidence/M46-T2-verifier.log. Logs: `.harness/evidence/M46-T2-worker.log`.
+- M46-AC1: test-install.py: no version in plugin.json or the marketplace entry at either commit; the guide's Update commands, run by claude 2.1.358, bring a new commit's marker into the installed copy and change its path; 47 tests, 0 skipped (.harness/evidence/M46-T2-verifier.log)
+- M46-AC2: Through the registered hook into the fake Langfuse: installed copy labelled with its full 40-character commit, before and after the update (test-install.py, .harness/evidence/M46-T2-verifier.log); git checkout labelled with the full commit, and -dirty when a plugin file changed (test-telemetry-labels.py VersionTests, .harness/evidence/M46-T1-verifier.log)
+- M46-AC3: test-telemetry-labels.py InstalledCopyVersionTests: older copy, missing, unreadable, malformed and non-naming list, broken git entry (.harness/evidence/M46-T1-verifier.log); older copy also proven with a real update (.harness/evidence/M46-T2-verifier.log)
+- M46-AC4: Diff check in .harness/evidence/M46-T1-verifier.log: the only removed line is the VERSION definition, not an assertion; 67 tests pass
 
 ### Validation
+- `python3 .harness-dev/test-telemetry-labels.py` (task T1): PASS (verifier: 67 OK, exit 0; `.harness/evidence/M46-T1-verifier.log`)
+- `python3 .harness-dev/test-install.py` (task T2): PASS (verifier: 47 OK, 0 skipped, exit 0; `.harness/evidence/M46-T2-verifier.log`)
+- `for f in .harness-dev/test-*.py; do python3 "$f" || exit 1; done` (milestone (reviewer runs once)): NOT RUN YET (for the reviewer; M46-AC5)
 
 ### Review
 
@@ -366,6 +373,9 @@ a7e27bfe821690d4880e82db260aafae766ec822 on m46-commit-as-version
 - Planning: an installed copy has no git history, so `/harness:review-runs` run from one cannot list the harness changes between two versions; it already reports that list as unavailable. Not changed here; the install or telemetry guide says to run reviews from a git checkout for that list.
 
 ### Follow-ups
+- After an update, a session still using the older copy is labelled with the first 12 characters of its commit, because Claude Code's list no longer names it. `/harness:review-runs` therefore shows it as a different version from the same copy's earlier full-commit label.
+- `.harness-dev/measure-context.py` also reads the plugin's `version`, so its reports now show an empty version next to the commit; `README.md` (about line 439) still says both are recorded.
+- Seen once by the T1 worker: `pending()` in `.harness-dev/test-telemetry-send.py` checks that `outbox.jsonl` exists and then reads its size, and the file can vanish in between, which fails a test at random.
 
 ## M47 — The README's fine print lives in linked guide pages under docs/guides/, with every rule kept and every wording test following its text
 
